@@ -196,15 +196,15 @@ Die Gesamtanzahl der Ebenen ist noch nicht festgelegt.
 
 ### Vorgeschlagene PC-Steuerung
 
-| Taste | Funktion |
-| --- | --- |
-| WASD | Bewegung |
-| Linke Maustaste | Normaler Angriff |
-| Rechte Maustaste | Ausweichen |
-| E | Interagieren |
-| I | Inventar |
-| Leertaste | Schwerer Angriff |
-| ESC | Menü |
+| Taste            | Funktion         |
+| ---------------- | ---------------- |
+| WASD             | Bewegung         |
+| Linke Maustaste  | Normaler Angriff |
+| Rechte Maustaste | Ausweichen       |
+| E                | Interagieren     |
+| I                | Inventar         |
+| Leertaste        | Schwerer Angriff |
+| ESC              | Menü             |
 
 ## 8. Gegner
 
@@ -272,13 +272,13 @@ Die Kombination verschiedener Gegnertypen soll den Spieler zu taktischem Vorgehe
 
 ### Seltenheitsstufen
 
-| Seltenheit | Farbe | Wahrscheinlichkeit |
-| --- | --- | ---: |
-| Common | Weiß | 60 % |
-| Uncommon | Grün | 25 % |
-| Rare | Blau | 10 % |
-| Epic | Lila | 4 % |
-| Legendary | Orange | 1 % |
+| Seltenheit | Farbe  | Wahrscheinlichkeit |
+| ---------- | ------ | -----------------: |
+| Common     | Weiß   |               60 % |
+| Uncommon   | Grün   |               25 % |
+| Rare       | Blau   |               10 % |
+| Epic       | Lila   |                4 % |
+| Legendary  | Orange |                1 % |
 
 - Diese Wahrscheinlichkeiten gelten zunächst für gewöhnliche Beutequellen.
 - Bosse und besondere Truhen besitzen eigene Beutetabellen.

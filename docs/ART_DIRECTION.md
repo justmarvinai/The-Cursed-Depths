@@ -15,39 +15,39 @@ This image comes from a throwaway test before development. It shows the directio
 
 ### What the look test taught us
 
-| Finding | Consequence |
-| --- | --- |
-| Sculpting with distance fields gives smooth, believable forms | Method confirmed |
-| At game distance, silhouette and colour matter far more than small details | Oversize heads, hands, weapons and shoulders by 10 to 20 % |
-| Without a rim light, enemies vanish on dark floors | Rim light is part of the character material |
-| Noisy rocks look like popcorn, angular ones look like stone | Rocks are cut from planes, noise only on the surface |
-| Hands are balls, limbs are tubes, faces are empty up close | Real models get fingers, muscle shape, cloth folds and faces |
-| Strong orange light swallows all other colours | Torches slightly desaturated, materials keep their own colour |
+| Finding                                                                    | Consequence                                                   |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Sculpting with distance fields gives smooth, believable forms              | Method confirmed                                              |
+| At game distance, silhouette and colour matter far more than small details | Oversize heads, hands, weapons and shoulders by 10 to 20 %    |
+| Without a rim light, enemies vanish on dark floors                         | Rim light is part of the character material                   |
+| Noisy rocks look like popcorn, angular ones look like stone                | Rocks are cut from planes, noise only on the surface          |
+| Hands are balls, limbs are tubes, faces are empty up close                 | Real models get fingers, muscle shape, cloth folds and faces  |
+| Strong orange light swallows all other colours                             | Torches slightly desaturated, materials keep their own colour |
 
 ## Reserved colours
 
 These colours have a fixed meaning and are not used for decoration near fights.
 
-| Colour | Meaning |
-| --- | --- |
-| Red to orange ground marker | Danger, leave this area |
-| Purple glow | Curse, enemy power |
-| White flash | Hit landed |
-| Warm gold | Loot, reward, interactable |
-| Green | Healing (poison is yellow-green with bubbles, so shape differs too) |
-| White, green, blue, purple, orange beams | Item rarity |
+| Colour                                   | Meaning                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| Red to orange ground marker              | Danger, leave this area                                             |
+| Purple glow                              | Curse, enemy power                                                  |
+| White flash                              | Hit landed                                                          |
+| Warm gold                                | Loot, reward, interactable                                          |
+| Green                                    | Healing (poison is yellow-green with bubbles, so shape differs too) |
+| White, green, blue, purple, orange beams | Item rarity                                                         |
 
 Danger markers always combine colour with shape and motion, for colour-blind players.
 
 ## The five layers
 
-| Layer | Palette | Light | Signature elements |
-| --- | --- | --- | --- |
-| Old Mine | brown, rust, charcoal | lanterns, purple crystals | timber frames, rails, carts, tools |
-| Frost Caverns | deep blue, cyan, white | glow through ice from below | clear ice, icicles, frozen miners, snow drift |
-| Lava Chambers | black, red, ember orange | flowing lava as main light | basalt columns, heat shimmer, ash, chains |
-| Enchanted Jungle | dark green, teal, magenta | glowing plants, water light | giant leaves, mushrooms, spores, vines |
-| Origin of the Curse | bone white, black, violet | candles and ghost light | burial halls, grave seals, floating tools |
+| Layer               | Palette                   | Light                       | Signature elements                            |
+| ------------------- | ------------------------- | --------------------------- | --------------------------------------------- |
+| Old Mine            | brown, rust, charcoal     | lanterns, purple crystals   | timber frames, rails, carts, tools            |
+| Frost Caverns       | deep blue, cyan, white    | glow through ice from below | clear ice, icicles, frozen miners, snow drift |
+| Lava Chambers       | black, red, ember orange  | flowing lava as main light  | basalt columns, heat shimmer, ash, chains     |
+| Enchanted Jungle    | dark green, teal, magenta | glowing plants, water light | giant leaves, mushrooms, spores, vines        |
+| Origin of the Curse | bone white, black, violet | candles and ghost light     | burial halls, grave seals, floating tools     |
 
 ## Making a model
 

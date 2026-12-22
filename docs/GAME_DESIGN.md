@@ -21,23 +21,23 @@ Design pillars, in priority order. When two ideas conflict, the higher one wins.
 
 What we take from the three games the owner named **[Q7]**:
 
-| Game | We take | We leave out |
-| --- | --- | --- |
-| Hades | Instant response, dash as the core defence, clear enemy warnings, short stories between runs | Permanent upgrades |
-| Diablo | Gothic mood, light in darkness, item rarities and affixes, the joy of a drop | Clicking to move, skill trees |
-| The Binding of Isaac | One screen per room, locking doors, secret rooms, items that combine in surprising ways | Pixel humour, unexplained items |
+| Game                 | We take                                                                                      | We leave out                    |
+| -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------- |
+| Hades                | Instant response, dash as the core defence, clear enemy warnings, short stories between runs | Permanent upgrades              |
+| Diablo               | Gothic mood, light in darkness, item rarities and affixes, the joy of a drop                 | Clicking to move, skill trees   |
+| The Binding of Isaac | One screen per room, locking doors, secret rooms, items that combine in surprising ways      | Pixel humour, unexplained items |
 
 ## 2. Words we use
 
 The GDD uses "Level" for both dungeon stages and character level, so code and docs use separate words.
 
-| Concept | Code and docs | German GDD | In the game |
-| --- | --- | --- | --- |
-| One themed region (10 stages) | `layer` | Ebene | Layer |
-| One stage inside a layer | `floor` (1-10) | Level | Level |
-| One screen of a floor | `room` | Raum | Room |
-| Character progress | `charLevel` | Stufe | Character level |
-| Total stages from the entrance | `depth` (1-50) | Tiefe | Depth |
+| Concept                        | Code and docs  | German GDD | In the game     |
+| ------------------------------ | -------------- | ---------- | --------------- |
+| One themed region (10 stages)  | `layer`        | Ebene      | Layer           |
+| One stage inside a layer       | `floor` (1-10) | Level      | Level           |
+| One screen of a floor          | `room`         | Raum       | Room            |
+| Character progress             | `charLevel`    | Stufe      | Character level |
+| Total stages from the entrance | `depth` (1-50) | Tiefe      | Depth           |
 
 ## 3. Structure of a run
 
@@ -71,30 +71,30 @@ The same seed always produces the same floor. This makes bugs reproducible and s
 
 ### Floor plan inside every layer
 
-| Floor | GDD intent | Rooms (total) | Special rule |
-| ---: | --- | ---: | --- |
-| 1 | Entry, simple enemies | 5 | One chest, no traps |
-| 2 | More enemies, first traps | 6 | Trap room can appear |
-| 3 | Stronger enemies | 7 | Third enemy type joins |
-| 4 | Treasure or elite room | 8 | Guaranteed treasure **or** elite room |
-| 5 | Harder section | 8 | Two-wave encounters begin |
-| 6 | New enemy types | 8 | Support and defender types join |
-| 7 | Harder traps | 8 | Traps inside combat rooms |
-| 8 | Elites and valuable loot | 9 | Guaranteed elite room with a special chest |
-| 9 | Boss preparation | 6 | Guaranteed healing spring before the exit |
-| 10 | Boss | 2 | Antechamber and arena |
+| Floor | GDD intent                | Rooms (total) | Special rule                               |
+| ----: | ------------------------- | ------------: | ------------------------------------------ |
+|     1 | Entry, simple enemies     |             5 | One chest, no traps                        |
+|     2 | More enemies, first traps |             6 | Trap room can appear                       |
+|     3 | Stronger enemies          |             7 | Third enemy type joins                     |
+|     4 | Treasure or elite room    |             8 | Guaranteed treasure **or** elite room      |
+|     5 | Harder section            |             8 | Two-wave encounters begin                  |
+|     6 | New enemy types           |             8 | Support and defender types join            |
+|     7 | Harder traps              |             8 | Traps inside combat rooms                  |
+|     8 | Elites and valuable loot  |             9 | Guaranteed elite room with a special chest |
+|     9 | Boss preparation          |             6 | Guaranteed healing spring before the exit  |
+|    10 | Boss                      |             2 | Antechamber and arena                      |
 
 ### Room types
 
-| Room | What happens |
-| --- | --- |
-| Normal | Doors lock, one to three waves, doors open. |
-| Treasure | One or two chests, sometimes guarded or cursed. |
-| Trap | A movement challenge with a chest at the end. Doors stay open. |
-| Elite | One elite with an escort. Always drops equipment. |
-| Merchant | Safe room, 4 to 6 goods. Rare: about 7 % per floor from floor 2, never twice in one layer. |
-| Secret | Hidden behind a cracked wall that a heavy attack breaks. A faint draught of dust gives it away. |
-| Boss | Unique arena per layer. |
+| Room     | What happens                                                                                    |
+| -------- | ----------------------------------------------------------------------------------------------- |
+| Normal   | Doors lock, one to three waves, doors open.                                                     |
+| Treasure | One or two chests, sometimes guarded or cursed.                                                 |
+| Trap     | A movement challenge with a chest at the end. Doors stay open.                                  |
+| Elite    | One elite with an escort. Always drops equipment.                                               |
+| Merchant | Safe room, 4 to 6 goods. Rare: about 7 % per floor from floor 2, never twice in one layer.      |
+| Secret   | Hidden behind a cracked wall that a heavy attack breaks. A faint draught of dust gives it away. |
+| Boss     | Unique arena per layer.                                                                         |
 
 **Challenges.** The GDD awards XP for "completing challenges" without defining them. Some rooms hold a **Cursed Altar**. Accepting it adds a condition to the next combat room (for example no hits taken, 40 seconds, or enemies enraged) for bonus XP and a better chest.
 
@@ -117,23 +117,23 @@ The same seed always produces the same floor. This makes bugs reproducible and s
 
 ### Movement and dash
 
-| Value | Start value | Source |
-| --- | --- | --- |
-| Run speed | 5.2 m/s, near-instant acceleration (0.06 s) | ours |
-| Dash distance / duration | 2.5 m / 0.2 s | GDD |
-| Dash invulnerability | 0.15 s | GDD |
-| Dash cooldown | 1.2 s, counted from dash start | GDD |
-| Dash direction | movement keys, or facing direction if none are held | ours |
+| Value                    | Start value                                         | Source |
+| ------------------------ | --------------------------------------------------- | ------ |
+| Run speed                | 5.2 m/s, near-instant acceleration (0.06 s)         | ours   |
+| Dash distance / duration | 2.5 m / 0.2 s                                       | GDD    |
+| Dash invulnerability     | 0.15 s                                              | GDD    |
+| Dash cooldown            | 1.2 s, counted from dash start                      | GDD    |
+| Dash direction           | movement keys, or facing direction if none are held | ours   |
 
 The character faces the mouse cursor, and attacks go towards it. A dash interrupts any attack or potion at any moment.
 
 ### Light combo
 
-| Hit | GDD description | Start-up / active / recovery | Damage | Arc |
-| --- | --- | --- | ---: | --- |
-| 1 | Fast horizontal slash | 0.09 / 0.08 / 0.17 s | 100 % | 120 degrees |
-| 2 | Diagonal counter-slash | 0.10 / 0.08 / 0.19 s | 110 % | 110 degrees |
-| 3 | Stronger finisher | 0.17 / 0.10 / 0.30 s | 170 %, small knockback | 150 degrees |
+| Hit | GDD description        | Start-up / active / recovery |                 Damage | Arc         |
+| --- | ---------------------- | ---------------------------- | ---------------------: | ----------- |
+| 1   | Fast horizontal slash  | 0.09 / 0.08 / 0.17 s         |                  100 % | 120 degrees |
+| 2   | Diagonal counter-slash | 0.10 / 0.08 / 0.19 s         |                  110 % | 110 degrees |
+| 3   | Stronger finisher      | 0.17 / 0.10 / 0.30 s         | 170 %, small knockback | 150 degrees |
 
 - The combo resets 0.65 seconds after the last hit's recovery.
 - Presses up to 0.15 seconds early are buffered, so fast clicking never drops inputs.
@@ -151,17 +151,17 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 
 ### Controls [Q6]
 
-| Action | GDD proposal | Our default |
-| --- | --- | --- |
-| Move | WASD | WASD |
-| Light attack | Left mouse | Left mouse |
-| Dodge | Right mouse | Space |
-| Heavy attack | Space | Right mouse |
-| Potion | not defined | Q |
-| Interact | E | E |
-| Inventory | I | I (also Tab) |
-| Map | not defined | M |
-| Menu | ESC | ESC |
+| Action       | GDD proposal | Our default  |
+| ------------ | ------------ | ------------ |
+| Move         | WASD         | WASD         |
+| Light attack | Left mouse   | Left mouse   |
+| Dodge        | Right mouse  | Space        |
+| Heavy attack | Space        | Right mouse  |
+| Potion       | not defined  | Q            |
+| Interact     | E            | E            |
+| Inventory    | I            | I (also Tab) |
+| Map          | not defined  | M            |
+| Menu         | ESC          | ESC          |
 
 All keys can be rebound, and the GDD layout is a one-click preset. Opening the inventory or menu pauses the game.
 
@@ -176,12 +176,12 @@ All keys can be rebound, and the GDD layout is a one-click preset. Opening the i
 
 ### Status effects
 
-| Element | Effect |
-| --- | --- |
-| Frost | Chill slows by 30 %. At full build-up the target freezes for 1.2 s. |
-| Fire | Burn deals damage over 3 s and spreads if a burning enemy dies. |
-| Poison | Stacks up to 5 times. Slow, but ignores armour. |
-| Shadow | Marks the target. The next heavy hit consumes the mark for burst damage. |
+| Element | Effect                                                                   |
+| ------- | ------------------------------------------------------------------------ |
+| Frost   | Chill slows by 30 %. At full build-up the target freezes for 1.2 s.      |
+| Fire    | Burn deals damage over 3 s and spreads if a burning enemy dies.          |
+| Poison  | Stacks up to 5 times. Slow, but ignores armour.                          |
+| Shadow  | Marks the target. The next heavy hit consumes the mark for burst damage. |
 
 ## 8. Equipment and inventory
 
@@ -200,13 +200,13 @@ All keys can be rebound, and the GDD layout is a one-click preset. Opening the i
 - XP comes from enemies, bosses, first visits to special rooms, and challenges. Levelling up gives 1 stat point and heals 15 %.
 - A typical winning run ends around character level 29.
 
-| Attribute | Per point | Soft limit |
-| --- | --- | --- |
-| Strength | +3 % physical damage | half effect after 20 |
-| Vitality | +5 % maximum health | half effect after 20 |
-| Agility | +0.8 % movement speed | +20 % total |
-| Dexterity | +0.6 % critical chance | 60 % critical chance in total |
-| Resistance | +0.6 % damage reduction | 60 % reduction in total |
+| Attribute  | Per point               | Soft limit                    |
+| ---------- | ----------------------- | ----------------------------- |
+| Strength   | +3 % physical damage    | half effect after 20          |
+| Vitality   | +5 % maximum health     | half effect after 20          |
+| Agility    | +0.8 % movement speed   | +20 % total                   |
+| Dexterity  | +0.6 % critical chance  | 60 % critical chance in total |
+| Resistance | +0.6 % damage reduction | 60 % reduction in total       |
 
 There are no classes and no skill tree. Abilities come from equipment.
 

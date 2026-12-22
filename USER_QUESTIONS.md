@@ -69,7 +69,7 @@ With permadeath, a death near the end costs the whole run. The game always saves
 
 ### 6. Controls
 
-The GDD *suggests* right mouse for dodging and Space for the heavy attack. Most action games do it the other way round, because the thumb on Space reacts fastest and both attacks then sit on the mouse. The GDD also has no key for healing potions.
+The GDD _suggests_ right mouse for dodging and Space for the heavy attack. Most action games do it the other way round, because the thumb on Space reacts fastest and both attacks then sit on the mouse. The GDD also has no key for healing potions.
 
 - **A)** Space dodges, right mouse is the heavy attack, `Q` drinks a potion.
 - **B)** Exactly as in the GDD, with `Q` for potions.
@@ -82,9 +82,9 @@ The GDD *suggests* right mouse for dodging and Space for the heavy attack. Most 
 
 Name games you and your friend love, and what you love about them. This helps me more than any other answer.
 
-**Recommended:** fast, precise fights like *Hades*, loot and mood like *Diablo*, room structure like *The Binding of Isaac*.
+**Recommended:** fast, precise fights like _Hades_, loot and mood like _Diablo_, room structure like _The Binding of Isaac_.
 
-**Your answer:** A mix of *Hades*, *Diablo* and *The Binding of Isaac*.
+**Your answer:** A mix of _Hades_, _Diablo_ and _The Binding of Isaac_.
 
 ---
 
@@ -128,7 +128,7 @@ The GDD leaves this open. My suggestion:
 
 **Recommended:** use this. If you or your friend have your own idea, a few sentences are enough.
 
-**Your answer:** Own idea: *"The villagers dug too deep. They awakened an evil spirit that haunts the mines. Put it to rest to clear the mines."*
+**Your answer:** Own idea: _"The villagers dug too deep. They awakened an evil spirit that haunts the mines. Put it to rest to clear the mines."_
 
 ### 12. Weapons
 
@@ -238,19 +238,19 @@ Which graphics card and processor do you have, which screen resolution, and whic
 
 These are smaller gaps in the GDD. Nobody objected, so they are part of the plan. They can still be changed at any time.
 
-| Topic | Plan |
-| --- | --- |
-| Aiming | The hero looks and attacks towards the mouse cursor |
-| Combo | One click is one attack. "Hold to attack" is a setting |
-| Inventory | 24 spaces. The game pauses while it is open |
-| Unwanted items | Can be broken down for a little gold, or sold to a merchant for more |
-| Going back | Possible within a level, never up to an earlier level |
-| Quitting during a fight | You resume at the room's entrance with the same health, and the fight restarts |
-| Potions | You start with one |
-| Secret rooms | Behind cracked walls that a heavy attack breaks |
-| Challenges | Optional altars that make the next fight harder for a better reward |
-| Status effects | Frost slows and freezes, fire burns, poison stacks, shadow marks |
-| Camera shake | Short and light, can be switched off |
-| Too strong GDD values | Two random item bonuses were stronger than the special items, so I lowered them (see BALANCE.md) |
-| Online features | None: no accounts, no leaderboards. Everything is stored on the player's PC |
-| After winning | Ending, summary and record. No New Game Plus in 1.0 |
+| Topic                   | Plan                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| Aiming                  | The hero looks and attacks towards the mouse cursor                                              |
+| Combo                   | One click is one attack. "Hold to attack" is a setting                                           |
+| Inventory               | 24 spaces. The game pauses while it is open                                                      |
+| Unwanted items          | Can be broken down for a little gold, or sold to a merchant for more                             |
+| Going back              | Possible within a level, never up to an earlier level                                            |
+| Quitting during a fight | You resume at the room's entrance with the same health, and the fight restarts                   |
+| Potions                 | You start with one                                                                               |
+| Secret rooms            | Behind cracked walls that a heavy attack breaks                                                  |
+| Challenges              | Optional altars that make the next fight harder for a better reward                              |
+| Status effects          | Frost slows and freezes, fire burns, poison stacks, shadow marks                                 |
+| Camera shake            | Short and light, can be switched off                                                             |
+| Too strong GDD values   | Two random item bonuses were stronger than the special items, so I lowered them (see BALANCE.md) |
+| Online features         | None: no accounts, no leaderboards. Everything is stored on the player's PC                      |
+| After winning           | Ending, summary and record. No New Game Plus in 1.0                                              |

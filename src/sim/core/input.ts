@@ -1,0 +1,26 @@
+/** What the player wants to do in one simulation step. */
+export interface PlayerInput {
+  /** Walking direction, length 0 to 1. */
+  moveX: number;
+  moveZ: number;
+  /** Point on the ground the mouse is over. */
+  aimX: number;
+  aimZ: number;
+  /** True only in the step in which the button went down. */
+  attack: boolean;
+  heavy: boolean;
+  dash: boolean;
+  /** Accessibility option: keep attacking while the button is held. */
+  holdAttack: boolean;
+}
+
+export const idleInput = (): PlayerInput => ({
+  moveX: 0,
+  moveZ: 0,
+  aimX: 0,
+  aimZ: 0,
+  attack: false,
+  heavy: false,
+  dash: false,
+  holdAttack: false,
+});

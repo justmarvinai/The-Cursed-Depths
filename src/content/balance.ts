@@ -1,0 +1,53 @@
+/** Every tunable number of the shared rules. Reasons and history: docs/BALANCE.md */
+
+export const FLOOR_FACTOR = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3.2] as const;
+export const LAYER_HEALTH = [1, 1.85, 3, 4.4, 6.2] as const;
+export const LAYER_DAMAGE = [1, 1.35, 1.75, 2.2, 2.7] as const;
+
+export const enemyHealthScale = (layer: number, floor: number): number =>
+  LAYER_HEALTH[layer - 1] * (1 + 0.16 * (FLOOR_FACTOR[floor - 1] - 1));
+export const enemyDamageScale = (layer: number, floor: number): number =>
+  LAYER_DAMAGE[layer - 1] * (1 + 0.09 * (FLOOR_FACTOR[floor - 1] - 1));
+
+export const PLAYER = {
+  radius: 0.42,
+  maxHealth: 100,
+  runSpeed: 5.2,
+  /** Seconds to reach full speed. Short on purpose: input must feel instant. */
+  accelTime: 0.06,
+  stopTime: 0.08,
+  turnRate: 22,
+  /** Damage rolls vary by this share in both directions. */
+  damageSpread: 0.12,
+  critChance: 0.05,
+  critDamage: 1.6,
+  /** A press this early still counts once the action becomes possible. */
+  bufferTime: 0.15,
+  mercyTime: 0.5,
+  heavyStagger: 0.28,
+} as const;
+
+export const DASH = {
+  distance: 2.5,
+  duration: 0.2,
+  invulnerable: 0.15,
+  cooldown: 1.2,
+} as const;
+
+export const HIT_STOP = { light: 0.04, finisher: 0.065, heavy: 0.09, playerHurt: 0.07 } as const;
+
+export const TOKENS = {
+  melee: 2,
+  /** Two enemies never start their attacks closer together than this. */
+  minGap: 0.28,
+} as const;
+
+/** Endless practice waves. Milestone 3 replaces this with real floors. */
+export const WAVES = {
+  introDelay: 1.4,
+  breakTime: 2.4,
+  healBetween: 0.1,
+  maxActive: 10,
+  spawnGap: 0.28,
+  budget: (wave: number): number => 3.5 + wave * 2,
+} as const;

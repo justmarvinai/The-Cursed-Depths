@@ -2,15 +2,15 @@
 
 ## Automatic checks
 
-| Kind | Tool | What it covers |
-| --- | --- | --- |
-| Rules | Vitest | damage, combo timing, dash, status effects, loot odds, XP, inventory, saves and migrations |
-| Dungeon | Vitest | thousands of seeds: every floor reachable, doors match, no blocked anchors, no repeats |
-| Content | Vitest | every enemy, item, room and text is complete, with no missing text |
-| Boundaries | Vitest | `sim` imports no rendering code |
-| Bot runs | Vitest | a bot plays full runs without errors or endless loops |
-| Browser | Playwright | game starts, a room can be played, save and resume works, no console errors |
-| Screenshots | Playwright | every room, enemy, boss and screen is rendered and looked at |
+| Kind        | Tool       | What it covers                                                                             |
+| ----------- | ---------- | ------------------------------------------------------------------------------------------ |
+| Rules       | Vitest     | damage, combo timing, dash, status effects, loot odds, XP, inventory, saves and migrations |
+| Dungeon     | Vitest     | thousands of seeds: every floor reachable, doors match, no blocked anchors, no repeats     |
+| Content     | Vitest     | every enemy, item, room and text is complete, with no missing text                         |
+| Boundaries  | Vitest     | `sim` imports no rendering code                                                            |
+| Bot runs    | Vitest     | a bot plays full runs without errors or endless loops                                      |
+| Browser     | Playwright | game starts, a room can be played, save and resume works, no console errors                |
+| Screenshots | Playwright | every room, enemy, boss and screen is rendered and looked at                               |
 
 CI runs on every push. A milestone is not finished while anything is red.
 

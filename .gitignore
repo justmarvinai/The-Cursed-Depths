@@ -2,7 +2,7 @@ node_modules/
 dist/
 .vite/
 .cache/
-public/baked/
+baked/
 test-results/
 playwright-report/
 screenshots/

@@ -12,18 +12,18 @@ THE CURSED DEPTHS: a single-player top-down action RPG with roguelike runs and p
 
 ## Where to find things
 
-| Need | File |
-| --- | --- |
-| What to do next | [ROADMAP.md](ROADMAP.md) |
-| Rules of the game | [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) |
-| Enemies, bosses, traps, items | [docs/CONTENT.md](docs/CONTENT.md) |
-| Numbers and formulas | [docs/BALANCE.md](docs/BALANCE.md) |
-| Code structure, performance, saving, hosting | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Look, models, effects | [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) |
-| Sound and music | [docs/AUDIO.md](docs/AUDIO.md) |
-| Tests and playtests | [docs/TESTING.md](docs/TESTING.md) |
-| Why something was chosen | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| Original idea (German, never edit) | [docs/gdd/GDD-0.4-original.de.md](docs/gdd/GDD-0.4-original.de.md) |
+| Need                                         | File                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| What to do next                              | [ROADMAP.md](ROADMAP.md)                                           |
+| Rules of the game                            | [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)                         |
+| Enemies, bosses, traps, items                | [docs/CONTENT.md](docs/CONTENT.md)                                 |
+| Numbers and formulas                         | [docs/BALANCE.md](docs/BALANCE.md)                                 |
+| Code structure, performance, saving, hosting | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                       |
+| Look, models, effects                        | [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md)                     |
+| Sound and music                              | [docs/AUDIO.md](docs/AUDIO.md)                                     |
+| Tests and playtests                          | [docs/TESTING.md](docs/TESTING.md)                                 |
+| Why something was chosen                     | [docs/DECISIONS.md](docs/DECISIONS.md)                             |
+| Original idea (German, never edit)           | [docs/gdd/GDD-0.4-original.de.md](docs/gdd/GDD-0.4-original.de.md) |
 
 If documents disagree: owner's latest message, then answers in USER_QUESTIONS.md, then GAME_DESIGN.md, then the original GDD.
 

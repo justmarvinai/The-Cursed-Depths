@@ -14,16 +14,16 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 
 ## Music
 
-| Track | Mood |
-| --- | --- |
-| Title | lonely bell, wind, low strings |
-| Old Mine | hammer rhythm, creaking wood, deep drone |
-| Frost Caverns | glass tones, slow choir, silence |
-| Lava Chambers | heavy drums, distorted low brass |
-| Enchanted Jungle | wooden percussion, odd rhythm, flutes |
-| Origin | the title melody, reversed and broken |
+| Track            | Mood                                          |
+| ---------------- | --------------------------------------------- |
+| Title            | lonely bell, wind, low strings                |
+| Old Mine         | hammer rhythm, creaking wood, deep drone      |
+| Frost Caverns    | glass tones, slow choir, silence              |
+| Lava Chambers    | heavy drums, distorted low brass              |
+| Enchanted Jungle | wooden percussion, odd rhythm, flutes         |
+| Origin           | the title melody, reversed and broken         |
 | Five boss themes | one per boss, intensity rises with each phase |
-| Ending | the title melody, complete for the first time |
+| Ending           | the title melody, complete for the first time |
 
 Each layer track has a calm and a combat version playing in sync. Closing doors fade in the combat version, and clearing the room fades it out on the beat.
 
