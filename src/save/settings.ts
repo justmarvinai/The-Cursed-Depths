@@ -8,8 +8,26 @@ export type KeyPreset = 'standard' | 'gdd';
 
 /** Key codes are positions on the keyboard, so WASD stays in place on every layout. */
 export const KEY_PRESETS: Record<KeyPreset, KeyMap> = {
-  standard: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', attack: 'Mouse0', heavy: 'Mouse2', dash: 'Space', pause: 'Escape' },
-  gdd: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', attack: 'Mouse0', heavy: 'Space', dash: 'Mouse2', pause: 'Escape' },
+  standard: {
+    up: 'KeyW',
+    down: 'KeyS',
+    left: 'KeyA',
+    right: 'KeyD',
+    attack: 'Mouse0',
+    heavy: 'Mouse2',
+    dash: 'Space',
+    pause: 'Escape',
+  },
+  gdd: {
+    up: 'KeyW',
+    down: 'KeyS',
+    left: 'KeyA',
+    right: 'KeyD',
+    attack: 'Mouse0',
+    heavy: 'Space',
+    dash: 'Mouse2',
+    pause: 'Escape',
+  },
 };
 export const ACTIONS = Object.keys(KEY_PRESETS.standard) as Action[];
 
@@ -47,7 +65,10 @@ export const loadSettings = (storage: SaveStorage): Settings =>
     const share = (v: unknown, or: number): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : or);
     const flag = (v: unknown, or: boolean): boolean => (typeof v === 'boolean' ? v : or);
     const keys = { ...d.keys };
-    const saved = (typeof raw.keys === 'object' && raw.keys !== null ? raw.keys : {}) as Record<string, unknown>;
+    const saved = (typeof raw.keys === 'object' && raw.keys !== null ? raw.keys : {}) as Record<
+      string,
+      unknown
+    >;
     for (const a of ACTIONS) if (typeof saved[a] === 'string') keys[a] = saved[a];
     const q = raw.quality;
     return {

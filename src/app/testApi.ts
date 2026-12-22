@@ -52,7 +52,8 @@ function fight(world: World, input: PlayerInput, tick: number): void {
     input.moveZ = (target.z - p.z) / best;
   } else if (tick % 170 === 0) input.heavy = true;
   else input.attack = tick % 6 === 0;
-  if (target.state === 'windup' && target.t > target.def.attacks[0].windup * 0.55 && best < 2.6) input.dash = true;
+  if (target.state === 'windup' && target.t > target.def.attacks[0].windup * 0.55 && best < 2.6)
+    input.dash = true;
 }
 
 export function installTestApi(game: Game, params: URLSearchParams): void {

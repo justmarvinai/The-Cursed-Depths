@@ -67,7 +67,15 @@ export class Overlay {
     this.root.style.display = on ? '' : 'none';
   }
 
-  private number(text: string, kind: string, x: number, y: number, z: number, size: number, life: number): void {
+  private number(
+    text: string,
+    kind: string,
+    x: number,
+    y: number,
+    z: number,
+    size: number,
+    life: number,
+  ): void {
     const n = this.numbers[this.next];
     this.next = (this.next + 1) % this.numbers.length;
     n.el.textContent = text;
@@ -79,7 +87,15 @@ export class Overlay {
     if (e.type === 'hit') {
       if (this.numbersOn) {
         const kind = e.crit ? 'crit' : e.weight === 'light' ? '' : 'strong';
-        this.number(String(e.amount), kind, e.x, e.kind === 'rat' ? 0.9 : 2.2, e.z, e.crit ? 1.45 : e.weight === 'light' ? 1 : 1.22, 0.75);
+        this.number(
+          String(e.amount),
+          kind,
+          e.x,
+          e.kind === 'rat' ? 0.9 : 2.2,
+          e.z,
+          e.crit ? 1.45 : e.weight === 'light' ? 1 : 1.22,
+          0.75,
+        );
       }
       const bar = this.bars.find((b) => b.enemy === e.enemy) ?? this.bars.find((b) => b.enemy === -1);
       if (bar) {
@@ -87,7 +103,8 @@ export class Overlay {
         bar.enemy = e.enemy;
         bar.shown = 3.2;
       }
-    } else if (e.type === 'playerHurt' && this.numbersOn) this.number(`−${e.amount}`, 'hurt', e.x, 2.3, e.z, 1.2, 0.9);
+    } else if (e.type === 'playerHurt' && this.numbersOn)
+      this.number(`−${e.amount}`, 'hurt', e.x, 2.3, e.z, 1.2, 0.9);
     else if (e.type === 'heal' && this.numbersOn && e.amount >= 1)
       this.number(`+${Math.round(e.amount)}`, 'heal', e.x, 2.4, e.z, 1.15, 1.2);
   }

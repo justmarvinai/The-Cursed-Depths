@@ -227,7 +227,15 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
   const size = Math.max(s.max[0] - s.min[0], s.max[1] - s.min[1], s.max[2] - s.min[2]);
   const bones = s.rig?.bones.map((b) => b.name) ?? [];
   const out: ModelData = {
-    header: { name: s.name, vertices: count, indices: indices.length, shadow: shadow.length, min: s.min, size, bones },
+    header: {
+      name: s.name,
+      vertices: count,
+      indices: indices.length,
+      shadow: shadow.length,
+      min: s.min,
+      size,
+      bones,
+    },
     position: new Int16Array(count * 4),
     detail: new Int16Array(count * 4),
     normal: new Int8Array(count * 4),
@@ -285,7 +293,11 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
     out.position.set([q(x - s.min[0]), q(y - s.min[1]), q(z - s.min[2]), 0], vi);
     const local = [x - s.min[0], y - s.min[1], z - s.min[2]];
     const swapped =
-      m.grain === 'x' ? [local[1], local[0], local[2]] : m.grain === 'z' ? [local[0], local[2], local[1]] : local;
+      m.grain === 'x'
+        ? [local[1], local[0], local[2]]
+        : m.grain === 'z'
+          ? [local[0], local[2], local[1]]
+          : local;
     out.detail.set([q(swapped[0]), q(swapped[1]), q(swapped[2]), 0], vi);
     out.normal.set([Math.round(gx * 127), Math.round(gy * 127), Math.round(gz * 127), 0], vi);
     out.color.set([...rgb.map((v) => Math.round(Math.sqrt(clamp(v, 0, 1)) * 255)), Math.round(ao * 255)], vi);

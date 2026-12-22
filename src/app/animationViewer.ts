@@ -64,9 +64,22 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     scene.add(actor.group);
     const attack = [...player.weapon.combo, player.weapon.heavy].find((a) => a.id === clip);
     const moving = clip === 'run' || clip === 'dash';
-    length = attack ? attack.windup + attack.active + attack.recovery : clip === 'run' ? 0.55 : clip === 'dash' ? 0.2 : clip === 'dead' ? 1.4 : clip === 'stagger' ? 0.3 : 1.2;
+    length = attack
+      ? attack.windup + attack.active + attack.recovery
+      : clip === 'run'
+        ? 0.55
+        : clip === 'dash'
+          ? 0.2
+          : clip === 'dead'
+            ? 1.4
+            : clip === 'stagger'
+              ? 0.3
+              : 1.2;
     for (let i = 0; i < 40; i++) actor.update(player, 1, dt);
-    const line = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffcc66 }));
+    const line = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xffcc66 }),
+    );
     line.frustumCulled = false;
     const points: number[] = [];
     if (attack) {
@@ -86,12 +99,14 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       if (attack) {
         player.state = 'attack';
         player.attack = attack;
-        if (time > attack.windup * 0.55 && time < attack.windup + attack.active) player.z += (attack.lunge / (attack.windup * 0.45 + attack.active)) * dt;
+        if (time > attack.windup * 0.55 && time < attack.windup + attack.active)
+          player.z += (attack.lunge / (attack.windup * 0.45 + attack.active)) * dt;
       } else if (clip === 'dash' || clip === 'dead' || clip === 'stagger') player.state = clip;
       player.pt = Math.max(0, time - dt);
       player.t = time;
       actor.update(player, 1, dt);
-      for (let k = 0; k < actor.trailCount; k++) points.push(...actor.trail[k].base.toArray(), ...actor.trail[k].tip.toArray());
+      for (let k = 0; k < actor.trailCount; k++)
+        points.push(...actor.trail[k].base.toArray(), ...actor.trail[k].tip.toArray());
       line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
       x = player.x;
       z = player.z;
@@ -105,7 +120,17 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     e.facing = e.pfacing = 0;
     actor.begin(e);
     const attack = e.def.attacks.find((a) => a.id === clip);
-    length = attack ? attack.windup + attack.active + attack.recovery : clip === 'spawn' ? e.def.spawnTime : clip === 'dead' ? CORPSE_TIME : clip === 'stagger' ? e.def.staggerTime : clip === 'run' ? 0.75 : 1;
+    length = attack
+      ? attack.windup + attack.active + attack.recovery
+      : clip === 'spawn'
+        ? e.def.spawnTime
+        : clip === 'dead'
+          ? CORPSE_TIME
+          : clip === 'stagger'
+            ? e.def.staggerTime
+            : clip === 'run'
+              ? 0.75
+              : 1;
     const advance = (time: number): void => {
       e.px = e.x;
       e.pz = e.z;
@@ -135,11 +160,12 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       x = e.x;
       z = e.z;
     };
-    if (clip !== 'spawn') for (let i = 0; i < 40; i++) {
-      e.state = 'approach';
-      if (clip === 'run') advance(i * dt);
-      else actor.update(e, 1, dt);
-    }
+    if (clip !== 'spawn')
+      for (let i = 0; i < 40; i++) {
+        e.state = 'approach';
+        if (clip === 'run') advance(i * dt);
+        else actor.update(e, 1, dt);
+      }
     step = advance;
   }
 
@@ -159,7 +185,11 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     const mid = kind === 'rat' ? 0.25 : 0.95;
     [1.08, 0.12].forEach((tilt, row) => {
       const yaw = row === 0 ? 0 : -1.1;
-      camera.position.set(x + Math.sin(yaw) * Math.cos(tilt) * far, mid + Math.sin(tilt) * far, z + Math.cos(yaw) * Math.cos(tilt) * far);
+      camera.position.set(
+        x + Math.sin(yaw) * Math.cos(tilt) * far,
+        mid + Math.sin(tilt) * far,
+        z + Math.cos(yaw) * Math.cos(tilt) * far,
+      );
       camera.lookAt(x, mid, z);
       const y = row === 0 ? h : 0;
       renderer.setViewport(done * w, y, w, h);

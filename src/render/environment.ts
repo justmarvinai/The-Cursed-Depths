@@ -5,7 +5,10 @@ export function createReflections(renderer: THREE.WebGLRenderer): THREE.Texture 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0.055, 0.06, 0.08);
   const panel = (color: THREE.Color, w: number, h: number, at: [number, number, number]): void => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }),
+    );
     m.position.set(...at);
     m.lookAt(0, 0, 0);
     scene.add(m);

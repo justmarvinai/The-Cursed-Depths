@@ -1,6 +1,6 @@
 # Balance
 
-Start values and formulas. All of them live in `src/content/balance.ts` once development starts, never scattered through code. Every change from playtesting is logged in the table at the end.
+Start values and formulas. All of them live in `src/content`, never scattered through code. Every change from playtesting is logged in the table at the end.
 
 ## Difficulty
 
@@ -93,6 +93,10 @@ Nothing kills a player with more than 40 % health in one hit.
 
 ## Change log
 
-| Version | Change       | Why                         |
-| ------- | ------------ | --------------------------- |
-| Plan    | Start values | GDD 0.4 and the model above |
+| Version | Change                                                                                        | Why                                                             |
+| ------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Plan    | Start values                                                                                  | GDD 0.4 and the model above                                     |
+| 0.1     | Finisher hit-stop 65 ms, between light and heavy                                              | The end of a combo should feel stronger than its parts          |
+| 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                    | Otherwise fast clicking kept every miner from ever attacking    |
+| 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers | Constant pressure without two hits at the same moment           |
+| 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19 |

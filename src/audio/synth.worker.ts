@@ -2,7 +2,12 @@ import { makeAmbience, makeCave, makeSound, SOUNDS, type SoundName } from './sou
 
 export type SynthMessage =
   | { type: 'sound'; name: SoundName; variant: number; data: Float32Array<ArrayBuffer> }
-  | { type: 'pair'; name: 'cave' | 'ambience'; left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer> }
+  | {
+      type: 'pair';
+      name: 'cave' | 'ambience';
+      left: Float32Array<ArrayBuffer>;
+      right: Float32Array<ArrayBuffer>;
+    }
   | { type: 'done' };
 
 const post = (m: SynthMessage, transfer: Transferable[] = []): void =>
@@ -15,7 +20,10 @@ for (const name of Object.keys(SOUNDS) as SoundName[])
     const data = own(makeSound(name, variant));
     post({ type: 'sound', name, variant, data }, [data.buffer]);
   }
-for (const [name, make] of [['cave', makeCave], ['ambience', makeAmbience]] as const) {
+for (const [name, make] of [
+  ['cave', makeCave],
+  ['ambience', makeAmbience],
+] as const) {
   const left = own(make(0));
   const right = own(make(1));
   post({ type: 'pair', name, left, right }, [left.buffer, right.buffer]);

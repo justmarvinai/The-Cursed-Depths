@@ -1,7 +1,7 @@
 import { create } from 'zustand';
+import { storage } from '../platform/storage.ts';
 import { loadRecords, type Records } from '../save/records.ts';
 import { loadSettings, type Settings, saveSettings } from '../save/settings.ts';
-import { storage } from '../platform/storage.ts';
 
 export type Screen = 'loading' | 'title' | 'playing' | 'paused' | 'dead' | 'error';
 

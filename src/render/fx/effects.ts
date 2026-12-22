@@ -10,7 +10,7 @@ import type { RoomLights } from '../scene/lights.ts';
 import { Debris } from './debris.ts';
 import { Ghosts } from './ghosts.ts';
 import { GroundMarks, MARK } from './groundMarks.ts';
-import { Particles, type ParticleSpec, SHAPE } from './particles.ts';
+import { type ParticleSpec, Particles, SHAPE } from './particles.ts';
 import { SwordTrail } from './swordTrail.ts';
 
 type Rgb = readonly [number, number, number];
@@ -40,14 +40,36 @@ export class Effects {
   private readonly camera: CameraRig;
   private readonly amount: number;
   private readonly spec: ParticleSpec = {
-    x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 1, size: 0.1, grow: 1, color: STEEL, alpha: 1, gravity: 0, drag: 0, shape: 0, streak: 0, bounce: 0,
+    x: 0,
+    y: 0,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    life: 1,
+    size: 0.1,
+    grow: 1,
+    color: STEEL,
+    alpha: 1,
+    gravity: 0,
+    drag: 0,
+    shape: 0,
+    streak: 0,
+    bounce: 0,
   };
   private freshSwing = false;
   private ghostTimer = 0;
   private steps = 0;
   private emberTimer = 0;
 
-  constructor(library: ModelLibrary, material: THREE.Material, crystal: THREE.Material, lights: RoomLights, camera: CameraRig, amount: number) {
+  constructor(
+    library: ModelLibrary,
+    material: THREE.Material,
+    crystal: THREE.Material,
+    lights: RoomLights,
+    camera: CameraRig,
+    amount: number,
+  ) {
     this.lights = lights;
     this.camera = camera;
     this.amount = amount;
@@ -56,7 +78,15 @@ export class Effects {
     this.debris = new Debris(library.get('pebbleA').geometry, material);
     this.shards = new Debris(new THREE.OctahedronGeometry(0.11, 0).scale(0.55, 1.5, 0.55), crystal);
     this.ghosts = new Ghosts(library.get('hero'));
-    this.group.add(this.marks.group, this.glow.mesh, this.solid.mesh, this.debris.mesh, this.shards.mesh, this.trail.mesh, this.ghosts.group);
+    this.group.add(
+      this.marks.group,
+      this.glow.mesh,
+      this.solid.mesh,
+      this.debris.mesh,
+      this.shards.mesh,
+      this.trail.mesh,
+      this.ghosts.group,
+    );
     for (const t of this.enemyTrails) this.group.add(t.mesh);
   }
 
@@ -73,43 +103,112 @@ export class Effects {
 
   // ---- Building blocks
 
-  private sparks(x: number, y: number, z: number, angle: number, spread: number, count: number, speed: number, color: Rgb): void {
+  private sparks(
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    spread: number,
+    count: number,
+    speed: number,
+    color: Rgb,
+  ): void {
     const s = this.spec;
     for (let i = 0; i < count * this.amount; i++) {
       const a = angle + r(-spread, spread);
       const v = speed * r(0.25, 1);
       Object.assign(s, {
-        x, y, z,
-        vx: dirX(a) * v, vy: r(0.2, 1) * speed * 0.5, vz: dirZ(a) * v,
-        life: r(0.16, 0.42), size: r(0.018, 0.04), grow: 0.4, color, alpha: 1, gravity: 15, drag: 2.4, shape: SHAPE.spark, streak: 0.035, bounce: 0.35,
+        x,
+        y,
+        z,
+        vx: dirX(a) * v,
+        vy: r(0.2, 1) * speed * 0.5,
+        vz: dirZ(a) * v,
+        life: r(0.16, 0.42),
+        size: r(0.018, 0.04),
+        grow: 0.4,
+        color,
+        alpha: 1,
+        gravity: 15,
+        drag: 2.4,
+        shape: SHAPE.spark,
+        streak: 0.035,
+        bounce: 0.35,
       });
       this.glow.emit(s);
     }
   }
 
-  private dust(x: number, y: number, z: number, count: number, radius: number, speed: number, size: number, color: Rgb = DUST, alpha = 0.4, life = 0.9): void {
+  private dust(
+    x: number,
+    y: number,
+    z: number,
+    count: number,
+    radius: number,
+    speed: number,
+    size: number,
+    color: Rgb = DUST,
+    alpha = 0.4,
+    life = 0.9,
+  ): void {
     const s = this.spec;
     for (let i = 0; i < count * this.amount; i++) {
       const a = Math.random() * Math.PI * 2;
       const d = Math.sqrt(Math.random()) * radius;
       Object.assign(s, {
-        x: x + dirX(a) * d, y: y + r(0, 0.2), z: z + dirZ(a) * d,
-        vx: dirX(a) * speed * r(0.4, 1), vy: r(0.1, 0.6), vz: dirZ(a) * speed * r(0.4, 1),
-        life: life * r(0.6, 1.2), size: size * r(0.6, 1.2), grow: 2.3, color, alpha: alpha * r(0.6, 1), gravity: -0.15, drag: 2.6, shape: SHAPE.smoke, streak: 0, bounce: 0,
+        x: x + dirX(a) * d,
+        y: y + r(0, 0.2),
+        z: z + dirZ(a) * d,
+        vx: dirX(a) * speed * r(0.4, 1),
+        vy: r(0.1, 0.6),
+        vz: dirZ(a) * speed * r(0.4, 1),
+        life: life * r(0.6, 1.2),
+        size: size * r(0.6, 1.2),
+        grow: 2.3,
+        color,
+        alpha: alpha * r(0.6, 1),
+        gravity: -0.15,
+        drag: 2.6,
+        shape: SHAPE.smoke,
+        streak: 0,
+        bounce: 0,
       });
       this.solid.emit(s);
     }
   }
 
-  private motes(x: number, y: number, z: number, count: number, radius: number, rise: number, color: Rgb, life = 1.1, size = 0.05): void {
+  private motes(
+    x: number,
+    y: number,
+    z: number,
+    count: number,
+    radius: number,
+    rise: number,
+    color: Rgb,
+    life = 1.1,
+    size = 0.05,
+  ): void {
     const s = this.spec;
     for (let i = 0; i < count * this.amount; i++) {
       const a = Math.random() * Math.PI * 2;
       const d = Math.sqrt(Math.random()) * radius;
       Object.assign(s, {
-        x: x + dirX(a) * d, y: y + r(0, 0.7), z: z + dirZ(a) * d,
-        vx: r(-0.5, 0.5), vy: rise * r(0.4, 1.2), vz: r(-0.5, 0.5),
-        life: life * r(0.5, 1.2), size: size * r(0.5, 1.3), grow: 0.2, color, alpha: r(0.5, 1), gravity: -0.6, drag: 1, shape: SHAPE.dot, streak: 0, bounce: 0,
+        x: x + dirX(a) * d,
+        y: y + r(0, 0.7),
+        z: z + dirZ(a) * d,
+        vx: r(-0.5, 0.5),
+        vy: rise * r(0.4, 1.2),
+        vz: r(-0.5, 0.5),
+        life: life * r(0.5, 1.2),
+        size: size * r(0.5, 1.3),
+        grow: 0.2,
+        color,
+        alpha: r(0.5, 1),
+        gravity: -0.6,
+        drag: 1,
+        shape: SHAPE.dot,
+        streak: 0,
+        bounce: 0,
       });
       this.glow.emit(s);
     }
@@ -117,15 +216,50 @@ export class Effects {
 
   private flare(x: number, y: number, z: number, size: number, color: Rgb, life: number, alpha = 0.8): void {
     this.glow.emit(
-      Object.assign(this.spec, { x, y, z, vx: 0, vy: 0, vz: 0, life, size, grow: 1.5, color, alpha, gravity: 0, drag: 0, shape: SHAPE.dot, streak: 0, bounce: 0 }),
+      Object.assign(this.spec, {
+        x,
+        y,
+        z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        life,
+        size,
+        grow: 1.5,
+        color,
+        alpha,
+        gravity: 0,
+        drag: 0,
+        shape: SHAPE.dot,
+        streak: 0,
+        bounce: 0,
+      }),
     );
   }
 
-  private chunks(target: Debris, x: number, y: number, z: number, angle: number, count: number, speed: number, size: number): void {
+  private chunks(
+    target: Debris,
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    count: number,
+    speed: number,
+    size: number,
+  ): void {
     for (let i = 0; i < count * Math.min(1, this.amount); i++) {
       const a = angle + r(-1.1, 1.1);
       const v = speed * r(0.3, 1);
-      target.emit(x + r(-0.15, 0.15), y, z + r(-0.15, 0.15), dirX(a) * v, r(1.6, 4.6), dirZ(a) * v, size * r(0.6, 1.5), r(0.9, 1.9));
+      target.emit(
+        x + r(-0.15, 0.15),
+        y,
+        z + r(-0.15, 0.15),
+        dirX(a) * v,
+        r(1.6, 4.6),
+        dirZ(a) * v,
+        size * r(0.6, 1.5),
+        r(0.9, 1.9),
+      );
     }
   }
 
@@ -136,7 +270,10 @@ export class Effects {
       case 'swing': {
         this.freshSwing = true;
         const heavy = e.weight === 'heavy';
-        this.trail.start(heavy ? 0xffe2b0 : e.weight === 'finisher' ? 0xf4ecff : 0xcfe0ff, heavy ? 1.7 : e.weight === 'finisher' ? 1.35 : 1);
+        this.trail.start(
+          heavy ? 0xffe2b0 : e.weight === 'finisher' ? 0xf4ecff : 0xcfe0ff,
+          heavy ? 1.7 : e.weight === 'finisher' ? 1.35 : 1,
+        );
         if (heavy) {
           this.camera.kick(e.facing, 0.12);
           this.dust(e.x, 0.05, e.z, 6, 0.5, 2.2, 0.3);
@@ -214,7 +351,14 @@ export class Effects {
     this.motes(e.x, small ? 0.2 : 0.6, e.z, small ? 12 : 26, small ? 0.3 : 0.5, 2, CURSE, 1.3, 0.06);
     this.sparks(e.x, y, e.z, e.angle, 1.5, small ? 10 : 22, 8, CURSE);
     this.marks.add(MARK.burst, e.x, e.z, small ? 1.1 : 1.9, 0.5, 0x8030ff, { power: 0.9 });
-    this.marks.add(MARK.ash, e.x + dirX(e.angle) * 0.7, e.z + dirZ(e.angle) * 0.7, small ? 0.75 : 1.35, 26, 0x1c1418);
+    this.marks.add(
+      MARK.ash,
+      e.x + dirX(e.angle) * 0.7,
+      e.z + dirZ(e.angle) * 0.7,
+      small ? 0.75 : 1.35,
+      26,
+      0x1c1418,
+    );
     this.lights.flash(e.x, 1, e.z, 0x8a3cff, small ? 12 : 22, 0.4);
     this.camera.shake(small ? 0.08 : 0.2);
   }
@@ -225,11 +369,22 @@ export class Effects {
     if (!enemy || !attack) return;
     if (e.heavy) {
       this.marks.add(MARK.sector, e.x, e.z, attack.reach + attack.lunge, e.duration, DANGER, {
-        angle: enemy.facing, arc: attack.arc, owner: e.enemy, power: 1.15,
+        angle: enemy.facing,
+        arc: attack.arc,
+        owner: e.enemy,
+        power: 1.15,
       });
     }
     const y = e.kind === 'rat' ? 0.55 : 1.95;
-    this.flare(e.x + dirX(enemy.facing) * 0.3, y, e.z + dirZ(enemy.facing) * 0.3, e.heavy ? 0.42 : 0.28, [3, 0.7, 0.3], 0.2, 0.9);
+    this.flare(
+      e.x + dirX(enemy.facing) * 0.3,
+      y,
+      e.z + dirZ(enemy.facing) * 0.3,
+      e.heavy ? 0.42 : 0.28,
+      [3, 0.7, 0.3],
+      0.2,
+      0.9,
+    );
   }
 
   private strike(e: Extract<SimEvent, { type: 'strike' }>): void {
@@ -285,7 +440,8 @@ export class Effects {
     if (this.emberTimer <= 0) {
       this.emberTimer = 0.09;
       const e = world.enemies[Math.floor(Math.random() * world.enemies.length)];
-      if (e && e.state !== 'dead') this.motes(e.x, e.def.kind === 'rat' ? 0.35 : 1.4, e.z, 1, 0.25, 0.7, CURSE, 0.9, 0.035);
+      if (e && e.state !== 'dead')
+        this.motes(e.x, e.def.kind === 'rat' ? 0.35 : 1.4, e.z, 1, 0.25, 0.7, CURSE, 0.9, 0.035);
     }
     this.marks.update(dt);
     this.glow.update(dt);

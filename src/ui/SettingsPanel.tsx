@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { TEXT } from '../content/text/en.ts';
 import { isFullscreen, onFullscreenChange, toggleFullscreen } from '../platform/display.ts';
-import { type Action, ACTIONS, KEY_PRESETS, type KeyPreset, type Settings } from '../save/settings.ts';
+import { ACTIONS, type Action, KEY_PRESETS, type KeyPreset, type Settings } from '../save/settings.ts';
 import { useUi } from './store.ts';
 import css from './ui.module.css';
 
@@ -43,11 +43,25 @@ function Slider({ name, label }: { name: NumberSetting; label: string }) {
   );
 }
 
-function Choices<T extends string>({ value, options, onPick }: { value: T; options: readonly (readonly [T, string])[]; onPick: (v: T) => void }) {
+function Choices<T extends string>({
+  value,
+  options,
+  onPick,
+}: {
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onPick: (v: T) => void;
+}) {
   return (
     <div className={css.choices}>
       {options.map(([id, label]) => (
-        <button key={id} type="button" className={css.choice} aria-pressed={id === value} onClick={() => onPick(id)}>
+        <button
+          key={id}
+          type="button"
+          className={css.choice}
+          aria-pressed={id === value}
+          onClick={() => onPick(id)}
+        >
           {label}
         </button>
       ))}
@@ -65,7 +79,11 @@ function Flag({ name, label, hint }: { name: FlagSetting; label: string; hint?: 
   const change = useUi((s) => s.change);
   return (
     <Row label={label} hint={hint}>
-      <Choices value={value ? 'on' : 'off'} options={ON_OFF} onPick={(v) => change({ [name]: v === 'on' } as Partial<Settings>)} />
+      <Choices
+        value={value ? 'on' : 'off'}
+        options={ON_OFF}
+        onPick={(v) => change({ [name]: v === 'on' } as Partial<Settings>)}
+      />
     </Row>
   );
 }
@@ -80,12 +98,18 @@ function Picture() {
       <Row label={TEXT.quality} hint={TEXT.qualityHint}>
         <Choices
           value={quality}
-          options={(['low', 'medium', 'high', 'ultra'] as const).map((q) => [q, TEXT.qualityName[q]] as const)}
+          options={(['low', 'medium', 'high', 'ultra'] as const).map(
+            (q) => [q, TEXT.qualityName[q]] as const,
+          )}
           onPick={(q) => change({ quality: q })}
         />
       </Row>
       <Row label={TEXT.fullscreen}>
-        <Choices value={full ? 'on' : 'off'} options={ON_OFF} onPick={(v) => (v === 'on') !== full && void toggleFullscreen()} />
+        <Choices
+          value={full ? 'on' : 'off'}
+          options={ON_OFF}
+          onPick={(v) => (v === 'on') !== full && void toggleFullscreen()}
+        />
       </Row>
       <Slider name="shake" label={TEXT.shake} />
       <Slider name="flash" label={TEXT.flash} />
@@ -127,12 +151,20 @@ function Keys() {
       setTimeout(() => window.removeEventListener('click', swallow, true), 60);
     };
   }, [waiting, keys, change]);
-  const preset = (Object.keys(KEY_PRESETS) as KeyPreset[]).find((p) => ACTIONS.every((a) => KEY_PRESETS[p][a] === keys[a]));
+  const preset = (Object.keys(KEY_PRESETS) as KeyPreset[]).find((p) =>
+    ACTIONS.every((a) => KEY_PRESETS[p][a] === keys[a]),
+  );
   return (
     <>
       <div className={css.choices}>
         {(Object.keys(KEY_PRESETS) as KeyPreset[]).map((p) => (
-          <button key={p} type="button" className={css.choice} aria-pressed={p === preset} onClick={() => change({ keys: KEY_PRESETS[p] })}>
+          <button
+            key={p}
+            type="button"
+            className={css.choice}
+            aria-pressed={p === preset}
+            onClick={() => change({ keys: KEY_PRESETS[p] })}
+          >
             {TEXT.preset[p]}
           </button>
         ))}
@@ -157,7 +189,14 @@ export function SettingsPanel() {
         <h2>{TEXT.settings}</h2>
         <div className={css.tabs} role="tablist">
           {(Object.keys(TEXT.tabs) as Tab[]).map((t) => (
-            <button key={t} type="button" role="tab" className={css.tab} aria-selected={t === tab} onClick={() => setTab(t)}>
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              className={css.tab}
+              aria-selected={t === tab}
+              onClick={() => setTab(t)}
+            >
               {TEXT.tabs[t]}
             </button>
           ))}
@@ -175,7 +214,11 @@ export function SettingsPanel() {
           {tab === 'keys' && <Keys />}
         </div>
         <div className={css.panelFoot}>
-          <button type="button" className={`${css.button} ${css.small}`} onClick={() => set({ settingsOpen: false })}>
+          <button
+            type="button"
+            className={`${css.button} ${css.small}`}
+            onClick={() => set({ settingsOpen: false })}
+          >
             {TEXT.back}
           </button>
         </div>

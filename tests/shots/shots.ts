@@ -12,7 +12,9 @@ const jobs = process.argv
   .split('\n--\n')
   .map((j) => j.split('\n'))
   .filter((j) => j[0]);
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
 await Promise.all(
   jobs.map(async ([out, query = '', w = '1600', h = '900']) => {
     const page = await browser.newPage({ viewport: { width: Number(w), height: Number(h) } });

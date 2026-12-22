@@ -215,14 +215,20 @@ export class AudioEngine {
   handle(e: SimEvent, world: World): void {
     switch (e.type) {
       case 'swing':
-        this.play(e.weight === 'light' ? 'swing' : 'swingBig', { x: e.x, pitch: e.attack === 'backslash' ? 1.1 : e.weight === 'heavy' ? 0.82 : 1 });
+        this.play(e.weight === 'light' ? 'swing' : 'swingBig', {
+          x: e.x,
+          pitch: e.attack === 'backslash' ? 1.1 : e.weight === 'heavy' ? 0.82 : 1,
+        });
         break;
       case 'heavyWindup':
         this.play('charge', { x: e.x });
         break;
       case 'hit': {
         const small = e.kind === 'rat';
-        this.play(e.weight === 'light' ? 'hit' : 'hitBig', { x: e.x, pitch: small ? 1.22 : e.weight === 'heavy' ? 0.88 : 1 });
+        this.play(e.weight === 'light' ? 'hit' : 'hitBig', {
+          x: e.x,
+          pitch: small ? 1.22 : e.weight === 'heavy' ? 0.88 : 1,
+        });
         if (e.crit) this.play('critical', { x: e.x });
         if (e.killed) this.play(small ? 'ratDeath' : 'crumble', { x: e.x });
         if (e.weight === 'heavy') this.push(0.5, 0.15);

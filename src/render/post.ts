@@ -32,7 +32,7 @@ class GradeEffect extends Effect {
         c*=1.-smoothstep(.1,.52,d)*.72;
         float edge=smoothstep(.07,.42,d);
         float beat=.75+.25*sin(uTime*6.5);
-        c=mix(c,vec3(.42,.012,.01),clamp(edge*(uHurt*.95+uLow*.42*beat),0.,.85));
+        c=mix(c,vec3(.42,.012,.01),clamp(edge*(uHurt*.7+uLow*.42*beat),0.,.85));
         vec3 q3=fract(vec3(gl_FragCoord.xyx+fract(uTime*7.)*97.)*.1031); q3+=dot(q3,q3.yzx+33.33);
         c+=(fract((q3.x+q3.y)*q3.z)-.5)*.008;
         outputColor=vec4(c*uFade,inputColor.a);
@@ -58,7 +58,8 @@ const cleanPixels = (): ShaderPass =>
   new ShaderPass(
     new THREE.ShaderMaterial({
       uniforms: { inputBuffer: { value: null } },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }',
+      vertexShader:
+        'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }',
       fragmentShader: `varying vec2 vUv; uniform sampler2D inputBuffer;
         void main(){ vec4 c=texture2D(inputBuffer,vUv);
           bvec3 good=bvec3(c.r>=0.&&c.r<1e4,c.g>=0.&&c.g<1e4,c.b>=0.&&c.b<1e4);
@@ -73,7 +74,12 @@ export class PostStack {
   readonly composer: EffectComposer;
   private readonly grade = new GradeEffect();
 
-  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality) {
+  constructor(
+    renderer: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    quality: Quality,
+  ) {
     this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
     this.composer.addPass(new RenderPass(scene, camera));
     if (quality.occlusion !== 'off') {
@@ -100,7 +106,11 @@ export class PostStack {
       mipmapBlur: true,
       radius: 0.74,
     });
-    this.composer.addPass(quality.bloom ? new EffectPass(camera, bloom, tone, this.grade) : new EffectPass(camera, tone, this.grade));
+    this.composer.addPass(
+      quality.bloom
+        ? new EffectPass(camera, bloom, tone, this.grade)
+        : new EffectPass(camera, tone, this.grade),
+    );
     this.composer.addPass(new EffectPass(camera, new SMAAEffect()));
   }
 

@@ -24,7 +24,11 @@ export class TextureLab {
     this.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   }
 
-  private draw(target: THREE.WebGLRenderTarget, fragment: string, uniforms: Record<string, THREE.IUniform>): void {
+  private draw(
+    target: THREE.WebGLRenderTarget,
+    fragment: string,
+    uniforms: Record<string, THREE.IUniform>,
+  ): void {
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: fragment,
@@ -86,7 +90,12 @@ export class TextureLab {
         for(int i=0;i<16;i++){ float t=float(i)*2.399963; float r=3.+float(i)*1.7; o+=clamp((H(cos(t)*r,sin(t)*r)-here)*2.2,0.,.5); }
         gl_FragColor=vec4(n.xy*.5+.5, texture2D(b,vUv).r, clamp(1.-o/16.*3.,0.,1.));
       }`,
-      { a: { value: raw.texture }, b: { value: rough.texture }, px: { value: 1 / size }, k: { value: relief * size } },
+      {
+        a: { value: raw.texture },
+        b: { value: rough.texture },
+        px: { value: 1 / size },
+        k: { value: relief * size },
+      },
     );
     raw.dispose();
     rough.dispose();

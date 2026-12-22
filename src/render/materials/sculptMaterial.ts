@@ -43,7 +43,11 @@ vec3 bump(vec3 pos, vec3 n, vec2 dh, float face){
  * The one material for everything that is sculpted: characters, weapons, armour and props.
  * Colour, roughness, metal and glow come from the model itself.
  */
-export function createSculptMaterial(detail: THREE.Texture, rim = 0, shared?: SculptUniforms): SculptMaterial {
+export function createSculptMaterial(
+  detail: THREE.Texture,
+  rim = 0,
+  shared?: SculptUniforms,
+): SculptMaterial {
   const u: SculptUniforms = shared ?? {
     uFlash: { value: 0 },
     uDissolve: { value: 0 },
@@ -118,7 +122,7 @@ export function createSculptMaterial(detail: THREE.Texture, rim = 0, shared?: Sc
         )
         .replace(
           '#include <opaque_fragment>',
-          'outgoingLight=clamp(mix(outgoingLight,vec3(1.35,1.2,1.05),uFlash),0.,90.);\n#include <opaque_fragment>',
+          'outgoingLight=clamp(mix(outgoingLight,vec3(1.35,1.2,1.05)*(.3+.7*clamp(dot(outgoingLight,vec3(.4,.45,.15))*3.,0.,1.)),uFlash),0.,90.);\n#include <opaque_fragment>',
         );
   };
   return m;

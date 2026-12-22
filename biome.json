@@ -8,7 +8,7 @@
     "rules": {
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "error" },
-      "style": { "noNonNullAssertion": "warn" }
+      "style": { "noNonNullAssertion": "warn", "noDescendingSpecificity": "off" }
     }
   }
 }

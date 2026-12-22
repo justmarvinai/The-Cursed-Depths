@@ -1,7 +1,7 @@
 import { angleDelta, damp, lerpAngle, smoothstep, TAU } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
-import type { HumanStyle } from './humanStyles.ts';
 import { type FootTarget, HumanSolver } from './humanSolver.ts';
+import type { HumanStyle } from './humanStyles.ts';
 import { makePose, mixPose, P, type Pose, sampleClip } from './pose.ts';
 
 export interface HumanInput {
@@ -66,7 +66,17 @@ export class HumanAnimator {
     this.style = style;
     this.solver = new HumanSolver(style.proportions, style.gripLength);
     this.shown.set(style.stance);
-    const foot = (side: 1 | -1, out: FootTarget): Foot => ({ side, x: 0, z: 0, yaw: 0, fromX: 0, fromZ: 0, fromYaw: 0, step: 1, out });
+    const foot = (side: 1 | -1, out: FootTarget): Foot => ({
+      side,
+      x: 0,
+      z: 0,
+      yaw: 0,
+      fromX: 0,
+      fromZ: 0,
+      fromYaw: 0,
+      step: 1,
+      out,
+    });
     this.feet = [foot(-1, this.solver.footR), foot(1, this.solver.footL)];
   }
 
@@ -107,7 +117,8 @@ export class HumanAnimator {
     const lx = (input.vx * cos - input.vz * sin) / scale;
     const lz = (input.vx * sin + input.vz * cos) / scale;
     const speed = Math.hypot(lx, lz);
-    const runTarget = input.clip && input.clip !== 'dash' ? 0 : smoothstep(0.15, gait.fullSpeed / scale, speed);
+    const runTarget =
+      input.clip && input.clip !== 'dash' ? 0 : smoothstep(0.15, gait.fullSpeed / scale, speed);
     this.run += (runTarget - this.run) * damp(runTarget > this.run ? 18 : 13, dt);
     const run = this.run;
 
@@ -127,7 +138,8 @@ export class HumanAnimator {
     const turn = heading * 0.5;
     w[P.hipYaw] += (turn / RAD) * run + Math.sin(c) * -9 * run;
     w[P.chestYaw] += -(turn / RAD) * 0.7 * run + Math.sin(c) * 15 * run;
-    w[P.hipY] += (Math.cos(c * 2 + 0.6) * gait.bob - gait.bob * 0.3) * run + Math.sin(c) * gait.limp * 0.07 * run;
+    w[P.hipY] +=
+      (Math.cos(c * 2 + 0.6) * gait.bob - gait.bob * 0.3) * run + Math.sin(c) * gait.limp * 0.07 * run;
     w[P.hipX] += Math.sin(c) * 0.022 * run;
     w[P.hipRoll] += Math.sin(c) * (2.5 + gait.limp * 14) * run;
     w[P.chestRoll] -= Math.sin(c) * (2 + gait.limp * 9) * run;
@@ -261,7 +273,11 @@ export class HumanAnimator {
         const other = this.feet[right ? 1 : 0];
         const off = Math.hypot(wantX - f.x, wantZ - f.z);
         const limit = input.clip ? 0.1 : 0.2;
-        if (f.step >= 1 && (other.step >= 0.7 || off > 0.6) && (off > limit || Math.abs(angleDelta(f.yaw, wantYaw)) > 0.7)) {
+        if (
+          f.step >= 1 &&
+          (other.step >= 0.7 || off > 0.6) &&
+          (off > limit || Math.abs(angleDelta(f.yaw, wantYaw)) > 0.7)
+        ) {
           f.step = 0;
           f.fromX = f.x;
           f.fromZ = f.z;

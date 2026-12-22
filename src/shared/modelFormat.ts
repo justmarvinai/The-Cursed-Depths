@@ -67,7 +67,12 @@ export function decodeModel(buffer: ArrayBuffer): ModelData {
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, headLength))) as ModelHeader;
   let at = pad4(4 + headLength);
   const take = new Map<string, [number, number]>();
-  for (const [key, bytes] of layout(header.vertices, header.indices, header.shadow, header.bones.length > 0)) {
+  for (const [key, bytes] of layout(
+    header.vertices,
+    header.indices,
+    header.shadow,
+    header.bones.length > 0,
+  )) {
     take.set(key, [at, bytes]);
     at += bytes;
   }

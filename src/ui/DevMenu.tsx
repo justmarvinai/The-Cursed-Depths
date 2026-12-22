@@ -56,9 +56,24 @@ export function DevMenu({ game }: { game: Game }) {
         <dd>{world.seed}</dd>
       </dl>
       <div className={css.devRow}>
-        {button('God mode', cheat(() => { world.cheats.godMode = !world.cheats.godMode; }), world.cheats.godMode)}
-        {button('One hit', cheat(() => { world.cheats.oneHitKills = !world.cheats.oneHitKills; }), world.cheats.oneHitKills)}
-        {button('Heal', cheat(() => world.player.heal(world, 999)))}
+        {button(
+          'God mode',
+          cheat(() => {
+            world.cheats.godMode = !world.cheats.godMode;
+          }),
+          world.cheats.godMode,
+        )}
+        {button(
+          'One hit',
+          cheat(() => {
+            world.cheats.oneHitKills = !world.cheats.oneHitKills;
+          }),
+          world.cheats.oneHitKills,
+        )}
+        {button(
+          'Heal',
+          cheat(() => world.player.heal(world, 999)),
+        )}
       </div>
       <div className={css.devRow}>
         {button('+1 miner', spawn('miner', 1))}
@@ -66,20 +81,65 @@ export function DevMenu({ game }: { game: Game }) {
         {button('+5 rats', spawn('rat', 5))}
       </div>
       <div className={css.devRow}>
-        {button('Waves', cheat(() => { world.waves.enabled = !world.waves.enabled; }), world.waves.enabled)}
-        {button('Clear room', cheat(() => { world.enemies.length = 0; }))}
-        {button('Hitboxes', () => { view.debug.mesh.visible = !view.debug.mesh.visible; }, view.debug.mesh.visible)}
+        {button(
+          'Waves',
+          cheat(() => {
+            world.waves.enabled = !world.waves.enabled;
+          }),
+          world.waves.enabled,
+        )}
+        {button(
+          'Clear room',
+          cheat(() => {
+            world.enemies.length = 0;
+          }),
+        )}
+        {button(
+          'Hitboxes',
+          () => {
+            view.debug.mesh.visible = !view.debug.mesh.visible;
+          },
+          view.debug.mesh.visible,
+        )}
       </div>
       <div className={css.devRow}>
-        <input type="number" min={1} max={99} value={wave} aria-label="Wave" onChange={(e) => setWave(Number(e.target.value))} />
-        {button('Jump to wave', cheat(() => { world.enemies.length = 0; world.waves.jumpTo(wave); }))}
+        <input
+          type="number"
+          min={1}
+          max={99}
+          value={wave}
+          aria-label="Wave"
+          onChange={(e) => setWave(Number(e.target.value))}
+        />
+        {button(
+          'Jump to wave',
+          cheat(() => {
+            world.enemies.length = 0;
+            world.waves.jumpTo(wave);
+          }),
+        )}
       </div>
       <div className={css.devRow}>
-        <input type="number" value={seed} placeholder="Seed" aria-label="Seed" onChange={(e) => setSeed(e.target.value)} />
+        <input
+          type="number"
+          value={seed}
+          placeholder="Seed"
+          aria-label="Seed"
+          onChange={(e) => setSeed(e.target.value)}
+        />
         {button('Start seed', () => game.start(Number(seed) || 1))}
       </div>
       <div className={css.devRow}>
-        {[0.1, 0.25, 0.5, 1].map((t) => button(`${t}×`, () => { game.timeScale = t; refresh((n) => n + 1); }, game.timeScale === t))}
+        {[0.1, 0.25, 0.5, 1].map((t) =>
+          button(
+            `${t}×`,
+            () => {
+              game.timeScale = t;
+              refresh((n) => n + 1);
+            },
+            game.timeScale === t,
+          ),
+        )}
       </div>
     </div>
   );

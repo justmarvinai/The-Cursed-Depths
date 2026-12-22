@@ -1,11 +1,11 @@
 import * as THREE from 'three';
+import { DASH, PLAYER } from '../../content/balance.ts';
 import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import { CORPSE_TIME, type Enemy } from '../../sim/entities/enemy.ts';
 import type { Player } from '../../sim/entities/player.ts';
-import { DASH, PLAYER } from '../../content/balance.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
-import { useSimpleShadow } from '../models/shadowRange.ts';
+import { castSimpleShadow } from '../models/shadowRange.ts';
 import { groundHeight } from '../scene/roomMesh.ts';
 import { Cape, type CapeBody } from './cape.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
@@ -24,10 +24,27 @@ const tip = new THREE.Matrix4();
 const smoothTime = (e: { t: number; pt: number }, alpha: number): number => e.pt + (e.t - e.pt) * alpha;
 
 /** Places a body: position and turn, then lift and fall. */
-function placeRoot(out: THREE.Matrix4, x: number, z: number, yaw: number, scale: number, lift: number, pitch: number, roll: number): void {
-  out.compose(position.set(x, groundHeight(x, z), z), quaternion.setFromEuler(euler.set(0, yaw, 0)), size.setScalar(scale));
+function placeRoot(
+  out: THREE.Matrix4,
+  x: number,
+  z: number,
+  yaw: number,
+  scale: number,
+  lift: number,
+  pitch: number,
+  roll: number,
+): void {
+  out.compose(
+    position.set(x, groundHeight(x, z), z),
+    quaternion.setFromEuler(euler.set(0, yaw, 0)),
+    size.setScalar(scale),
+  );
   if (lift !== 0 || pitch !== 0 || roll !== 0) {
-    tip.compose(position.set(0, lift, 0), quaternion.setFromEuler(euler.set(pitch * RAD, 0, roll * RAD)), size.setScalar(1));
+    tip.compose(
+      position.set(0, lift, 0),
+      quaternion.setFromEuler(euler.set(pitch * RAD, 0, roll * RAD)),
+      size.setScalar(1),
+    );
     out.multiply(tip);
   }
 }
@@ -43,14 +60,28 @@ export class HeroActor {
   readonly animator = new HumanAnimator(HERO_STYLE);
   readonly root = new THREE.Matrix4();
   /** Filled every frame while the blade cuts: where it was between the last frame and this one. */
-  readonly trail: WeaponSample[] = Array.from({ length: 10 }, () => ({ base: new THREE.Vector3(), tip: new THREE.Vector3() }));
+  readonly trail: WeaponSample[] = Array.from({ length: 10 }, () => ({
+    base: new THREE.Vector3(),
+    tip: new THREE.Vector3(),
+  }));
   trailCount = 0;
   private readonly body: THREE.SkinnedMesh;
   private readonly sword: THREE.Mesh;
   private readonly cape: Cape;
   private readonly capeBody: CapeBody;
   private readonly chest = new THREE.Matrix4();
-  private readonly input: HumanInput = { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, clip: null, phase: 0, key: '', fade: 0.1, tremble: 0 };
+  private readonly input: HumanInput = {
+    x: 0,
+    z: 0,
+    yaw: 0,
+    vx: 0,
+    vz: 0,
+    clip: null,
+    phase: 0,
+    key: '',
+    fade: 0.1,
+    tremble: 0,
+  };
   private readonly previous = { phase: 0, x: 0, z: 0, yaw: 0, attack: '' };
   private action = 0;
   private lastState = '';
@@ -60,16 +91,33 @@ export class HeroActor {
     this.material = createSculptMaterial(detail, 0.85);
     this.body = createSkinned(library.get('hero'), this.material, this.animator.solver.matrices);
     this.body.matrixAutoUpdate = false;
-    this.sword = new THREE.Mesh(library.get('longsword').geometry, createSculptMaterial(detail, 0.35, this.material.u));
+    this.sword = new THREE.Mesh(
+      library.get('longsword').geometry,
+      createSculptMaterial(detail, 0.35, this.material.u),
+    );
     this.sword.castShadow = true;
-    useSimpleShadow(this.sword);
+    castSimpleShadow(this.sword);
     this.sword.matrixAutoUpdate = false;
     this.sword.frustumCulled = false;
     const cloth = createSculptMaterial(detail, 0.5, this.material.u);
     cloth.side = THREE.DoubleSide;
     this.cape = new Cape(cloth, HERO_STYLE.scale);
-    const capsule = (r: number) => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), r: r * HERO_STYLE.scale });
-    this.capeBody = { capsules: [capsule(0.215), capsule(0.2), capsule(0.125), capsule(0.125), capsule(0.105), capsule(0.105), capsule(0.12)] };
+    const capsule = (r: number) => ({
+      a: new THREE.Vector3(),
+      b: new THREE.Vector3(),
+      r: r * HERO_STYLE.scale,
+    });
+    this.capeBody = {
+      capsules: [
+        capsule(0.215),
+        capsule(0.2),
+        capsule(0.125),
+        capsule(0.125),
+        capsule(0.105),
+        capsule(0.105),
+        capsule(0.12),
+      ],
+    };
     this.group.add(this.body, this.sword, this.cape.mesh);
   }
 
@@ -109,7 +157,9 @@ export class HeroActor {
     i.vz = p.vz;
     i.fade = 0.12;
     i.tremble = 0;
-    const fresh = p.state !== this.lastState || (p.state === 'attack' && t < this.previous.phase - 1e-4 && p.attack?.id !== this.previous.attack);
+    const fresh =
+      p.state !== this.lastState ||
+      (p.state === 'attack' && t < this.previous.phase - 1e-4 && p.attack?.id !== this.previous.attack);
     if (fresh) this.action++;
     this.lastState = p.state;
     switch (p.state) {
@@ -157,7 +207,14 @@ export class HeroActor {
   private updateCape(dt: number): void {
     const s = this.animator.solver;
     this.chest.fromArray(s.matrices, 2 * 16).premultiply(this.root);
-    const pairs: [number, number][] = [[0, 2], [2, 3], [10, 11], [13, 14], [11, 12], [14, 15]];
+    const pairs: [number, number][] = [
+      [0, 2],
+      [2, 3],
+      [10, 11],
+      [13, 14],
+      [11, 12],
+      [14, 15],
+    ];
     pairs.forEach(([a, b], k) => {
       const c = this.capeBody.capsules[k];
       this.joint(a, c.a);
@@ -182,7 +239,16 @@ export class HeroActor {
         const phase = lerp(last.phase, i.phase, u);
         if (phase < 0.96 || phase > 2.3) continue;
         this.animator.solveAt(i.clip, phase);
-        placeRoot(this.root, lerp(last.x, i.x, u), lerp(last.z, i.z, u), lerpAngle(last.yaw, i.yaw, u), HERO_STYLE.scale, 0, 0, 0);
+        placeRoot(
+          this.root,
+          lerp(last.x, i.x, u),
+          lerp(last.z, i.z, u),
+          lerpAngle(last.yaw, i.yaw, u),
+          HERO_STYLE.scale,
+          0,
+          0,
+          0,
+        );
         const s = this.trail[this.trailCount++];
         const { weaponBase, bladeDirection } = this.animator.solver;
         s.base.copy(weaponBase).addScaledVector(bladeDirection, 0.42).applyMatrix4(this.root);
@@ -238,12 +304,14 @@ class EnemyLook {
     this.flash = Math.max(0, this.flash - dt * 9);
     u.uFlash.value = this.flash * 0.85;
     let goal = 0;
-    if (e.state === 'windup') goal = 0.25 + smoothstep(0.3, 1, e.attackPhase(t)) * (e.attack?.heavy ? 1.1 : 0.6);
+    if (e.state === 'windup')
+      goal = 0.25 + smoothstep(0.3, 1, e.attackPhase(t)) * (e.attack?.heavy ? 1.1 : 0.6);
     else if (e.state === 'attack') goal = 0.7;
     this.charge += (goal - this.charge) * Math.min(1, dt * 16);
     u.uCharge.value = this.charge;
     u.uDissolve.value = e.state === 'dead' ? smoothstep(0.42, CORPSE_TIME, t) : 0;
-    u.uGlow.value = e.state === 'dead' ? Math.max(0, 1 - t * 2.4) : e.state === 'windup' ? 1 + this.charge : 1;
+    u.uGlow.value =
+      e.state === 'dead' ? Math.max(0, 1 - t * 2.4) : e.state === 'windup' ? 1 + this.charge : 1;
   }
 }
 
@@ -254,7 +322,18 @@ export class MinerActor implements EnemyActor {
   private readonly body: THREE.SkinnedMesh;
   private readonly pick: THREE.Mesh;
   private readonly root = new THREE.Matrix4();
-  private readonly input: HumanInput = { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, clip: null, phase: 0, key: '', fade: 0.12, tremble: 0 };
+  private readonly input: HumanInput = {
+    x: 0,
+    z: 0,
+    yaw: 0,
+    vx: 0,
+    vz: 0,
+    clip: null,
+    phase: 0,
+    key: '',
+    fade: 0.12,
+    tremble: 0,
+  };
   /** The point of the pick in the world, for its trail. */
   readonly trail: WeaponSample = { base: new THREE.Vector3(), tip: new THREE.Vector3() };
   private windups = 0;
@@ -265,9 +344,12 @@ export class MinerActor implements EnemyActor {
     this.look = new EnemyLook(detail);
     this.body = createSkinned(library.get('miner'), this.look.material, this.animator.solver.matrices);
     this.body.matrixAutoUpdate = false;
-    this.pick = new THREE.Mesh(library.get('pickaxe').geometry, createSculptMaterial(detail, 0.5, this.look.material.u));
+    this.pick = new THREE.Mesh(
+      library.get('pickaxe').geometry,
+      createSculptMaterial(detail, 0.5, this.look.material.u),
+    );
     this.pick.castShadow = this.pick.receiveShadow = true;
-    useSimpleShadow(this.pick);
+    castSimpleShadow(this.pick);
     this.pick.matrixAutoUpdate = false;
     this.pick.frustumCulled = false;
     this.group.add(this.body, this.pick);
@@ -334,7 +416,16 @@ export class MinerActor implements EnemyActor {
     }
     this.animator.update(i, dt);
     const pose = this.animator.current;
-    placeRoot(this.root, i.x, i.z, i.yaw, MINER_STYLE.scale * this.build, pose[P.lift], pose[P.tip], pose[P.tilt]);
+    placeRoot(
+      this.root,
+      i.x,
+      i.z,
+      i.yaw,
+      MINER_STYLE.scale * this.build,
+      pose[P.lift],
+      pose[P.tip],
+      pose[P.tilt],
+    );
     this.body.matrix.copy(this.root);
     this.body.matrixWorldNeedsUpdate = true;
     this.pick.matrix.multiplyMatrices(this.root, this.animator.solver.weapon);
@@ -398,7 +489,16 @@ export class RatActor implements EnemyActor {
     const yaw = lerpAngle(e.pfacing, e.facing, alpha);
     this.animator.update({ vx: e.vx, vz: e.vz, yaw, mode, phase }, dt);
     const a = this.animator;
-    placeRoot(this.body.matrix, lerp(e.px, e.x, alpha), lerp(e.pz, e.z, alpha), yaw, RAT_SCALE * this.build, a.lift, a.tip, a.roll);
+    placeRoot(
+      this.body.matrix,
+      lerp(e.px, e.x, alpha),
+      lerp(e.pz, e.z, alpha),
+      yaw,
+      RAT_SCALE * this.build,
+      a.lift,
+      a.tip,
+      a.roll,
+    );
     this.body.matrixWorldNeedsUpdate = true;
     this.body.castShadow = this.look.solid;
     this.look.update(e, t, dt);

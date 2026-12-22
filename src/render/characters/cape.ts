@@ -34,11 +34,20 @@ export class Cape {
     this.old = new Float32Array(COLS * ROWS * 3);
     const at = (c: number, r: number): THREE.Vector3 => {
       const t = r / (ROWS - 1);
-      return new THREE.Vector3(((c / (COLS - 1)) * 2 - 1) * (TOP + (BOTTOM - TOP) * t) * scale, -t * LENGTH * scale, 0);
+      return new THREE.Vector3(
+        ((c / (COLS - 1)) * 2 - 1) * (TOP + (BOTTOM - TOP) * t) * scale,
+        -t * LENGTH * scale,
+        0,
+      );
     };
     const link = (c0: number, r0: number, c1: number, r1: number, stiff: number): void => {
       if (c1 < 0 || c1 >= COLS || r1 >= ROWS) return;
-      this.links.push({ a: r0 * COLS + c0, b: r1 * COLS + c1, length: at(c0, r0).distanceTo(at(c1, r1)), stiff });
+      this.links.push({
+        a: r0 * COLS + c0,
+        b: r1 * COLS + c1,
+        length: at(c0, r0).distanceTo(at(c1, r1)),
+        stiff,
+      });
     };
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++) {
@@ -77,10 +86,17 @@ export class Cape {
         const rgb = edge ? [172, 118, 52] : [176 * shade, 60 * shade + dirt * 34, 62 * shade + dirt * 20];
         color.set([rgb[0], rgb[1], rgb[2], 235], o * 4);
         surface.set([235, edge ? 60 : 0, 0, 1], o * 4);
-        if (i < FINE_X - 1 && j < FINE_Y - 1) index.push(o, o + FINE_X, o + 1, o + 1, o + FINE_X, o + FINE_X + 1);
+        if (i < FINE_X - 1 && j < FINE_Y - 1)
+          index.push(o, o + FINE_X, o + 1, o + 1, o + FINE_X, o + FINE_X + 1);
       }
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute(
+      'position',
+      new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage),
+    );
+    g.setAttribute(
+      'normal',
+      new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage),
+    );
     g.setAttribute('aDetail', new THREE.BufferAttribute(detail, 3));
     g.setAttribute('aColor', new THREE.BufferAttribute(color, 4, true));
     g.setAttribute('aSurface', new THREE.BufferAttribute(surface, 4, true));
@@ -98,7 +114,9 @@ export class Cape {
     for (let c = 0; c < COLS; c++) {
       const u = (c / (COLS - 1)) * 2 - 1;
       this.lastAnchors[c].copy(this.anchors[c]);
-      this.anchors[c].set(u * TOP, 1.525 - Math.abs(u) * 0.02, -0.135 + Math.abs(u) ** 3 * 0.07).applyMatrix4(chest);
+      this.anchors[c]
+        .set(u * TOP, 1.525 - Math.abs(u) * 0.02, -0.135 + Math.abs(u) ** 3 * 0.07)
+        .applyMatrix4(chest);
     }
     const first = this.anchors[4];
     if (!this.ready || first.distanceTo(this.lastAnchors[4]) > 2.5) this.drop();

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
+import { AudioEngine } from '../audio/audioEngine.ts';
 import { DASH } from '../content/balance.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
-import { AudioEngine } from '../audio/audioEngine.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
 import { GameView } from '../render/gameView.ts';
@@ -15,7 +15,7 @@ import { idleInput } from '../sim/core/input.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { STEP, World } from '../sim/world.ts';
 import { Overlay } from '../ui/overlay.ts';
-import { useUi } from '../ui/store.ts';
+import { type Screen, useUi } from '../ui/store.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
@@ -48,6 +48,7 @@ export class Game {
   private fpsTime = 0;
   private fpsFrames = 0;
   private busy = false;
+  private screenBefore: Screen = 'title';
   private showZoom = TITLE_ZOOM;
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement) {
@@ -89,7 +90,12 @@ export class Game {
     useUi.getState().set({ step: TEXT.loading.room, progress: 0.4 });
     // Let the browser show the text before the heavy work begins.
     await new Promise((done) => setTimeout(done, 30));
-    const view = new GameView(this.canvas, this.library, QUALITY[quality]);
+    const { canvas } = this;
+    canvas.addEventListener('webglcontextlost', () => {
+      // Our own cleanup also ends in a lost context. Only the canvas on screen matters.
+      if (canvas === this.canvas && this.view && !this.busy) void this.recover();
+    });
+    const view = new GameView(canvas, this.library, QUALITY[quality]);
     await view.load(RAIL_HUB, this.field, Math.min(1, QUALITY[quality].particles));
     this.view = view;
     view.reset();
@@ -100,6 +106,7 @@ export class Game {
     if (this.busy) return;
     this.busy = true;
     const { screen, set } = useUi.getState();
+    if (screen !== 'loading') this.screenBefore = screen;
     set({ screen: 'loading', progress: 0.3 });
     const canvas = document.createElement('canvas');
     canvas.id = this.canvas.id;
@@ -109,8 +116,22 @@ export class Game {
     await this.build(quality);
     this.apply(useUi.getState().settings);
     this.view.update(this.world, 1, 0, this.aim.x, this.aim.z);
-    set({ screen });
+    set({ screen: this.screenBefore });
     this.busy = false;
+  }
+
+  /** The driver restarted or the computer slept. Everything on the graphics card is gone, so build it again. */
+  private async recover(): Promise<void> {
+    if (useUi.getState().screen === 'playing') this.pause();
+    for (let attempt = 1; ; attempt++) {
+      await new Promise((done) => setTimeout(done, 400 * attempt));
+      try {
+        return await this.rebuild(useUi.getState().settings.quality);
+      } catch (e) {
+        this.busy = false;
+        if (attempt === 4) return this.fail(e);
+      }
+    }
   }
 
   private apply(s: Settings, before?: Settings): void {
@@ -206,7 +227,9 @@ export class Game {
     this.fadeTarget = 1;
     this.audio.setPaused(false);
     this.audio.setMood('title');
-    useUi.getState().set({ screen: 'title', settingsOpen: false, devOpen: false, summary: null, banner: null });
+    useUi
+      .getState()
+      .set({ screen: 'title', settingsOpen: false, devOpen: false, summary: null, banner: null });
   }
 
   private showTitle(): void {
@@ -321,7 +344,12 @@ export class Game {
     const result = world.cheats.used ? { records, best: false } : addRun(storage, run);
     this.fadeTarget = 0.42;
     this.audio.setMood('death');
-    set({ screen: 'dead', records: result.records, summary: { ...run, best: result.best && run.kills > 0 }, banner: null });
+    set({
+      screen: 'dead',
+      records: result.records,
+      summary: { ...run, best: result.best && run.kills > 0 },
+      banner: null,
+    });
   }
 
   /** Hands the numbers to the interface, but only when one of them changed. */
@@ -337,7 +365,11 @@ export class Game {
       kills: world.kills,
     };
     if (
-      hud.health !== next.health || hud.maxHealth !== next.maxHealth || hud.dash !== next.dash || hud.wave !== next.wave || hud.kills !== next.kills
+      hud.health !== next.health ||
+      hud.maxHealth !== next.maxHealth ||
+      hud.dash !== next.dash ||
+      hud.wave !== next.wave ||
+      hud.kills !== next.kills
     )
       set({ hud: next });
   }

@@ -29,12 +29,29 @@ export class Debris {
     this.mesh.receiveShadow = true;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < CAPACITY; i++) {
-      this.chunks.push({ position: new THREE.Vector3(0, -9, 0), velocity: new THREE.Vector3(), axis: new THREE.Vector3(0, 1, 0), angle: 0, spin: 0, size: 0, life: 0 });
+      this.chunks.push({
+        position: new THREE.Vector3(0, -9, 0),
+        velocity: new THREE.Vector3(),
+        axis: new THREE.Vector3(0, 1, 0),
+        angle: 0,
+        spin: 0,
+        size: 0,
+        life: 0,
+      });
       this.mesh.setMatrixAt(i, this.matrix.makeScale(0, 0, 0));
     }
   }
 
-  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number): void {
+  emit(
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    size: number,
+    life: number,
+  ): void {
     const c = this.chunks[this.next];
     this.next = (this.next + 1) % CAPACITY;
     c.position.set(x, y, z);

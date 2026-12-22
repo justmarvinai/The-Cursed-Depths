@@ -1,5 +1,5 @@
-import type { Action, KeyPreset } from '../../save/settings.ts';
 import type { QualityLevel } from '../../render/quality.ts';
+import type { Action, KeyPreset } from '../../save/settings.ts';
 
 /** Every word the player can read. */
 export const TEXT = {
@@ -18,6 +18,7 @@ export const TEXT = {
   waveCleared: 'Wave cleared',
   kills: (kills: number): string => (kills === 1 ? '1 slain' : `${kills} slain`),
   dash: 'Dash',
+  health: 'Health',
   paused: 'Paused',
   resume: 'Continue',
   restart: 'Start over',
@@ -55,10 +56,16 @@ export const TEXT = {
   mouse: 'Mouse',
   pressKey: 'Press a key…',
   taken: 'Already used',
-  preset: { standard: 'Standard keys', gdd: 'Keys from the design document' } satisfies Record<KeyPreset, string>,
+  preset: { standard: 'Standard keys', gdd: 'Keys from the design document' } satisfies Record<
+    KeyPreset,
+    string
+  >,
   tabs: { picture: 'Picture', sound: 'Sound', play: 'Game', keys: 'Keys' },
   quality: 'Quality',
-  qualityName: { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' } satisfies Record<QualityLevel, string>,
+  qualityName: { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' } satisfies Record<
+    QualityLevel,
+    string
+  >,
   qualityHint: 'Changing this rebuilds the room and takes a few seconds.',
   fullscreen: 'Fullscreen',
   shake: 'Screen shake',
@@ -73,13 +80,20 @@ export const TEXT = {
   on: 'On',
   off: 'Off',
   keyName: (code: string): string =>
-    ({ Mouse0: 'Left mouse', Mouse1: 'Middle mouse', Mouse2: 'Right mouse', Space: 'Space', Escape: 'Esc', ShiftLeft: 'Left shift', ControlLeft: 'Left ctrl' })[
-      code
-    ] ?? code.replace(/^(Key|Digit|Arrow)/, ''),
+    ({
+      Mouse0: 'Left mouse',
+      Mouse1: 'Middle mouse',
+      Mouse2: 'Right mouse',
+      Space: 'Space',
+      Escape: 'Esc',
+      ShiftLeft: 'Left shift',
+      ControlLeft: 'Left ctrl',
+    })[code] ?? code.replace(/^(Key|Digit|Arrow)/, ''),
   error: {
     title: 'The mine has collapsed',
     text: 'Something went wrong. Please send this message to the developers.',
     reload: 'Try again',
-    webgl: 'Your browser could not start the 3D graphics (WebGL 2). Please update it, or switch on hardware acceleration in its settings.',
+    webgl:
+      'Your browser could not start the 3D graphics (WebGL 2). Please update it, or switch on hardware acceleration in its settings.',
   },
 } as const;

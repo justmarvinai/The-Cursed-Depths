@@ -144,8 +144,7 @@ export const subtract = (a: Shape, b: Shape): Shape =>
 export const intersect = (a: Shape, b: Shape): Shape =>
   shape((x, y, z) => max(a.d(x, y, z), b.d(x, y, z)), a.r < b.r ? a.c : b.c, min(a.r, b.r));
 /** Turns a solid into a skin of the given half thickness. */
-export const shell = (a: Shape, t: number): Shape =>
-  shape((x, y, z) => abs(a.d(x, y, z)) - t, a.c, a.r + t);
+export const shell = (a: Shape, t: number): Shape => shape((x, y, z) => abs(a.d(x, y, z)) - t, a.c, a.r + t);
 export const inflate = (a: Shape, t: number): Shape => shape((x, y, z) => a.d(x, y, z) - t, a.c, a.r + t);
 
 /** Everything on one side of a plane. `n` points out of the kept side. */

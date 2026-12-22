@@ -117,7 +117,8 @@ export class RoomLights {
 
   update(time: number, dt: number): void {
     // The lamps take turns: each frame redraws the shadows of only one of them.
-    if (this.lampShadows.length > 0) this.lampShadows[this.turn++ % this.lampShadows.length].shadow.needsUpdate = true;
+    if (this.lampShadows.length > 0)
+      this.lampShadows[this.turn++ % this.lampShadows.length].shadow.needsUpdate = true;
     for (const l of this.lamps) {
       const lantern = l.source.kind === 'lantern';
       const f = lantern

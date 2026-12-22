@@ -57,7 +57,8 @@ export function filter(input: Signal, mode: 'low' | 'high' | 'band', frequency: 
   const k = 1 / q;
   let g = 0;
   for (let i = 0; i < input.length; i++) {
-    if (i % 16 === 0) g = Math.tan((Math.PI * Math.min(RATE * 0.45, Math.max(10, at(frequency, i / RATE)))) / RATE);
+    if (i % 16 === 0)
+      g = Math.tan((Math.PI * Math.min(RATE * 0.45, Math.max(10, at(frequency, i / RATE)))) / RATE);
     const a1 = 1 / (1 + g * (g + k));
     const v3 = input[i] - ic2;
     const v1 = a1 * ic1 + g * a1 * v3;
@@ -69,7 +70,12 @@ export function filter(input: Signal, mode: 'low' | 'high' | 'band', frequency: 
   return out;
 }
 
-export function tone(length: number, frequency: Curve, shape: 'sine' | 'saw' | 'square' = 'sine', phase = 0): Signal {
+export function tone(
+  length: number,
+  frequency: Curve,
+  shape: 'sine' | 'saw' | 'square' = 'sine',
+  phase = 0,
+): Signal {
   const out = silence(length);
   let p = phase;
   for (let i = 0; i < out.length; i++) {
@@ -79,7 +85,12 @@ export function tone(length: number, frequency: Curve, shape: 'sine' | 'saw' | '
     if (shape === 'sine') out[i] = Math.sin(f * Math.PI * 2);
     else {
       // Softened corners keep the harsh digital edge away.
-      const soft = (x: number): number => (x < step ? 2 * (x / step) - (x / step) ** 2 - 1 : x > 1 - step ? ((x - 1) / step) ** 2 + 2 * ((x - 1) / step) + 1 : 0);
+      const soft = (x: number): number =>
+        x < step
+          ? 2 * (x / step) - (x / step) ** 2 - 1
+          : x > 1 - step
+            ? ((x - 1) / step) ** 2 + 2 * ((x - 1) / step) + 1
+            : 0;
       out[i] = shape === 'saw' ? 2 * f - 1 - soft(f) : (f < 0.5 ? 1 : -1) + soft(f) - soft((f + 0.5) % 1);
     }
   }
@@ -87,7 +98,14 @@ export function tone(length: number, frequency: Curve, shape: 'sine' | 'saw' | '
 }
 
 /** Ringing metal or glass: many tones that do not fit together, each fading at its own speed. */
-export function ring(length: number, base: number, ratios: readonly number[], tail: number, random: () => number, bright = 0.6): Signal {
+export function ring(
+  length: number,
+  base: number,
+  ratios: readonly number[],
+  tail: number,
+  random: () => number,
+  bright = 0.6,
+): Signal {
   const out = silence(length);
   ratios.forEach((ratio, n) => {
     const f = base * ratio * (1 + (random() - 0.5) * 0.012);
@@ -97,7 +115,8 @@ export function ring(length: number, base: number, ratios: readonly number[], ta
     const start = random() * 6.28;
     // A second, slightly detuned tone makes the ring shimmer.
     const w2 = w * (1 + 0.0016 * (random() + 0.3));
-    for (let i = 0; i < out.length; i++) out[i] += (Math.sin(i * w + start) + Math.sin(i * w2) * 0.6) * gain * Math.exp((-i / RATE) * k);
+    for (let i = 0; i < out.length; i++)
+      out[i] += (Math.sin(i * w + start) + Math.sin(i * w2) * 0.6) * gain * Math.exp((-i / RATE) * k);
   });
   return out;
 }

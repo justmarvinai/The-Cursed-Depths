@@ -8,7 +8,7 @@ import { createFloorMaterial, createRockMaterial } from '../materials/floorMater
 import type { TextureLab } from '../materials/textureLab.ts';
 import { FLOOR_GLSL, GRAVEL_GLSL, ROCK_GLSL } from '../materials/worldTextures.ts';
 import type { ModelLibrary } from '../models/library.ts';
-import { useSimpleShadow } from '../models/shadowRange.ts';
+import { castSimpleShadow } from '../models/shadowRange.ts';
 import type { RockRequest, RockResult } from './rockMesher.ts';
 import { mergeStatic, railGeometry, type StaticPiece } from './staticMesh.ts';
 
@@ -63,7 +63,13 @@ export async function buildRoom(
   for (let i = 0; i < p.count; i++) p.setY(i, groundHeight(p.getX(i), p.getZ(i)));
   const floor = new THREE.Mesh(
     floorGeometry,
-    createFloorMaterial(slabs, gravel, zoneTexture(template, field, railPoints), new THREE.Vector2(16, 10.5), time),
+    createFloorMaterial(
+      slabs,
+      gravel,
+      zoneTexture(template, field, railPoints),
+      new THREE.Vector2(16, 10.5),
+      time,
+    ),
   );
   floor.receiveShadow = true;
   floor.renderOrder = -10;
@@ -78,7 +84,14 @@ export async function buildRoom(
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const rad = Math.PI / 180;
-  const put = (model: string, at: THREE.Vector3, scale: THREE.Vector3, detailScale: number, shade = 1, flat = false): void => {
+  const put = (
+    model: string,
+    at: THREE.Vector3,
+    scale: THREE.Vector3,
+    detailScale: number,
+    shade = 1,
+    flat = false,
+  ): void => {
     (flat ? clutter : pieces).push({
       geometry: library.get(model).geometry,
       matrix: m.compose(at, q, scale).clone(),
@@ -118,10 +131,21 @@ export async function buildRoom(
       const t = (i + 0.5) / ties;
       rail.getPointAt(t, at);
       const dir = rail.getTangentAt(t);
-      e.set(rng.range(-0.02, 0.02), Math.atan2(dir.x, dir.z) + rng.range(-0.05, 0.05), rng.range(-0.02, 0.02));
+      e.set(
+        rng.range(-0.02, 0.02),
+        Math.atan2(dir.x, dir.z) + rng.range(-0.05, 0.05),
+        rng.range(-0.02, 0.02),
+      );
       q.setFromEuler(e);
       at.y = groundHeight(at.x, at.z) + 0.012 + rng.range(-0.012, 0.008);
-      put('sleeper', at, new THREE.Vector3(rng.range(0.94, 1.06), 1, rng.range(0.9, 1.15)), 1, rng.range(0.82, 1.1), true);
+      put(
+        'sleeper',
+        at,
+        new THREE.Vector3(rng.range(0.94, 1.06), 1, rng.range(0.9, 1.15)),
+        1,
+        rng.range(0.82, 1.1),
+        true,
+      );
     }
     for (const side of [-RAIL_GAUGE, RAIL_GAUGE])
       pieces.push({
@@ -142,7 +166,8 @@ export async function buildRoom(
     if (d < -0.05) continue;
     const chance = d < 0.5 ? 0.95 : d < 1.2 ? 0.4 : 0.075;
     if (!rng.chance(chance)) continue;
-    const size = (d < 0.7 ? rng.range(0.5, 2.6) : rng.range(0.3, 1.0)) * (rng.chance(0.06) && d < 0.8 ? 1.7 : 1);
+    const size =
+      (d < 0.7 ? rng.range(0.5, 2.6) : rng.range(0.3, 1.0)) * (rng.chance(0.06) && d < 0.8 ? 1.7 : 1);
     e.set(rng.range(0, 6), rng.range(0, 6), rng.range(0, 6));
     q.setFromEuler(e);
     put(
@@ -156,7 +181,7 @@ export async function buildRoom(
   }
   const props = new THREE.Mesh(mergeStatic(pieces), sculpt);
   props.castShadow = props.receiveShadow = true;
-  useSimpleShadow(props);
+  castSimpleShadow(props);
   props.name = 'props';
   const ground = new THREE.Mesh(mergeStatic(clutter), sculpt);
   ground.receiveShadow = true;
@@ -178,7 +203,11 @@ export async function buildRoom(
 }
 
 /** Red: distance to walls. Green: gravel. Blue: water. Alpha: strength of the curse. */
-function zoneTexture(template: RoomTemplate, field: RoomField, rail: readonly THREE.Vector3[]): THREE.DataTexture {
+function zoneTexture(
+  template: RoomTemplate,
+  field: RoomField,
+  rail: readonly THREE.Vector3[],
+): THREE.DataTexture {
   const w = 256;
   const h = 168;
   const data = new Uint8Array(w * h * 4);

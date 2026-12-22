@@ -96,7 +96,8 @@ export class RatAnimator {
     if (input.mode === 'leap') this.leap(input.phase);
     else if (input.mode === 'spawn') {
       const p = input.phase;
-      this.lift = lerp(-0.55, 0, smoothstep(0, 0.6, p)) + Math.sin(clamp((p - 0.35) / 0.65, 0, 1) * Math.PI) * 0.3;
+      this.lift =
+        lerp(-0.55, 0, smoothstep(0, 0.6, p)) + Math.sin(clamp((p - 0.35) / 0.65, 0, 1) * Math.PI) * 0.3;
       this.tip = lerp(-75, 0, smoothstep(0.25, 0.85, p));
       a[BONE.jaw].x = 30;
       for (const l of [BONE.legFR, BONE.legFL]) a[l].x = -40 + Math.sin(p * 40 + l) * 40 * (1 - p);
@@ -142,7 +143,8 @@ export class RatAnimator {
       a[BONE.jaw].x = 8 + 26 * p;
       for (const l of [BONE.legFR, BONE.legFL]) a[l].x = -30 * p;
       for (const l of [BONE.legBR, BONE.legBL]) a[l].x = -24 * p;
-      for (let i = 0; i < 4; i++) a[BONE.tail + i].set(i === 0 ? 16 * p : 7 * p, Math.sin(this.time * 17 + i) * 6 * p, 0);
+      for (let i = 0; i < 4; i++)
+        a[BONE.tail + i].set(i === 0 ? 16 * p : 7 * p, Math.sin(this.time * 17 + i) * 6 * p, 0);
     } else if (phase < 2) {
       const p = phase - 1;
       this.lift = Math.sin(p * Math.PI) * 0.5;
@@ -179,7 +181,8 @@ export class RatAnimator {
       const o = i * 16;
       const r = rest[i];
       for (let c = 0; c < 12; c++) this.matrices[o + c] = s[c];
-      for (let c = 0; c < 3; c++) this.matrices[o + 12 + c] = s[12 + c] - (s[c] * r.x + s[4 + c] * r.y + s[8 + c] * r.z);
+      for (let c = 0; c < 3; c++)
+        this.matrices[o + 12 + c] = s[12 + c] - (s[c] * r.x + s[4 + c] * r.y + s[8 + c] * r.z);
       this.matrices[o + 15] = 1;
     }
   }

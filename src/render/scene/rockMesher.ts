@@ -41,7 +41,9 @@ export function buildRock(q: RockRequest): RockResult {
     const fz = gz - cz;
     const i = cz * q.cols + cx;
     const w = q.walls;
-    return (w[i] * (1 - fx) + w[i + 1] * fx) * (1 - fz) + (w[i + q.cols] * (1 - fx) + w[i + q.cols + 1] * fx) * fz;
+    return (
+      (w[i] * (1 - fx) + w[i + 1] * fx) * (1 - fz) + (w[i + q.cols] * (1 - fx) + w[i + q.cols + 1] * fx) * fz
+    );
   };
 
   // How high the rock stands. Walls between the camera and the room are cut low, so they hide nothing.
@@ -151,7 +153,12 @@ export function buildRock(q: RockRequest): RockResult {
       ao -= Math.max(0, 1 - free / (t * H)) * (0.34 / s);
     }
     const near =
-      at(gx + 1.4, gy, gz) + at(gx - 1.4, gy, gz) + at(gx, gy + 1.4, gz) + at(gx, gy - 1.4, gz) + at(gx, gy, gz + 1.4) + at(gx, gy, gz - 1.4);
+      at(gx + 1.4, gy, gz) +
+      at(gx - 1.4, gy, gz) +
+      at(gx, gy + 1.4, gz) +
+      at(gx, gy - 1.4, gz) +
+      at(gx, gy, gz + 1.4) +
+      at(gx, gy, gz - 1.4);
     data.set([clamp(ao, 0.05, 1), clamp((near / 6 / H) * 1.2, -1, 1), wall(x, z), y], v * 4);
   }
   return { position, normal, data, index: raw.indices };

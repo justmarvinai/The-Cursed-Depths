@@ -62,8 +62,6 @@ export function boot(ankle: V3, s: number, size: number): { upper: Shape[]; sole
       capsule(p(0, 0.075, 0.02), p(0.012, 0.058, 0.14), 0.058 * size, 0.05 * size),
       ellipsoid(p(0.014, 0.05, 0.165), [0.058 * size, 0.042 * size, 0.066 * size]),
     ],
-    sole: [
-      capsule(p(0, 0.016, -0.02), p(0.012, 0.016, 0.15), 0.062 * size, 0.064 * size),
-    ],
+    sole: [capsule(p(0, 0.016, -0.02), p(0.012, 0.016, 0.15), 0.062 * size, 0.064 * size)],
   };
 }

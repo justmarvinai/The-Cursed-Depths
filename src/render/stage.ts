@@ -31,7 +31,11 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement, library: ModelLibrary, quality: Quality) {
     this.library = library;
     this.quality = quality;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      powerPreference: 'high-performance',
+    });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
@@ -44,7 +48,15 @@ export class Stage {
 
   async load(template: RoomTemplate, field: RoomField): Promise<void> {
     const sculpt = createSculptMaterial(this.detail);
-    const room = await buildRoom(template, field, this.library, this.lab, sculpt, this.time, this.quality.textures);
+    const room = await buildRoom(
+      template,
+      field,
+      this.library,
+      this.lab,
+      sculpt,
+      this.time,
+      this.quality.textures,
+    );
     this.lights = new RoomLights(template, this.quality);
     this.atmosphere = new Atmosphere(this.lights.sources, this.quality.particles, this.time);
     this.scene.add(room, this.lights.group, this.atmosphere.group);

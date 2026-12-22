@@ -23,4 +23,11 @@
 - When meshing distance fields, skip empty blocks. Displaced shapes need a larger safety margin or holes appear.
 - Materials changed with `onBeforeCompile` need `customProgramCacheKey`, or variants share one shader.
 
+- One invalid pixel (NaN) turns the whole screen black, because bloom spreads it. Never normalise a vector that can be zero and never take `pow` of a negative number in a shader. `cleanPixels` in `post.ts` is the safety net, not an excuse.
+- Two sets of triangles can share one index buffer: `castSimpleShadow` draws only the simple set into shadow maps. This cut the load to a quarter.
+- `MeshoptEncoder.reorderMesh` reports 0 for vertices that no triangle uses. Skip them.
+- `n8ao` ships no types. Ours are in `src/`.
+- Changing the quality or losing the graphics context needs a new canvas. `Game.rebuild` does both.
+- After `reset()` the effects disappear with the next `tick`, not with the next `draw`.
+
 Add to these lists when you learn something that would cost the next session time.

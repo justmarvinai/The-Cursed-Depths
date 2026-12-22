@@ -6,7 +6,9 @@ import { SettingsPanel } from './SettingsPanel.tsx';
 import { useUi } from './store.ts';
 import css from './ui.module.css';
 
-const DevMenu = __DEV_TOOLS__ ? lazy(() => import('./DevMenu.tsx').then((m) => ({ default: m.DevMenu }))) : null;
+const DevMenu = __DEV_TOOLS__
+  ? lazy(() => import('./DevMenu.tsx').then((m) => ({ default: m.DevMenu })))
+  : null;
 
 function Loading() {
   const progress = useUi((s) => s.progress);
@@ -14,7 +16,12 @@ function Loading() {
   return (
     <div className={`${css.screen} ${css.loading}`}>
       <h1>{TEXT.title}</h1>
-      <div className={css.progress} role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-label={step}>
+      <div
+        className={css.progress}
+        role="progressbar"
+        aria-valuenow={Math.round(progress * 100)}
+        aria-label={step}
+      >
         <div>
           <i style={{ transform: `scaleX(${progress})` }} />
         </div>
@@ -29,7 +36,13 @@ function Title({ game }: { game: Game }) {
   const set = useUi((s) => s.set);
   return (
     <div className={`${css.screen} ${css.title}`}>
-      <button type="button" className={css.plain} style={{ position: 'absolute', inset: 0 }} aria-label={TEXT.start} onClick={() => game.start()} />
+      <button
+        type="button"
+        className={css.plain}
+        style={{ position: 'absolute', inset: 0 }}
+        aria-label={TEXT.start}
+        onClick={() => game.start()}
+      />
       <header style={{ pointerEvents: 'none', position: 'relative' }}>
         <h1>
           The Cursed
@@ -43,7 +56,12 @@ function Title({ game }: { game: Game }) {
         <div className={css.titleRow}>
           <span>{TEXT.practice}</span>
           {best > 0 && <span>{TEXT.bestWave(best)}</span>}
-          <button type="button" className={`${css.button} ${css.small}`} style={{ pointerEvents: 'auto' }} onClick={() => set({ settingsOpen: true })}>
+          <button
+            type="button"
+            className={`${css.button} ${css.small}`}
+            style={{ pointerEvents: 'auto' }}
+            onClick={() => set({ settingsOpen: true })}
+          >
             {TEXT.settings}
           </button>
         </div>
@@ -76,7 +94,8 @@ function Pause({ game }: { game: Game }) {
   );
 }
 
-const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const clock = (seconds: number): string =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 function Death({ game }: { game: Game }) {
   const summary = useUi((s) => s.summary);

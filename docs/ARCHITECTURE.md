@@ -73,7 +73,7 @@ One run seed feeds separate streams for dungeon, encounters, loot, AI and effect
 
 ### Collision
 
-Characters are circles. Walls and props are line segments and boxes in a small grid. Attacks are arcs, capsules and circles tested on the ground plane. Fast objects are swept so nothing passes through walls. Height exists only visually, except for flying enemies, which ignore ground traps.
+Characters are circles. Each room has one distance map with a cell size of 0.2 m that stores how far the nearest wall or prop is. Collision, navigation and the visible rock walls all read the same map, so what you see is what you bump into. Attacks are arcs, capsules and circles tested on the ground plane. Fast movement is split into small steps so nothing passes through walls. Height exists only visually, except for flying enemies, which ignore ground traps.
 
 ### Enemy AI
 
@@ -99,12 +99,14 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
+**Measured in milestone 1** (High, wave 6): about 1.07 million triangles and 104 draw calls. One game step with ten enemies takes 0.4 ms. The download is about 3 MB. Frame rates could not be measured, because the development container has no graphics card.
+
 | Measure            | Budget                                                       |
 | ------------------ | ------------------------------------------------------------ |
 | Frame rate         | 60 fps, never below 50 in the busiest boss moment            |
 | Simulation         | 2 ms per frame                                               |
 | Draw calls         | 300 including shadows                                        |
-| Triangles          | 900,000                                                      |
+| Triangles          | 1,200,000 including shadows                                  |
 | Lights             | fixed pool: 12 point lights, 3 with shadows                  |
 | First download     | under 3 MB, title screen in under 3 s on a normal connection |
 | Full game download | under 25 MB                                                  |
@@ -116,7 +118,8 @@ Rules that keep it there:
 - The number of lights never changes at runtime. In three.js that would recompile shaders and stutter. Unused lights are set to zero.
 - All shaders are compiled behind the loading screen.
 - Repeated props use instancing. Particles, decals, projectiles and damage numbers come from pools.
-- Render scale adapts automatically on slow machines. The setting can be fixed by the player.
+- Models carry a second, simple set of triangles for shadows, and lamps take turns redrawing theirs.
+- Planned for milestone 10: the render scale adapts automatically on slow machines.
 - Quality levels: Low, Medium, High, Ultra. They change resolution, shadows, ambient occlusion and particle count, never gameplay information.
 
 ## Saving

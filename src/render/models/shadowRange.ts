@@ -10,7 +10,7 @@ export const fullCount = (geometry: THREE.BufferGeometry): number =>
   (geometry.userData.full as number | undefined) ?? geometry.getIndex()?.count ?? 0;
 
 /** Lets a mesh cast its shadow with the simple triangles. Nobody can see the difference in a soft shadow. */
-export function useSimpleShadow(mesh: THREE.Mesh): void {
+export function castSimpleShadow(mesh: THREE.Mesh): void {
   const g = mesh.geometry;
   const full = fullCount(g);
   const rest = (g.getIndex()?.count ?? 0) - full;

@@ -67,7 +67,10 @@ function build(buffer: ArrayBuffer): LoadedModel {
     g.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight.slice(), 4, true));
   }
   // Both sets of triangles share one buffer. Only the first is drawn, except into shadow maps.
-  const all = n < 65536 ? new Uint16Array(m.index.length + m.shadow.length) : new Uint32Array(m.index.length + m.shadow.length);
+  const all =
+    n < 65536
+      ? new Uint16Array(m.index.length + m.shadow.length)
+      : new Uint32Array(m.index.length + m.shadow.length);
   all.set(m.index);
   all.set(m.shadow, m.index.length);
   g.setIndex(new THREE.BufferAttribute(all, 1));

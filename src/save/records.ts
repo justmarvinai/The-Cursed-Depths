@@ -17,7 +17,8 @@ export function loadRecord<T extends object>(
   if (!text) return { ...defaults };
   try {
     const envelope = JSON.parse(text) as Envelope;
-    if (envelope.version !== version || typeof envelope.data !== 'object' || envelope.data === null) return { ...defaults };
+    if (envelope.version !== version || typeof envelope.data !== 'object' || envelope.data === null)
+      return { ...defaults };
     return clean(envelope.data as Record<string, unknown>, defaults);
   } catch {
     return { ...defaults };

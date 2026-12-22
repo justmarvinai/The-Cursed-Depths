@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Planning is finished. All questions are answered and the plan is updated. No game code may be written until the owner says to start milestone 1.** Update this section when that changes.
+**Milestone 1 is built and waits for the owner's test. Do not start milestone 2 before the owner merges the pull request or writes "Milestone approved".** Until then: fix bugs and adjust values from the feedback. Update this section when that changes.
 
 ## What we are building
 
@@ -29,16 +29,27 @@ If documents disagree: owner's latest message, then answers in USER_QUESTIONS.md
 
 ## Commands
 
-Planned. They exist from milestone 1 on.
-
 ```bash
 npm install          # Node 22
 npm run dev          # local game with developer menu
-npm run bake         # generate models and icons (cached)
+npm run bake         # generate models (cached), or: node art/bake.ts hero
 npm run check        # types, lint, unit tests: run before every commit
-npm run test:browser # Playwright
-npm run shots        # screenshots of rooms, enemies and screens
+npm run test:browser # Playwright against dist, so build first
+npm run shots        # screenshots of models and the room
+npm run format       # fix formatting
 npm run build        # production build, same as Vercel
+```
+
+Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`. In the game, F1 opens the developer menu.
+
+Pictures of the real game at an exact moment. A bot plays, `cd` is the test access from `src/app/testApi.ts`:
+
+```bash
+npx vite --port 5199 --strictPort
+```
+
+```bash
+node tests/shots/play.ts 1920x1080 "out.png=cd.game.start(8); cd.play(6)"
 ```
 
 ## Rules for code
@@ -88,5 +99,4 @@ Names: use `layer`, `floor`, `room`, `depth` and `charLevel`. Never use a bare `
 - Commit messages in English: `feat(combat): add heavy attack`, `fix(save): ...`, `docs: ...`
 - Never commit baked assets, secrets or build output.
 - One pull request per milestone into `main`. The owner has agreed to these. The owner tests and merges; agents never merge.
-- `main` does not exist yet. Create it from the approved plan when the owner says to start.
 - The owner manages Vercel. Push to GitHub, and do not ask about Vercel or change it.

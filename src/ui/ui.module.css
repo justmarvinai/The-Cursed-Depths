@@ -1,4 +1,5 @@
 .screen {
+  pointer-events: auto;
   position: absolute;
   inset: 0;
   display: grid;
@@ -45,7 +46,12 @@
   align-content: space-between;
   justify-items: center;
   padding: 11vh 0 6vh;
-  background: linear-gradient(rgba(5, 3, 6, 0.86), rgba(5, 3, 6, 0) 48%, rgba(5, 3, 6, 0) 66%, rgba(5, 3, 6, 0.86));
+  background: linear-gradient(
+    rgba(5, 3, 6, 0.86),
+    rgba(5, 3, 6, 0) 48%,
+    rgba(5, 3, 6, 0) 66%,
+    rgba(5, 3, 6, 0.86)
+  );
   animation: appear 1.2s ease-out;
 }
 .title h1 {
@@ -91,7 +97,8 @@
 .hud {
   position: absolute;
   inset: 0;
-  pointer-events: none !important;
+  /* Keeps the dash icon below the pause and settings screens. */
+  isolation: isolate;
 }
 .vitals {
   position: absolute;
@@ -153,7 +160,11 @@
   animation: throb 0.8s ease-in-out infinite;
 }
 .ticks {
-  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), rgba(0, 0, 0, 0.55) calc(25% - 2px) 25%);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(25% - 2px),
+    rgba(0, 0, 0, 0.55) calc(25% - 2px) 25%
+  );
 }
 .amount {
   position: absolute;
@@ -285,6 +296,8 @@
   padding: 0.4rem 1rem 0.5rem;
 }
 .panel {
+  display: flex;
+  flex-direction: column;
   width: min(46rem, 92vw);
   max-height: 92vh;
   padding: 1.8rem 2.4rem 1.4rem;
@@ -317,7 +330,7 @@
 .tab:focus-visible {
   color: #fff2da;
 }
-.tab[aria-selected='true'] {
+.tab[aria-selected="true"] {
   color: var(--bone);
   border-color: var(--candle);
 }
@@ -325,7 +338,10 @@
   display: grid;
   align-content: start;
   gap: 0.35rem;
-  min-height: 21rem;
+  flex: 0 1 25rem;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: #5a4d46 transparent;
 }
 .row {
   display: grid;
@@ -360,7 +376,7 @@
   color: #fff2da;
   background: #372d2a;
 }
-.choice[aria-pressed='true'] {
+.choice[aria-pressed="true"] {
   color: #1a1010;
   background: var(--candle);
 }
@@ -473,6 +489,7 @@
 
 /* ---- Developer menu */
 .dev {
+  pointer-events: auto;
   position: absolute;
   right: 1rem;
   top: 6.4rem;
@@ -490,7 +507,7 @@
 .dev h3 {
   font: 700 1.1em / 1 var(--caps);
 }
-.dev input[type='number'] {
+.dev input[type="number"] {
   width: 100%;
   padding: 0.3rem 0.4rem;
   font: inherit;

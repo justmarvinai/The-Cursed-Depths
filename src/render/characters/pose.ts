@@ -115,6 +115,9 @@ export function sampleClip(out: Pose, clip: Clip, time: number): void {
     const m1 = before * d <= 0 ? 0 : (2 * before * d) / (before + d);
     const m2 = after * d <= 0 ? 0 : (2 * after * d) / (after + d);
     out[k] =
-      (2 * t3 - 3 * t2 + 1) * p1[k] + (t3 - 2 * t2 + t) * h * m1 + (3 * t2 - 2 * t3) * p2[k] + (t3 - t2) * h * m2;
+      (2 * t3 - 3 * t2 + 1) * p1[k] +
+      (t3 - 2 * t2 + t) * h * m1 +
+      (3 * t2 - 2 * t3) * p2[k] +
+      (t3 - t2) * h * m2;
   }
 }

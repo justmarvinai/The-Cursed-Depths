@@ -20,7 +20,7 @@ Keep the suites fast: independent groups run in parallel, and quick checks finis
 
 ## Developer menu
 
-Available in test builds, removed from the 1.0 release. Opens with `F1`:
+Available in test builds, removed from the 1.0 release. Opens with `F1` during a fight. In 0.1 it has: wave, enemies, god mode, one-hit kills, healing, slow motion, hitboxes, frame rate and seed. The full list for later milestones:
 
 - jump to any layer, floor, room type or boss
 - god mode, one-hit kills, full potions

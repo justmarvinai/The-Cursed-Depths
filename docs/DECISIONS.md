@@ -66,3 +66,13 @@ Desktop only, Full HD, High as the default quality. Weak laptops get lower quali
 
 _Accepted, 2026-12-22, owner._
 The owner tests, merges and manages Vercel. Agents only push to GitHub.
+
+## D14. meshoptimizer to simplify and order models
+
+_Accepted, 2026-12-22._
+Sculpting creates far more triangles than needed. meshoptimizer reduces them without losing the shape, and also makes the simple versions for shadows. It runs only at build time, so players never download it.
+
+## D15. Grenze Gotisch and Alegreya as fonts
+
+_Accepted, 2026-12-22._
+Both are open source (SIL OFL), come from the `@fontsource` packages and are served by us, so no request leaves our own address. Grenze Gotisch gives headlines an old, carved look and stays readable. Alegreya is a calm book typeface for everything else.

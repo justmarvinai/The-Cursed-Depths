@@ -8,7 +8,12 @@ const RING = 2 * Math.PI * 30;
 function DashIcon({ share }: { share: number }) {
   const ready = share >= 1;
   return (
-    <div className={`${css.dash} ${ready ? css.dashReady : ''}`} role="img" aria-label={TEXT.dash} data-ready={ready}>
+    <div
+      className={`${css.dash} ${ready ? css.dashReady : ''}`}
+      role="img"
+      aria-label={TEXT.dash}
+      data-ready={ready}
+    >
       <svg viewBox="0 0 80 80" aria-hidden="true">
         <defs>
           <linearGradient id="iron" x1="0" y1="0" x2="0" y2="1">
@@ -21,7 +26,13 @@ function DashIcon({ share }: { share: number }) {
             <stop offset="1" stopColor="#0c0809" />
           </radialGradient>
         </defs>
-        <path d="M40 1l9 8 12-2 3 12 12 4-4 11 7 10-9 8 1 12-12 2-5 11-12-4-10 7-8-9-12 1-2-12-11-5 4-12L-4 40l8-9-1-12 12-2 5-11 12 4z" transform="translate(2.4 2.6) scale(.94)" fill="url(#iron)" stroke="#080606" strokeWidth="2" />
+        <path
+          d="M40 1l9 8 12-2 3 12 12 4-4 11 7 10-9 8 1 12-12 2-5 11-12-4-10 7-8-9-12 1-2-12-11-5 4-12L-4 40l8-9-1-12 12-2 5-11 12 4z"
+          transform="translate(2.4 2.6) scale(.94)"
+          fill="url(#iron)"
+          stroke="#080606"
+          strokeWidth="2"
+        />
         <circle cx="40" cy="40" r="26.5" fill="url(#well)" stroke="#080606" strokeWidth="2" />
         <circle cx="40" cy="40" r="30" fill="none" stroke="#1a1413" strokeWidth="4" />
         <circle
@@ -80,7 +91,11 @@ function Banner() {
   }, [banner]);
   if (!banner || gone === banner.id) return null;
   return (
-    <div key={banner.id} className={`${css.banner} ${banner.kind === 'cleared' ? css.bannerCleared : ''}`} role="status">
+    <div
+      key={banner.id}
+      className={`${css.banner} ${banner.kind === 'cleared' ? css.bannerCleared : ''}`}
+      role="status"
+    >
       <h2>{banner.text}</h2>
       <svg className={css.rule} viewBox="0 0 270 14" aria-hidden="true">
         <path d="M0 7h112M158 7h112" stroke="#b9a586" strokeWidth="1.5" />
@@ -99,10 +114,11 @@ export function Hud() {
     <div className={css.hud}>
       <div className={css.vitals}>
         <DashIcon share={hud.dash} />
+        {/* biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this bar */}
         <div
           className={`${css.health} ${share < 0.35 ? css.low : ''}`}
           role="meter"
-          aria-label="Health"
+          aria-label={TEXT.health}
           aria-valuenow={hud.health}
           aria-valuemin={0}
           aria-valuemax={hud.maxHealth}

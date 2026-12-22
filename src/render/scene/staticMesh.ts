@@ -47,21 +47,29 @@ export function mergeStatic(pieces: readonly StaticPiece[]): THREE.BufferGeometr
     const k = p.detailScale ?? 1;
     const shade = p.shade ?? 1;
     for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(p.matrix).toArray(position, (base + i) * 3);
-      v.fromBufferAttribute(nor, i).applyMatrix3(normalMatrix).normalize().toArray(normal, (base + i) * 3);
-      v.fromBufferAttribute(det, i).multiplyScalar(k).toArray(detail, (base + i) * 3);
+      v.fromBufferAttribute(pos, i)
+        .applyMatrix4(p.matrix)
+        .toArray(position, (base + i) * 3);
+      v.fromBufferAttribute(nor, i)
+        .applyMatrix3(normalMatrix)
+        .normalize()
+        .toArray(normal, (base + i) * 3);
+      v.fromBufferAttribute(det, i)
+        .multiplyScalar(k)
+        .toArray(detail, (base + i) * 3);
     }
     color.set(col.array as Uint8Array, base * 4);
     if (shade !== 1)
       for (let i = 0; i < pos.count; i++)
-        for (let c = 0; c < 3; c++) color[(base + i) * 4 + c] = Math.min(255, color[(base + i) * 4 + c] * shade);
+        for (let c = 0; c < 3; c++)
+          color[(base + i) * 4 + c] = Math.min(255, color[(base + i) * 4 + c] * shade);
     surface.set(sur.array as Uint8Array, base * 4);
     const idx = p.geometry.getIndex();
     if (idx) {
       const main = fullCount(p.geometry);
       for (let i = 0; i < main; i++) index[at++] = idx.getX(i) + base;
       const from = idx.count > main ? main : 0;
-      const to = idx.count > main ? idx.count : main;
+      const to = Math.max(idx.count, main);
       for (let i = from; i < to; i++) index[shadowAt++] = idx.getX(i) + base;
     }
     base += pos.count;

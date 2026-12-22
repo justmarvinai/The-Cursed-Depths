@@ -46,7 +46,8 @@ function hero(): Sculpt {
     const leg = side(k, P.leg);
     const knee = side(k, P.knee);
     const foot = side(k, P.foot);
-    for (const l of limb(leg, knee, 0.108, 0.102, 0.068, [0.008 * k, 0, 0.012])) suit.add(l, `leg${tag}`, 0.05);
+    for (const l of limb(leg, knee, 0.108, 0.102, 0.068, [0.008 * k, 0, 0.012]))
+      suit.add(l, `leg${tag}`, 0.05);
     for (const l of limb(knee, foot, 0.066, 0.076, 0.05, [0, 0, -0.018])) suit.add(l, `knee${tag}`, 0.03);
   }
 
@@ -54,7 +55,8 @@ function hero(): Sculpt {
   const plateShape = shape(
     (x, y, z) => {
       const w = 0.215 - max(0, 1.33 - y) * 0.27;
-      const front = 0.158 + 0.024 * (1 - min(1, abs(x) / 0.16)) - max(0, y - 1.42) * 0.35 - max(0, 1.22 - y) * 0.35;
+      const front =
+        0.158 + 0.024 * (1 - min(1, abs(x) / 0.16)) - max(0, y - 1.42) * 0.35 - max(0, 1.22 - y) * 0.35;
       const depth = z > 0 ? front : 0.145;
       return (hypot(x / w, z / depth) - 1) * min(w, depth) * 0.85;
     },
@@ -62,10 +64,17 @@ function hero(): Sculpt {
     0.34,
   );
   const plateArea = subtract(
-    subtract(intersect(box([0, 1.3, 0], [0.3, 0.19, 0.3]), box([0, 1.33, 0], [0.24, 0.24, 0.3], 0.08)), sphere([0.2, 1.52, 0.02], 0.1)),
+    subtract(
+      intersect(box([0, 1.3, 0], [0.3, 0.19, 0.3]), box([0, 1.33, 0], [0.24, 0.24, 0.3], 0.08)),
+      sphere([0.2, 1.52, 0.02], 0.1),
+    ),
     sphere([-0.2, 1.52, 0.02], 0.1),
   );
-  s.layer(M.steel, { bone: 'chest', stiff: true }).add(intersect(shell(plateShape, 0.011), plateArea), 'chest', 0);
+  s.layer(M.steel, { bone: 'chest', stiff: true }).add(
+    intersect(shell(plateShape, 0.011), plateArea),
+    'chest',
+    0,
+  );
   s.layer(M.gold, { bone: 'chest', stiff: true })
     .add(intersect(shell(plateShape, 0.017), box([0, 1.128, 0], [0.3, 0.011, 0.3], 0.004)), 'chest', 0)
     .add(intersect(shell(plateShape, 0.0165), box([0, 1.31, 0.2], [0.008, 0.19, 0.16], 0.002)), 'chest', 0);
@@ -82,15 +91,17 @@ function hero(): Sculpt {
     );
 
   // ---- Short mail skirt, a long torn tabard in front, armour plates on the hips
-  const legWeights = (share: number) => (x: number, y: number): [string, number][] => {
-    const leg = smoothstep(1.0, 0.68, y) * share;
-    const left = smoothstep(-0.1, 0.1, x);
-    return [
-      ['hips', 1 - leg],
-      ['legL', leg * left],
-      ['legR', leg * (1 - left)],
-    ];
-  };
+  const legWeights =
+    (share: number) =>
+    (x: number, y: number): [string, number][] => {
+      const leg = smoothstep(1.0, 0.68, y) * share;
+      const left = smoothstep(-0.1, 0.1, x);
+      return [
+        ['hips', 1 - leg],
+        ['legL', leg * left],
+        ['legR', leg * (1 - left)],
+      ];
+    };
   s.layer(vary(M.darkSteel, { rough: 0.5, wear: 0.9, crease: 0.9, detail: 'none' }), {
     weights: legWeights(0.85),
     relief: (x, y, z) => {
@@ -118,7 +129,9 @@ function hero(): Sculpt {
       (x, y, z) => {
         const drop = max(0, 1.02 - y);
         const half = 0.115 + drop * 0.09;
-        const wave = sin(x * 34 + drop * 4) * 0.011 * min(1, drop * 4) + sin(drop * 13 + x * 5) * 0.012 * min(1, drop * 2);
+        const wave =
+          sin(x * 34 + drop * 4) * 0.011 * min(1, drop * 4) +
+          sin(drop * 13 + x * 5) * 0.012 * min(1, drop * 2);
         const plane = 0.182 + min(drop, 0.26) * 0.27 + max(0, drop - 0.26) * 0.1 + wave - x * x * 0.9;
         return max(abs(z * dir - plane) - 0.0085, abs(x) - half, y - top, hem(x, dir * 3.1) - y) * 0.85;
       },
@@ -127,7 +140,9 @@ function hero(): Sculpt {
     );
   const front = panel(1, 1.02);
   const tail = panel(-1, 1.0);
-  s.layer(M.redCloth, { weights: legWeights(0.7) }).add(front, 'hips', 0).add(tail, 'hips', 0);
+  s.layer(M.redCloth, { weights: legWeights(0.7) })
+    .add(front, 'hips', 0)
+    .add(tail, 'hips', 0);
   const trim = (q: typeof front, dir: number) =>
     shape(
       (x, y, z) => {
@@ -148,9 +163,21 @@ function hero(): Sculpt {
     for (let i = 0; i < 3; i++) {
       const at: [number, number, number] = [k * (0.198 + i * 0.026), 0.93 - i * 0.068, 0.035];
       const curve = shell(place(ellipsoid([0, 0, 0], [0.05, 0.2, 0.128 - i * 0.008]), [0, 0, 0]), 0.008);
-      const cap = intersect(curve, intersect(box([k * 0.04, 0, 0], [0.04, 0.047, 0.115 - i * 0.008], 0.014), halfSpace([-k, 0, 0], -0.012)));
+      const cap = intersect(
+        curve,
+        intersect(
+          box([k * 0.04, 0, 0], [0.04, 0.047, 0.115 - i * 0.008], 0.014),
+          halfSpace([-k, 0, 0], -0.012),
+        ),
+      );
       tasset.add(place(cap, sub(at, [k * 0.04, 0, 0]), [0, 0, k * 0.24]), `leg${tag}`, 0);
-      const low = intersect(shell(place(ellipsoid([0, 0, 0], [0.052, 0.2, 0.13 - i * 0.008]), [0, 0, 0]), 0.0105), intersect(box([k * 0.04, -0.04, 0], [0.05, 0.007, 0.112 - i * 0.008], 0.003), halfSpace([-k, 0, 0], -0.012)));
+      const low = intersect(
+        shell(place(ellipsoid([0, 0, 0], [0.052, 0.2, 0.13 - i * 0.008]), [0, 0, 0]), 0.0105),
+        intersect(
+          box([k * 0.04, -0.04, 0], [0.05, 0.007, 0.112 - i * 0.008], 0.003),
+          halfSpace([-k, 0, 0], -0.012),
+        ),
+      );
       edge.add(place(low, sub(at, [k * 0.04, 0, 0]), [0, 0, k * 0.24]), `leg${tag}`, 0);
     }
   }
@@ -165,12 +192,22 @@ function hero(): Sculpt {
     .add(box([0.16, 0.965, 0.092], [0.054, 0.027, 0.036], 0.014), 'hips', 0)
     .add(box([-0.115, 0.94, -0.135], [0.06, 0.045, 0.034], 0.018), 'hips', 0);
   s.layer(M.gold, { bone: 'hips', stiff: true })
-    .add(subtract(box([0, 1.015, 0.168], [0.036, 0.032, 0.012], 0.008), box([0, 1.015, 0.168], [0.022, 0.018, 0.03], 0.004)), 'hips', 0)
+    .add(
+      subtract(
+        box([0, 1.015, 0.168], [0.036, 0.032, 0.012], 0.008),
+        box([0, 1.015, 0.168], [0.022, 0.018, 0.03], 0.004),
+      ),
+      'hips',
+      0,
+    )
     .add(box([0, 1.015, 0.172], [0.005, 0.026, 0.007], 0.002), 'hips', 0)
     .add(sphere([0.16, 0.95, 0.131], 0.01), 'hips', 0);
   // Diagonal strap across the plate
   s.layer(M.darkLeather, { bone: 'chest', stiff: true }).add(
-    intersect(shell(inflate(plateShape, 0.012), 0.006), place(box([0, 0, 0], [0.5, 0.021, 0.5], 0.004), [0, 1.3, 0], [0, 0, 0.72])),
+    intersect(
+      shell(inflate(plateShape, 0.012), 0.006),
+      place(box([0, 0, 0], [0.5, 0.021, 0.5], 0.004), [0, 1.3, 0], [0, 0, 0.72]),
+    ),
     'chest',
     0,
   );
@@ -185,7 +222,11 @@ function hero(): Sculpt {
     .add(box(add(lamp, [-0.026, 0, 0.026]), [0.005, 0.05, 0.005], 0.002), 'hips', 0)
     .add(box(add(lamp, [0.026, 0, -0.026]), [0.005, 0.05, 0.005], 0.002), 'hips', 0)
     .add(box(add(lamp, [-0.026, 0, -0.026]), [0.005, 0.05, 0.005], 0.002), 'hips', 0);
-  s.layer(vary(M.flame, { glow: 5 }), { bone: 'hips', stiff: true }).add(ellipsoid(lamp, [0.021, 0.036, 0.021]), 'hips', 0);
+  s.layer(vary(M.flame, { glow: 5 }), { bone: 'hips', stiff: true }).add(
+    ellipsoid(lamp, [0.021, 0.036, 0.021]),
+    'hips',
+    0,
+  );
 
   // ---- Shoulders: layered plates, each lapping over the next
   const sweep = (k: number, x: number, y: number): number => (atan2(k * x, y) + 0.75) / 2.3;
@@ -215,7 +256,8 @@ function hero(): Sculpt {
     place(
       intersect(
         shape(
-          (x, y, z) => max(q.body.d(x, y, z) - 0.011, (0.87 - ((max(0, sweep(k, x, y)) * plates) % 1)) * 0.07),
+          (x, y, z) =>
+            max(q.body.d(x, y, z) - 0.011, (0.87 - ((max(0, sweep(k, x, y)) * plates) % 1)) * 0.07),
           [0, 0, 0],
           0.22,
         ),
@@ -242,14 +284,37 @@ function hero(): Sculpt {
     const down = unit(sub(hand, elbow));
     const plate = s.layer(M.steel, { bone: `elbow${tag}`, stiff: true });
     plate
-      .add(subtract(ellipsoid(add(elbow, [0.012 * k, 0.004, -0.018]), [0.063, 0.067, 0.063]), halfSpace([0, 0, -1], -0.0)), `elbow${tag}`, 0)
-      .add(shell(capsule(mix(elbow, hand, 0.28), mix(elbow, hand, 0.86), 0.063, 0.053), 0.008), `elbow${tag}`, 0);
+      .add(
+        subtract(
+          ellipsoid(add(elbow, [0.012 * k, 0.004, -0.018]), [0.063, 0.067, 0.063]),
+          halfSpace([0, 0, -1], -0.0),
+        ),
+        `elbow${tag}`,
+        0,
+      )
+      .add(
+        shell(capsule(mix(elbow, hand, 0.28), mix(elbow, hand, 0.86), 0.063, 0.053), 0.008),
+        `elbow${tag}`,
+        0,
+      );
     s.layer(M.gold, { bone: `elbow${tag}`, stiff: true })
       .add(place(torus([0, 0, 0], 0.062, 0.0085), mix(elbow, hand, 0.27), [0, 0, k * 0.5]), `elbow${tag}`, 0)
-      .add(place(torus([0, 0, 0], 0.052, 0.0085), mix(elbow, hand, 0.9), [-0.3, 0, k * 0.5]), `elbow${tag}`, 0);
+      .add(
+        place(torus([0, 0, 0], 0.052, 0.0085), mix(elbow, hand, 0.9), [-0.3, 0, k * 0.5]),
+        `elbow${tag}`,
+        0,
+      );
     s.layer(M.darkLeather, { bone: `elbow${tag}`, stiff: true })
-      .add(place(torus([0, 0, 0], 0.066, 0.0075), mix(elbow, hand, 0.45), [-0.3, 0, k * 0.5]), `elbow${tag}`, 0)
-      .add(place(torus([0, 0, 0], 0.061, 0.0075), mix(elbow, hand, 0.7), [-0.3, 0, k * 0.5]), `elbow${tag}`, 0);
+      .add(
+        place(torus([0, 0, 0], 0.066, 0.0075), mix(elbow, hand, 0.45), [-0.3, 0, k * 0.5]),
+        `elbow${tag}`,
+        0,
+      )
+      .add(
+        place(torus([0, 0, 0], 0.061, 0.0075), mix(elbow, hand, 0.7), [-0.3, 0, k * 0.5]),
+        `elbow${tag}`,
+        0,
+      );
     const glove = s.layer(M.darkLeather, { bone: `hand${tag}`, stiff: true });
     for (const f of fist(hand, down, [0, 0.28, 1], 1.12, [k, 0, 0])) glove.add(f, `hand${tag}`, 0.008);
     s.layer(M.steel, { bone: `hand${tag}`, stiff: true }).add(
@@ -273,13 +338,18 @@ function hero(): Sculpt {
     );
     s.layer(M.steel, { bone: `knee${tag}`, stiff: true })
       .add(ellipsoid(add(knee, [0, 0.008, 0.042]), [0.066, 0.077, 0.052]), `knee${tag}`, 0)
-      .add(capsule(add(knee, [0, 0.055, 0.082]), add(knee, [0, -0.05, 0.088]), 0.012, 0.008), `knee${tag}`, 0.012);
+      .add(
+        capsule(add(knee, [0, 0.055, 0.082]), add(knee, [0, -0.05, 0.088]), 0.012, 0.008),
+        `knee${tag}`,
+        0.012,
+      );
     s.layer(M.leather, { bone: `knee${tag}`, stiff: true })
       .add(place(torus([0, 0, 0], 0.093, 0.0085), mix(knee, foot, 0.38), [0.05, 0, 0]), `knee${tag}`, 0)
       .add(place(torus([0, 0, 0], 0.083, 0.0085), mix(knee, foot, 0.66), [0.05, 0, 0]), `knee${tag}`, 0);
     const b = boot(foot, k, 1.12);
     const upper = s.layer(M.leather, {
-      relief: (x, y, z) => sin(y * 95 + z * 20) * 0.0018 * smoothstep(0.04, 0.12, y) + fbm(x * 20, y * 20, z * 20, 2) * 0.002,
+      relief: (x, y, z) =>
+        sin(y * 95 + z * 20) * 0.0018 * smoothstep(0.04, 0.12, y) + fbm(x * 20, y * 20, z * 20, 2) * 0.002,
       reliefMax: 0.004,
     });
     upper.add(capsule(mix(knee, foot, 0.72), add(foot, [0, 0.03, 0]), 0.076, 0.07), `foot${tag}`, 0.02);
@@ -321,7 +391,14 @@ function hero(): Sculpt {
       ['chest', 1 - smoothstep(1.56, 1.64, y)],
     ],
   })
-    .add(intersect(shell(ellipsoid([0, 1.69, 0.035], [0.103, 0.132, 0.122]), 0.009), halfSpace([0, 1, -0.12], 1.675)), 'head', 0)
+    .add(
+      intersect(
+        shell(ellipsoid([0, 1.69, 0.035], [0.103, 0.132, 0.122]), 0.009),
+        halfSpace([0, 1, -0.12], 1.675),
+      ),
+      'head',
+      0,
+    )
     .add(torus([0, 1.585, 0.02], 0.082, 0.034), 'chest', 0.03);
 
   // ---- Hood with a peak, and a mantle over the shoulders
@@ -344,14 +421,12 @@ function hero(): Sculpt {
     .cut(opening)
     .cut(ellipsoid([0, 1.72, 0.02], [0.118, 0.14, 0.13]));
   s.layer(vary(M.gold, { metal: 0.35, rough: 0.7, detail: 'cloth' }), { bone: 'head', stiff: true }).add(
-    intersect(
-      shell(ellipsoid([0, 1.725, 0.012], [0.147, 0.168, 0.161]), 0.012),
-      shell(opening, 0.009),
-    ),
+    intersect(shell(ellipsoid([0, 1.725, 0.012], [0.147, 0.168, 0.161]), 0.012), shell(opening, 0.009)),
     'head',
     0,
   );
-  const mantleHem = (x: number, z: number): number => 1.355 + noise3(x * 9, 7.7, z * 9) * 0.055 + abs(x) * 0.22;
+  const mantleHem = (x: number, z: number): number =>
+    1.355 + noise3(x * 9, 7.7, z * 9) * 0.055 + abs(x) * 0.22;
   const mantle = shape(
     (x, y, z) => {
       const a = atan2(x, z);

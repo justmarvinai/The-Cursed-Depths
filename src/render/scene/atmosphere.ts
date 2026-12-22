@@ -17,7 +17,11 @@ export class Atmosphere {
     this.sources = sources;
     for (let i = 0; i < MAX_SOURCES; i++) {
       const s = sources[i];
-      this.positions.push(s ? new THREE.Vector4(s.position.x, s.position.y, s.position.z, s.reach) : new THREE.Vector4(0, -99, 0, 0.01));
+      this.positions.push(
+        s
+          ? new THREE.Vector4(s.position.x, s.position.y, s.position.z, s.reach)
+          : new THREE.Vector4(0, -99, 0, 0.01),
+      );
       this.colors.push(new THREE.Vector3());
     }
     const shared = { uTime: time, uLamp: { value: this.positions }, uLampColor: { value: this.colors } };

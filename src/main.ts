@@ -13,7 +13,8 @@ async function openWorkshop(): Promise<boolean> {
   if (!__DEV_TOOLS__) return false;
   if (params.has('view')) await import('./app/viewer.ts').then((m) => m.startViewer(params));
   else if (params.has('room')) await import('./app/viewer.ts').then((m) => m.startRoomViewer(params));
-  else if (params.has('anim')) await import('./app/animationViewer.ts').then((m) => m.startAnimationViewer(params));
+  else if (params.has('anim'))
+    await import('./app/animationViewer.ts').then((m) => m.startAnimationViewer(params));
   else return false;
   return true;
 }

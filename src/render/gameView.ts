@@ -57,8 +57,21 @@ export class GameView {
         actor.group.visible = false;
         stage.scene.add(actor.group);
       }
-    const crystal = new THREE.MeshStandardMaterial({ color: 0x5a2a99, emissive: 0x7a2cff, emissiveIntensity: 1.6, roughness: 0.25, metalness: 0 });
-    this.effects = new Effects(library, createSculptMaterial(detail), crystal, stage.lights, this.camera, particles);
+    const crystal = new THREE.MeshStandardMaterial({
+      color: 0x5a2a99,
+      emissive: 0x7a2cff,
+      emissiveIntensity: 1.6,
+      roughness: 0.25,
+      metalness: 0,
+    });
+    this.effects = new Effects(
+      library,
+      createSculptMaterial(detail),
+      crystal,
+      stage.lights,
+      this.camera,
+      particles,
+    );
     stage.scene.add(this.effects.group);
     this.warmUp(template, field);
   }
@@ -71,7 +84,21 @@ export class GameView {
       world.spawn('rat', -2 + i * 4, 2);
     }
     this.effects.handle({ type: 'swing', attack: 'slash', weight: 'light', x: 0, z: 0, facing: 0 }, world);
-    this.effects.handle({ type: 'hit', enemy: 1, kind: 'miner', x: 1, z: 1, angle: 0, amount: 1, crit: true, weight: 'heavy', killed: true }, world);
+    this.effects.handle(
+      {
+        type: 'hit',
+        enemy: 1,
+        kind: 'miner',
+        x: 1,
+        z: 1,
+        angle: 0,
+        amount: 1,
+        crit: true,
+        weight: 'heavy',
+        killed: true,
+      },
+      world,
+    );
     this.camera.snap(0, 0);
     this.update(world, 1, 1 / 60, 0, 0);
     this.stage.render(1 / 60);
@@ -96,7 +123,9 @@ export class GameView {
   handle(event: SimEvent, world: World): void {
     if (event.type === 'hit') {
       const enemy = world.enemies.find((e) => e.id === event.enemy);
-      this.active.get(event.enemy)?.actor.hit(event.angle, enemy?.facing ?? 0, event.weight === 'light' ? 9 : 15);
+      this.active
+        .get(event.enemy)
+        ?.actor.hit(event.angle, enemy?.facing ?? 0, event.weight === 'light' ? 9 : 15);
     } else if (event.type === 'playerHurt') {
       this.hero.hurt(event.angle, world.player.facing, event.heavy);
       this.hurt = Math.min(1, this.hurt + (event.heavy ? 0.9 : 0.55));
@@ -128,7 +157,11 @@ export class GameView {
       }
       slot.actor.update(e, alpha, dt);
       if (slot.actor instanceof MinerActor)
-        this.effects.enemyTrail(e.id, e.state === 'attack' || (e.state === 'recover' && e.t < 0.05), slot.actor.trail);
+        this.effects.enemyTrail(
+          e.id,
+          e.state === 'attack' || (e.state === 'recover' && e.t < 0.05),
+          slot.actor.trail,
+        );
     }
     for (const [id, a] of this.active) if (!this.seen.has(id)) this.release(id, a);
 

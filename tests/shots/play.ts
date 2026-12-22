@@ -16,7 +16,9 @@ page.on('console', (m) => {
 page.on('pageerror', (e) => console.log('[page error]', e.message));
 const start = Date.now();
 await page.goto(`${base}?manual&${process.env.SHOT_QUERY ?? ''}`, { waitUntil: 'commit' });
-await page.waitForFunction(() => window.__cd && window.__cd.ui.getState().screen !== 'loading', undefined, { timeout: 100_000 });
+await page.waitForFunction(() => window.__cd && window.__cd.ui.getState().screen !== 'loading', undefined, {
+  timeout: 100_000,
+});
 console.log('loaded', Date.now() - start, 'ms', await page.evaluate(() => window.__cd?.ui.getState().error));
 for (const job of jobs) {
   const cut = job.indexOf('=');

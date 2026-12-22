@@ -7,7 +7,24 @@ const UP = new THREE.Vector3(0, 1, 0);
 const v3 = (v: V3): THREE.Vector3 => new THREE.Vector3(v[0], v[1], v[2]);
 
 /** Bone order of the rig in src/shared/rigs.ts. */
-const B = { hips: 0, spine: 1, chest: 2, head: 3, armR: 4, elbowR: 5, handR: 6, armL: 7, elbowL: 8, handL: 9, legR: 10, kneeR: 11, footR: 12, legL: 13, kneeL: 14, footL: 15 };
+const B = {
+  hips: 0,
+  spine: 1,
+  chest: 2,
+  head: 3,
+  armR: 4,
+  elbowR: 5,
+  handR: 6,
+  armL: 7,
+  elbowL: 8,
+  handL: 9,
+  legR: 10,
+  kneeR: 11,
+  footR: 12,
+  legL: 13,
+  kneeL: 14,
+  footL: 15,
+};
 const BONES = 16;
 
 interface Limb {
@@ -81,9 +98,22 @@ export class HumanSolver {
     this.gripLength = gripLength;
     const mirror = (v: V3): THREE.Vector3 => new THREE.Vector3(-v[0], v[1], v[2]);
     this.rest = [
-      v3(p.hips), v3(p.spine), v3(p.chest), v3(p.head),
-      mirror(p.arm), mirror(p.elbow), mirror(p.hand), v3(p.arm), v3(p.elbow), v3(p.hand),
-      mirror(p.leg), mirror(p.knee), mirror(p.foot), v3(p.leg), v3(p.knee), v3(p.foot),
+      v3(p.hips),
+      v3(p.spine),
+      v3(p.chest),
+      v3(p.head),
+      mirror(p.arm),
+      mirror(p.elbow),
+      mirror(p.hand),
+      v3(p.arm),
+      v3(p.elbow),
+      v3(p.hand),
+      mirror(p.leg),
+      mirror(p.knee),
+      mirror(p.foot),
+      v3(p.leg),
+      v3(p.knee),
+      v3(p.foot),
     ];
     for (let i = 0; i < BONES; i++) {
       this.joints.push(this.rest[i].clone());
@@ -95,8 +125,14 @@ export class HumanSolver {
     this.legR = this.limb(B.legR, new THREE.Vector3(0, 0, 1));
     this.legL = this.limb(B.legL, new THREE.Vector3(0, 0, 1));
     const grip = new THREE.Vector3(0, 0.28, 1);
-    for (const [q, fist, i] of [[this.restHandR, this.fistR, B.handR], [this.restHandL, this.fistL, B.handL]] as const) {
-      const down = this.rest[i].clone().sub(this.rest[i - 1]).normalize();
+    for (const [q, fist, i] of [
+      [this.restHandR, this.fistR, B.handR],
+      [this.restHandL, this.fistL, B.handL],
+    ] as const) {
+      const down = this.rest[i]
+        .clone()
+        .sub(this.rest[i - 1])
+        .normalize();
       basis(q, grip, down).invert();
       fist.copy(down).multiplyScalar(0.082);
     }
@@ -153,7 +189,9 @@ export class HumanSolver {
     J[B.hips].y += p[P.hipY];
     J[B.hips].z += p[P.hipZ];
     R[B.hips].setFromEuler(euler.set(p[P.hipPitch] * RAD, p[P.hipYaw] * RAD, p[P.hipRoll] * RAD, 'YXZ'));
-    qa.setFromEuler(euler.set(p[P.chestPitch] * 0.5 * RAD, p[P.chestYaw] * 0.5 * RAD, p[P.chestRoll] * 0.5 * RAD, 'YXZ'));
+    qa.setFromEuler(
+      euler.set(p[P.chestPitch] * 0.5 * RAD, p[P.chestYaw] * 0.5 * RAD, p[P.chestRoll] * 0.5 * RAD, 'YXZ'),
+    );
     this.child(B.spine, B.hips);
     R[B.spine].copy(R[B.hips]).multiply(qa);
     this.child(B.chest, B.spine);
@@ -171,26 +209,40 @@ export class HumanSolver {
     const cx = J[B.chest].x * 0.6;
     const cz = J[B.chest].z * 0.6;
     const a = p[P.handA] * RAD;
-    const goal = this.goalR.set(cx + Math.sin(a) * p[P.handR], p[P.handH] + p[P.hipY], cz + Math.cos(a) * p[P.handR]);
+    const goal = this.goalR.set(
+      cx + Math.sin(a) * p[P.handR],
+      p[P.handH] + p[P.hipY],
+      cz + Math.cos(a) * p[P.handR],
+    );
     pole.set(-0.75, -0.75, -0.35).applyAxisAngle(UP, a * 0.35);
     this.reach(this.armR, B.armR, goal);
     const bA = p[P.bladeA] * RAD;
     const bE = p[P.bladeE] * RAD;
-    const blade = this.bladeDirection.set(Math.sin(bA) * Math.cos(bE), Math.sin(bE), Math.cos(bA) * Math.cos(bE));
+    const blade = this.bladeDirection.set(
+      Math.sin(bA) * Math.cos(bE),
+      Math.sin(bE),
+      Math.cos(bA) * Math.cos(bE),
+    );
     dir.copy(J[B.handR]).sub(J[B.elbowR]).normalize();
     if (Math.abs(dir.dot(blade)) > 0.97) dir.y -= 0.35;
     basis(R[B.handR], blade, dir).multiply(this.restHandR);
     this.weaponBase.copy(this.fistR).applyQuaternion(R[B.handR]).add(J[B.handR]);
     const roll = p[P.bladeRoll] * RAD;
     tmp.set(Math.cos(bA), 0, -Math.sin(bA)).multiplyScalar(Math.cos(roll));
-    ax.set(-Math.sin(bA) * Math.sin(bE), Math.cos(bE), -Math.cos(bA) * Math.sin(bE)).multiplyScalar(Math.sin(roll));
+    ax.set(-Math.sin(bA) * Math.sin(bE), Math.cos(bE), -Math.cos(bA) * Math.sin(bE)).multiplyScalar(
+      Math.sin(roll),
+    );
     tmp.add(ax);
     basis(qa, blade, tmp);
     this.weapon.compose(this.weaponBase, qa, this.one);
 
     // ---- Left arm, free or on the grip
     const la = p[P.leftA] * RAD;
-    const free = this.goalL.set(cx + Math.sin(la) * p[P.leftR], p[P.leftH] + p[P.hipY], cz + Math.cos(la) * p[P.leftR]);
+    const free = this.goalL.set(
+      cx + Math.sin(la) * p[P.leftR],
+      p[P.leftH] + p[P.hipY],
+      cz + Math.cos(la) * p[P.leftR],
+    );
     const k = p[P.grip];
     pole.set(0.75, -0.75, -0.35).applyAxisAngle(UP, la * 0.35);
     if (k > 0) {
@@ -211,7 +263,10 @@ export class HumanSolver {
     }
 
     // ---- Legs
-    for (const [limb, i, f] of [[this.legR, B.legR, this.footR], [this.legL, B.legL, this.footL]] as const) {
+    for (const [limb, i, f] of [
+      [this.legR, B.legR, this.footR],
+      [this.legL, B.legL, this.footL],
+    ] as const) {
       pole.set(Math.sin(f.yaw), 0.05, Math.cos(f.yaw)).applyAxisAngle(UP, 0);
       this.reach(limb, i, this.goalF.set(f.x, f.y + this.footHeight, f.z));
       R[i + 2].setFromEuler(euler.set(f.pitch, f.yaw, 0, 'YXZ'));

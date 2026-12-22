@@ -56,7 +56,8 @@ export class InputReader {
 
   private press(code: string): void {
     this.down.add(code);
-    for (const [action, key] of Object.entries(this.keys)) if (key === code) this.pressed.add(action as Action);
+    for (const [action, key] of Object.entries(this.keys))
+      if (key === code) this.pressed.add(action as Action);
   }
 
   release(): void {
