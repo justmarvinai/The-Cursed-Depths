@@ -185,7 +185,7 @@ function hero(): Sculpt {
     .add(box(add(lamp, [-0.026, 0, 0.026]), [0.005, 0.05, 0.005], 0.002), 'hips', 0)
     .add(box(add(lamp, [0.026, 0, -0.026]), [0.005, 0.05, 0.005], 0.002), 'hips', 0)
     .add(box(add(lamp, [-0.026, 0, -0.026]), [0.005, 0.05, 0.005], 0.002), 'hips', 0);
-  s.layer(vary(M.flame, { glow: 7 }), { bone: 'hips', stiff: true }).add(ellipsoid(lamp, [0.021, 0.036, 0.021]), 'hips', 0);
+  s.layer(vary(M.flame, { glow: 5 }), { bone: 'hips', stiff: true }).add(ellipsoid(lamp, [0.021, 0.036, 0.021]), 'hips', 0);
 
   // ---- Shoulders: layered plates, each lapping over the next
   const sweep = (k: number, x: number, y: number): number => (atan2(k * x, y) + 0.75) / 2.3;

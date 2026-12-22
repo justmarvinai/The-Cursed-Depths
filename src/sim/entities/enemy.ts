@@ -25,7 +25,9 @@ export class Enemy {
   health: number;
   readonly maxHealth: number;
   state: EnemyState = 'spawn';
+  /** Seconds spent in the current state, now and one step ago. */
   t = 0;
+  pt = 0;
   attack: EnemyAttack | null = null;
   freeze = 0;
   /** Direction of the last hit, for reactions and falling. */
@@ -64,30 +66,31 @@ export class Enemy {
   }
 
   /** Same scale as the player's: 0-1 wind-up, 1-2 active, 2-3 recovery. */
-  get attackPhase(): number {
+  attackPhase(time: number): number {
     const a = this.attack;
     if (!a) return 0;
-    if (this.state === 'windup') return Math.min(1, this.t / a.windup);
-    if (this.state === 'attack') return 1 + Math.min(1, this.t / a.active);
-    if (this.state === 'recover') return 2 + Math.min(1, this.t / a.recovery);
+    if (this.state === 'windup') return Math.min(1, time / a.windup);
+    if (this.state === 'attack') return 1 + Math.min(1, time / a.active);
+    if (this.state === 'recover') return 2 + Math.min(1, time / a.recovery);
     return 0;
   }
 
   /** Too far into the swing to be stopped by a light hit. Shown to the player by a glow. */
   get committed(): boolean {
     if (this.state === 'attack') return this.def.commitAt < 1;
-    return this.state === 'windup' && this.attackPhase >= this.def.commitAt && this.def.commitAt < 1;
+    return this.state === 'windup' && this.attackPhase(this.t) >= this.def.commitAt && this.def.commitAt < 1;
   }
 
   private enter(state: EnemyState): void {
     this.state = state;
-    this.t = 0;
+    this.t = this.pt = 0;
   }
 
   step(world: World, dt: number): void {
     this.px = this.x;
     this.pz = this.z;
     this.pfacing = this.facing;
+    this.pt = this.t;
     if (this.freeze > 0) {
       this.freeze -= dt;
       return;

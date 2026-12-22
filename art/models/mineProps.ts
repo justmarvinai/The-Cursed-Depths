@@ -95,7 +95,7 @@ function crate(): Sculpt {
         iron.add(sphere([x * (h - 0.02), y, z * (h + 0.018)], 0.013), undefined, 0);
       }
   s.layer(M.black).add(box([0, 0.49, 0], [0.43, 0.43, 0.43], 0.01));
-  return done('crate', s, [-0.56, -0.02, -0.56], [0.56, 1.04, 0.56], 0.0125, 9000);
+  return done('crate', s, [-0.56, -0.02, -0.56], [0.56, 1.04, 0.56], 0.0125, 5200);
 }
 
 function barrel(): Sculpt {
@@ -127,7 +127,7 @@ function barrel(): Sculpt {
   for (const y of [0.09, 0.32, 0.78, 1.01]) iron.add(hoop(y), undefined, 0);
   for (const y of [0.09, 0.32, 0.78, 1.01]) iron.add(sphere([0.03, y, radius(y) + 0.02], 0.013), undefined, 0);
   s.layer(M.brass).add(place(cylinder([0, 0, 0], 0.03, 0.03, 0.006), [0, 0.55, 0.43], [PI / 2, 0, 0]));
-  return done('barrel', s, [-0.48, -0.02, -0.48], [0.48, 1.13, 0.49], 0.0115, 8000);
+  return done('barrel', s, [-0.48, -0.02, -0.48], [0.48, 1.13, 0.49], 0.0115, 4600);
 }
 
 function mineCart(): Sculpt {
@@ -193,7 +193,7 @@ function mineCart(): Sculpt {
     if (i % 5 === 0) gems.add(place(shard(0.028, 0.15), [x, top + 0.05, z], [r.range(-0.6, 0.6), r.range(0, 3), r.range(-0.6, 0.6)]), undefined, 0);
     ore.add(cut, undefined, 0.008);
   }
-  return done('mineCart', s, [-0.95, -0.03, -0.6], [0.97, 1.2, 0.6], 0.0145, 14000);
+  return done('mineCart', s, [-0.95, -0.03, -0.6], [0.97, 1.2, 0.6], 0.0145, 9500);
 }
 
 /** A six-sided crystal with a pointed tip. */
@@ -240,7 +240,7 @@ function rock(name: string, seed: number, size: V, chips: number): Sculpt {
   l.add(body, undefined, 0);
   for (const q of small) l.add(q, undefined, 0.02);
   const e = max(size[0], size[2]) + 0.24;
-  return done(name, s, [-e, -0.12, -e], [e, size[1] * 1.42 + 0.06, e], 0.021, 4500);
+  return done(name, s, [-e, -0.12, -e], [e, size[1] * 1.42 + 0.06, e], 0.021, 2800);
 }
 
 function crystals(): Sculpt {
@@ -264,7 +264,7 @@ function crystals(): Sculpt {
     const a = i * 1.05 + 0.4;
     base.add(sphere([sin(a) * 0.4, 0.05, cos(a) * 0.36], r.range(0.09, 0.16)), undefined, 0.05);
   }
-  return done('crystals', s, [-0.85, -0.12, -0.85], [0.85, 1.22, 0.85], 0.015, 9000);
+  return done('crystals', s, [-0.85, -0.12, -0.85], [0.85, 1.22, 0.85], 0.015, 5200);
 }
 
 function bucket(): Sculpt {
@@ -278,7 +278,7 @@ function bucket(): Sculpt {
   for (const y of [0.05, 0.29]) iron.add(intersect(subtract(wall(0.009), wall(-0.004)), box([0, y, 0], [0.4, 0.016, 0.4], 0.003)), undefined, 0);
   iron.add(intersect(place(torus([0, 0, 0], 0.188, 0.007), [0, 0.32, 0], [1.05, 0, 0]), halfSpace([0, -1, 0], -0.3)), undefined, 0);
   s.layer(vary(M.stone, { color: hex('#2f2b2b') }), { relief: (x, y, z) => fbm(x * 20, y * 20, z * 20, 3) * 0.03, reliefMax: 0.03 }).add(cylinder([0, 0.2, 0], 0.145, 0.04, 0.02));
-  return done('bucket', s, [-0.24, -0.01, -0.24], [0.24, 0.52, 0.24], 0.0085, 4000);
+  return done('bucket', s, [-0.24, -0.01, -0.24], [0.24, 0.52, 0.24], 0.0085, 2200);
 }
 
 function sack(): Sculpt {
@@ -293,7 +293,7 @@ function sack(): Sculpt {
     .add(ellipsoid([0.085, 0.68, 0.025], [0.115, 0.06, 0.095]), undefined, 0.03);
   const rope = s.layer(vary(M.sackcloth, { color: hex('#9a7f52') }), { relief: (x, y, z) => sin(atan2(x - 0.07, z) * 22 + y * 200) * 0.003, reliefMax: 0.003 });
   rope.add(torus([0.07, 0.6, 0.015], 0.06, 0.014), undefined, 0).add(torus([0.072, 0.622, 0.017], 0.059, 0.013), undefined, 0);
-  return done('sack', s, [-0.38, -0.04, -0.33], [0.38, 0.8, 0.33], 0.012, 5000);
+  return done('sack', s, [-0.38, -0.04, -0.33], [0.38, 0.8, 0.33], 0.012, 2600);
 }
 
 function shovel(): Sculpt {
@@ -310,7 +310,7 @@ function shovel(): Sculpt {
     0.27,
   );
   s.layer(vary(M.iron, { wear: 1 })).add(blade).add(capsule([0, 0.33, 0], [0, 0.5, 0.003], 0.027, 0.024), undefined, 0.03);
-  return done('shovel', s, [-0.15, -0.02, -0.06], [0.15, 1.36, 0.08], 0.0085, 3000);
+  return done('shovel', s, [-0.15, -0.02, -0.06], [0.15, 1.36, 0.08], 0.0085, 1600);
 }
 
 function ropeCoil(): Sculpt {
@@ -324,7 +324,7 @@ function ropeCoil(): Sculpt {
     if (i < 3) l.add(torus([0, 0.035 + i * 0.05, 0], 0.155, 0.029), undefined, 0.004);
   }
   l.add(capsule([0.2, 0.03, 0.05], [0.36, 0.026, 0.17], 0.028), undefined, 0.01).add(capsule([0.36, 0.026, 0.17], [0.4, 0.026, 0.3], 0.028, 0.024), undefined, 0.02);
-  return done('ropeCoil', s, [-0.29, -0.02, -0.29], [0.46, 0.26, 0.36], 0.0095, 5000);
+  return done('ropeCoil', s, [-0.29, -0.02, -0.29], [0.46, 0.26, 0.36], 0.0095, 3000);
 }
 
 function bones(): Sculpt {
@@ -350,7 +350,7 @@ function bones(): Sculpt {
       undefined,
       0,
     );
-  return done('bones', s, [-0.44, -0.02, -0.26], [0.5, 0.2, 0.33], 0.0075, 5000);
+  return done('bones', s, [-0.44, -0.02, -0.26], [0.5, 0.2, 0.33], 0.0075, 2800);
 }
 
 function post(): Sculpt {
@@ -376,7 +376,7 @@ function post(): Sculpt {
     .add(box([0.0, 0.03, 0.0], [0.27, 0.09, 0.26], 0.05), undefined, 0)
     .add(sphere([0.24, 0.05, 0.17], 0.1), undefined, 0.03)
     .add(sphere([-0.22, 0.04, 0.2], 0.09), undefined, 0.03);
-  return done('post', s, [-0.36, -0.08, -0.34], [0.36, 3.26, 0.34], 0.0185, 7000);
+  return done('post', s, [-0.36, -0.08, -0.34], [0.36, 3.26, 0.34], 0.0185, 4200);
 }
 
 function beam(): Sculpt {
@@ -393,7 +393,7 @@ function beam(): Sculpt {
     iron.add(shell(box([x, 0, 0], [0.06, 0.17, 0.175], 0.02), 0.012), undefined, 0);
     iron.add(sphere([x, 0.07, 0.195], 0.02), undefined, 0).add(sphere([x, -0.07, 0.195], 0.02), undefined, 0);
   }
-  return done('beam', s, [-1.97, -0.23, -0.24], [1.97, 0.23, 0.25], 0.0185, 6000);
+  return done('beam', s, [-1.97, -0.23, -0.24], [1.97, 0.23, 0.25], 0.0185, 3600);
 }
 
 function brace(): Sculpt {
@@ -405,7 +405,7 @@ function brace(): Sculpt {
   for (const k of [-1, 1]) {
     iron.add(place(shell(box([0, 0, 0], [0.04, 0.09, 0.09], 0.014), 0.01), [k * 0.4, -k * 0.38, 0], [0, 0, -0.76]), undefined, 0);
   }
-  return done('brace', s, [-0.68, -0.66, -0.14], [0.68, 0.66, 0.14], 0.0175, 2500);
+  return done('brace', s, [-0.68, -0.66, -0.14], [0.68, 0.66, 0.14], 0.0175, 1500);
 }
 
 /** Hangs from a hook. The origin is the hook. */
@@ -423,9 +423,9 @@ function lantern(): Sculpt {
     const a = (i / 6) * PI * 2;
     iron.add(capsule([sin(a) * 0.092, -0.135, cos(a) * 0.092], [sin(a) * 0.096, -0.365, cos(a) * 0.096], 0.008), undefined, 0);
   }
-  s.layer(vary(M.flame, { glow: 9 })).add(capsule([0, -0.31, 0], [0, -0.215, 0], 0.038, 0.012));
+  s.layer(vary(M.flame, { glow: 6 })).add(capsule([0, -0.31, 0], [0, -0.215, 0], 0.038, 0.012));
   s.layer(M.brass).add(cylinder([0, -0.345, 0], 0.045, 0.02, 0.006));
-  return done('lantern', s, [-0.125, -0.42, -0.125], [0.125, 0.02, 0.125], 0.0065, 5000);
+  return done('lantern', s, [-0.125, -0.42, -0.125], [0.125, 0.02, 0.125], 0.0065, 2800);
 }
 
 /** Heavy double door with iron bands and a seal. */
@@ -454,10 +454,10 @@ function gate(): Sculpt {
   s.layer(M.brass, { relief: (x, y, z) => fbm(x * 18, y * 18, z * 18, 3) * 0.008, reliefMax: 0.008 })
     .add(place(cylinder([0, 0, 0], 0.27, 0.03, 0.01), [0, 1.86, 0.13], [PI / 2, 0, 0]), undefined, 0)
     .cut(place(torus([0, 0.03, 0], 0.215, 0.018), [0, 1.86, 0.13], [PI / 2, 0, 0]));
-  s.layer(vary(M.curseEye, { glow: 4 }))
+  s.layer(vary(M.curseEye, { glow: 1.4 }))
     .add(place(extrude([[0, -0.15], [0.055, 0], [0, 0.15], [-0.055, 0]], 0.012), [0, 1.86, 0.162]), undefined, 0)
     .add(place(torus([0, 0, 0], 0.215, 0.011), [0, 1.86, 0.158], [PI / 2, 0, 0]), undefined, 0);
-  return done('gate', s, [-1.9, -0.08, -0.14], [1.9, 3.0, 0.22], 0.02, 14000);
+  return done('gate', s, [-1.9, -0.08, -0.14], [1.9, 3.0, 0.22], 0.02, 9500);
 }
 
 function bars(): Sculpt {
@@ -472,7 +472,7 @@ function bars(): Sculpt {
     iron.add(box([0, y, 0], [1.76, 0.048, 0.022], 0.008), undefined, 0);
     for (let i = 0; i < 9; i++) iron.add(sphere([-1.6 + i * 0.4, y, 0.04], 0.027), undefined, 0);
   }
-  return done('bars', s, [-1.85, -0.06, -0.09], [1.85, 3.0, 0.1], 0.016, 9000);
+  return done('bars', s, [-1.85, -0.06, -0.09], [1.85, 3.0, 0.1], 0.016, 5600);
 }
 
 function oreVein(): Sculpt {
@@ -487,10 +487,40 @@ function oreVein(): Sculpt {
     const y = 0.25 - t * 0.55 + sin(t * 9) * 0.12 + r.range(-0.07, 0.07);
     c.add(place(shard(r.range(0.03, 0.062), r.range(0.14, 0.34)), [x, y, 0.06], [PI / 2 + r.range(-0.6, 0.6), 0, r.range(-0.7, 0.7)]), undefined, 0);
   }
-  return done('oreVein', s, [-1.05, -0.8, -0.34], [1.05, 0.7, 0.5], 0.0165, 7000);
+  return done('oreVein', s, [-1.05, -0.8, -0.34], [1.05, 0.7, 0.5], 0.0165, 4200);
 }
 
+/** Wooden tie under the rails, half sunk into the gravel. Runs along x. */
+function sleeper(): Sculpt {
+  const s = new Sculptor();
+  s.layer(oldX, { relief: (x, y, z) => fbm(x * 2.4, y * 16, z * 16, 4) * 0.035 + max(0, 1 - abs(noise3(x * 1.2, y * 9, z * 9)) / 0.06) * 0.014, reliefMax: 0.04 }).add(
+    box([0, 0, 0], [0.72, 0.06, 0.105], 0.022),
+  );
+  const iron = s.layer(M.rust);
+  for (const k of [-1, 1]) {
+    iron.add(box([k * 0.42, 0.062, 0], [0.085, 0.012, 0.075], 0.006), undefined, 0);
+    for (const j of [-1, 1]) iron.add(sphere([k * 0.42 + j * 0.06, 0.078, j * 0.045], 0.015), undefined, 0);
+  }
+  return done('sleeper', s, [-0.78, -0.1, -0.15], [0.78, 0.11, 0.15], 0.0125, 700);
+}
+
+const pebble = (name: string, seed: number): Sculpt => {
+  const s = new Sculptor();
+  const r = new Rng(seed, 4);
+  let body: Shape = ellipsoid([0, 0.02, 0], [0.1, 0.075, 0.085]);
+  for (let i = 0; i < 9; i++) {
+    const n: V = [r.range(-1, 1), r.range(-0.4, 1), r.range(-1, 1)];
+    body = intersect(body, halfSpace(n, r.range(0.052, 0.078)));
+  }
+  s.layer(M.stone, { relief: (x, y, z) => fbm(x * 22, y * 22, z * 22, 3) * 0.012, reliefMax: 0.01 }).add(body, undefined, 0);
+  return done(name, s, [-0.12, -0.08, -0.12], [0.12, 0.12, 0.12], 0.014, 90);
+};
+
 export const MODELS = {
+  sleeper,
+  pebbleA: () => pebble('pebbleA', 5),
+  pebbleB: () => pebble('pebbleB', 12),
+  pebbleC: () => pebble('pebbleC', 23),
   crate,
   barrel,
   mineCart,

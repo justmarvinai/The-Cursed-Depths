@@ -1,0 +1,18 @@
+import * as THREE from 'three';
+import type { LoadedModel } from '../models/library.ts';
+
+/** A skinned mesh whose bones are written directly by our own solvers. */
+export function createSkinned(model: LoadedModel, material: THREE.Material, matrices: Float32Array): THREE.SkinnedMesh {
+  const mesh = new THREE.SkinnedMesh(model.geometry, material);
+  const skeleton = new THREE.Skeleton(model.bones.map(() => new THREE.Bone()));
+  mesh.bindMode = THREE.DetachedBindMode;
+  mesh.bind(skeleton, new THREE.Matrix4());
+  skeleton.computeBoneTexture();
+  skeleton.update = () => {
+    skeleton.boneMatrices?.set(matrices);
+    if (skeleton.boneTexture) skeleton.boneTexture.needsUpdate = true;
+  };
+  mesh.frustumCulled = false;
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}

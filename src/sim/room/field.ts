@@ -3,8 +3,8 @@ import { clamp } from '../../shared/math.ts';
 import { fbm } from '../../shared/noise.ts';
 
 export const FIELD_CELL = 0.2;
-const HALF_W = 15;
-const HALF_D = 10;
+export const HALF_W = 15;
+export const HALF_D = 10;
 
 /**
  * The room as a map of distances: how far is the nearest obstacle from any point?

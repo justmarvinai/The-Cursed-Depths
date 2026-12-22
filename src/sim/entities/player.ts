@@ -19,8 +19,9 @@ export class Player {
   health: number = PLAYER.maxHealth;
   maxHealth: number = PLAYER.maxHealth;
   state: PlayerState = 'free';
-  /** Seconds spent in the current state. */
+  /** Seconds spent in the current state, now and one step ago. */
   t = 0;
+  pt = 0;
   weapon: WeaponDef = LONGSWORD;
   attack: AttackDef | null = null;
   comboIndex = 0;
@@ -42,18 +43,19 @@ export class Player {
   private readonly alreadyHit = new Set<number>();
 
   /** 0-1 wind-up, 1-2 active, 2-3 recovery. Animation uses it to stay in step with the rules. */
-  get attackPhase(): number {
+  attackPhase(time: number): number {
     const a = this.attack;
     if (!a) return 0;
-    if (this.t < a.windup) return this.t / a.windup;
-    if (this.t < a.windup + a.active) return 1 + (this.t - a.windup) / a.active;
-    return Math.min(3, 2 + (this.t - a.windup - a.active) / a.recovery);
+    if (time < a.windup) return time / a.windup;
+    if (time < a.windup + a.active) return 1 + (time - a.windup) / a.active;
+    return Math.min(3, 2 + (time - a.windup - a.active) / a.recovery);
   }
 
   step(world: World, input: PlayerInput, dt: number): void {
     this.px = this.x;
     this.pz = this.z;
     this.pfacing = this.facing;
+    this.pt = this.t;
     if (this.state === 'dead') {
       this.t += dt;
       this.applyKnockback(world, dt);
@@ -98,7 +100,7 @@ export class Player {
 
   private enter(state: PlayerState): void {
     this.state = state;
-    this.t = 0;
+    this.t = this.pt = 0;
     if (state !== 'attack') this.attack = null;
   }
 

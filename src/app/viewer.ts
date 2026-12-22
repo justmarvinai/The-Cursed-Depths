@@ -83,3 +83,24 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   renderAll();
   document.title = 'ready';
 }
+
+/** `?room=1`: the empty room from the game camera. Optional: x, z, zoom, quality. */
+export async function startRoomViewer(params: URLSearchParams): Promise<void> {
+  const [{ Stage }, { QUALITY }, { RoomField }, { RAIL_HUB }] = await Promise.all([
+    import('../render/stage.ts'),
+    import('../render/quality.ts'),
+    import('../sim/room/field.ts'),
+    import('../content/rooms.ts'),
+  ]);
+  const library = new ModelLibrary();
+  await library.load();
+  const quality = QUALITY[(params.get('quality') ?? 'high') as keyof typeof QUALITY];
+  const stage = new Stage(document.getElementById('game') as HTMLCanvasElement, library, quality);
+  await stage.load(RAIL_HUB, new RoomField(RAIL_HUB));
+  stage.look(Number(params.get('x') ?? 0), Number(params.get('z') ?? 0), Number(params.get('zoom') ?? 1));
+  stage.lights.hero.position.set(-0.5, 1.4, 2.6);
+  stage.time.value = Number(params.get('t') ?? 1);
+  stage.render(0.02);
+  const info = stage.renderer.info.render;
+  document.title = `ready ${info.calls} calls ${info.triangles} triangles`;
+}

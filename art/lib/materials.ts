@@ -81,8 +81,8 @@ export const M = {
   ),
   bone: material('#c4b48f', { rough: 0.7, detail: 'skin', edge: hex('#e6dbc0'), wear: 0.3, crease: 0.85, vary: 0.3 }),
   crystal: material('#6a22cc', { rough: 0.16, glow: 1.0, wear: 0.8, edge: hex('#b264ff'), crease: 0, vary: 0.2 }),
-  curseEye: material('#a04dff', { rough: 0.3, glow: 9, wear: 0, crease: 0, vary: 0 }),
-  flame: material('#ff8a2e', { rough: 0.5, glow: 11, wear: 0, crease: 0, vary: 0 }),
+  curseEye: material('#9238ff', { rough: 0.3, glow: 4, wear: 0, crease: 0, vary: 0 }),
+  flame: material('#ff7a22', { rough: 0.5, glow: 7, wear: 0, crease: 0, vary: 0 }),
   black: material('#0a090b', { rough: 0.95, wear: 0, crease: 0, vary: 0 }),
 } as const;
 
