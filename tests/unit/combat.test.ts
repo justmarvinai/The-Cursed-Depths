@@ -51,6 +51,29 @@ describe('dash', () => {
     expect(w.player.comboIndex).toBe(0);
   });
 
+  it('remembers an attack pressed at any moment of the dash', () => {
+    for (let wait = 0; wait <= 11; wait++)
+      for (const button of ['attack', 'heavy'] as const) {
+        const w = emptyWorld();
+        press(w, { moveX: 1, dash: true, [button]: wait === 0 });
+        if (wait > 0) {
+          run(w, (wait - 1) / 60);
+          press(w, { [button]: true });
+        }
+        const swings = run(w, 0.8).filter((e) => e.type === 'swing');
+        expect(swings.length, `${button} after ${wait} steps`).toBe(1);
+      }
+  });
+
+  it('cancels an attack that was queued before it', () => {
+    const w = emptyWorld();
+    press(w, { attack: true });
+    run(w, 0.05);
+    press(w, { attack: true });
+    press(w, { moveX: 1, dash: true });
+    expect(run(w, 0.8).filter((e) => e.type === 'swing').length).toBe(0);
+  });
+
   it('never passes through walls', () => {
     const w = emptyWorld();
     for (let i = 0; i < 40; i++) {

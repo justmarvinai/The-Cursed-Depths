@@ -15,6 +15,9 @@
 - For heavy pages use `goto(url, { waitUntil: 'commit' })` and wait for a "ready" flag set by the game. The default waits for `load` and times out while assets are generated.
 - One 1920x1080 frame of the look test took about 1 second here. Render single frames and run several screenshots at once.
 - Pass `--trace off` to Playwright test runs.
+- GitHub's machine draws even slower than this one. Browser tests about keys and menus use `?draw=5`, so the game clock runs at true speed. Imitate that machine with `taskset -c 0,1 npx playwright test --trace off --workers 2`.
+- A browser test that fails only sometimes is not always a slow machine. Twice it was a real lost click. Look at the page snapshot in `test-results` first.
+- `kill` on an `npx vite` process stops only the wrapper. Vite then refuses a second preview server. Stop the `node .../vite` process that you started.
 
 **three.js facts learned so far:**
 

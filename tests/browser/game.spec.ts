@@ -3,6 +3,9 @@ import { expect, type Page, test } from '@playwright/test';
 /** Small and simple, because the test machine draws without a graphics card. */
 const FAST = JSON.stringify({ version: 1, data: { quality: 'low', master: 0.5 } });
 
+/** Without a graphics card one picture can take over a second. These tests are about keys and menus. */
+const FEW_PICTURES = '?draw=5';
+
 test.use({ viewport: { width: 640, height: 360 } });
 
 async function open(page: Page, query = ''): Promise<string[]> {
@@ -31,9 +34,17 @@ const player = (page: Page) =>
   });
 
 test('starts, moves, attacks, dashes and pauses with real keys', async ({ page }) => {
-  const problems = await open(page);
+  const problems = await open(page, FEW_PICTURES);
   await page.keyboard.press('Enter');
   await expect(page.getByText('Wave 1').first()).toBeVisible({ timeout: 20_000 });
+
+  // An empty room: being hit rightly interrupts a swing, and this test is only about the keys.
+  await page.evaluate(() => {
+    const world = window.__cd?.game.world;
+    if (!world) return;
+    world.waves.enabled = false;
+    world.enemies.length = 0;
+  });
 
   const before = await player(page);
   await page.keyboard.down('KeyD');
@@ -71,7 +82,7 @@ test('starts, moves, attacks, dashes and pauses with real keys', async ({ page }
 });
 
 test('death shows the summary, and one key starts again quickly', async ({ page }) => {
-  const problems = await open(page);
+  const problems = await open(page, FEW_PICTURES);
   await page.keyboard.press('Enter');
   await page.evaluate(() => {
     const world = window.__cd?.game.world;
@@ -80,21 +91,35 @@ test('death shows the summary, and one key starts again quickly', async ({ page 
     world.spawn('rat', world.player.x + 2, world.player.z);
   });
   await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeVisible({ timeout: 45_000 });
-  const start = Date.now();
+  // The new fight must begin within the key press itself, not some frames later.
+  const startedBy = page.evaluate(
+    () =>
+      new Promise<string | undefined>((done) => {
+        window.__cd?.ui.subscribe((s) => {
+          if (s.screen === 'playing') done(window.event?.type);
+        });
+      }),
+  );
   await page.keyboard.press('KeyR');
   await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeHidden();
   await expect.poll(async () => (await player(page)).health).toBe(100);
-  expect(Date.now() - start).toBeLessThan(3000);
+  expect(await startedBy).toBe('keydown');
   expect(problems).toEqual([]);
 });
 
 test('settings are kept, keys can be changed', async ({ page }) => {
-  const problems = await open(page);
+  const problems = await open(page, FEW_PICTURES);
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('tab', { name: 'Keys' }).click();
   await page.getByRole('button', { name: 'Space' }).click();
   await page.keyboard.press('KeyF');
   await expect(page.getByRole('button', { name: 'F', exact: true })).toBeVisible();
+  // A mouse button works as well. Its own click must not open the next question.
+  await page.getByRole('button', { name: 'F', exact: true }).click();
+  await page.getByRole('button', { name: 'Press a key' }).click({ button: 'middle' });
+  await expect(page.getByRole('button', { name: 'Middle mouse' })).toBeVisible();
+  await page.getByRole('button', { name: 'Middle mouse' }).click();
+  await page.keyboard.press('KeyF');
   await page.getByRole('tab', { name: 'Game' }).click();
   await page.getByRole('button', { name: 'On' }).click();
   await page.keyboard.press('Escape');
@@ -108,7 +133,7 @@ test('settings are kept, keys can be changed', async ({ page }) => {
 });
 
 test('changing the quality rebuilds the picture and the fight goes on', async ({ page }) => {
-  const problems = await open(page);
+  const problems = await open(page, FEW_PICTURES);
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings' }).click();

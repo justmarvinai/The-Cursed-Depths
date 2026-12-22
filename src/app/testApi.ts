@@ -7,6 +7,7 @@ import type { Game } from './game.ts';
 /**
  * Lets automatic tests play without waiting for real time: `window.__cd`.
  * With `?manual` in the address the clock stands still until a test moves it.
+ * With `?draw=4` the game runs in real time but shows a new picture only every 4 seconds.
  */
 export interface TestApi {
   game: Game;
@@ -58,6 +59,7 @@ function fight(world: World, input: PlayerInput, tick: number): void {
 
 export function installTestApi(game: Game, params: URLSearchParams): void {
   if (params.has('manual')) game.manual = true;
+  game.drawEvery = Number(params.get('draw') ?? 0);
   let tick = 0;
   const input = idleInput();
   const read = game.input.read.bind(game.input);

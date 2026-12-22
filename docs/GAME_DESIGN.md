@@ -136,7 +136,7 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 | 3   | Stronger finisher      | 0.17 / 0.10 / 0.30 s         | 170 %, small knockback | 150 degrees |
 
 - The combo resets 0.65 seconds after the last hit's recovery.
-- Presses up to 0.15 seconds early are buffered, so fast clicking never drops inputs.
+- Presses up to 0.15 seconds early are buffered, so fast clicking never drops inputs. An attack pressed during a dash always follows right after it.
 - One click is one attack. "Hold to attack" is an accessibility option.
 - These values are for the longsword. Every weapon class has its own timing and shape.
 

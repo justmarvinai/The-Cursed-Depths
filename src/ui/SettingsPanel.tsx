@@ -119,6 +119,23 @@ function Picture() {
   );
 }
 
+/** The click that chose a mouse button must not press what lies under it. The next one counts again. */
+function swallowClick(): void {
+  const swallow = (e: Event): void => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    stop();
+  };
+  const stop = (): void => {
+    window.removeEventListener('click', swallow, true);
+    window.removeEventListener('mousedown', stop, true);
+    window.removeEventListener('keydown', stop, true);
+  };
+  window.addEventListener('click', swallow, true);
+  window.addEventListener('mousedown', stop, true);
+  window.addEventListener('keydown', stop, true);
+}
+
 function Keys() {
   const keys = useUi((s) => s.settings.keys);
   const change = useUi((s) => s.change);
@@ -136,19 +153,15 @@ function Keys() {
       change({ keys: next });
     };
     const key = (e: KeyboardEvent): void => take(e.code, e);
-    const mouse = (e: MouseEvent): void => take(`Mouse${e.button}`, e);
-    const swallow = (e: Event): void => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
+    const mouse = (e: MouseEvent): void => {
+      take(`Mouse${e.button}`, e);
+      swallowClick();
     };
     window.addEventListener('keydown', key, true);
     window.addEventListener('mousedown', mouse, true);
     return () => {
       window.removeEventListener('keydown', key, true);
       window.removeEventListener('mousedown', mouse, true);
-      // The click that chose a mouse button must not press what lies under it.
-      window.addEventListener('click', swallow, true);
-      setTimeout(() => window.removeEventListener('click', swallow, true), 60);
     };
   }, [waiting, keys, change]);
   const preset = (Object.keys(KEY_PRESETS) as KeyPreset[]).find((p) =>

@@ -63,8 +63,10 @@ export class Player {
     }
 
     // Presses are remembered for a moment, even while a hit freezes the action.
-    this.bufferedAttack = input.attack || input.holdAttack ? PLAYER.bufferTime : this.bufferedAttack - dt;
-    this.bufferedHeavy = input.heavy ? PLAYER.bufferTime : this.bufferedHeavy - dt;
+    // An attack pressed during a dash waits for its end, however early it came.
+    const age = this.state === 'dash' ? 0 : dt;
+    this.bufferedAttack = input.attack || input.holdAttack ? PLAYER.bufferTime : this.bufferedAttack - age;
+    this.bufferedHeavy = input.heavy ? PLAYER.bufferTime : this.bufferedHeavy - age;
     this.bufferedDash = input.dash ? PLAYER.bufferTime : this.bufferedDash - dt;
 
     if (this.freeze > 0) {
@@ -259,6 +261,9 @@ export class Player {
   private startDash(world: World, input: PlayerInput): void {
     this.enter('dash');
     this.bufferedDash = 0;
+    // The dash cancels attacks from before it. Pressed at the same moment, they follow it.
+    if (!input.attack && !input.holdAttack) this.bufferedAttack = 0;
+    if (!input.heavy) this.bufferedHeavy = 0;
     this.comboIndex = 0;
     this.comboTimer = 0;
     this.dashCooldown = DASH.cooldown;

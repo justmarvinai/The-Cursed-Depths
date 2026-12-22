@@ -33,6 +33,9 @@ export class Game {
   /** Set by the developer menu and by tests. */
   timeScale = 1;
   manual = false;
+  /** Seconds between two pictures. Tests raise it where no graphics card is present. */
+  drawEvery = 0;
+  private lastDrawn = 0;
   private canvas: HTMLCanvasElement;
   private readonly library = new ModelLibrary();
   private readonly field = new RoomField(RAIL_HUB);
@@ -258,7 +261,9 @@ export class Game {
     if (this.manual || this.busy) return;
     try {
       this.tick(dt);
+      if (now - this.lastDrawn < this.drawEvery * 1000) return;
       this.view.render(dt);
+      this.lastDrawn = performance.now();
     } catch (e) {
       this.fail(e);
     }
