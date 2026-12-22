@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+
+export interface SculptUniforms {
+  /** 0 to 1: white-hot flash when hit. */
+  uFlash: THREE.IUniform<number>;
+  /** 0 to 1: crumbles the body into dust. */
+  uDissolve: THREE.IUniform<number>;
+  /** Strength of the cool light along the outline. */
+  uRim: THREE.IUniform<number>;
+  /** Glow while an enemy is committed to its attack. */
+  uCharge: THREE.IUniform<number>;
+  uChargeColor: THREE.IUniform<THREE.Color>;
+  /** Slight colour shift, so two miners never look the same. */
+  uTint: THREE.IUniform<THREE.Color>;
+  uGlow: THREE.IUniform<number>;
+}
+
+const VERTEX_HEAD = /* glsl */ `
+attribute vec4 aColor; attribute vec4 aSurface; attribute vec3 aDetail;
+varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
+`;
+const FRAGMENT_HEAD = /* glsl */ `
+varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
+uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
+uniform vec3 uChargeColor; uniform vec3 uTint;
+float gDetail; float gKeep; vec2 gSlope;
+vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
+vec3 gBlend;
+float triplanar(vec3 p, vec4 mask){
+  return dot(texture2D(uDetail,p.zy),mask)*gBlend.x+dot(texture2D(uDetail,p.xz),mask)*gBlend.y+dot(texture2D(uDetail,p.xy),mask)*gBlend.z;
+}
+vec3 bump(vec3 pos, vec3 n, vec2 dh, float face){
+  vec3 sx=dFdx(pos), sy=dFdy(pos); vec3 r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1)*face;
+  vec3 g=sign(det)*(dh.x*r1+dh.y*r2); return normalize(abs(det)*n-g);
+}
+`;
+
+/**
+ * The one material for everything that is sculpted: characters, weapons, armour and props.
+ * Colour, roughness, metal and glow come from the model itself.
+ */
+export function createSculptMaterial(detail: THREE.Texture, rim = 0): THREE.MeshStandardMaterial & { u: SculptUniforms } {
+  const u: SculptUniforms = {
+    uFlash: { value: 0 },
+    uDissolve: { value: 0 },
+    uRim: { value: rim },
+    uCharge: { value: 0 },
+    uChargeColor: { value: new THREE.Color(1, 0.25, 0.08) },
+    uTint: { value: new THREE.Color(1, 1, 1) },
+    uGlow: { value: 1 },
+  };
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as THREE.MeshStandardMaterial & {
+    u: SculptUniforms;
+  };
+  m.u = u;
+  m.customProgramCacheKey = () => 'sculpt';
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u, { uDetail: { value: detail } });
+    s.vertexShader =
+      VERTEX_HEAD +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvTint=aColor; vSurf=aSurface; vDet=aDetail;',
+      );
+    s.fragmentShader =
+      FRAGMENT_HEAD +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          /* glsl */ `
+          float kind=vSurf.a*255.;
+          vec4 mask=kindMask(kind);
+          float amount=dot(mask,vec4(1.));
+          float scale=kind<.5?.9:kind<1.5?1.5:kind<2.5?1.7:kind<3.5?1.3:kind<4.5?1.8:2.4;
+          vec3 dp=vDet*scale, dpx=dFdx(dp), dpy=dFdy(dp);
+          gBlend=normalize(cross(dpx,dpy)+1e-9); gBlend=pow(abs(gBlend),vec3(4.)); gBlend/=gBlend.x+gBlend.y+gBlend.z;
+          gDetail=.5; gSlope=vec2(0.);
+          if(amount>0.){
+            float h=triplanar(dp,mask);
+            gDetail=h+(1.-amount)*.5;
+            gSlope=(vec2(triplanar(dp+dpx,mask),triplanar(dp+dpy,mask))-h)*.014/scale;
+          }
+          vec3 base=vTint.rgb*vTint.rgb*uTint;
+          diffuseColor.rgb=base*mix(.55,1.45,clamp(gDetail,0.,1.))*mix(1.,vTint.a,.6);
+          gKeep=1.;
+          if(uDissolve>0.){
+            float n=texture2D(uDetail,vDet.xy*1.7+vDet.z).r*.6+texture2D(uDetail,vDet.zy*4.1).b*.4;
+            gKeep=n-uDissolve*1.15+.1;
+            if(gKeep<0.) discard;
+          }`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          'float roughnessFactor=clamp(vSurf.r+(.5-gDetail)*.3,.06,1.);',
+        )
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.g;')
+        .replace(
+          '#include <normal_fragment_maps>',
+          'normal=bump(-vViewPosition,normal,gSlope,faceDirection);',
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          /* glsl */ `
+          totalEmissiveRadiance+=base*vSurf.b*16.*uGlow;
+          {
+            float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);
+            totalEmissiveRadiance+=vec3(.42,.55,.9)*f*uRim*(.35+.65*smoothstep(-.2,.7,normal.y));
+            totalEmissiveRadiance+=uChargeColor*uCharge*(.12+f*1.6);
+          }
+          if(uDissolve>0.) totalEmissiveRadiance+=vec3(2.2,.7,5.)*smoothstep(.13,.0,gKeep);`,
+        )
+        .replace(
+          '#include <aomap_fragment>',
+          'reflectedLight.indirectDiffuse*=vTint.a; reflectedLight.indirectSpecular*=vTint.a; reflectedLight.directSpecular*=mix(1.,vTint.a,.7);',
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          'outgoingLight=mix(outgoingLight,vec3(2.4,2.1,1.8),uFlash);\n#include <opaque_fragment>',
+        );
+  };
+  return m;
+}

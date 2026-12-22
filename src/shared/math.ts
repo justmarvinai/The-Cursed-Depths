@@ -1,6 +1,6 @@
 export const TAU = Math.PI * 2;
 
-export const clamp = (x: number, lo: number, hi: number): number => (x < lo ? lo : x > hi ? hi : x);
+export const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 export const smoothstep = (a: number, b: number, x: number): number => {
   const t = clamp((x - a) / (b - a), 0, 1);

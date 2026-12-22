@@ -43,7 +43,7 @@ export class FlowField {
           if (!this.open[j]) continue;
           // No cutting corners past obstacles.
           if (dx !== 0 && dz !== 0 && (!this.open[i + dx] || !this.open[i + dz * COLS])) continue;
-          const next = this.cost[i] + (dx !== 0 && dz !== 0 ? 1.414 : 1);
+          const next = this.cost[i] + (dx !== 0 && dz !== 0 ? Math.SQRT2 : 1);
           if (next < this.cost[j] - 1e-3 && tail < this.queue.length) {
             this.cost[j] = next;
             this.queue[tail++] = j;

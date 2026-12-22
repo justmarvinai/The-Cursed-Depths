@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import { createReflections } from '../render/environment.ts';
+import { createSculptMaterial } from '../render/materials/sculptMaterial.ts';
+import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
+import { ModelLibrary } from '../render/models/library.ts';
+
+/**
+ * Developer page for judging models: `?view=hero`. Several models: `?view=rat,miner`.
+ * Shows each from the front, side, back and from the game camera.
+ */
+export async function startViewer(params: URLSearchParams): Promise<void> {
+  const canvas = document.getElementById('game') as HTMLCanvasElement;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  const library = new ModelLibrary();
+  await library.load();
+  const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a1719);
+  scene.environment = createReflections(renderer);
+  scene.environmentIntensity = 0.9;
+  const material = createSculptMaterial(detail, 0.4);
+
+  const names = (params.get('view') ?? '').split(',').filter((n) => library.has(n));
+  const views = names.length > 1 ? [0.5] : [0, -Math.PI / 2, Math.PI, 0.6];
+  const items = names.flatMap((n) => views.map((yaw) => ({ n, yaw })));
+  const box = new THREE.Box3();
+  let height = 0.1;
+  let width = 0.1;
+  for (const n of names) {
+    const g = library.get(n).geometry;
+    g.computeBoundingBox();
+    if (!g.boundingBox) continue;
+    box.copy(g.boundingBox);
+    height = Math.max(height, box.max.y - box.min.y);
+    width = Math.max(width, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.86);
+  }
+  const zoom = Number(params.get('zoom') ?? 1);
+  const cellW = innerWidth / items.length;
+  const renderAll = (): void => {
+    renderer.setScissorTest(true);
+    items.forEach((item, i) => {
+      const g = library.get(item.n).geometry;
+      const b = g.boundingBox ?? box;
+      const mesh = new THREE.Mesh(g, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.rotation.y = item.yaw;
+      const world = scene.clone(false);
+      world.environment = scene.environment;
+      world.background = scene.background;
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: 0x3a3230, roughness: 1 }),
+      );
+      floor.position.y = b.min.y - 0.002;
+      floor.receiveShadow = true;
+      const key = new THREE.DirectionalLight(0xfff0dd, 2.6);
+      key.position.set(-3, 6, 4);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 1, far: 16 });
+      key.shadow.normalBias = 0.02;
+      const rim = new THREE.DirectionalLight(0x7fa0ff, 1.3);
+      rim.position.set(4, 3, -5);
+      world.add(mesh, floor, key, rim, new THREE.HemisphereLight(0x8090b0, 0x2a2018, 0.7));
+      const last = i === items.length - 1 && items.length > 1 && names.length === 1;
+      const camera = new THREE.PerspectiveCamera(24, cellW / innerHeight, 0.05, 60);
+      const cy = (b.min.y + b.max.y) / 2 + Number(params.get('lift') ?? 0);
+      const need = Math.max(height, (width * innerHeight) / cellW);
+      const dist = ((need / 2) * 1.14) / Math.tan((12 * Math.PI) / 180) / zoom;
+      const tilt = last || params.has('top') ? 1.08 : 0.16;
+      camera.position.set(0, cy + Math.sin(tilt) * dist, Math.cos(tilt) * dist);
+      camera.lookAt(0, cy, 0);
+      renderer.setViewport(i * cellW, 0, cellW, innerHeight);
+      renderer.setScissor(i * cellW, 0, cellW, innerHeight);
+      renderer.render(world, camera);
+    });
+  };
+  renderAll();
+  document.title = 'ready';
+}
