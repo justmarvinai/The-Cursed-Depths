@@ -42,7 +42,7 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 2. *Overtime (65-30 %).* Rings his bell and mine carts cross the arena on marked rails. A cart that hits him stuns him.
 3. *Cave-in (30-0 %).* Charges across the arena. If he hits a pillar he is stunned and part of the ceiling falls. Four pillars mean four chances.
 
-Teaches: delayed attacks, positioning, using the environment. Key: Foreman's Lantern Shard.
+Teaches: delayed attacks, positioning, using the environment. Key: First Grave Seal.
 
 ## Layer 2: Frost Caverns
 
@@ -65,7 +65,7 @@ Blue ice, soft light from below, breath in the air, frozen miners inside the wal
 2. *Blizzard.* The floor freezes. A sweeping frost beam forces the player behind ice pillars, which break one by one.
 3. *Shattered.* Throws the shield away. Fast leaps, no more blocking, takes more damage.
 
-Teaches: guard breaking, cover, movement on ice. Key: Warden's Lantern Shard.
+Teaches: guard breaking, cover, movement on ice. Key: Second Grave Seal.
 
 ## Layer 3: Lava Chambers
 
@@ -88,7 +88,7 @@ Black basalt, glowing cracks, heat shimmer, ash in the air.
 2. *Tide.* Lava floods parts of the platform in a clear pattern. Fire rain.
 3. *Meltdown.* Three cooling cores open on the body. Heavy attacks break them and end the fight early.
 
-Teaches: patience, reading safe zones, target priority. Key: Colossus' Lantern Shard.
+Teaches: patience, reading safe zones, target priority. Key: Third Grave Seal.
 
 ## Layer 4: Enchanted Jungle
 
@@ -111,30 +111,33 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light.
 2. *Growth.* Root walls divide the arena. Three nodes feed the closed heart and must be destroyed.
 3. *Bloom.* The heart opens. It throws seeds that grow into enemies unless crushed. Poison rises from the edges.
 
-Teaches: area control, choosing between adds and boss. Key: Root's Lantern Shard.
+Teaches: area control, choosing between adds and boss. Key: Fourth Grave Seal.
 
 ## Layer 5: Origin of the Curse
 
-The mine as the First Miner remembers it: too perfect, folded in on itself. White stone, black light, tools floating mid-swing.
+The ancient tomb the miners broke into. Bone-white halls, black ghost light, candles that burn upwards and downwards, the miners' tools floating mid-swing.
 
 | Enemy | Role | Health | Damage | Cost | From | Behaviour |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Hollow Hand | swarm | 14 | 8 | 1 | 1 | Crawling stone hands that hold the player's feet. |
-| Firstborn Miner | melee | 46 | 14 | 2.2 | 1 | Uses the player's own three-hit combo. |
+| Grave Hand | swarm | 14 | 8 | 1 | 1 | Crawling stone hands that hold the player's feet. |
+| Possessed Delver | melee | 46 | 14 | 2.2 | 1 | The missing workers. The spirit moves them, and it has learned the player's three-hit combo. |
 | Shade | assassin | 28 | 16 | 3 | 2 | Steps through shadows and appears behind the player. |
 | Shard Caster | ranged | 34 | 14 | 3 | 3 | Orbiting crystals, fired one after another. |
-| Bound Knight | defender | 120 | 20 | 5.5 | 6 | Parries light combos. Heavy attacks or attacks from behind work. |
-| Curse Singer | support | 44 | 8 | 4 | 6 | Links two enemies so they share damage. |
+| Tomb Guardian | defender | 120 | 20 | 5.5 | 6 | Parries light combos. Heavy attacks or attacks from behind work. |
+| Grave Singer | support | 44 | 8 | 4 | 6 | Links two enemies so they share damage. |
 
 From floor 7, corrupted versions of enemies from earlier layers join.
 
 **Traps:** void cracks, gravity wells, moving darkness that hides everything outside the lantern's light.
 
-**Boss: The First Miner.** Arena: the first tunnel, a single lantern in the middle.
+**Boss: The Unquiet One.** Arena: the burial chamber, with an open tomb in the middle and four empty places for the seals.
 
-1. *The duel.* Human-sized, fast. Has a combo, a heavy attack and a dash, like the player.
-2. *The memory.* Calls echoes of the four bosses, each with one signature attack.
-3. *The dark.* Light goes out. The player relights lanterns to see and to weaken the boss. The last hit starts the ending.
+1. *Borrowed body.* The spirit wears a miner's body. Human-sized and fast, with a combo, a heavy attack and a dash, like the player.
+2. *Borrowed servants.* It leaves the body and calls echoes of the four bosses, each with one signature attack.
+3. *The dark.* It puts out the light. The player relights candles to see and to weaken it.
+4. *Put to rest.* At zero health it does not die. The player carries out the ritual: four seals at four places, one after another, through its last and wildest attacks. A hit interrupts the current seal but never undoes finished ones. The last seal starts the ending.
+
+Teaches: nothing new. It tests everything the player has learned.
 
 ---
 
@@ -231,7 +234,7 @@ Uniques are Legendary, with one fixed effect plus three random affixes. **G** ma
 | 5 | Echo Ring | accessory | Every fifth attack is repeated by a shadow. |
 | 5 | Gravebound Gauntlets | gloves | Kills call a shade that fights for 6 s. |
 | 5 | Lanternbearer's Grace | accessory | Survive one deadly hit per floor with 1 health. |
-| 5 | Founder's Pickaxe | war hammer | Damage grows with every room cleared since you found it. |
+| 5 | Gravedigger's Pick | war hammer | Damage grows with every room cleared since you found it. |
 
 The final boss has no equipment reward because the run ends there. Its reward is the ending. Layer 5 uniques drop from its special chests and elites.
 

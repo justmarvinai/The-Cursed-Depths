@@ -41,15 +41,15 @@ Quick model of a player with balanced attributes and typical equipment. "Kill ti
 | Layer / floor | Enemy health | Enemy damage | Budget | Char level | Kill time | Hit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 / 1 | 1.00 | 1.00 | 8.0 | 2 | 0.95 | 10.7 % |
-| 1 / 10 | 1.35 | 1.20 | 13.3 | 8 | 0.67 | 8.4 % |
-| 2 / 1 | 1.85 | 1.35 | 9.5 | 8 | 0.86 | 9.2 % |
+| 1 / 10 | 1.35 | 1.20 | 13.3 | 9 | 0.66 | 8.3 % |
+| 2 / 1 | 1.85 | 1.35 | 9.5 | 9 | 0.86 | 9.1 % |
 | 2 / 10 | 2.50 | 1.62 | 15.8 | 13 | 0.74 | 9.0 % |
-| 3 / 1 | 3.00 | 1.75 | 11.0 | 13 | 0.86 | 9.6 % |
-| 3 / 10 | 4.06 | 2.10 | 18.3 | 17 | 0.82 | 10.0 % |
-| 4 / 1 | 4.40 | 2.20 | 12.5 | 18 | 0.85 | 10.3 % |
-| 4 / 10 | 5.95 | 2.64 | 20.8 | 22 | 0.86 | 11.0 % |
-| 5 / 1 | 6.20 | 2.70 | 14.0 | 23 | 0.86 | 11.1 % |
-| 5 / 10 | 8.38 | 3.23 | 23.2 | 28 | 0.90 | 11.9 % |
+| 3 / 1 | 3.00 | 1.75 | 11.0 | 14 | 0.85 | 9.5 % |
+| 3 / 10 | 4.06 | 2.10 | 18.3 | 18 | 0.81 | 9.9 % |
+| 4 / 1 | 4.40 | 2.20 | 12.5 | 19 | 0.84 | 10.2 % |
+| 4 / 10 | 5.95 | 2.64 | 20.8 | 24 | 0.84 | 10.8 % |
+| 5 / 1 | 6.20 | 2.70 | 14.0 | 24 | 0.86 | 11.0 % |
+| 5 / 10 | 8.38 | 3.23 | 23.2 | 29 | 0.89 | 11.8 % |
 
 The curve holds: the player grows within a layer, meets resistance at the next one, and hits hurt slightly more over time. This is arithmetic, not a playtest. Milestone 10 replaces it with a simulator that plays thousands of runs with the real game code.
 
@@ -89,7 +89,7 @@ Nothing kills a player with more than 40 % health in one hit.
 | --- | --- | --- |
 | Health on crit | The random affix (+5) is stronger than the unique Ring of Blood (2) | Affix rolls 1 to 5 by depth. The ring doubles below half health and adds to the affix. |
 | Movement speed | The random affix equals the unique Boots of the Wind (+15 %) | Affix stops at +8 %. The boots keep +15 % and gain an effect. |
-| One stat point per level | Too few levels would make attributes pointless | About 28 points in a winning run, with clear value per point |
+| One stat point per level | Too few levels would make attributes pointless | About 29 points in a winning run, with clear value per point |
 
 ## Change log
 

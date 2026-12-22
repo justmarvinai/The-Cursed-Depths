@@ -1,8 +1,8 @@
 # Roadmap to 1.0
 
-**Status: planning. Waiting for the answers in [USER_QUESTIONS.md](USER_QUESTIONS.md). Development has not started.**
+**Status: planning finished, all [questions](USER_QUESTIONS.md) answered. Waiting for the owner's go for milestone 1.**
 
-Each milestone ends with a playable version and a stop. The next one begins only after the owner writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
+Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
 | # | Milestone | Version | What you get | Status |
 | ---: | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ The first five milestones build the systems and finish layer 1 to final quality.
 
 **Goal:** fighting in a single room is already fun.
 
-- Project setup, automatic checks, Vercel deployment
+- Project setup, automatic checks, a build that runs on Vercel without extra settings
 - Fixed-step simulation, input with buffering, 2D collision
 - Asset pipeline: sculpting, rigging, baking, procedural textures
 - The hero with full animation, longsword with three-hit combo, heavy attack and dash
@@ -93,7 +93,6 @@ The first five milestones build the systems and finish layer 1 to final quality.
 - The Cursed Foreman with arena, three phases, music and rewards
 - Opening scene, mine entrance with villagers, first-run hints
 - Title screen, settings, rebinding, records, pause, credits
-- German and English
 - Complete sound: music with calm and combat versions, ambience, mixer
 
 **Please test:** play from the start like a new player. Better still, let someone play who knows nothing about the game, and watch.
@@ -119,7 +118,7 @@ The first five milestones build the systems and finish layer 1 to final quality.
 **Goal:** the game is complete from start to finish.
 
 - Layer 5 with enemies, traps, rooms, six uniques and corrupted enemies from earlier layers
-- The First Miner with three phases, the ending, the final summary
+- The Unquiet One with three phases, the ritual that puts it to rest, the ending, the final summary
 - Story notes and villager lines for the whole game
 
 **Please test:** does the finale feel earned? Does the ending satisfy you?
@@ -131,8 +130,8 @@ The first five milestones build the systems and finish layer 1 to final quality.
 **Goal:** a finished game, not a finished feature list.
 
 - Balance with thousands of simulated runs and your feedback
-- Performance on weak hardware, long-session stability, all browsers
-- Accessibility, complete translations, final sound mix
+- Steady 60 fps at Full HD, long-session stability, all desktop browsers
+- Accessibility, final text review, final sound mix
 - Polish of every animation, effect and screen that is below the best ones
 - Developer menu removed, page preview and icon, final documentation
 
@@ -149,6 +148,6 @@ The first five milestones build the systems and finish layer 1 to final quality.
 | Combat does not feel good | It is built and approved first |
 | Generated characters look stiff or simple | The look test proved the base. Milestone 1 brings the hero to final quality before 35 more models follow |
 | Rooms repeat over 50 floors | Template history, mirroring, random contents, more templates where testing shows repetition |
-| Too slow on laptops | Budgets checked in every milestone, quality levels from the start |
+| Rich graphics stutter on some PCs | Budgets checked in every milestone, lower quality levels available |
 | Generated music disappoints | First full tracks in milestone 5. Files can be swapped at any time |
 | Late deaths frustrate | Run length and mercy rules are tuned with your feedback |

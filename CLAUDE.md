@@ -4,7 +4,7 @@
 
 ## Extra notes for Claude
 
-**Talking to the owner:** simple English, short, honest. Say what works, what does not and what was not tested. The owner's friend wrote the GDD in German.
+**Talking to the owner:** simple English, short, honest. Say what works, what does not and what was not tested. The owner's friend wrote the GDD in German and also decides on the design.
 
 **Never skip a stop:** wait for the go-ahead before development, and for "Milestone approved" after each milestone.
 

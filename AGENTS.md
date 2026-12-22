@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Planning. No game code may be written until the owner has answered [USER_QUESTIONS.md](USER_QUESTIONS.md), the plan is updated, and the owner has said to start.** Update this section when that changes.
+**Planning is finished. All questions are answered and the plan is updated. No game code may be written until the owner says to start milestone 1.** Update this section when that changes.
 
 ## What we are building
 
@@ -47,7 +47,7 @@ npm run build        # production build, same as Vercel
 2. Rendering, sound and UI read the simulation and react to its events. They never change it. Player intent goes in as actions.
 3. No `Math.random` or `Date.now` in `sim`. Use the run's named random streams.
 4. Game numbers live in `src/content`, not in logic.
-5. No text in components. Every string goes through the translation files, in German **and** English.
+5. The game is in English only. No text in components: every string lives in `src/content/text`.
 6. The number of lights and shader variants is fixed at load time. Never add or remove lights during play.
 7. No allocations in per-frame code where avoidable. Use pools and reuse vectors.
 8. Everything browser-specific goes through `src/platform`.
@@ -63,7 +63,7 @@ Names: use `layer`, `floor`, `room`, `depth` and `charLevel`. Never use a bare `
 - Every enemy attack has a visible and audible warning.
 - Danger colours keep their meaning (ART_DIRECTION.md).
 - Decisions marked "Entscheidung" in the GDD do not change without the owner.
-- Finished means finished: animation, sound, effect, both languages, tested. No placeholders in a milestone release.
+- Finished means finished: animation, sound, effect, text, tested. No placeholders in a milestone release.
 
 ## How to work
 
@@ -80,11 +80,13 @@ Names: use `layer`, `floor`, `room`, `depth` and `charLevel`. Never use a bare `
 - [ ] Performance budget checked
 - [ ] Screenshots reviewed
 - [ ] CHANGELOG, ROADMAP status and this file updated
-- [ ] Owner has the test address, a list of new things, what to test, and known issues
+- [ ] Pull request opened, with a list of new things, what to test, and known issues
 - [ ] **Stop and wait for "Milestone approved"**
 
 ## Git
 
 - Commit messages in English: `feat(combat): add heavy attack`, `fix(save): ...`, `docs: ...`
 - Never commit baked assets, secrets or build output.
-- Open a pull request only when the owner has asked for it or agreed to it.
+- One pull request per milestone into `main`. The owner has agreed to these. The owner tests and merges; agents never merge.
+- `main` does not exist yet. Create it from the approved plan when the owner says to start.
+- The owner manages Vercel. Push to GitHub, and do not ask about Vercel or change it.

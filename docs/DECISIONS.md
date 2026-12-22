@@ -37,3 +37,19 @@ No server functions or database. This fits Vercel Hobby, works offline, and move
 ## D9. Everything generated, except fonts
 *Accepted, 2026-12-22.*
 Requested by the owner: all models, characters, items and world art are made by us. Fonts are open source (SIL OFL), because drawing a full readable typeface adds nothing to the game.
+
+## D10. English only
+*Accepted, 2026-12-22, owner.*
+The game ships in English. Text stays in one place, so a translation can be added without touching the code.
+
+## D11. An evil spirit is the origin of the curse
+*Accepted, 2026-12-22, owner. Replaces the earlier proposal of an undying First Miner.*
+The villagers dug too deep and woke it. The goal is to put it to rest, so the final fight ends with a ritual and not with a killing blow. The boss keys are the four grave seals.
+
+## D12. Looks before low-end performance
+*Accepted, 2026-12-22, owner.*
+Desktop only, Full HD, High as the default quality. Weak laptops get lower quality levels but do not limit the design.
+
+## D13. One pull request per milestone
+*Accepted, 2026-12-22, owner.*
+The owner tests, merges and manages Vercel. Agents only push to GitHub.

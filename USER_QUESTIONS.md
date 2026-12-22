@@ -1,12 +1,6 @@
-# Questions for You
+# Questions and Answers
 
-Your answers decide how the game turns out. **Every question has a recommended default, so you can answer very quickly.**
-
-**How to answer:** reply in chat, for example
-
-> Defaults for everything, except: 1C, 3A, 8: only German
-
-or write behind **Your answer** in this file. If you like all recommendations, "all defaults" is enough. Your friend may want to look at questions 3, 6, 10 and 11, because they touch the original idea.
+**Status: all 20 answered on 2026-12-22 by the owner and their friend.** The plan is updated to match. These answers outrank the design documents if the two ever disagree.
 
 ---
 
@@ -24,7 +18,7 @@ The GDD says top-down and that the whole room is visible. The angle is still ope
 
 **Recommended: B.**
 
-**Your answer:**
+**Your answer:** **B**, about 60 degrees.
 
 ### 2. Art style
 
@@ -37,7 +31,7 @@ Both images come from a quick test I made with code only. The finished game will
 
 **Recommended: A.** It fits the dark setting and looks more impressive.
 
-**Your answer:**
+**Your answer:** **A**, sculpted, dark, detailed.
 
 ### 3. How many layers are in version 1.0?
 
@@ -49,7 +43,7 @@ The GDD fully describes four layers and lists three more as possible. The story'
 
 **Recommended: B.** The Temple and Shadow World can follow as updates.
 
-**Your answer:**
+**Your answer:** **B**, five layers.
 
 ### 4. How long should a winning run take?
 
@@ -61,7 +55,7 @@ With permadeath, a death near the end costs the whole run. The game always saves
 
 **Recommended: B.**
 
-**Your answer:**
+**Your answer:** **B**, about 2 to 3 hours, maybe more.
 
 ### 5. How hard should it be?
 
@@ -71,7 +65,7 @@ With permadeath, a death near the end costs the whole run. The game always saves
 
 **Recommended: B.** There is one difficulty for everyone, as the GDD describes.
 
-**Your answer:**
+**Your answer:** **B**, hard but fair.
 
 ### 6. Controls
 
@@ -82,7 +76,7 @@ The GDD *suggests* right mouse for dodging and Space for the heavy attack. Most 
 
 **Recommended: A.** All keys can be changed in the settings, and the GDD layout is one click away.
 
-**Your answer:**
+**Your answer:** **A**, Space dodges.
 
 ### 7. Which games should it feel like?
 
@@ -90,7 +84,7 @@ Name games you and your friend love, and what you love about them. This helps me
 
 **Recommended:** fast, precise fights like *Hades*, loot and mood like *Diablo*, room structure like *The Binding of Isaac*.
 
-**Your answer:**
+**Your answer:** A mix of *Hades*, *Diablo* and *The Binding of Isaac*.
 
 ---
 
@@ -104,7 +98,7 @@ Name games you and your friend love, and what you love about them. This helps me
 
 **Recommended: A.** Easy now, expensive later.
 
-**Your answer:**
+**Your answer:** **C**, English only.
 
 ### 9. The hero
 
@@ -114,7 +108,7 @@ Name games you and your friend love, and what you love about them. This helps me
 
 **Recommended: A.** The GDD asks for one main character, and the equipment gives them their look.
 
-**Your answer:**
+**Your answer:** **A**, one fixed look, changed through equipment.
 
 ### 10. The village
 
@@ -124,7 +118,7 @@ Name games you and your friend love, and what you love about them. This helps me
 
 **Recommended: A.** It matches "the player starts again at the mine entrance" and stays skippable.
 
-**Your answer:**
+**Your answer:** **A**, short opening.
 
 ### 11. What is the origin of the curse?
 
@@ -134,7 +128,7 @@ The GDD leaves this open. My suggestion:
 
 **Recommended:** use this. If you or your friend have your own idea, a few sentences are enough.
 
-**Your answer:**
+**Your answer:** Own idea: *"The villagers dug too deep. They awakened an evil spirit that haunts the mines. Put it to rest to clear the mines."*
 
 ### 12. Weapons
 
@@ -146,7 +140,7 @@ The GDD names shortsword, longsword and greatsword as examples.
 
 **Recommended: A.** Variety without weakening the focus on close combat.
 
-**Your answer:**
+**Your answer:** **A**, six classes: short-, long- and greatsword, twin daggers, war hammer, spear.
 
 ### 13. Violence
 
@@ -156,7 +150,7 @@ The GDD names shortsword, longsword and greatsword as examples.
 
 **Recommended: A.**
 
-**Your answer:**
+**Your answer:** **A**, dark but restrained.
 
 ### 14. Music and sound
 
@@ -166,7 +160,7 @@ The GDD names shortsword, longsword and greatsword as examples.
 
 **Recommended: A.** Tracks can be replaced later without changing the game.
 
-**Your answer:**
+**Your answer:** **A**, Claude generates sounds and music.
 
 ---
 
@@ -181,7 +175,7 @@ The GDD names shortsword, longsword and greatsword as examples.
 
 **Recommended: A.**
 
-**Your answer:**
+**Your answer:** **A**, free version.
 
 ### 16. Testing on Vercel
 
@@ -198,7 +192,7 @@ After that, every version I upload gets a test address automatically. Test addre
 
 **Recommended: A.**
 
-**Your answer:**
+**Your answer:** The owner manages Vercel. Claude only pushes to GitHub.
 
 ### 17. How do finished milestones reach the main version?
 
@@ -209,7 +203,7 @@ The repository was empty, so it has no `main` branch yet. Everything is on my wo
 
 **Recommended: A.** You keep full control of the public version.
 
-**Your answer:**
+**Your answer:** **A**, one pull request per milestone.
 
 ### 18. Gamepad
 
@@ -218,7 +212,7 @@ The repository was empty, so it has no `main` branch yet. Everything is on my wo
 
 **Recommended: A.** A gamepad is a good addition for the Windows version.
 
-**Your answer:**
+**Your answer:** **A**, keyboard and mouse.
 
 ### 19. Your PC
 
@@ -226,7 +220,7 @@ Which graphics card and processor do you have, which screen resolution, and whic
 
 **Recommended assumption:** Full HD at 60 fps on a mid-range gaming PC, and lower settings on laptops without a graphics card. Chrome, Edge and Firefox.
 
-**Your answer:**
+**Your answer:** Optimised for desktop, Full HD by default. Do not worry about performance. Otherwise as recommended.
 
 ### 20. How strictly should I follow the GDD?
 
@@ -236,13 +230,13 @@ Which graphics card and processor do you have, which screen resolution, and whic
 
 **Recommended: A.**
 
-**Your answer:**
+**Your answer:** **A**, "Entscheidung" is fixed. Tune, fix and fill everything else freely.
 
 ---
 
 ## What I will do unless you object
 
-These are smaller gaps in the GDD. You do not need to answer them. If something bothers you, just say so.
+These are smaller gaps in the GDD. Nobody objected, so they are part of the plan. They can still be changed at any time.
 
 | Topic | Plan |
 | --- | --- |

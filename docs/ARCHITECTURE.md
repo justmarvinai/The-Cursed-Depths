@@ -97,7 +97,7 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 ## Performance budget
 
-Reference machine: 1080p on a mid-range gaming PC at High, and a laptop with integrated graphics at Low or Medium **[Q19]**.
+The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
 | Measure | Budget |
 | --- | --- |
@@ -128,16 +128,18 @@ Rules that keep it there:
 - Expected size: under 50 KB.
 - The browser is asked to keep the data permanently. Clearing browser data still deletes it, so settings offer export and import as a file.
 
-**Saves belong to one web address.** A Vercel preview address and the production address have separate saves. For testing we always use the stable branch address, not the one-off address of a single deployment.
+**Saves belong to one web address.** A Vercel preview address and the production address have separate saves. Save tests should use the same address each time, not the one-off address of a single deployment.
 
 ## Vercel Hobby
+
+The owner manages Vercel **[Q16]**. We push to GitHub and make sure the repository builds without manual settings.
 
 | Limit | Value | Our use |
 | --- | --- | --- |
 | Data transfer | 100 GB per month | At 25 MB per new player, about 4,000 full first downloads a month. Return visits load from cache. |
 | Deployments | 100 per day | Far below |
 | Build | 45 min, 2 CPU cores, 8 GB | Target under 5 min |
-| Commercial use | **not allowed** | See [Q15] in USER_QUESTIONS |
+| Commercial use | **not allowed** | The game is free **[Q15]**. Check again before any sale. |
 
 Hashed files are cached for a year. A content security policy allows only our own files. `robots` stays off until release.
 

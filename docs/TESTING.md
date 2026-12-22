@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Rules | Vitest | damage, combo timing, dash, status effects, loot odds, XP, inventory, saves and migrations |
 | Dungeon | Vitest | thousands of seeds: every floor reachable, doors match, no blocked anchors, no repeats |
-| Content | Vitest | every enemy, item, room and text is complete in both languages |
+| Content | Vitest | every enemy, item, room and text is complete, with no missing text |
 | Boundaries | Vitest | `sim` imports no rendering code |
 | Bot runs | Vitest | a bot plays full runs without errors or endless loops |
 | Browser | Playwright | game starts, a room can be played, save and resume works, no console errors |
@@ -32,7 +32,7 @@ Runs that used it do not count towards the records.
 
 ## Playtest after each milestone
 
-1. Claude announces the milestone with the test address, a list of new things, what to pay attention to, and known issues.
+1. Claude announces the milestone with a pull request, a list of new things, what to pay attention to, and known issues.
 2. You play. There is no time limit.
 3. You send feedback in any form. This is enough:
 
@@ -45,4 +45,4 @@ Seed (F1, for bugs):
 ```
 
 4. Claude fixes and adjusts, and logs balance changes in BALANCE.md.
-5. You say "Milestone approved". Only then does the next one start.
+5. You merge the pull request or say "Milestone approved". Only then does the next one start.
