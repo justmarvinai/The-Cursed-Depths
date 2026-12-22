@@ -13,6 +13,10 @@ export interface SculptUniforms {
   /** Slight colour shift, so two miners never look the same. */
   uTint: THREE.IUniform<THREE.Color>;
   uGlow: THREE.IUniform<number>;
+  /** Coloured light along the outline: elites, cursed light, poison. Black is off. */
+  uAura: THREE.IUniform<THREE.Color>;
+  /** 0 to 1: covered in ice. */
+  uFrost: THREE.IUniform<number>;
 }
 
 export type SculptMaterial = THREE.MeshStandardMaterial & { u: SculptUniforms };
@@ -24,7 +28,7 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
 vec3 gBlend;
@@ -56,6 +60,8 @@ export function createSculptMaterial(
     uChargeColor: { value: new THREE.Color(1, 0.25, 0.08) },
     uTint: { value: new THREE.Color(1, 1, 1) },
     uGlow: { value: 1 },
+    uAura: { value: new THREE.Color(0, 0, 0) },
+    uFrost: { value: 0 },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as SculptMaterial;
   m.u = u;
@@ -87,6 +93,7 @@ export function createSculptMaterial(
             gSlope=(vec2(triplanar(dp+dpx,mask),triplanar(dp+dpy,mask))-h)*.014/scale;
           }
           vec3 base=vTint.rgb*vTint.rgb*uTint;
+          base=mix(base,vec3(.3,.46,.62)*(.35+dot(base,vec3(1.1))),uFrost);
           diffuseColor.rgb=base*mix(.55,1.45,clamp(gDetail,0.,1.))*mix(1.,vTint.a,.6);
           gKeep=1.;
           if(uDissolve>0.){
@@ -113,6 +120,7 @@ export function createSculptMaterial(
             float soft=kind>.5&&kind<1.5?.35:1.;
             totalEmissiveRadiance+=vec3(.34,.46,.8)*f*uRim*soft*(.35+.65*smoothstep(-.2,.7,normal.y));
             totalEmissiveRadiance+=uChargeColor*uCharge*(.018+f*1.15);
+            totalEmissiveRadiance+=uAura*(.03+f*1.5)+vec3(.25,.5,.8)*uFrost*(.04+f*.7);
           }
           if(uDissolve>0.) totalEmissiveRadiance+=vec3(2.2,.7,5.)*smoothstep(.13,.0,gKeep);`,
         )

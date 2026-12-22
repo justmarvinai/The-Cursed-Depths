@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { HeroActor } from '../characters/actors.ts';
+import type { HeroActor } from '../characters/heroActor.ts';
 import { createSkinned } from '../characters/skinnedModel.ts';
 import type { LoadedModel } from '../models/library.ts';
 

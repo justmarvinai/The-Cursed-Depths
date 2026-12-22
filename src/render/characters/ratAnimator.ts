@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smoothstep, TAU } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
 import { RIGS } from '../../shared/rigs.ts';
+import { BoneChain } from './boneChain.ts';
 
 export type RatMode = 'move' | 'spawn' | 'leap' | 'stagger' | 'dead';
 
@@ -16,23 +17,15 @@ export interface RatInput {
 
 const PARENT = [-1, 0, 1, 2, 0, 4, 5, 6, 1, 1, 0, 0];
 const BONE = { hips: 0, chest: 1, head: 2, jaw: 3, tail: 4, legFR: 8, legFL: 9, legBR: 10, legBL: 11 };
-const RAD = Math.PI / 180;
-const m4 = new THREE.Matrix4();
-const euler = new THREE.Euler();
-const ONE = new THREE.Vector3(1, 1, 1);
 
 /** A rat is all spine: it bounds, coils before a leap and stretches through the air. */
 export class RatAnimator {
-  readonly matrices = new Float32Array(PARENT.length * 16);
+  private readonly chain = new BoneChain(RIGS.rat, PARENT);
+  readonly matrices = this.chain.matrices;
   /** Height and tilt of the whole body, applied by the actor. */
   lift = 0;
   tip = 0;
   roll = 0;
-  private readonly rest = RIGS.rat.bones.map((b) => new THREE.Vector3(b.at[0], b.at[1], b.at[2]));
-  private readonly joints = this.rest.map((v) => v.clone());
-  private readonly rotations = this.rest.map(() => new THREE.Quaternion());
-  private readonly angles = this.rest.map(() => new THREE.Vector3());
-  private readonly shown = this.rest.map(() => new THREE.Vector3());
   private readonly hips = new THREE.Vector3();
   private readonly hipsShown = new THREE.Vector3();
   private cycle = Math.random();
@@ -64,8 +57,8 @@ export class RatAnimator {
     this.reactSpeed += (-this.react * 300 - this.reactSpeed * 18) * dt;
     this.react += this.reactSpeed * dt;
 
-    const a = this.angles;
-    for (const v of a) v.set(0, 0, 0);
+    const a = this.chain.angles;
+    this.chain.relax();
     this.hips.set(0, 0, 0);
     this.lift = this.tip = this.roll = 0;
     const c = this.cycle * TAU;
@@ -124,13 +117,13 @@ export class RatAnimator {
     a[BONE.hips].x -= this.react * 30;
 
     const k = damp(input.mode === 'leap' && input.phase > 0.9 ? 60 : 26, dt);
-    for (let i = 0; i < a.length; i++) this.shown[i].lerp(a[i], k);
+    this.chain.ease(k);
     this.hipsShown.lerp(this.hips, k);
-    this.solve();
+    this.chain.solve(this.hipsShown);
   }
 
   private leap(phase: number): void {
-    const a = this.angles;
+    const a = this.chain.angles;
     if (phase < 1) {
       // Coil: hips drop, chest presses to the floor, tail goes stiff.
       const p = smoothstep(0, 0.6, phase);
@@ -162,28 +155,6 @@ export class RatAnimator {
       a[BONE.chest].x += 16 * p;
       a[BONE.head].x += 12 * p + noise3(this.time * 9, 3, 1) * 20;
       for (const l of [BONE.legFR, BONE.legFL]) a[l].x = -28 * p;
-    }
-  }
-
-  private solve(): void {
-    const { joints: J, rotations: R, rest } = this;
-    for (let i = 0; i < PARENT.length; i++) {
-      const parent = PARENT[i];
-      const v = this.shown[i];
-      R[i].setFromEuler(euler.set(v.x * RAD, v.y * RAD, v.z * RAD, 'YXZ'));
-      if (parent < 0) J[i].copy(rest[i]).add(this.hipsShown);
-      else {
-        R[i].premultiply(R[parent]);
-        J[i].copy(rest[i]).sub(rest[parent]).applyQuaternion(R[parent]).add(J[parent]);
-      }
-      m4.compose(J[i], R[i], ONE);
-      const s = m4.elements;
-      const o = i * 16;
-      const r = rest[i];
-      for (let c = 0; c < 12; c++) this.matrices[o + c] = s[c];
-      for (let c = 0; c < 3; c++)
-        this.matrices[o + 12 + c] = s[12 + c] - (s[c] * r.x + s[4 + c] * r.y + s[8 + c] * r.z);
-      this.matrices[o + 15] = 1;
     }
   }
 }
