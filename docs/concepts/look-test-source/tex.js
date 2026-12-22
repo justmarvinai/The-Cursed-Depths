@@ -1,0 +1,10 @@
+import * as THREE from 'three';import{fbm,worley}from'./noise.js';
+export function pbr(S,fn,nStr,rep){const H=new Float32Array(S*S),A=new Uint8Array(S*S*4),R=new Uint8Array(S*S*4),N=new Uint8Array(S*S*4);
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const o=fn(x/S,y/S),i=y*S+x;H[i]=o.h;for(let c=0;c<3;c++)A[i*4+c]=Math.max(0,Math.min(255,o.c[c]*255));A[i*4+3]=255;R[i*4]=255*(o.ao??1);R[i*4+1]=255*Math.min(1,Math.max(0,o.r));R[i*4+2]=0;R[i*4+3]=255}
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const h=(a,b)=>H[((b+S)%S)*S+(a+S)%S];let dx=(h(x-1,y)-h(x+1,y))*nStr,dy=(h(x,y-1)-h(x,y+1))*nStr;const l=Math.hypot(dx,dy,1),i=(y*S+x)*4;N[i]=(dx/l*.5+.5)*255;N[i+1]=(dy/l*.5+.5)*255;N[i+2]=(1/l*.5+.5)*255;N[i+3]=255}
+ const T=(d,srgb)=>{const t=new THREE.DataTexture(d,S,S);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
+ return{map:T(A,1),normalMap:T(N),roughnessMap:T(R),aoMap:T(R)}}
+const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+export const ground=(S,rep)=>pbr(S,(u,v)=>{const wx=u*7+fbm(u*4,v*4,3,3,4)*.7,wy=v*7+fbm(u*4,v*4,9,3,4)*.7;const[a,b,id]=worley(wx,wy,7);const crack=ss(.02,.16,b-a);const f=fbm(u*8,v*8,1,5,8),f2=fbm(u*32,v*32,5,3,32);const dirt=ss(-.05,.22,fbm(u*3,v*3,20,4,3));const stone=crack*(.6+.4*id)+f*.35+f2*.14;const h=stone*(1-dirt*.8)+dirt*(.42+f*.3+f2*.3);
+ const sc=.15+id*.06+f*.17+f2*.1,dc=.125+f*.14+f2*.08;const k=crack*.5+.5;const c=[(sc*1.02*(1-dirt)+dc*1.28*dirt)*k,(sc*.95*(1-dirt)+dc*.98*dirt)*k,(sc*.93*(1-dirt)+dc*.72*dirt)*k];return{h,c,r:.72+dirt*.25-f*.35,ao:.4+.6*crack}},5,rep);
+export const wood=(S,rep)=>pbr(S,(u,v)=>{const pl=u*3,i=Math.floor(pl),t=pl-i;const gap=ss(0,.05,t)*ss(0,.05,1-t);const gr=fbm(u*24,v*3+i*5,i,5,24),ring=Math.sin((u*40+fbm(u*4,v*2,i*3,3,4)*14))*.5+.5;const h=gap*(.6+gr*.5+ring*.12);const b=(.2+gr*.22+ring*.06+((i*7)%3)*.02)*(gap*.8+.2);return{h,c:[b*1.35,b*.93,b*.6],r:.82-gr*.2,ao:.4+.6*gap}},5,rep);

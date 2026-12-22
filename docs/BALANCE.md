@@ -1,0 +1,98 @@
+# Balance
+
+Start values and formulas. All of them live in `src/content/balance.ts` once development starts, never scattered through code. Every change from playtesting is logged in the table at the end.
+
+## Difficulty
+
+The GDD gives a factor `f` for each floor and asks for a rising base per layer.
+
+| Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `f` | 1.0 | 1.2 | 1.4 | 1.6 | 1.8 | 2.0 | 2.2 | 2.4 | 2.7 | 3.2 |
+
+**Problem:** using `f` directly on health and damage would make floor 10 enemies more than three times as strong as floor 1 enemies, then drop back at the next layer. **Solution:** `f` mainly controls *how many and which* enemies appear. Health and damage rise more gently.
+
+```
+health(layer, floor)  = layerHealth[layer] * (1 + 0.16 * (f - 1))
+damage(layer, floor)  = layerDamage[layer] * (1 + 0.09 * (f - 1))
+budget(layer, floor)  = (8 + 1.5 * (layer - 1)) * (0.7 + 0.3 * f)     per combat room
+
+layerHealth = [1.00, 1.85, 3.00, 4.40, 6.20]
+layerDamage = [1.00, 1.35, 1.75, 2.20, 2.70]
+```
+
+Elite rooms spend the budget on one elite (normal cost times 3) plus an escort. No more than 10 enemies are active at once. Anything beyond that arrives in a second or third wave.
+
+## Player power
+
+```
+item base value = base * (1 + 0.075 * (itemLevel - 1))      itemLevel = depth, 1 to 50
+XP to next level = round(30 * charLevel ^ 1.28)
+XP per kill      = 3 * cost * layerXP * (1 + 0.05 * (f - 1))   layerXP = [1, 1.5, 2.1, 2.8, 3.6]
+armour reduction = armour / (armour + 60 + 3 * depth)
+total reduction  = capped at 60 %
+critical hit     = 160 % damage
+```
+
+## Check of the curve
+
+Quick model of a player with balanced attributes and typical equipment. "Kill time" compares with the very first room. "Hit" is the share of effective health lost to a normal 12-damage attack.
+
+| Layer / floor | Enemy health | Enemy damage | Budget | Char level | Kill time | Hit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 / 1 | 1.00 | 1.00 | 8.0 | 2 | 0.95 | 10.7 % |
+| 1 / 10 | 1.35 | 1.20 | 13.3 | 8 | 0.67 | 8.4 % |
+| 2 / 1 | 1.85 | 1.35 | 9.5 | 8 | 0.86 | 9.2 % |
+| 2 / 10 | 2.50 | 1.62 | 15.8 | 13 | 0.74 | 9.0 % |
+| 3 / 1 | 3.00 | 1.75 | 11.0 | 13 | 0.86 | 9.6 % |
+| 3 / 10 | 4.06 | 2.10 | 18.3 | 17 | 0.82 | 10.0 % |
+| 4 / 1 | 4.40 | 2.20 | 12.5 | 18 | 0.85 | 10.3 % |
+| 4 / 10 | 5.95 | 2.64 | 20.8 | 22 | 0.86 | 11.0 % |
+| 5 / 1 | 6.20 | 2.70 | 14.0 | 23 | 0.86 | 11.1 % |
+| 5 / 10 | 8.38 | 3.23 | 23.2 | 28 | 0.90 | 11.9 % |
+
+The curve holds: the player grows within a layer, meets resistance at the next one, and hits hurt slightly more over time. This is arithmetic, not a playtest. Milestone 10 replaces it with a simulator that plays thousands of runs with the real game code.
+
+## Targets
+
+| Measure | Target |
+| --- | --- |
+| Swarm enemy | 1 to 2 light hits |
+| Normal enemy | one full combo |
+| Defender | 6 to 8 hits, or a heavy and a combo |
+| Elite | 12 to 18 seconds |
+| Boss | 90 s in layer 1, rising to 210 s in layer 5 |
+| Normal hit on the player | 8 to 14 % of health |
+| Strongest announced attack | at most 35 % of health |
+| First boss reached / beaten **[Q5]** | about run 2 to 3 / run 4 to 8 for a player used to action games |
+
+Nothing kills a player with more than 40 % health in one hit.
+
+## Loot
+
+| Source | Equipment | Common / Uncommon / Rare / Epic / Legendary | Also |
+| --- | ---: | --- | --- |
+| Normal enemy | 5 % | 60 / 25 / 10 / 4 / 1 (GDD) | gold 45 %, potion 3 % |
+| Normal chest | 70 % | 60 / 25 / 10 / 4 / 1 (GDD) | gold always, potion 25 % |
+| Elite enemy | 100 % | 25 / 38 / 25 / 10 / 2 | gold always, potion 20 % |
+| Special chest | 100 %, 2 items | 0 / 35 / 40 / 20 / 5 | gold always, potion 40 % |
+| Boss | 100 %, 3 items | 0 / 0 / 35 / 45 / 20 | one from the boss reward pool |
+| Merchant | 4 to 6 goods | 10 / 35 / 35 / 17 / 3 | up to 2 potions |
+
+- About one fifth of rolls on Rare and better favour the current layer's element.
+- Bad-luck protection: after 12 pieces without a Rare or better, the next one is at least Rare.
+- Prices are set so that a full layer of gold buys one Epic, or two Rares and a potion.
+
+## Contradictions found in the GDD
+
+| Topic | Problem | Solution |
+| --- | --- | --- |
+| Health on crit | The random affix (+5) is stronger than the unique Ring of Blood (2) | Affix rolls 1 to 5 by depth. The ring doubles below half health and adds to the affix. |
+| Movement speed | The random affix equals the unique Boots of the Wind (+15 %) | Affix stops at +8 %. The boots keep +15 % and gain an effect. |
+| One stat point per level | Too few levels would make attributes pointless | About 28 points in a winning run, with clear value per point |
+
+## Change log
+
+| Version | Change | Why |
+| --- | --- | --- |
+| Plan | Start values | GDD 0.4 and the model above |

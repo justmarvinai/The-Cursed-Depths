@@ -1,0 +1,26 @@
+# CLAUDE.md
+
+@AGENTS.md
+
+## Extra notes for Claude
+
+**Talking to the owner:** simple English, short, honest. Say what works, what does not and what was not tested. The owner's friend wrote the GDD in German.
+
+**Never skip a stop:** wait for the go-ahead before development, and for "Milestone approved" after each milestone.
+
+**Cloud container facts** (measured while planning):
+
+- No graphics card. Chromium renders WebGL 2 in software. Screenshots are reliable, frame rates are not. Never report a frame rate measured here as real performance.
+- Playwright 1.63 and Chromium are installed. Do not install browsers. If the project's Playwright differs, use `executablePath: '/opt/pw-browsers/chromium'`.
+- For heavy pages use `goto(url, { waitUntil: 'commit' })` and wait for a "ready" flag set by the game. The default waits for `load` and times out while assets are generated.
+- One 1920x1080 frame of the look test took about 1 second here. Render single frames and run several screenshots at once.
+- Pass `--trace off` to Playwright test runs.
+
+**three.js facts learned so far:**
+
+- `PCFSoftShadowMap` has been removed. Use `PCFShadowMap`.
+- `postprocessing` 6.39.6 refuses three.js 0.188 or newer.
+- When meshing distance fields, skip empty blocks. Displaced shapes need a larger safety margin or holes appear.
+- Materials changed with `onBeforeCompile` need `customProgramCacheKey`, or variants share one shader.
+
+Add to these lists when you learn something that would cost the next session time.

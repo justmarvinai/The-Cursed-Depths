@@ -1,0 +1,32 @@
+# Audio
+
+All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothing is downloaded or licensed.
+
+**Honest limit:** synthesised effects, drones, bells, percussion and strings can sound very good. A real orchestra or a human voice cannot be matched. So the music is written for what synthesis does well: dark ambience, low strings, metal percussion, bells and choir-like pads. The player accepts normal audio files as well, so any track can be replaced later without code changes.
+
+## Effects
+
+- Built from layers: impact, body, tail. A sword hit is a click, a metal ring and a low thud.
+- Every common sound has 4 to 6 versions plus small random pitch changes, so nothing sounds repeated.
+- Sounds are placed left and right by position in the room. Each layer has its own echo.
+- Every enemy attack has its own warning sound. A player should be able to dodge by ear.
+- Important sounds win: player hit, danger warning and boss cues lower everything else for a moment.
+
+## Music
+
+| Track | Mood |
+| --- | --- |
+| Title | lonely bell, wind, low strings |
+| Old Mine | hammer rhythm, creaking wood, deep drone |
+| Frost Caverns | glass tones, slow choir, silence |
+| Lava Chambers | heavy drums, distorted low brass |
+| Enchanted Jungle | wooden percussion, odd rhythm, flutes |
+| Origin | the title melody, reversed and broken |
+| Five boss themes | one per boss, intensity rises with each phase |
+| Ending | the title melody, complete for the first time |
+
+Each layer track has a calm and a combat version playing in sync. Closing doors fade in the combat version, and clearing the room fades it out on the beat.
+
+## Mixer
+
+Sliders for master, music, effects, ambience and interface. Sound pauses when the browser tab is hidden. Browsers only allow sound after a click, so the title screen starts with "Press any key".
