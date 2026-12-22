@@ -1,3 +1,24 @@
+@import '@fontsource/grenze-gotisch/latin-600.css';
+@import '@fontsource/alegreya/latin-500.css';
+@import '@fontsource/alegreya/latin-700.css';
+@import '@fontsource/alegreya/latin-500-italic.css';
+@import '@fontsource/alegreya-sc/latin-700.css';
+
+:root {
+  --ink: #0a0708;
+  --iron: #35302f;
+  --iron-light: #6d6460;
+  --bone: #d8cbb2;
+  --bone-dim: #9c8f7b;
+  --candle: #e3a45c;
+  --blood: #b3261e;
+  --blood-dark: #5c0f10;
+  --curse: #a77bff;
+  --title: 'Grenze Gotisch', 'Alegreya', serif;
+  --text: 'Alegreya', Georgia, serif;
+  --caps: 'Alegreya SC', 'Alegreya', Georgia, serif;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -8,10 +29,85 @@ body {
   background: #050406;
   overflow: hidden;
 }
-#game {
+body {
+  color: var(--bone);
+  font: 500 clamp(16px, 0.95vw, 22px) / 1.45 var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+#game,
+#ui {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+#screens {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#screens > * {
+  pointer-events: auto;
+}
+/* The crosshair is a real mouse pointer, so it never lags behind the game. */
+#ui[data-screen='playing'] {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.75' stroke-width='4.5'%3E%3Cpath d='M18 4v8M18 24v8M4 18h8M24 18h8'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f0e2c6' stroke-width='2'%3E%3Cpath d='M18 4.5v7M18 24.5v7M4.5 18h7M24.5 18h7'/%3E%3C/g%3E%3Cpath d='M18 14.6l3.4 3.4-3.4 3.4-3.4-3.4z' fill='%23f0e2c6' stroke='%23000' stroke-opacity='.75'/%3E%3C/svg%3E")
+      18 18,
+    crosshair;
+}
+
+/* Numbers and bars that follow the fighters */
+.overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.number {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  will-change: transform;
+  font: 700 25px / 1 var(--caps);
+  color: #fff4e0;
+  -webkit-text-stroke: 4px rgba(12, 6, 6, 0.86);
+  paint-order: stroke fill;
+}
+.number.strong {
+  color: #ffd9a0;
+}
+.number.crit {
+  color: #ffb648;
+}
+.number.hurt {
+  color: #ff5a48;
+}
+.number.heal {
+  color: #86e88f;
+}
+.enemy-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 7px;
+  opacity: 0;
+  padding: 1px;
+  background: rgba(8, 5, 6, 0.86);
+  outline: 1px solid rgba(120, 104, 96, 0.5);
+  will-change: transform;
+}
+.enemy-bar > * {
+  position: absolute;
+  inset: 1px;
+  transform-origin: left;
+}
+.enemy-bar i {
+  background: #e8cfa0;
+}
+.enemy-bar b {
+  background: linear-gradient(#cf3a2c, #8a1714);
 }

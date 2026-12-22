@@ -30,7 +30,7 @@ interface EffectLight {
 export class RoomLights {
   readonly group = new THREE.Group();
   readonly sources: LightSource[] = [];
-  readonly hero = new THREE.PointLight(0xffb877, 5, 6.5, 1.6);
+  readonly hero = new THREE.PointLight(0xffc896, 15, 9, 1.7);
   private readonly lamps: { light: THREE.Light; base: number; source: LightSource; seed: number }[] = [];
   private readonly effects: EffectLight[] = [];
 
@@ -103,6 +103,11 @@ export class RoomLights {
     slot.light.color.setHex(color);
     slot.left = slot.time = time;
     slot.power = power;
+  }
+
+  /** Puts out all short flashes. */
+  clear(): void {
+    for (const e of this.effects) e.left = 0;
   }
 
   update(time: number, dt: number): void {

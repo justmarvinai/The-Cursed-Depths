@@ -6,6 +6,7 @@ import {
   EffectComposer,
   EffectPass,
   RenderPass,
+  ShaderPass,
   SMAAEffect,
   ToneMappingEffect,
   ToneMappingMode,
@@ -33,7 +34,7 @@ class GradeEffect extends Effect {
         float beat=.75+.25*sin(uTime*6.5);
         c=mix(c,vec3(.42,.012,.01),clamp(edge*(uHurt*.95+uLow*.42*beat),0.,.85));
         vec3 q3=fract(vec3(gl_FragCoord.xyx+fract(uTime*7.)*97.)*.1031); q3+=dot(q3,q3.yzx+33.33);
-        c+=(fract((q3.x+q3.y)*q3.z)-.5)*.014;
+        c+=(fract((q3.x+q3.y)*q3.z)-.5)*.008;
         outputColor=vec4(c*uFade,inputColor.a);
       }`,
       {
@@ -48,6 +49,25 @@ class GradeEffect extends Effect {
     );
   }
 }
+
+/**
+ * Turns invalid pixels black before bloom runs. One of them is enough to darken the whole screen,
+ * because bloom spreads it, and graphics cards differ in when they produce them.
+ */
+const cleanPixels = (): ShaderPass =>
+  new ShaderPass(
+    new THREE.ShaderMaterial({
+      uniforms: { inputBuffer: { value: null } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }',
+      fragmentShader: `varying vec2 vUv; uniform sampler2D inputBuffer;
+        void main(){ vec4 c=texture2D(inputBuffer,vUv);
+          bvec3 good=bvec3(c.r>=0.&&c.r<1e4,c.g>=0.&&c.g<1e4,c.b>=0.&&c.b<1e4);
+          gl_FragColor=all(good)?c:vec4(0.,0.,0.,1.); }`,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
 
 export class PostStack {
   readonly composer: EffectComposer;
@@ -71,6 +91,7 @@ export class PostStack {
       ao.setQualityMode(quality.occlusion === 'half' ? 'Medium' : 'High');
       this.composer.addPass(ao);
     }
+    this.composer.addPass(cleanPixels());
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     const bloom = new BloomEffect({
       luminanceThreshold: 0.95,

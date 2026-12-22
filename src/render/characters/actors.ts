@@ -56,7 +56,7 @@ export class HeroActor {
   private flash = 0;
 
   constructor(library: ModelLibrary, detail: THREE.Texture) {
-    this.material = createSculptMaterial(detail, 0.75);
+    this.material = createSculptMaterial(detail, 0.85);
     this.body = createSkinned(library.get('hero'), this.material, this.animator.solver.matrices);
     this.body.matrixAutoUpdate = false;
     this.sword = new THREE.Mesh(library.get('longsword').geometry, createSculptMaterial(detail, 0.35, this.material.u));
@@ -81,6 +81,12 @@ export class HeroActor {
   hurt(angle: number, yaw: number, heavy: boolean): void {
     this.flash = 1;
     this.animator.hit(angle, yaw, heavy ? 13 : 8);
+  }
+
+  /** Bones and place of the current pose, for the ghosts of a dash. */
+  copyPose(matrices: Float32Array, root: THREE.Matrix4): void {
+    matrices.set(this.animator.solver.matrices);
+    root.copy(this.root);
   }
 
   /** World position of a joint of the last frame. */
@@ -206,14 +212,14 @@ class EnemyLook {
   private charge = 0;
 
   constructor(detail: THREE.Texture) {
-    this.material = createSculptMaterial(detail, 0.55);
+    this.material = createSculptMaterial(detail, 1.15);
   }
 
   begin(e: Enemy): void {
     this.flash = this.charge = 0;
     const r = Math.sin(e.id * 12.9) * 0.5 + 0.5;
     const g = Math.sin(e.id * 7.3 + 2) * 0.5 + 0.5;
-    this.material.u.uTint.value.setRGB(0.82 + r * 0.3, 0.84 + g * 0.24, 0.84 + (1 - r) * 0.26);
+    this.material.u.uTint.value.setRGB(1.02 + r * 0.32, 1.04 + g * 0.26, 1.04 + (1 - r) * 0.28);
   }
 
   hit(): void {
@@ -247,6 +253,8 @@ export class MinerActor implements EnemyActor {
   private readonly pick: THREE.Mesh;
   private readonly root = new THREE.Matrix4();
   private readonly input: HumanInput = { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, clip: null, phase: 0, key: '', fade: 0.12, tremble: 0 };
+  /** The point of the pick in the world, for its trail. */
+  readonly trail: WeaponSample = { base: new THREE.Vector3(), tip: new THREE.Vector3() };
   private windups = 0;
   private lastState = '';
   private build = 1;
@@ -328,6 +336,9 @@ export class MinerActor implements EnemyActor {
     this.body.matrixWorldNeedsUpdate = true;
     this.pick.matrix.multiplyMatrices(this.root, this.animator.solver.weapon);
     this.pick.matrixWorldNeedsUpdate = true;
+    const { weaponBase, bladeDirection } = this.animator.solver;
+    this.trail.base.copy(weaponBase).addScaledVector(bladeDirection, 0.25).applyMatrix4(this.root);
+    this.trail.tip.copy(weaponBase).addScaledVector(bladeDirection, 0.95).applyMatrix4(this.root);
     this.body.castShadow = this.pick.castShadow = this.look.solid;
     this.look.update(e, t, dt);
   }

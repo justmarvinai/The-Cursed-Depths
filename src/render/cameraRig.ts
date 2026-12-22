@@ -1,0 +1,73 @@
+import { clamp, damp, dirX, dirZ } from '../shared/math.ts';
+import { noise3 } from '../shared/noise.ts';
+import type { Stage } from './stage.ts';
+
+/** Follows the hero, looks a little ahead to where the player aims, and shakes with every impact. */
+export class CameraRig {
+  /** 0 to 1, from the settings. */
+  shakeScale = 1;
+  zoom = 1;
+  /** A fixed view, used behind the title. Null follows the hero. */
+  focus: { x: number; z: number } | null = null;
+  private x = 0;
+  private z = 0;
+  private trauma = 0;
+  private kickX = 0;
+  private kickZ = 0;
+  private punch = 0;
+  private time = 0;
+
+  snap(x: number, z: number): void {
+    this.x = this.focus?.x ?? this.clampX(x);
+    this.z = this.focus?.z ?? this.clampZ(z);
+    this.trauma = this.kickX = this.kickZ = this.punch = 0;
+  }
+
+  shake(amount: number): void {
+    this.trauma = Math.min(1, this.trauma + amount);
+  }
+
+  /** A short push in one direction, in metres. */
+  kick(angle: number, amount: number): void {
+    this.kickX += dirX(angle) * amount;
+    this.kickZ += dirZ(angle) * amount;
+  }
+
+  /** Quick zoom towards the action. */
+  hit(amount: number): void {
+    this.punch = Math.max(this.punch, amount);
+  }
+
+  private clampX(x: number): number {
+    return clamp(x, -3.4, 3.4);
+  }
+
+  private clampZ(z: number): number {
+    return clamp(z, -2.4, 1.9);
+  }
+
+  update(stage: Stage, x: number, z: number, aimX: number, aimZ: number, dt: number): void {
+    this.time += dt;
+    const ahead = 0.16;
+    const gx = this.focus?.x ?? this.clampX(x * 0.72 + clamp(aimX - x, -7, 7) * ahead);
+    const gz = this.focus?.z ?? this.clampZ(z * 0.72 + clamp(aimZ - z, -5, 5) * ahead);
+    const k = damp(5.5, dt);
+    this.x += (gx - this.x) * k;
+    this.z += (gz - this.z) * k;
+    this.trauma = Math.max(0, this.trauma - dt * 1.9);
+    const back = Math.exp(-13 * dt);
+    this.kickX *= back;
+    this.kickZ *= back;
+    this.punch *= Math.exp(-9 * dt);
+    const s = this.trauma * this.trauma * this.shakeScale;
+    const t = this.time * 27;
+    stage.look(
+      this.x + this.kickX * this.shakeScale,
+      this.z + this.kickZ * this.shakeScale,
+      this.zoom * (1 + this.punch * this.shakeScale),
+      noise3(t, 0, 3) * 0.75 * s,
+      noise3(0, t, 9) * 0.6 * s,
+      noise3(7, 2, t) * 0.03 * s,
+    );
+  }
+}

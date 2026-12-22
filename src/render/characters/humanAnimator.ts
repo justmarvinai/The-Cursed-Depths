@@ -46,6 +46,8 @@ export class HumanAnimator {
   private readonly shown: Pose = makePose({});
   private readonly scratch: Pose = makePose({});
   private readonly feet: [Foot, Foot];
+  /** Counts footfalls while running. Sound and dust follow it. */
+  footfalls = 0;
   private cycle = 0;
   private run = 0;
   private key = '';
@@ -116,7 +118,11 @@ export class HumanAnimator {
     const backwards = Math.abs(heading) > 1.85;
     if (backwards) heading += heading > 0 ? -Math.PI : Math.PI;
     const travel = backwards ? -1 : 1;
-    if (speed > 0.05) this.cycle = (this.cycle + (speed * dt * travel) / (gait.stride / scale) + 1) % 1;
+    if (speed > 0.05) {
+      const before = Math.floor(this.cycle * 2);
+      this.cycle = (this.cycle + (speed * dt * travel) / (gait.stride / scale) + 1) % 1;
+      if (Math.floor(this.cycle * 2) !== before && run > 0.5 && !input.clip) this.footfalls++;
+    }
     const c = this.cycle * TAU;
     const turn = heading * 0.5;
     w[P.hipYaw] += (turn / RAD) * run + Math.sin(c) * -9 * run;

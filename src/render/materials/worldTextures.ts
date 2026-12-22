@@ -11,13 +11,13 @@ void surface(vec2 uv, out vec3 c, out float h, out float r){
   float crackB=1.-(1.-smoothstep(.0,.05,big.y+f2*.05))*openB;
   float crackS=1.-(1.-smoothstep(.0,.05,small.y+f2*.06))*openS*.8;
   float plate=.5+(big.z-.5)*.2+(small.z-.5)*.12*openS;
-  h=(plate+f*.34+f2*.1-pits*.06)*mix(.45,1.,crackB)*mix(.75,1.,crackS);
+  h=(plate+f*.34+f2*.1-pits*.06)*mix(.62,1.,crackB)*mix(.84,1.,crackS);
   float tone=.088+big.z*.022+small.z*.018*openS+f*.075+f2*.045;
   c=vec3(tone*1.04,tone*.97,tone*.93);
   float dirt=smoothstep(-.12,.34,fbm(uv*4.,4.,21.,5)+f2*.12);
   c=mix(c,vec3(.098,.07,.05)*(.75+f*.9+f2*.5),dirt*.72);
   c=mix(c,vec3(.05,.056,.064),smoothstep(.06,.34,fbm(uv*3.,3.,27.,4))*.55);
-  c*=mix(.42,1.,crackB)*mix(.62,1.,crackS)*(1.-pits*.3);
+  c*=mix(.6,1.,crackB)*mix(.8,1.,crackS)*(1.-pits*.3);
   r=.88-f*.24-smoothstep(.1,.3,f)*.1+dirt*.06;
 }`;
 

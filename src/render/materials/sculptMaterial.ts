@@ -33,7 +33,9 @@ float triplanar(vec3 p, vec4 mask){
 }
 vec3 bump(vec3 pos, vec3 n, vec2 dh, float face){
   vec3 sx=dFdx(pos), sy=dFdy(pos); vec3 r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1)*face;
-  vec3 g=sign(det)*(dh.x*r1+dh.y*r2); return normalize(abs(det)*n-g);
+  vec3 g=sign(det)*(dh.x*r1+dh.y*r2); vec3 b=abs(det)*n-g; float l=dot(b,b);
+  /* Triangles seen exactly from the side have no slope. Dividing by it would make an invalid pixel, and bloom spreads that over the whole screen. */
+  return l>1e-20?b*inversesqrt(l):n;
 }
 `;
 
@@ -116,7 +118,7 @@ export function createSculptMaterial(detail: THREE.Texture, rim = 0, shared?: Sc
         )
         .replace(
           '#include <opaque_fragment>',
-          'outgoingLight=mix(outgoingLight,vec3(2.4,2.1,1.8),uFlash);\n#include <opaque_fragment>',
+          'outgoingLight=clamp(mix(outgoingLight,vec3(1.35,1.2,1.05),uFlash),0.,90.);\n#include <opaque_fragment>',
         );
   };
   return m;

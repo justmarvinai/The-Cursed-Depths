@@ -78,4 +78,10 @@ export class Stage {
     this.post.set('uTime', this.time.value);
     this.post.render(dt);
   }
+
+  dispose(): void {
+    this.post?.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
 }
