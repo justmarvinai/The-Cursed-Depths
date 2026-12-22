@@ -47,6 +47,17 @@ export interface RoomLight {
   shadow?: boolean;
 }
 
+/** Traps are part of the room. Positions in metres. */
+export interface RoomTraps {
+  /** Plates: x, z and optionally half width and half depth. */
+  spikes?: readonly (readonly [number, number, number?, number?])[];
+  kegs?: readonly (readonly [number, number])[];
+  /** Carts run along the room's rails. */
+  carts?: boolean;
+  /** Loose ceiling: x, z and radius. */
+  rockfall?: readonly (readonly [number, number, number])[];
+}
+
 export interface RoomTemplate {
   id: string;
   map: readonly string[];
@@ -54,6 +65,7 @@ export interface RoomTemplate {
   lights: readonly RoomLight[];
   /** Points of the rail track, from one wall to the other. */
   rails?: readonly (readonly [number, number])[];
+  traps?: RoomTraps;
   start: readonly [number, number];
   spawns: readonly (readonly [number, number])[];
 }

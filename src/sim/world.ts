@@ -1,40 +1,58 @@
-import { PLAYER } from '../content/balance.ts';
+import { DROPS, PLAYER } from '../content/balance.ts';
+import { ELITE } from '../content/elites.ts';
 import type { EnemyKind } from '../content/enemies.ts';
+import { POTION } from '../content/hazards.ts';
 import { RAIL_HUB, type RoomTemplate } from '../content/rooms.ts';
 import { Rng } from '../shared/rng.ts';
 import { Director } from './ai/director.ts';
 import { FlowField } from './ai/flow.ts';
+import { Bombs } from './combat/bombs.ts';
 import type { SimEvent } from './core/events.ts';
 import type { PlayerInput } from './core/input.ts';
-import { CORPSE_TIME, Enemy } from './entities/enemy.ts';
+import { CORPSE_TIME, Enemy, type SpawnOptions } from './entities/enemy.ts';
 import { Player } from './entities/player.ts';
 import { RoomField } from './room/field.ts';
+import { Hazards } from './room/hazards.ts';
 import { WaveDirector } from './run/waves.ts';
 
 export const STEP = 1 / 60;
 
 /** Separate random streams, so an extra roll in one place never changes another. */
-const STREAM = { encounters: 1, combat: 2, ai: 3 } as const;
+const STREAM = { encounters: 1, combat: 2, ai: 3, traps: 4, loot: 5 } as const;
+
+export interface Pickup {
+  id: number;
+  x: number;
+  z: number;
+  /** Seconds since it fell. */
+  t: number;
+}
 
 export class World {
   readonly seed: number;
-  readonly template: RoomTemplate;
-  readonly field: RoomField;
-  readonly flow: FlowField;
   readonly player = new Player();
   readonly enemies: Enemy[] = [];
+  readonly pickups: Pickup[] = [];
+  readonly bombs = new Bombs();
   readonly director = new Director();
   readonly waves = new WaveDirector();
   readonly encounterRng: Rng;
   readonly combatRng: Rng;
   readonly aiRng: Rng;
-  readonly cheats = { godMode: false, oneHitKills: false, used: false };
+  readonly trapRng: Rng;
+  readonly lootRng: Rng;
+  readonly cheats = { godMode: false, oneHitKills: false, endlessPotions: false, used: false };
+  template: RoomTemplate;
+  field: RoomField;
+  flow: FlowField;
+  hazards: Hazards;
   layer = 1;
   floor = 1;
   time = 0;
   tick = 0;
   kills = 0;
   private nextId = 1;
+  private nextPickup = 1;
   private events: SimEvent[] = [];
 
   constructor(seed: number, template: RoomTemplate = RAIL_HUB, field = new RoomField(template)) {
@@ -42,11 +60,26 @@ export class World {
     this.template = template;
     this.field = field;
     this.flow = new FlowField(field);
+    this.hazards = new Hazards(template);
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
-    this.player.x = this.player.px = template.start[0];
-    this.player.z = this.player.pz = template.start[1];
+    this.trapRng = new Rng(seed, STREAM.traps);
+    this.lootRng = new Rng(seed, STREAM.loot);
+    this.player.place(template.start[0], template.start[1]);
+  }
+
+  /** Moves the player into another room. Everything left in the old one is gone. */
+  enterRoom(template: RoomTemplate, field: RoomField): void {
+    this.template = template;
+    this.field = field;
+    this.flow = new FlowField(field);
+    this.hazards = new Hazards(template);
+    this.enemies.length = 0;
+    this.pickups.length = 0;
+    this.bombs.clear();
+    this.player.place(template.start[0], template.start[1]);
+    this.waves.arrive();
   }
 
   get aliveCount(): number {
@@ -66,25 +99,53 @@ export class World {
     return out;
   }
 
-  spawn(kind: EnemyKind, x: number, z: number): Enemy {
-    const e = new Enemy(this, this.nextId++, kind, x, z);
+  spawn(kind: EnemyKind, x: number, z: number, options?: SpawnOptions): Enemy {
+    const e = new Enemy(this, this.nextId++, kind, x, z, options);
     this.enemies.push(e);
     return e;
   }
 
-  onEnemyKilled(): void {
+  onEnemyKilled(e: Enemy): void {
     this.kills++;
+    e.status.spread(this, e);
+    if (e.elite?.modifier === 'splitting') this.split(e);
+    if (this.lootRng.chance(e.elite ? DROPS.elite : DROPS.normal)) this.dropPotion(e.x, e.z);
+  }
+
+  private split(e: Enemy): void {
+    this.emit({ type: 'split', x: e.x, z: e.z });
+    const { copies, size, health } = ELITE.splitting;
+    for (let i = 0; i < copies; i++) {
+      const a = e.facing + Math.PI / 2 + (i / copies) * Math.PI * 2;
+      const at = { x: e.x + Math.sin(a) * 0.8, z: e.z + Math.cos(a) * 0.8 };
+      this.field.resolve(at, e.def.radius, e.def.flying);
+      this.spawn(e.def.kind, at.x, at.z, { size, health });
+    }
+  }
+
+  dropPotion(x: number, z: number): void {
+    const at = { x, z };
+    this.field.resolve(at, 0.4);
+    const p: Pickup = { id: this.nextPickup++, x: at.x, z: at.z, t: 0 };
+    this.pickups.push(p);
+    this.emit({ type: 'drop', pickup: p.id, x: p.x, z: p.z });
   }
 
   step(input: PlayerInput): void {
     this.tick++;
     const wasAlive = this.player.state !== 'dead';
     if (wasAlive) this.time += STEP;
+    if (this.cheats.endlessPotions) this.player.potions = POTION.most;
     this.player.step(this, input, STEP);
     if (this.tick % 10 === 1) this.flow.update(this.player.x, this.player.z);
+    this.shareAuras();
     this.director.step(this, STEP);
-    for (const e of this.enemies) e.step(this, STEP);
+    const count = this.enemies.length;
+    for (let i = 0; i < count; i++) this.enemies[i].step(this, STEP);
     this.separate();
+    this.hazards.step(this, STEP);
+    this.bombs.step(this, STEP);
+    this.stepPickups();
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (e.state === 'dead' && e.t > CORPSE_TIME) this.enemies.splice(i, 1);
@@ -94,36 +155,79 @@ export class World {
       this.emit({ type: 'gameOver', wave: this.waves.wave, kills: this.kills, time: this.time });
   }
 
-  /** Bodies do not overlap. A dash and a leap go through, so nobody gets stuck in a crowd. */
+  /** Lantern bearers and commanders make the others near them stronger. */
+  private shareAuras(): void {
+    for (const e of this.enemies) {
+      e.auraSpeed = 1;
+      e.auraDamage = 1;
+    }
+    for (const s of this.enemies) {
+      if (s.state === 'dead' || s.state === 'spawn' || s.status.frozen > 0) continue;
+      const aura = s.def.aura;
+      const commands = s.elite?.modifier === 'commander';
+      if (!aura && !commands) continue;
+      for (const e of this.enemies) {
+        if (e === s || e.state === 'dead') continue;
+        const d = Math.hypot(e.x - s.x, e.z - s.z);
+        if (aura && e.def.role !== 'support' && d < aura.radius) {
+          e.auraSpeed = Math.max(e.auraSpeed, aura.speed);
+          e.auraDamage = Math.max(e.auraDamage, aura.damage);
+        }
+        if (commands && d < ELITE.commander.radius)
+          e.auraDamage = Math.max(e.auraDamage, ELITE.commander.damage);
+      }
+    }
+  }
+
+  private stepPickups(): void {
+    const p = this.player;
+    for (let i = this.pickups.length - 1; i >= 0; i--) {
+      const it = this.pickups[i];
+      it.t += STEP;
+      if (it.t < 0.45 || p.state === 'dead' || Math.hypot(p.x - it.x, p.z - it.z) > POTION.reach) continue;
+      if (!p.addPotion()) continue;
+      this.pickups.splice(i, 1);
+      this.emit({ type: 'pickup', pickup: it.id, x: it.x, z: it.z });
+    }
+  }
+
+  /** Bodies do not overlap. A dash, a leap and wings go through, so nobody gets stuck in a crowd. */
   private separate(): void {
     const p = this.player;
+    if (p.state !== 'dead') {
+      this.hazards.blockBodies(p, PLAYER.radius);
+      this.field.resolve(p, PLAYER.radius);
+    }
     for (let i = 0; i < this.enemies.length; i++) {
       const a = this.enemies[i];
       if (a.state === 'dead' || a.state === 'spawn') continue;
-      const leaping = a.state === 'attack' && a.def.role === 'swarm';
+      const flies = a.def.flying ?? false;
+      if (!flies) this.hazards.blockBodies(a, a.radius);
+      const leaping = a.state === 'attack' && (a.def.role === 'swarm' || flies);
       for (let j = i + 1; j < this.enemies.length; j++) {
         const b = this.enemies[j];
         if (b.state === 'dead' || b.state === 'spawn' || leaping) continue;
+        if (flies !== (b.def.flying ?? false)) continue;
         const dx = b.x - a.x;
         const dz = b.z - a.z;
         const d = Math.hypot(dx, dz);
-        const min = a.def.radius + b.def.radius;
+        const min = a.radius + b.radius;
         if (d >= min || d < 1e-5) continue;
-        const share = b.def.mass / (a.def.mass + b.def.mass);
+        const share = b.mass / (a.mass + b.mass);
         const push = (min - d) / d;
-        this.field.move(a, -dx * push * share, -dz * push * share, a.def.radius);
-        this.field.move(b, dx * push * (1 - share), dz * push * (1 - share), b.def.radius);
+        this.field.move(a, -dx * push * share, -dz * push * share, a.radius, flies);
+        this.field.move(b, dx * push * (1 - share), dz * push * (1 - share), b.radius, flies);
       }
-      if (p.state === 'dash' || p.state === 'dead' || leaping) continue;
+      if (p.state === 'dash' || p.state === 'dead' || leaping || flies) continue;
       const dx = p.x - a.x;
       const dz = p.z - a.z;
       const d = Math.hypot(dx, dz);
-      const min = a.def.radius + PLAYER.radius;
+      const min = a.radius + PLAYER.radius;
       if (d >= min || d < 1e-5) continue;
-      const share = a.def.mass / (a.def.mass + 1.4);
+      const share = a.mass / (a.mass + 1.4);
       const push = (min - d) / d;
       this.field.move(p, dx * push * share, dz * push * share, PLAYER.radius);
-      this.field.move(a, -dx * push * (1 - share), -dz * push * (1 - share), a.def.radius);
+      this.field.move(a, -dx * push * (1 - share), -dz * push * (1 - share), a.radius);
     }
   }
 }

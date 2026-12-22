@@ -267,7 +267,8 @@ describe('enemies', () => {
       e.health = 500;
       e.state = 'windup';
       e.attack = ENEMIES.miner.attacks[0];
-      e.t = e.attack.windup * 0.5;
+      e.windup = e.attack.windup;
+      e.t = e.windup * 0.5;
       e.takeHit(w, 10, false, heavy ? LONGSWORD.heavy : LONGSWORD.combo[0], 0);
       e.takeHit(w, 10, false, heavy ? LONGSWORD.heavy : LONGSWORD.combo[1], 0);
       expect(e.state).toBe(heavy ? 'stagger' : 'windup');

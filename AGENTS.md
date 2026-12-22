@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestone 1 is built and waits for the owner's test. Do not start milestone 2 before the owner merges the pull request or writes "Milestone approved".** Until then: fix bugs and adjust values from the feedback. Update this section when that changes.
+**Milestone 1 is approved and merged. Milestone 2 is in development.** Update this section when that changes.
 
 ## What we are building
 

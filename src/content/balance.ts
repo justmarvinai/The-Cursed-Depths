@@ -34,10 +34,18 @@ export const DASH = {
   cooldown: 1.2,
 } as const;
 
-export const HIT_STOP = { light: 0.04, finisher: 0.065, heavy: 0.09, playerHurt: 0.07 } as const;
+export const HIT_STOP = {
+  light: 0.04,
+  finisher: 0.065,
+  heavy: 0.09,
+  playerHurt: 0.07,
+  eliteKill: 0.14,
+} as const;
 
 export const TOKENS = {
+  /** Bats, guards, miners and rats share these. Throwers have their own. */
   melee: 2,
+  ranged: 2,
   /** Two enemies never start their attacks closer together than this. */
   minGap: 0.28,
 } as const;
@@ -50,4 +58,11 @@ export const WAVES = {
   maxActive: 10,
   spawnGap: 0.28,
   budget: (wave: number): number => 3.5 + wave * 2,
+  /** From this wave on, every second wave brings an elite. */
+  eliteFrom: 5,
+  /** The fight moves to another room after this many waves, with a potion as reward. */
+  perRoom: 4,
 } as const;
+
+/** Chance that a killed enemy leaves a potion. */
+export const DROPS = { normal: 0.03, elite: 0.2 } as const;

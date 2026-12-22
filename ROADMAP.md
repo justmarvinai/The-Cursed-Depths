@@ -1,13 +1,13 @@
 # Roadmap to 1.0
 
-**Status: milestone 1 is built and waits for the owner's test. Milestone 2 does not start before the approval.**
+**Status: milestone 1 is approved. Milestone 2 is in development.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
 |     # | Milestone           | Version | What you get                                      | Status        |
 | ----: | ------------------- | ------- | ------------------------------------------------- | ------------- |
-|     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | ready to test |
-|     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | planned       |
+|     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | done          |
+|     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | in development |
 |     3 | Into the Deep       | 0.3     | Random floors, doors, map, saving                 | planned       |
 |     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | planned       |
 |     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | planned       |

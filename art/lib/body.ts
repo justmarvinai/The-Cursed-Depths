@@ -1,5 +1,7 @@
-import type { V3 } from '../../src/shared/rigs.ts';
-import { capsule, ellipsoid, type Shape, sphere } from '../../src/shared/sdf.ts';
+import type { HumanProportions, V3 } from '../../src/shared/rigs.ts';
+import { box, capsule, ellipsoid, extrude, intersect, type Shape, sphere } from '../../src/shared/sdf.ts';
+import type { Material } from './materials.ts';
+import type { Sculptor } from './sculpt.ts';
 
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -65,3 +67,79 @@ export function boot(ankle: V3, s: number, size: number): { upper: Shape[]; sole
     sole: [capsule(p(0, 0.016, -0.02), p(0.012, 0.016, 0.15), 0.062 * size, 0.064 * size)],
   };
 }
+
+type Relief = (x: number, y: number, z: number) => number;
+
+/** Bare arms with fists. `thick` 1 is a grown man. */
+export function arms(
+  s: Sculptor,
+  p: HumanProportions,
+  m: Material,
+  thick: number,
+  hand: number,
+  relief: Relief,
+): void {
+  const flesh = s.layer(m, { relief, reliefMax: 0.012 });
+  for (const k of [1, -1]) {
+    const tag = k > 0 ? 'L' : 'R';
+    const [a, e, h] = [side(k, p.arm), side(k, p.elbow), side(k, p.hand)];
+    flesh.add(sphere(a, 0.085 * thick), `arm${tag}`, 0.05);
+    for (const l of limb(a, e, 0.072 * thick, 0.08 * thick, 0.054 * thick)) flesh.add(l, `arm${tag}`, 0.03);
+    for (const l of limb(e, h, 0.054 * thick, 0.071 * thick, 0.044 * thick))
+      flesh.add(l, `elbow${tag}`, 0.03);
+    flesh.add(sphere(add(e, [0.01 * k, 0, -0.026]), 0.037 * thick), `elbow${tag}`, 0.03);
+    for (const f of fist(h, sub(h, e), [0, 0.28, 1], hand, [k, 0, 0])) flesh.add(f, `hand${tag}`, 0.012);
+  }
+}
+
+/** Trousers and boots. */
+export function legs(
+  s: Sculptor,
+  p: HumanProportions,
+  cloth: Material,
+  leather: Material,
+  sole: Material,
+  thick: number,
+  shoe: number,
+  relief: Relief,
+): void {
+  const pants = s.layer(cloth, { relief, reliefMax: 0.012 });
+  pants.add(ellipsoid(add(p.hips, [0, 0.02, 0]), [0.165 * thick, 0.12 * thick, 0.135 * thick]), 'hips', 0.06);
+  const upper = s.layer(leather, {
+    relief: (x, y, z) => relief(x * 0.6, y * 0.6, z * 0.6) * 0.6,
+    reliefMax: 0.008,
+  });
+  for (const k of [1, -1]) {
+    const tag = k > 0 ? 'L' : 'R';
+    const [l, n, f] = [side(k, p.leg), side(k, p.knee), side(k, p.foot)];
+    for (const c of limb(l, n, 0.105 * thick, 0.106 * thick, 0.078 * thick)) pants.add(c, `leg${tag}`, 0.05);
+    for (const c of limb(n, f, 0.076 * thick, 0.085 * thick, 0.07 * thick, [0, 0, -0.014]))
+      pants.add(c, `knee${tag}`, 0.03);
+    const b = boot(f, k, shoe);
+    upper.add(
+      capsule(mix(n, f, 0.6), add(f, [0, 0.03, 0]), 0.092 * thick, 0.076 * thick),
+      `foot${tag}`,
+      0.02,
+    );
+    for (const u of b.upper) upper.add(u, `foot${tag}`, 0.03);
+    s.layer(sole, { bone: `foot${tag}`, stiff: true }).add(
+      intersect(b.sole[0], box([f[0], 0.02, 0.05], [0.24, 0.02, 0.45], 0.004)),
+      `foot${tag}`,
+      0,
+    );
+  }
+}
+
+/** One crystal of the curse, growing along +y. */
+export const gem = (r: number, h: number): Shape =>
+  extrude(
+    [
+      [-r, -h * 0.4],
+      [r, -h * 0.4],
+      [r * 0.86, h * 0.62],
+      [0, h],
+      [-r * 0.86, h * 0.62],
+    ],
+    r * 0.8,
+    r * 0.7,
+  );

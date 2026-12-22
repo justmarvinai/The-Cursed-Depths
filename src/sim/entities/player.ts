@@ -1,10 +1,11 @@
 import { DASH, HIT_STOP, PLAYER } from '../../content/balance.ts';
+import { type Element, POTION, STATUS } from '../../content/hazards.ts';
 import { type AttackDef, LONGSWORD, type WeaponDef } from '../../content/weapons.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import type { PlayerInput } from '../core/input.ts';
 import type { World } from '../world.ts';
 
-export type PlayerState = 'free' | 'attack' | 'dash' | 'stagger' | 'dead';
+export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'stagger' | 'dead';
 
 export class Player {
   x = 0;
@@ -30,17 +31,31 @@ export class Player {
   invulnerable = 0;
   mercy = 0;
   freeze = 0;
+  potions: number = POTION.start;
+  /** Element of the weapon. Items will set this later, for now the developer menu does. */
+  element: Element | null = null;
 
+  private drunk = 0;
   private comboTimer = 0;
   private bufferedAttack = 0;
   private bufferedHeavy = 0;
   private bufferedDash = 0;
+  private bufferedPotion = 0;
   private dashX = 0;
   private dashZ = 1;
   private lungeLeft = 0;
   private knockX = 0;
   private knockZ = 0;
   private readonly alreadyHit = new Set<number>();
+
+  /** Puts the player somewhere, standing still. */
+  place(x: number, z: number): void {
+    this.x = this.px = x;
+    this.z = this.pz = z;
+    this.vx = this.vz = this.knockX = this.knockZ = 0;
+    this.comboIndex = 0;
+    if (this.state !== 'dead') this.enter('free');
+  }
 
   /** 0-1 wind-up, 1-2 active, 2-3 recovery. Animation uses it to stay in step with the rules. */
   attackPhase(time: number): number {
@@ -68,6 +83,7 @@ export class Player {
     this.bufferedAttack = input.attack ? PLAYER.bufferTime : this.bufferedAttack - age;
     this.bufferedHeavy = input.heavy ? PLAYER.bufferTime : this.bufferedHeavy - age;
     this.bufferedDash = input.dash ? PLAYER.bufferTime : this.bufferedDash - dt;
+    this.bufferedPotion = input.potion ? PLAYER.bufferTime : this.bufferedPotion - age;
 
     if (this.freeze > 0) {
       this.freeze -= dt;
@@ -91,6 +107,9 @@ export class Player {
       case 'dash':
         this.stepDash(world, dt);
         break;
+      case 'drink':
+        this.stepDrink(world, input, dt);
+        break;
       case 'stagger':
         this.vx = 0;
         this.vz = 0;
@@ -112,15 +131,49 @@ export class Player {
       if (this.comboTimer <= 0) this.comboIndex = 0;
     }
     this.facing = turnTowards(this.facing, this.aimAngle(input), PLAYER.turnRate * dt);
-    this.tryAttack(world, input);
+    if (this.bufferedPotion > 0) this.startDrink(world);
+    else this.tryAttack(world, input);
     this.walk(world, input, dt, this.attack?.walk ?? 1);
+  }
+
+  private startDrink(world: World): void {
+    this.bufferedPotion = 0;
+    if (this.potions <= 0) {
+      world.emit({ type: 'noPotion' });
+      return;
+    }
+    if (this.health >= this.maxHealth) return;
+    this.potions--;
+    this.drunk = 0;
+    this.comboIndex = 0;
+    this.enter('drink');
+    world.emit({ type: 'drink', x: this.x, z: this.z, duration: POTION.time });
+  }
+
+  /** Heals while drinking, so a dash that ends it keeps what was already drunk. */
+  private stepDrink(world: World, input: PlayerInput, dt: number): void {
+    const sip = (this.maxHealth * POTION.heal * Math.min(dt, POTION.time - this.drunk)) / POTION.time;
+    this.drunk += dt;
+    this.health = Math.min(this.maxHealth, this.health + Math.max(0, sip));
+    this.facing = turnTowards(this.facing, this.aimAngle(input), PLAYER.turnRate * 0.5 * dt);
+    this.walk(world, input, dt, POTION.walk);
+    if (this.drunk < POTION.time - 1e-6) return;
+    world.emit({ type: 'heal', amount: Math.round(this.maxHealth * POTION.heal), x: this.x, z: this.z });
+    this.enter('free');
+  }
+
+  addPotion(): boolean {
+    if (this.potions >= POTION.most) return false;
+    this.potions++;
+    return true;
   }
 
   private walk(world: World, input: PlayerInput, dt: number, speedScale: number): void {
     const len = Math.hypot(input.moveX, input.moveZ);
-    const scale = len > 1 ? 1 / len : 1;
-    const tx = input.moveX * scale * PLAYER.runSpeed * speedScale;
-    const tz = input.moveZ * scale * PLAYER.runSpeed * speedScale;
+    const mire = world.hazards.inMire(this.x, this.z) ? STATUS.mire.slow : 1;
+    const speed = (PLAYER.runSpeed * speedScale * mire) / Math.max(1, len);
+    const tx = input.moveX * speed;
+    const tz = input.moveZ * speed;
     const rate = PLAYER.runSpeed / (len > 0.05 ? PLAYER.accelTime : PLAYER.stopTime);
     const dx = tx - this.vx;
     const dz = tz - this.vz;
@@ -168,7 +221,7 @@ export class Player {
     for (const e of world.enemies) {
       if (!e.targetable) continue;
       const dist = Math.hypot(e.x - this.x, e.z - this.z);
-      const gap = dist - e.def.radius - PLAYER.radius;
+      const gap = dist - e.radius - PLAYER.radius;
       if (gap > attack.reach + attack.lunge) continue;
       const angle = angleOf(e.x - this.x, e.z - this.z);
       const off = Math.abs(angleDelta(aim, angle));
@@ -239,25 +292,46 @@ export class Player {
     const lo = Math.min(a.sweepFrom, now);
     const hi = Math.max(a.sweepFrom, now);
     let hits = 0;
-    for (const e of world.enemies) {
+    let stop: number = HIT_STOP[a.weight];
+    // Copies of a splitting elite appear in the middle of this loop. They are not hit by the same swing.
+    const count = world.enemies.length;
+    for (let i = 0; i < count; i++) {
+      const e = world.enemies[i];
       if (!e.targetable || this.alreadyHit.has(e.id)) continue;
       const dx = e.x - this.x;
       const dz = e.z - this.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > a.reach + e.def.radius) continue;
+      if (dist > a.reach + e.radius) continue;
       // An enemy's body takes up part of the arc. Very close enemies are always in it.
-      const margin = dist < 0.9 ? 1 : Math.asin(clamp(e.def.radius / dist, 0, 1)) + 0.08;
+      const margin = dist < 0.9 ? 1 : Math.asin(clamp(e.radius / dist, 0, 1)) + 0.08;
       const rel = angleDelta(this.facing, angleOf(dx, dz));
       if (rel < lo - margin || rel > hi + margin) continue;
       this.alreadyHit.add(e.id);
       hits++;
       const crit = world.combatRng.chance(PLAYER.critChance);
       const spread = 1 + world.combatRng.range(-PLAYER.damageSpread, PLAYER.damageSpread);
-      const base = this.weapon.baseDamage * a.damage * spread * (crit ? PLAYER.critDamage : 1);
+      let base = this.weapon.baseDamage * a.damage * spread * (crit ? PLAYER.critDamage : 1);
+      if (a.weight === 'heavy' && e.status.mark > 0) {
+        // A heavy hit uses up the shadow mark.
+        e.status.mark = 0;
+        base += this.weapon.baseDamage * STATUS.shadow.burst;
+        world.emit({ type: 'shadowBurst', enemy: e.id, x: e.x, z: e.z });
+      }
       const amount = world.cheats.oneHitKills ? 9999 : Math.max(1, Math.round(base));
-      e.takeHit(world, amount, crit, a, angleOf(dx, dz));
+      const landed = e.takeHit(world, amount, crit, a, angleOf(dx, dz), 'player', this.element);
+      if (landed && this.element) e.status.add(world, e, this.element);
+      if (e.state === 'dead' && e.elite) stop = HIT_STOP.eliteKill;
+      // Steel on wood: the blow comes back.
+      if (!landed) {
+        this.knockX = -dirX(this.facing) * 2.6;
+        this.knockZ = -dirZ(this.facing) * 2.6;
+      }
     }
-    if (hits > 0) this.freeze = Math.max(this.freeze, HIT_STOP[a.weight]);
+    const x = this.x;
+    const z = this.z;
+    if (world.bombs.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
+    if (world.hazards.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
+    if (hits > 0) this.freeze = Math.max(this.freeze, stop);
   }
 
   private startDash(world: World, input: PlayerInput): void {
@@ -318,7 +392,7 @@ export class Player {
     if (killed) {
       this.enter('dead');
       this.freeze = 0.16;
-    } else if (heavy && this.state !== 'dash') this.enter('stagger');
+    } else if (heavy && this.state !== 'dash' && this.state !== 'drink') this.enter('stagger');
     world.emit({ type: 'playerHurt', amount: dealt, x: this.x, z: this.z, angle, heavy, killed });
     return true;
   }

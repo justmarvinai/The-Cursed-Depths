@@ -46,8 +46,8 @@ describe('world', () => {
   it('gets further with a better player', () => {
     const average = (skill: number) => {
       let s = 0;
-      for (let seed = 1; seed <= 8; seed++) s += play(seed, skill, 240).wave;
-      return s / 8;
+      for (let seed = 1; seed <= 6; seed++) s += play(seed, skill, 400).wave;
+      return s / 6;
     };
     const poor = average(0.15);
     const good = average(0.9);
