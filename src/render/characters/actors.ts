@@ -81,6 +81,7 @@ export class HeroActor {
     key: '',
     fade: 0.1,
     tremble: 0,
+    striding: false,
   };
   private readonly previous = { phase: 0, x: 0, z: 0, yaw: 0, attack: '' };
   private action = 0;
@@ -157,6 +158,7 @@ export class HeroActor {
     i.vz = p.vz;
     i.fade = 0.12;
     i.tremble = 0;
+    i.striding = p.state === 'attack' && Math.hypot(p.vx, p.vz) > 0.8;
     const fresh =
       p.state !== this.lastState ||
       (p.state === 'attack' && t < this.previous.phase - 1e-4 && p.attack?.id !== this.previous.attack);
@@ -167,6 +169,10 @@ export class HeroActor {
         i.clip = p.attack?.id ?? null;
         i.phase = p.attackPhase(t);
         i.fade = 0.055;
+        if (i.striding && p.freeze <= 0) {
+          i.vx = (p.x - p.px) * 60;
+          i.vz = (p.z - p.pz) * 60;
+        }
         break;
       case 'dash':
         i.clip = 'dash';
@@ -333,6 +339,7 @@ export class MinerActor implements EnemyActor {
     key: '',
     fade: 0.12,
     tremble: 0,
+    striding: false,
   };
   /** The point of the pick in the world, for its trail. */
   readonly trail: WeaponSample = { base: new THREE.Vector3(), tip: new THREE.Vector3() };

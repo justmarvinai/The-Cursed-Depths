@@ -52,7 +52,7 @@ describe('boundaries', () => {
 describe('settings', () => {
   it('survive a round trip', () => {
     const s = memory();
-    const mine = { ...DEFAULT_SETTINGS, shake: 0.25, holdAttack: true, keys: KEY_PRESETS.gdd };
+    const mine = { ...DEFAULT_SETTINGS, shake: 0.25, damageNumbers: false, keys: KEY_PRESETS.gdd };
     saveSettings(s, mine);
     expect(loadSettings(s)).toEqual(mine);
   });
@@ -60,7 +60,8 @@ describe('settings', () => {
   it('fall back to defaults when the save is damaged or from the future', () => {
     expect(loadSettings(memory({ settings: '{nonsense' }))).toEqual(DEFAULT_SETTINGS);
     expect(loadSettings(memory({ settings: '{"version":99,"data":{}}' }))).toEqual(DEFAULT_SETTINGS);
-    const odd = '{"version":1,"data":{"quality":"mega","master":7,"keys":{"dash":4},"holdAttack":"yes"}}';
+    const odd =
+      '{"version":1,"data":{"quality":"mega","master":7,"keys":{"dash":4},"damageNumbers":"yes","holdAttack":true}}';
     expect(loadSettings(memory({ settings: odd }))).toEqual(DEFAULT_SETTINGS);
   });
 

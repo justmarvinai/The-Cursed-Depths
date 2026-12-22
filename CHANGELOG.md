@@ -4,6 +4,13 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+### Changed
+
+- Holding the attack button plays the whole combo again and again. Clicking still works. The old option for it is gone
+- Attacks no longer stop the hero. The legs keep running while the sword swings, in every direction
+
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 Milestone 1 "First Blood":

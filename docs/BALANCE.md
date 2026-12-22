@@ -100,4 +100,5 @@ Nothing kills a player with more than 40 % health in one hit.
 | 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                    | Otherwise fast clicking kept every miner from ever attacking    |
 | 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers | Constant pressure without two hits at the same moment           |
 | 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                  | Dash and attack at once did nothing                             |
+| 0.2     | Attacks keep 55 to 80 % of the running speed. Before, the hero almost stopped                 | Feedback: fighting should flow while walking                    |
 | 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19 |

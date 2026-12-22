@@ -139,7 +139,6 @@ export class Game {
 
   private apply(s: Settings, before?: Settings): void {
     this.input.keys = s.keys;
-    this.input.holdAttack = s.holdAttack;
     this.overlay.numbersOn = s.damageNumbers;
     this.audio.setVolumes(s.master, s.effects, s.ambience);
     if (!this.view) return;

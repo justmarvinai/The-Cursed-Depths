@@ -21,6 +21,8 @@ export interface AttackDef {
   reach: number;
   /** Metres stepped forward. Shortened automatically when a target is close. */
   lunge: number;
+  /** Share of the running speed kept while attacking, so a fight never stops the player. */
+  walk: number;
   knockback: number;
   poise: number;
   guardBreak: boolean;
@@ -52,6 +54,7 @@ export const LONGSWORD: WeaponDef = {
       sweepTo: 62 * DEG,
       reach: 2.35,
       lunge: 0.55,
+      walk: 0.8,
       knockback: 2.2,
       poise: 10,
       guardBreak: false,
@@ -69,6 +72,7 @@ export const LONGSWORD: WeaponDef = {
       sweepTo: -58 * DEG,
       reach: 2.35,
       lunge: 0.55,
+      walk: 0.8,
       knockback: 2.4,
       poise: 10,
       guardBreak: false,
@@ -86,6 +90,7 @@ export const LONGSWORD: WeaponDef = {
       sweepTo: 70 * DEG,
       reach: 2.55,
       lunge: 0.95,
+      walk: 0.68,
       knockback: 6,
       poise: 22,
       guardBreak: false,
@@ -104,6 +109,7 @@ export const LONGSWORD: WeaponDef = {
     sweepTo: 105 * DEG,
     reach: 2.75,
     lunge: 0.9,
+    walk: 0.55,
     knockback: 10,
     poise: 60,
     guardBreak: true,

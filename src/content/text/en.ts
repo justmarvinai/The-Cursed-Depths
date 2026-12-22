@@ -75,8 +75,6 @@ export const TEXT = {
   master: 'Everything',
   effects: 'Effects',
   ambience: 'Ambience',
-  holdAttack: 'Hold to attack',
-  holdAttackHint: 'Keep swinging while the button is held.',
   on: 'On',
   off: 'Off',
   keyName: (code: string): string =>

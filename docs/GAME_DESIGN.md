@@ -137,7 +137,8 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 
 - The combo resets 0.65 seconds after the last hit's recovery.
 - Presses up to 0.15 seconds early are buffered, so fast clicking never drops inputs. An attack pressed during a dash always follows right after it.
-- One click is one attack. "Hold to attack" is an accessibility option.
+- One click is one attack. Holding the button plays the whole combo again and again **[feedback after 0.1]**.
+- Attacks never stop the player **[feedback after 0.1]**. The hero keeps 80 % of the running speed during light hits, 68 % during the finisher and 55 % during a heavy attack. Standing still, each hit takes a step forward.
 - These values are for the longsword. Every weapon class has its own timing and shape.
 
 ### Heavy attack
@@ -243,7 +244,7 @@ The spirit is evil. There is no twist that excuses it.
 - Screens: title, settings, inventory and character, map, merchant, pause, records, run summary, credits.
 - Style: worn iron, parchment and candlelight. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.
-- Accessibility: key rebinding, shake and flash sliders, text size, hold-to-attack, high-contrast telegraphs, separate volume sliders.
+- Accessibility: key rebinding, shake and flash sliders, text size, high-contrast telegraphs, separate volume sliders.
 
 ## 14. Not in 1.0
 

@@ -10,7 +10,7 @@ export interface PlayerInput {
   attack: boolean;
   heavy: boolean;
   dash: boolean;
-  /** Accessibility option: keep attacking while the button is held. */
+  /** The attack button is down. Holding it plays the whole combo again and again. */
   holdAttack: boolean;
 }
 

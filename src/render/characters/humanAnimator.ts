@@ -18,6 +18,8 @@ export interface HumanInput {
   key: string;
   fade: number;
   tremble: number;
+  /** The legs keep running below an action, for example when attacking on the move. */
+  striding: boolean;
 }
 
 interface Foot {
@@ -50,6 +52,8 @@ export class HumanAnimator {
   footfalls = 0;
   private cycle = 0;
   private run = 0;
+  /** 0 to 1: how much the legs may run below the current action. */
+  private striding = 0;
   private key = '';
   private fadeLeft = 0;
   private fadeTime = 1;
@@ -85,7 +89,7 @@ export class HumanAnimator {
     this.fresh = true;
     this.fadeLeft = 0;
     this.key = '';
-    this.run = 0;
+    this.run = this.striding = 0;
     this.reactX = this.reactZ = this.reactVX = this.reactVZ = 0;
   }
 
@@ -101,11 +105,30 @@ export class HumanAnimator {
     return this.shown;
   }
 
+  /**
+   * Puts running legs under an action. The hips follow the legs, the chest turns back by the same amount,
+   * so arms and blade stay exactly where the action wants them.
+   */
+  private addLegs(pose: Pose): void {
+    const w = this.walk;
+    const k = this.run * this.striding;
+    if (k < 0.001) return;
+    const chest = pose[P.hipYaw] + pose[P.chestYaw];
+    pose[P.hipYaw] += (w[P.hipYaw] - pose[P.hipYaw]) * k * 0.8;
+    pose[P.chestYaw] = chest - pose[P.hipYaw];
+    pose[P.hipX] += (w[P.hipX] - pose[P.hipX] * 0.7) * k;
+    pose[P.hipZ] *= 1 - k * 0.7;
+    pose[P.hipY] += (w[P.hipY] - pose[P.hipY] * 0.6) * k;
+    pose[P.hipPitch] += (w[P.hipPitch] - pose[P.hipPitch] * 0.5) * k;
+    pose[P.hipRoll] += (w[P.hipRoll] - pose[P.hipRoll] * 0.5) * k;
+  }
+
   /** Weapon position at another moment of a clip. Used to draw smooth trails between frames. */
   solveAt(clip: string, phase: number): void {
     const c = this.style.clips[clip];
     if (!c) return;
     sampleClip(this.scratch, c, phase);
+    this.addLegs(this.scratch);
     this.solver.solve(this.scratch);
   }
 
@@ -118,9 +141,12 @@ export class HumanAnimator {
     const lz = (input.vx * sin + input.vz * cos) / scale;
     const speed = Math.hypot(lx, lz);
     const runTarget =
-      input.clip && input.clip !== 'dash' ? 0 : smoothstep(0.15, gait.fullSpeed / scale, speed);
+      input.clip && input.clip !== 'dash' && !input.striding
+        ? 0
+        : smoothstep(0.15, gait.fullSpeed / scale, speed);
     this.run += (runTarget - this.run) * damp(runTarget > this.run ? 18 : 13, dt);
     const run = this.run;
+    this.striding += ((input.striding ? 1 : 0) - this.striding) * damp(20, dt);
 
     // ---- Walking pose. Legs run along the direction of travel, also sideways and backwards.
     const w = this.walk;
@@ -132,7 +158,8 @@ export class HumanAnimator {
     if (speed > 0.05) {
       const before = Math.floor(this.cycle * 2);
       this.cycle = (this.cycle + (speed * dt * travel) / (gait.stride / scale) + 1) % 1;
-      if (Math.floor(this.cycle * 2) !== before && run > 0.5 && !input.clip) this.footfalls++;
+      if (Math.floor(this.cycle * 2) !== before && run > 0.5 && (!input.clip || input.striding))
+        this.footfalls++;
     }
     const c = this.cycle * TAU;
     const turn = heading * 0.5;
@@ -169,6 +196,7 @@ export class HumanAnimator {
     if (clip) {
       sampleClip(this.clipPose, clip, input.phase);
       pose.set(this.clipPose);
+      this.addLegs(pose);
       if (input.clip === 'dash') pose[P.hipYaw] += turn / RAD;
     } else pose.set(w);
     if (this.fadeLeft > 0) {
@@ -180,7 +208,7 @@ export class HumanAnimator {
 
     // ---- Lean into the movement, springy reaction to hits, tension before a blow
     const k = damp(11, dt);
-    const leanScale = input.clip === 'dash' ? 26 : input.clip ? 0 : gait.lean;
+    const leanScale = input.clip === 'dash' ? 26 : input.clip ? gait.lean * 0.5 * this.striding : gait.lean;
     const norm = speed > 0.05 ? Math.min(1, speed / (gait.fullSpeed / scale)) / speed : 0;
     this.leanX += (lx * norm * leanScale - this.leanX) * k;
     this.leanZ += (lz * norm * leanScale - this.leanZ) * k;

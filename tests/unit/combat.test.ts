@@ -96,6 +96,50 @@ describe('combo', () => {
     expect(ids.slice(0, 4)).toEqual(['slash', 'backslash', 'finisher', 'slash']);
   });
 
+  it('plays the whole combo again and again while the button is held', () => {
+    const w = emptyWorld();
+    press(w, { attack: true, holdAttack: true });
+    const names = run(w, 2.6, { holdAttack: true }).flatMap((e) => (e.type === 'swing' ? [e.attack] : []));
+    expect(names.slice(0, 6)).toEqual(['slash', 'backslash', 'finisher', 'slash', 'backslash', 'finisher']);
+  });
+
+  it('answers a normal click with exactly one attack', () => {
+    const w = emptyWorld();
+    press(w, { attack: true, holdAttack: true });
+    // A click keeps the button down for about a tenth of a second.
+    const held = run(w, 0.12, { holdAttack: true });
+    const swings = [...held, ...run(w, 1)].filter((e) => e.type === 'swing');
+    expect(swings.length).toBe(1);
+  });
+
+  it('does not stop the player: attacks happen while walking', () => {
+    const walked = (input: Parameters<typeof press>[1]) => {
+      const w = emptyWorld();
+      w.player.x = -7;
+      run(w, 0.2, { moveX: 1 });
+      const from = w.player.x;
+      let slowest = 9;
+      for (let i = 0; i < 90; i++) {
+        const before = w.player.x;
+        press(w, { moveX: 1, ...input });
+        slowest = Math.min(slowest, (w.player.x - before) * 60);
+      }
+      return { far: w.player.x - from, slowest };
+    };
+    const free = walked({});
+    const fighting = walked({ holdAttack: true });
+    expect(fighting.far).toBeGreaterThan(free.far * 0.72);
+    expect(fighting.slowest).toBeGreaterThan(PLAYER.runSpeed * 0.6);
+  });
+
+  it('keeps the feet still when no direction is pressed, apart from the step forward', () => {
+    const w = emptyWorld();
+    press(w, { attack: true });
+    const z = w.player.z;
+    run(w, 0.8);
+    expect(w.player.z - z).toBeCloseTo(LONGSWORD.combo[0].lunge, 1);
+  });
+
   it('starts over after a long pause', () => {
     const w = emptyWorld();
     press(w, { attack: true });

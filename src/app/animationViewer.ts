@@ -63,7 +63,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     const actor = new HeroActor(library, detail);
     scene.add(actor.group);
     const attack = [...player.weapon.combo, player.weapon.heavy].find((a) => a.id === clip);
-    const moving = clip === 'run' || clip === 'dash';
+    const walking = params.has('speed') && attack !== undefined;
+    const moving = clip === 'run' || clip === 'dash' || walking;
     length = attack
       ? attack.windup + attack.active + attack.recovery
       : clip === 'run'
@@ -90,7 +91,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       player.px = player.x;
       player.pz = player.z;
       if (moving) {
-        const v = clip === 'dash' ? 12.5 : speed;
+        const v = clip === 'dash' ? 12.5 : speed * (attack?.walk ?? 1);
         player.vx = Math.sin(heading) * v;
         player.vz = Math.cos(heading) * v;
         player.x += player.vx * dt;
@@ -99,7 +100,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       if (attack) {
         player.state = 'attack';
         player.attack = attack;
-        if (time > attack.windup * 0.55 && time < attack.windup + attack.active)
+        if (!walking && time > attack.windup * 0.55 && time < attack.windup + attack.active)
           player.z += (attack.lunge / (attack.windup * 0.45 + attack.active)) * dt;
       } else if (clip === 'dash' || clip === 'dead' || clip === 'stagger') player.state = clip;
       player.pt = Math.max(0, time - dt);
@@ -111,7 +112,17 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       x = player.x;
       z = player.z;
     };
-    if (clip === 'run') for (let i = 0; i < 50; i++) advance(i * dt);
+    if (clip === 'run' || walking) {
+      for (let i = 0; i < 50; i++) {
+        player.px = player.x;
+        player.pz = player.z;
+        player.vx = Math.sin(heading) * speed;
+        player.vz = Math.cos(heading) * speed;
+        player.x += player.vx * dt;
+        player.z += player.vz * dt;
+        actor.update(player, 1, dt);
+      }
+    }
     step = advance;
   } else {
     const actor = kind === 'rat' ? new RatActor(library, detail) : new MinerActor(library, detail);

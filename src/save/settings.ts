@@ -39,7 +39,6 @@ export interface Settings {
   ambience: number;
   shake: number;
   flash: number;
-  holdAttack: boolean;
   damageNumbers: boolean;
   showFps: boolean;
   keys: KeyMap;
@@ -52,7 +51,6 @@ export const DEFAULT_SETTINGS: Settings = {
   ambience: 0.7,
   shake: 1,
   flash: 1,
-  holdAttack: false,
   damageNumbers: true,
   showFps: false,
   keys: KEY_PRESETS.standard,
@@ -78,7 +76,6 @@ export const loadSettings = (storage: SaveStorage): Settings =>
       ambience: share(raw.ambience, d.ambience),
       shake: share(raw.shake, d.shake),
       flash: share(raw.flash, d.flash),
-      holdAttack: flag(raw.holdAttack, d.holdAttack),
       damageNumbers: flag(raw.damageNumbers, d.damageNumbers),
       showFps: flag(raw.showFps, d.showFps),
       keys,

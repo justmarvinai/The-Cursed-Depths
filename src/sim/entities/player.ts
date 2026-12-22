@@ -65,7 +65,7 @@ export class Player {
     // Presses are remembered for a moment, even while a hit freezes the action.
     // An attack pressed during a dash waits for its end, however early it came.
     const age = this.state === 'dash' ? 0 : dt;
-    this.bufferedAttack = input.attack || input.holdAttack ? PLAYER.bufferTime : this.bufferedAttack - age;
+    this.bufferedAttack = input.attack ? PLAYER.bufferTime : this.bufferedAttack - age;
     this.bufferedHeavy = input.heavy ? PLAYER.bufferTime : this.bufferedHeavy - age;
     this.bufferedDash = input.dash ? PLAYER.bufferTime : this.bufferedDash - dt;
 
@@ -112,8 +112,8 @@ export class Player {
       if (this.comboTimer <= 0) this.comboIndex = 0;
     }
     this.facing = turnTowards(this.facing, this.aimAngle(input), PLAYER.turnRate * dt);
-    if (this.tryAttack(world, input)) return;
-    this.walk(world, input, dt, 1);
+    this.tryAttack(world, input);
+    this.walk(world, input, dt, this.attack?.walk ?? 1);
   }
 
   private walk(world: World, input: PlayerInput, dt: number, speedScale: number): void {
@@ -143,7 +143,7 @@ export class Player {
       this.comboIndex = 0;
       return true;
     }
-    if (this.bufferedAttack > 0) {
+    if (this.bufferedAttack > 0 || input.holdAttack) {
       this.startAttack(world, input, this.weapon.combo[this.comboIndex]);
       this.comboIndex = (this.comboIndex + 1) % this.weapon.combo.length;
       return true;
@@ -158,8 +158,6 @@ export class Player {
     this.bufferedHeavy = 0;
     this.comboTimer = 0;
     this.alreadyHit.clear();
-    this.vx *= 0.35;
-    this.vz *= 0.35;
     this.lungeLeft = attack.lunge;
 
     // Gentle help: if the player aims roughly at an enemy, the swing goes exactly there
@@ -204,10 +202,14 @@ export class Player {
     if (this.t > lungeFrom && this.t <= recoverFrom && this.lungeLeft > 0) {
       const d = Math.min(this.lungeLeft, (a.lunge / (recoverFrom - lungeFrom)) * dt);
       this.lungeLeft -= d;
-      world.field.move(this, dirX(this.facing) * d, dirZ(this.facing) * d, PLAYER.radius);
+      // Walking already covers part of the way. Walking backwards means no step forward at all.
+      const ahead = this.vx * dirX(this.facing) + this.vz * dirZ(this.facing);
+      const speed = Math.hypot(this.vx, this.vz);
+      const wish = speed > 0.5 ? clamp(0.5 + ahead / speed, 0, 1) : 1;
+      const step = Math.max(0, d * wish - Math.max(0, ahead) * dt);
+      world.field.move(this, dirX(this.facing) * step, dirZ(this.facing) * step, PLAYER.radius);
     }
-    this.vx *= 0.8;
-    this.vz *= 0.8;
+    this.walk(world, input, dt, a.walk);
 
     if (this.t >= activeFrom && this.t - dt < activeFrom)
       world.emit({
@@ -262,7 +264,7 @@ export class Player {
     this.enter('dash');
     this.bufferedDash = 0;
     // The dash cancels attacks from before it. Pressed at the same moment, they follow it.
-    if (!input.attack && !input.holdAttack) this.bufferedAttack = 0;
+    if (!input.attack) this.bufferedAttack = 0;
     if (!input.heavy) this.bufferedHeavy = 0;
     this.comboIndex = 0;
     this.comboTimer = 0;

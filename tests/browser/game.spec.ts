@@ -121,14 +121,14 @@ test('settings are kept, keys can be changed', async ({ page }) => {
   await page.getByRole('button', { name: 'Middle mouse' }).click();
   await page.keyboard.press('KeyF');
   await page.getByRole('tab', { name: 'Game' }).click();
-  await page.getByRole('button', { name: 'On' }).click();
+  await page.getByRole('button', { name: 'Off' }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByText('Press any key')).toBeVisible();
   await page.reload({ waitUntil: 'commit' });
   await expect(page.getByText('Press any key')).toBeVisible({ timeout: 60_000 });
   const settings = await page.evaluate(() => window.__cd?.ui.getState().settings);
   expect(settings?.keys.dash).toBe('KeyF');
-  expect(settings?.holdAttack).toBe(true);
+  expect(settings?.damageNumbers).toBe(false);
   expect(problems).toEqual([]);
 });
 
