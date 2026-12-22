@@ -6,16 +6,16 @@ Everything that has to be built for 1.0. Rules are in [GAME_DESIGN.md](GAME_DESI
 
 ## Totals for 1.0
 
-| Content | Per layer | Total |
-| --- | ---: | ---: |
-| Enemy types | 6 | 30 |
-| Bosses | 1 | 5 |
-| Trap types | 3 to 4 | 17 |
-| Room templates | 27 | 135 |
-| Unique items | 6 to 8 | 38 |
-| Weapon classes | - | 6 |
-| Armour families (each with 5 slots and 5 layer looks) | - | 3 |
-| Music tracks (calm and combat versions) plus boss themes | 1 + 1 | 5 + 5, title, ending |
+| Content                                                  | Per layer |                Total |
+| -------------------------------------------------------- | --------: | -------------------: |
+| Enemy types                                              |         6 |                   30 |
+| Bosses                                                   |         1 |                    5 |
+| Trap types                                               |    3 to 4 |                   17 |
+| Room templates                                           |        27 |                  135 |
+| Unique items                                             |    6 to 8 |                   38 |
+| Weapon classes                                           |         - |                    6 |
+| Armour families (each with 5 slots and 5 layer looks)    |         - |                    3 |
+| Music tracks (calm and combat versions) plus boss themes |     1 + 1 | 5 + 5, title, ending |
 
 Room templates per layer: 14 normal, 3 trap, 2 treasure, 2 elite, 2 secret, 1 merchant, 1 start, 1 exit, 1 boss arena. Mirroring gives up to four versions of each normal room.
 
@@ -25,22 +25,22 @@ Room templates per layer: 14 normal, 3 trap, 2 treasure, 2 elite, 2 secret, 1 me
 
 Warm lantern light, wet rock, broken timber. Curse crystals break through the walls.
 
-| Enemy | Role | Health | Damage | Cost | From | Behaviour |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| Cave Rat | swarm melee | 12 | 6 | 1 | 1 | Packs of three. Circles, then lunges. |
-| Cursed Miner | melee | 36 | 12 | 2 | 1 | Slow overhead pickaxe swing, then a quick side swing. |
-| Gloom Bat | assassin | 14 | 8 | 1.5 | 2 | Flies over traps. Swoops in a straight line, then retreats. |
-| Powder Man | ranged | 26 | 16 | 2.5 | 3 | Throws dynamite with a ground marker. A hit knocks it back at them. |
-| Timber Guard | defender | 70 | 14 | 4 | 6 | Blocks from the front with a mine door. A heavy attack breaks the block. |
-| Lantern Bearer | support | 40 | 6 | 3.5 | 6 | Cursed light makes nearby enemies faster and stronger. Flees from the player. |
+| Enemy          | Role        | Health | Damage | Cost | From | Behaviour                                                                     |
+| -------------- | ----------- | -----: | -----: | ---: | ---: | ----------------------------------------------------------------------------- |
+| Cave Rat       | swarm melee |     12 |      6 |    1 |    1 | Packs of three. Circles, then lunges.                                         |
+| Cursed Miner   | melee       |     36 |     12 |    2 |    1 | Slow overhead pickaxe swing, then a quick side swing.                         |
+| Gloom Bat      | assassin    |     14 |      8 |  1.5 |    2 | Flies over traps. Swoops in a straight line, then retreats.                   |
+| Powder Man     | ranged      |     26 |     16 |  2.5 |    3 | Throws dynamite with a ground marker. A hit knocks it back at them.           |
+| Timber Guard   | defender    |     70 |     14 |    4 |    6 | Blocks from the front with a mine door. A heavy attack breaks the block.      |
+| Lantern Bearer | support     |     40 |      6 |  3.5 |    6 | Cursed light makes nearby enemies faster and stronger. Flees from the player. |
 
 **Traps:** floor spikes (click, pause, strike), mine cart (rails hum, then a cart crosses the room), collapsing ceiling (dust falls first), powder kegs (explode when hit).
 
 **Boss: The Cursed Foreman.** Arena: rail hub with four wooden pillars.
 
-1. *Shift start (100-65 %).* Three-hit hammer combo with a delayed third hit. Shockwave line on the ground.
-2. *Overtime (65-30 %).* Rings his bell and mine carts cross the arena on marked rails. A cart that hits him stuns him.
-3. *Cave-in (30-0 %).* Charges across the arena. If he hits a pillar he is stunned and part of the ceiling falls. Four pillars mean four chances.
+1. _Shift start (100-65 %)._ Three-hit hammer combo with a delayed third hit. Shockwave line on the ground.
+2. _Overtime (65-30 %)._ Rings his bell and mine carts cross the arena on marked rails. A cart that hits him stuns him.
+3. _Cave-in (30-0 %)._ Charges across the arena. If he hits a pillar he is stunned and part of the ceiling falls. Four pillars mean four chances.
 
 Teaches: delayed attacks, positioning, using the environment. Key: First Grave Seal.
 
@@ -48,22 +48,22 @@ Teaches: delayed attacks, positioning, using the environment. Key: First Grave S
 
 Blue ice, soft light from below, breath in the air, frozen miners inside the walls.
 
-| Enemy | Role | Health | Damage | Cost | From | Behaviour |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| Frostling | swarm melee | 14 | 6 | 1 | 1 | Slides across ice into the player. |
-| Frozen Miner | melee | 40 | 12 | 2 | 1 | Bursts into ice shards on death after a short warning. |
-| Frost Spider | assassin | 24 | 10 | 2 | 2 | Shoots a slowing web, then jumps. |
-| Ice Hunter | ranged | 28 | 14 | 2.5 | 3 | Aimed icicle with a visible line. Moves after each shot. |
-| Ice Golem | defender | 95 | 18 | 4.5 | 6 | Armour plates must be broken by heavy attacks or fire. |
-| Frost Wraith | support | 34 | 8 | 3.5 | 6 | Shields one ally with ice. The shield breaks when the wraith is hit. |
+| Enemy        | Role        | Health | Damage | Cost | From | Behaviour                                                            |
+| ------------ | ----------- | -----: | -----: | ---: | ---: | -------------------------------------------------------------------- |
+| Frostling    | swarm melee |     14 |      6 |    1 |    1 | Slides across ice into the player.                                   |
+| Frozen Miner | melee       |     40 |     12 |    2 |    1 | Bursts into ice shards on death after a short warning.               |
+| Frost Spider | assassin    |     24 |     10 |    2 |    2 | Shoots a slowing web, then jumps.                                    |
+| Ice Hunter   | ranged      |     28 |     14 |  2.5 |    3 | Aimed icicle with a visible line. Moves after each shot.             |
+| Ice Golem    | defender    |     95 |     18 |  4.5 |    6 | Armour plates must be broken by heavy attacks or fire.               |
+| Frost Wraith | support     |     34 |      8 |  3.5 |    6 | Shields one ally with ice. The shield breaks when the wraith is hit. |
 
 **Traps:** slippery ice (less grip for everyone), ice spears from floor and walls, frost vents that chill.
 
 **Boss: The Frost Warden.** Arena: frozen lake with ice pillars.
 
-1. *Duty.* Shield and spear. Blocks from the front, opens up after a thrust combo.
-2. *Blizzard.* The floor freezes. A sweeping frost beam forces the player behind ice pillars, which break one by one.
-3. *Shattered.* Throws the shield away. Fast leaps, no more blocking, takes more damage.
+1. _Duty._ Shield and spear. Blocks from the front, opens up after a thrust combo.
+2. _Blizzard._ The floor freezes. A sweeping frost beam forces the player behind ice pillars, which break one by one.
+3. _Shattered._ Throws the shield away. Fast leaps, no more blocking, takes more damage.
 
 Teaches: guard breaking, cover, movement on ice. Key: Second Grave Seal.
 
@@ -71,22 +71,22 @@ Teaches: guard breaking, cover, movement on ice. Key: Second Grave Seal.
 
 Black basalt, glowing cracks, heat shimmer, ash in the air.
 
-| Enemy | Role | Health | Damage | Cost | From | Behaviour |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| Magma Tick | swarm | 10 | 14 | 1.2 | 1 | Runs at the player, glows, explodes. Also hurts enemies. |
-| Salamander | melee | 38 | 12 | 2 | 1 | Bite and tail swing. Leaves a short fire trail. |
-| Fire Demon | ranged | 30 | 14 | 2.5 | 2 | Three fireballs in a fan. Teleports when cornered. |
-| Ash Hound | assassin | 26 | 12 | 2.5 | 3 | Hunts in pairs from two sides. |
-| Lava Golem | defender | 110 | 20 | 5 | 6 | Slow slams leave lava pools. Back is weak. |
-| Cinder Priest | support | 36 | 8 | 3.5 | 6 | Sets allies' weapons on fire. Revives one fallen enemy if left alone. |
+| Enemy         | Role     | Health | Damage | Cost | From | Behaviour                                                             |
+| ------------- | -------- | -----: | -----: | ---: | ---: | --------------------------------------------------------------------- |
+| Magma Tick    | swarm    |     10 |     14 |  1.2 |    1 | Runs at the player, glows, explodes. Also hurts enemies.              |
+| Salamander    | melee    |     38 |     12 |    2 |    1 | Bite and tail swing. Leaves a short fire trail.                       |
+| Fire Demon    | ranged   |     30 |     14 |  2.5 |    2 | Three fireballs in a fan. Teleports when cornered.                    |
+| Ash Hound     | assassin |     26 |     12 |  2.5 |    3 | Hunts in pairs from two sides.                                        |
+| Lava Golem    | defender |    110 |     20 |    5 |    6 | Slow slams leave lava pools. Back is weak.                            |
+| Cinder Priest | support  |     36 |      8 |  3.5 |    6 | Sets allies' weapons on fire. Revives one fallen enemy if left alone. |
 
 **Traps:** fire jets in a rhythm, lava streams (dash across), eruption vents, crumbling basalt plates.
 
 **Boss: The Flame Colossus.** Arena: platform above a lava lake. The colossus rises from the lake.
 
-1. *Rising.* Hand slams and sweeps. A hand stays stuck after a slam, and that is when it can be hit.
-2. *Tide.* Lava floods parts of the platform in a clear pattern. Fire rain.
-3. *Meltdown.* Three cooling cores open on the body. Heavy attacks break them and end the fight early.
+1. _Rising._ Hand slams and sweeps. A hand stays stuck after a slam, and that is when it can be hit.
+2. _Tide._ Lava floods parts of the platform in a clear pattern. Fire rain.
+3. _Meltdown._ Three cooling cores open on the body. Heavy attacks break them and end the fight early.
 
 Teaches: patience, reading safe zones, target priority. Key: Third Grave Seal.
 
@@ -94,22 +94,22 @@ Teaches: patience, reading safe zones, target priority. Key: Third Grave Seal.
 
 An underground jungle. Glowing mushrooms, giant leaves, spores, water light.
 
-| Enemy | Role | Health | Damage | Cost | From | Behaviour |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| Thornling | swarm | 14 | 7 | 1 | 1 | Hides as a bush, attacks in groups. |
-| Rootwalker | melee | 44 | 13 | 2 | 1 | Long reach, arms whip in a wide arc. |
-| Spitting Bloom | ranged | 32 | 12 | 2 | 2 | Rooted to one spot. Lobs poison that leaves puddles. |
-| Blade Mantis | assassin | 30 | 18 | 3 | 3 | Nearly invisible until it strikes. Rustling gives it away. |
-| Horned Beetle | defender | 105 | 20 | 5 | 6 | Armoured front, charges in a line. Falls on its back when it hits a wall. |
-| Spore Mother | support | 50 | 6 | 4 | 6 | Heals allies with spore clouds and spawns thornlings. |
+| Enemy          | Role     | Health | Damage | Cost | From | Behaviour                                                                 |
+| -------------- | -------- | -----: | -----: | ---: | ---: | ------------------------------------------------------------------------- |
+| Thornling      | swarm    |     14 |      7 |    1 |    1 | Hides as a bush, attacks in groups.                                       |
+| Rootwalker     | melee    |     44 |     13 |    2 |    1 | Long reach, arms whip in a wide arc.                                      |
+| Spitting Bloom | ranged   |     32 |     12 |    2 |    2 | Rooted to one spot. Lobs poison that leaves puddles.                      |
+| Blade Mantis   | assassin |     30 |     18 |    3 |    3 | Nearly invisible until it strikes. Rustling gives it away.                |
+| Horned Beetle  | defender |    105 |     20 |    5 |    6 | Armoured front, charges in a line. Falls on its back when it hits a wall. |
+| Spore Mother   | support  |     50 |      6 |    4 |    6 | Heals allies with spore clouds and spawns thornlings.                     |
 
 **Traps:** grabbing vines (root in place, attack to break free), poison clouds, snapping plants.
 
 **Boss: The Ancient Root.** Arena: circular clearing. The boss fills the centre and grows into the walls.
 
-1. *Awakening.* Roots strike from below in lines and circles.
-2. *Growth.* Root walls divide the arena. Three nodes feed the closed heart and must be destroyed.
-3. *Bloom.* The heart opens. It throws seeds that grow into enemies unless crushed. Poison rises from the edges.
+1. _Awakening._ Roots strike from below in lines and circles.
+2. _Growth._ Root walls divide the arena. Three nodes feed the closed heart and must be destroyed.
+3. _Bloom._ The heart opens. It throws seeds that grow into enemies unless crushed. Poison rises from the edges.
 
 Teaches: area control, choosing between adds and boss. Key: Fourth Grave Seal.
 
@@ -117,14 +117,14 @@ Teaches: area control, choosing between adds and boss. Key: Fourth Grave Seal.
 
 The ancient tomb the miners broke into. Bone-white halls, black ghost light, candles that burn upwards and downwards, the miners' tools floating mid-swing.
 
-| Enemy | Role | Health | Damage | Cost | From | Behaviour |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| Grave Hand | swarm | 14 | 8 | 1 | 1 | Crawling stone hands that hold the player's feet. |
-| Possessed Delver | melee | 46 | 14 | 2.2 | 1 | The missing workers. The spirit moves them, and it has learned the player's three-hit combo. |
-| Shade | assassin | 28 | 16 | 3 | 2 | Steps through shadows and appears behind the player. |
-| Shard Caster | ranged | 34 | 14 | 3 | 3 | Orbiting crystals, fired one after another. |
-| Tomb Guardian | defender | 120 | 20 | 5.5 | 6 | Parries light combos. Heavy attacks or attacks from behind work. |
-| Grave Singer | support | 44 | 8 | 4 | 6 | Links two enemies so they share damage. |
+| Enemy            | Role     | Health | Damage | Cost | From | Behaviour                                                                                    |
+| ---------------- | -------- | -----: | -----: | ---: | ---: | -------------------------------------------------------------------------------------------- |
+| Grave Hand       | swarm    |     14 |      8 |    1 |    1 | Crawling stone hands that hold the player's feet.                                            |
+| Possessed Delver | melee    |     46 |     14 |  2.2 |    1 | The missing workers. The spirit moves them, and it has learned the player's three-hit combo. |
+| Shade            | assassin |     28 |     16 |    3 |    2 | Steps through shadows and appears behind the player.                                         |
+| Shard Caster     | ranged   |     34 |     14 |    3 |    3 | Orbiting crystals, fired one after another.                                                  |
+| Tomb Guardian    | defender |    120 |     20 |  5.5 |    6 | Parries light combos. Heavy attacks or attacks from behind work.                             |
+| Grave Singer     | support  |     44 |      8 |    4 |    6 | Links two enemies so they share damage.                                                      |
 
 From floor 7, corrupted versions of enemies from earlier layers join.
 
@@ -132,10 +132,10 @@ From floor 7, corrupted versions of enemies from earlier layers join.
 
 **Boss: The Unquiet One.** Arena: the burial chamber, with an open tomb in the middle and four empty places for the seals.
 
-1. *Borrowed body.* The spirit wears a miner's body. Human-sized and fast, with a combo, a heavy attack and a dash, like the player.
-2. *Borrowed servants.* It leaves the body and calls echoes of the four bosses, each with one signature attack.
-3. *The dark.* It puts out the light. The player relights candles to see and to weaken it.
-4. *Put to rest.* At zero health it does not die. The player carries out the ritual: four seals at four places, one after another, through its last and wildest attacks. A hit interrupts the current seal but never undoes finished ones. The last seal starts the ending.
+1. _Borrowed body._ The spirit wears a miner's body. Human-sized and fast, with a combo, a heavy attack and a dash, like the player.
+2. _Borrowed servants._ It leaves the body and calls echoes of the four bosses, each with one signature attack.
+3. _The dark._ It puts out the light. The player relights candles to see and to weaken it.
+4. _Put to rest._ At zero health it does not die. The player carries out the ritual: four seals at four places, one after another, through its last and wildest attacks. A hit interrupts the current seal but never undoes finished ones. The last seal starts the ending.
 
 Teaches: nothing new. It tests everything the player has learned.
 
@@ -145,96 +145,96 @@ Teaches: nothing new. It tests everything the player has learned.
 
 Elites are 25 % larger with 3.2 times health, 1.3 times damage, a name and a glow. One modifier in layers 1-2, two from layer 3.
 
-| Modifier | Effect |
-| --- | --- |
-| Enraged | Attacks faster below 50 % health |
-| Swift | 35 % faster movement |
-| Shielded | Shield returns after 6 s without damage |
-| Vampiric | Heals from hits on the player |
-| Volatile | Drops timed charges while moving |
-| Splitting | Becomes two weaker copies on death |
-| Commander | Nearby enemies deal more damage |
-| Cursed Ground | Leaves zones that slow the player |
+| Modifier      | Effect                                  |
+| ------------- | --------------------------------------- |
+| Enraged       | Attacks faster below 50 % health        |
+| Swift         | 35 % faster movement                    |
+| Shielded      | Shield returns after 6 s without damage |
+| Vampiric      | Heals from hits on the player           |
+| Volatile      | Drops timed charges while moving        |
+| Splitting     | Becomes two weaker copies on death      |
+| Commander     | Nearby enemies deal more damage         |
+| Cursed Ground | Leaves zones that slow the player       |
 
 ## Weapon classes
 
-| Class | Speed | Reach | Damage per hit | Signature |
-| --- | --- | --- | --- | --- |
-| Shortsword | fast | short | 8 | Four-hit combo. Heavy is a quick lunge. |
-| Longsword | medium | medium | 10 | The standard GDD combo. |
-| Greatsword | slow | long | 19 | Two-hit combo, wide arcs, breaks poise. |
-| Twin Daggers | very fast | very short | 5 | Five-hit combo, +10 % crit. Heavy throws both. |
-| War Hammer | slow | short | 22 | Ground shockwave, strongest guard break. |
-| Spear | medium | very long | 10 | Narrow thrusts. Heavy sweeps in a circle. |
+| Class        | Speed     | Reach      | Damage per hit | Signature                                      |
+| ------------ | --------- | ---------- | -------------- | ---------------------------------------------- |
+| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a quick lunge.        |
+| Longsword    | medium    | medium     | 10             | The standard GDD combo.                        |
+| Greatsword   | slow      | long       | 19             | Two-hit combo, wide arcs, breaks poise.        |
+| Twin Daggers | very fast | very short | 5              | Five-hit combo, +10 % crit. Heavy throws both. |
+| War Hammer   | slow      | short      | 22             | Ground shockwave, strongest guard break.       |
+| Spear        | medium    | very long  | 10             | Narrow thrusts. Heavy sweeps in a circle.      |
 
 ## Affixes
 
-| Group | Affix | Range (depth 1 to 50) |
-| --- | --- | --- |
-| Offence | Attack speed | +3 to +12 % |
-| | Critical chance | +2 to +8 % |
-| | Critical damage | +8 to +30 % |
-| | Physical damage | +4 to +18 % |
-| | Frost, fire, poison or shadow damage | +4 to +15 % |
-| | Heavy attack damage | +6 to +25 % |
-| | Finisher damage | +6 to +25 % |
-| | Damage to elites and bosses | +4 to +15 % |
-| Defence | Maximum health | +5 to +60 |
-| | Armour | +4 to +50 |
-| | Frost, fire, poison or shadow resistance | +5 to +25 % |
-| | Damage reduction below 30 % health | +5 to +15 % |
-| Utility | Movement speed | +2 to +8 % |
-| | Dash cooldown | -3 to -12 % |
-| | Potion strength | +5 to +20 % |
-| | Gold found | +6 to +25 % |
-| | XP gained | +3 to +10 % |
-| | Health on critical hit | +1 to +5 |
-| | Health on kill | +1 to +6 |
+| Group   | Affix                                    | Range (depth 1 to 50) |
+| ------- | ---------------------------------------- | --------------------- |
+| Offence | Attack speed                             | +3 to +12 %           |
+|         | Critical chance                          | +2 to +8 %            |
+|         | Critical damage                          | +8 to +30 %           |
+|         | Physical damage                          | +4 to +18 %           |
+|         | Frost, fire, poison or shadow damage     | +4 to +15 %           |
+|         | Heavy attack damage                      | +6 to +25 %           |
+|         | Finisher damage                          | +6 to +25 %           |
+|         | Damage to elites and bosses              | +4 to +15 %           |
+| Defence | Maximum health                           | +5 to +60             |
+|         | Armour                                   | +4 to +50             |
+|         | Frost, fire, poison or shadow resistance | +5 to +25 %           |
+|         | Damage reduction below 30 % health       | +5 to +15 %           |
+| Utility | Movement speed                           | +2 to +8 %            |
+|         | Dash cooldown                            | -3 to -12 %           |
+|         | Potion strength                          | +5 to +20 %           |
+|         | Gold found                               | +6 to +25 %           |
+|         | XP gained                                | +3 to +10 %           |
+|         | Health on critical hit                   | +1 to +5              |
+|         | Health on kill                           | +1 to +6              |
 
 ## Unique items
 
 Uniques are Legendary, with one fixed effect plus three random affixes. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
-| Layer | Item | Slot | Effect |
-| ---: | --- | --- | --- |
-| 1 | Boots of the Wind **G** | boots | +15 % movement speed. The first hit after a dash deals +25 %. |
-| 1 | Ring of Blood **G** | accessory | Critical hits heal 2, doubled below half health. |
-| 1 | Gloves of Rage **G** | gloves | +15 % attack speed, rising to +30 % during an unbroken combo. |
-| 1 | Helm of the Guardian **G** | helmet | 10 % less damage taken. Blocks one hit completely every 20 s. |
-| 1 | Foreman's Maul **B** | war hammer | Heavy attacks send out a second shockwave. |
-| 1 | Canary's Cage | accessory | A last-moment dash slows time for 0.6 s. |
-| 1 | Miner's Last Lamp | accessory | Shows secret rooms and chests on the map. |
-| 1 | Powderman's Trousers | trousers | Explosions do not hurt you. Finishers drop a small charge. |
-| 2 | Frost Amulet **G** | accessory | Attacks chill enemies. |
-| 2 | Blade of the Gale **G** | longsword | Lower base damage. Every third attack sends out a wind blade. |
-| 2 | Warden's Spear **B** | spear | Thrusts leave ice spikes behind the target. |
-| 2 | Icebreaker | war hammer | Frozen enemies shatter for triple damage and hurt others nearby. |
-| 2 | Skaters | boots | No slipping. Dashes go 40 % further and leave frost. |
-| 2 | Spider-Silk Gloves | gloves | Every finisher roots the target for 1 s. |
-| 2 | Hoarfrost Coat | chest | Being hit releases a freezing nova. 8 s cooldown. |
-| 2 | Cold Heart | accessory | After 1 s without attacking, the next hit is critical. |
-| 3 | Colossus' Fists **B** | gloves | Heavy attacks open a line of lava. |
-| 3 | Salamander Hide | chest | Ground fire heals instead of hurting. |
-| 3 | Ember Twins | twin daggers | Hits stack burn. The finisher detonates all stacks. |
-| 3 | Ashwalkers | boots | Dashes leave a burning trail. |
-| 3 | Crown of Cinders | helmet | Up to +50 % damage as health falls. |
-| 3 | Smelter's Ring | accessory | Picking up gold gives +20 % damage for 8 s. |
-| 3 | Furnace Blade | greatsword | Hold the heavy attack for up to triple damage. |
-| 3 | Slag Greaves | trousers | Standing still builds armour. |
-| 4 | Rootheart **B** | accessory | Heal 1 health per second during fights while above half health. |
-| 4 | Thornmail | chest | Returns 60 % of melee damage taken. |
-| 4 | Mantis Sickles | twin daggers | Dashing through an enemy makes the next hit critical. |
-| 4 | Spore Mask | helmet | Poison heals you slowly instead of hurting. |
-| 4 | Vinelash | spear | Heavy attacks pull enemies in. |
-| 4 | Queen's Brooch | accessory | Critical hits release stinging insects. |
-| 4 | Ambusher's Boots | boots | The first hit on every enemy deals +60 %. |
-| 4 | Serpent Ring | accessory | Poison stacks up to 10 times. |
-| 5 | Shadow Blade **G** | shortsword | 20 % chance for extra shadow damage. |
-| 5 | Hollow Mantle | chest | The dash becomes a teleport through enemies. |
-| 5 | Echo Ring | accessory | Every fifth attack is repeated by a shadow. |
-| 5 | Gravebound Gauntlets | gloves | Kills call a shade that fights for 6 s. |
-| 5 | Lanternbearer's Grace | accessory | Survive one deadly hit per floor with 1 health. |
-| 5 | Gravedigger's Pick | war hammer | Damage grows with every room cleared since you found it. |
+| Layer | Item                       | Slot         | Effect                                                           |
+| ----: | -------------------------- | ------------ | ---------------------------------------------------------------- |
+|     1 | Boots of the Wind **G**    | boots        | +15 % movement speed. The first hit after a dash deals +25 %.    |
+|     1 | Ring of Blood **G**        | accessory    | Critical hits heal 2, doubled below half health.                 |
+|     1 | Gloves of Rage **G**       | gloves       | +15 % attack speed, rising to +30 % during an unbroken combo.    |
+|     1 | Helm of the Guardian **G** | helmet       | 10 % less damage taken. Blocks one hit completely every 20 s.    |
+|     1 | Foreman's Maul **B**       | war hammer   | Heavy attacks send out a second shockwave.                       |
+|     1 | Canary's Cage              | accessory    | A last-moment dash slows time for 0.6 s.                         |
+|     1 | Miner's Last Lamp          | accessory    | Shows secret rooms and chests on the map.                        |
+|     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers drop a small charge.       |
+|     2 | Frost Amulet **G**         | accessory    | Attacks chill enemies.                                           |
+|     2 | Blade of the Gale **G**    | longsword    | Lower base damage. Every third attack sends out a wind blade.    |
+|     2 | Warden's Spear **B**       | spear        | Thrusts leave ice spikes behind the target.                      |
+|     2 | Icebreaker                 | war hammer   | Frozen enemies shatter for triple damage and hurt others nearby. |
+|     2 | Skaters                    | boots        | No slipping. Dashes go 40 % further and leave frost.             |
+|     2 | Spider-Silk Gloves         | gloves       | Every finisher roots the target for 1 s.                         |
+|     2 | Hoarfrost Coat             | chest        | Being hit releases a freezing nova. 8 s cooldown.                |
+|     2 | Cold Heart                 | accessory    | After 1 s without attacking, the next hit is critical.           |
+|     3 | Colossus' Fists **B**      | gloves       | Heavy attacks open a line of lava.                               |
+|     3 | Salamander Hide            | chest        | Ground fire heals instead of hurting.                            |
+|     3 | Ember Twins                | twin daggers | Hits stack burn. The finisher detonates all stacks.              |
+|     3 | Ashwalkers                 | boots        | Dashes leave a burning trail.                                    |
+|     3 | Crown of Cinders           | helmet       | Up to +50 % damage as health falls.                              |
+|     3 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                      |
+|     3 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                   |
+|     3 | Slag Greaves               | trousers     | Standing still builds armour.                                    |
+|     4 | Rootheart **B**            | accessory    | Heal 1 health per second during fights while above half health.  |
+|     4 | Thornmail                  | chest        | Returns 60 % of melee damage taken.                              |
+|     4 | Mantis Sickles             | twin daggers | Dashing through an enemy makes the next hit critical.            |
+|     4 | Spore Mask                 | helmet       | Poison heals you slowly instead of hurting.                      |
+|     4 | Vinelash                   | spear        | Heavy attacks pull enemies in.                                   |
+|     4 | Queen's Brooch             | accessory    | Critical hits release stinging insects.                          |
+|     4 | Ambusher's Boots           | boots        | The first hit on every enemy deals +60 %.                        |
+|     4 | Serpent Ring               | accessory    | Poison stacks up to 10 times.                                    |
+|     5 | Shadow Blade **G**         | shortsword   | 20 % chance for extra shadow damage.                             |
+|     5 | Hollow Mantle              | chest        | The dash becomes a teleport through enemies.                     |
+|     5 | Echo Ring                  | accessory    | Every fifth attack is repeated by a shadow.                      |
+|     5 | Gravebound Gauntlets       | gloves       | Kills call a shade that fights for 6 s.                          |
+|     5 | Lanternbearer's Grace      | accessory    | Survive one deadly hit per floor with 1 health.                  |
+|     5 | Gravedigger's Pick         | war hammer   | Damage grows with every room cleared since you found it.         |
 
 The final boss has no equipment reward because the run ends there. Its reward is the ending. Layer 5 uniques drop from its special chests and elites.
 

@@ -1,0 +1,203 @@
+import * as THREE from 'three';
+import type { EnemyKind } from '../content/enemies.ts';
+import { RAIL_HUB } from '../content/rooms.ts';
+import { HeroActor, MinerActor, RatActor } from '../render/characters/actors.ts';
+import { createReflections } from '../render/environment.ts';
+import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
+import { ModelLibrary } from '../render/models/library.ts';
+import { groundHeight } from '../render/scene/roomMesh.ts';
+import { CORPSE_TIME } from '../sim/entities/enemy.ts';
+import { RoomField } from '../sim/room/field.ts';
+import { World } from '../sim/world.ts';
+
+/**
+ * Developer page for judging animation: `?anim=hero&clip=slash`.
+ * Top row: the game camera. Bottom row: from the side. Time runs from left to right.
+ */
+export async function startAnimationViewer(params: URLSearchParams): Promise<void> {
+  const canvas = document.getElementById('game') as HTMLCanvasElement;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.3;
+  const library = new ModelLibrary();
+  await library.load();
+  const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1d1a1c);
+  scene.environment = createReflections(renderer);
+  scene.environmentIntensity = 0.8;
+  const key = new THREE.DirectionalLight(0xffeedd, 2.6);
+  key.position.set(-3, 7, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 });
+  key.shadow.normalBias = 0.03;
+  const rim = new THREE.DirectionalLight(0x86a4ff, 1.4);
+  rim.position.set(4, 4, -5);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x3b3432, roughness: 1 }),
+  );
+  floor.receiveShadow = true;
+  scene.add(key, key.target, rim, new THREE.HemisphereLight(0x8090b0, 0x2a2018, 0.8), floor);
+
+  const kind = params.get('anim') ?? 'hero';
+  const clip = params.get('clip') ?? 'idle';
+  const speed = Number(params.get('speed') ?? 5);
+  const heading = (Number(params.get('heading') ?? 0) * Math.PI) / 180;
+  const cells = Number(params.get('cells') ?? 8);
+  const world = new World(1, RAIL_HUB, new RoomField(RAIL_HUB));
+  const dt = 1 / 60;
+  const player = world.player;
+  player.x = player.px = player.z = player.pz = 0;
+  player.facing = player.pfacing = 0;
+  let step: (time: number) => void;
+  let length: number;
+  let x = 0;
+  let z = 0;
+  let trail: THREE.Object3D | null = null;
+
+  if (kind === 'hero') {
+    const actor = new HeroActor(library, detail);
+    scene.add(actor.group);
+    const attack = [...player.weapon.combo, player.weapon.heavy].find((a) => a.id === clip);
+    const moving = clip === 'run' || clip === 'dash';
+    length = attack
+      ? attack.windup + attack.active + attack.recovery
+      : clip === 'run'
+        ? 0.55
+        : clip === 'dash'
+          ? 0.2
+          : clip === 'dead'
+            ? 1.4
+            : clip === 'stagger'
+              ? 0.3
+              : 1.2;
+    for (let i = 0; i < 40; i++) actor.update(player, 1, dt);
+    const line = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0xffcc66 }),
+    );
+    line.frustumCulled = false;
+    const points: number[] = [];
+    if (attack) {
+      trail = line;
+      scene.add(line);
+    }
+    const advance = (time: number): void => {
+      player.px = player.x;
+      player.pz = player.z;
+      if (moving) {
+        const v = clip === 'dash' ? 12.5 : speed;
+        player.vx = Math.sin(heading) * v;
+        player.vz = Math.cos(heading) * v;
+        player.x += player.vx * dt;
+        player.z += player.vz * dt;
+      }
+      if (attack) {
+        player.state = 'attack';
+        player.attack = attack;
+        if (time > attack.windup * 0.55 && time < attack.windup + attack.active)
+          player.z += (attack.lunge / (attack.windup * 0.45 + attack.active)) * dt;
+      } else if (clip === 'dash' || clip === 'dead' || clip === 'stagger') player.state = clip;
+      player.pt = Math.max(0, time - dt);
+      player.t = time;
+      actor.update(player, 1, dt);
+      for (let k = 0; k < actor.trailCount; k++)
+        points.push(...actor.trail[k].base.toArray(), ...actor.trail[k].tip.toArray());
+      line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+      x = player.x;
+      z = player.z;
+    };
+    if (clip === 'run') for (let i = 0; i < 50; i++) advance(i * dt);
+    step = advance;
+  } else {
+    const actor = kind === 'rat' ? new RatActor(library, detail) : new MinerActor(library, detail);
+    scene.add(actor.group);
+    const e = world.spawn(kind as EnemyKind, 0, 0);
+    e.facing = e.pfacing = 0;
+    actor.begin(e);
+    const attack = e.def.attacks.find((a) => a.id === clip);
+    length = attack
+      ? attack.windup + attack.active + attack.recovery
+      : clip === 'spawn'
+        ? e.def.spawnTime
+        : clip === 'dead'
+          ? CORPSE_TIME
+          : clip === 'stagger'
+            ? e.def.staggerTime
+            : clip === 'run'
+              ? 0.75
+              : 1;
+    const advance = (time: number): void => {
+      e.px = e.x;
+      e.pz = e.z;
+      e.state = 'approach';
+      e.t = time;
+      if (attack) {
+        e.attack = attack;
+        if (time < attack.windup) e.state = 'windup';
+        else if (time < attack.windup + attack.active) {
+          e.state = 'attack';
+          e.t = time - attack.windup;
+          e.z += (attack.lunge / attack.active) * dt;
+        } else {
+          e.state = 'recover';
+          e.t = time - attack.windup - attack.active;
+        }
+      } else if (clip === 'spawn' || clip === 'dead' || clip === 'stagger') e.state = clip;
+      else if (clip === 'run') {
+        const v = Number(params.get('speed') ?? e.def.speed);
+        e.vz = Math.cos(heading) * v;
+        e.vx = Math.sin(heading) * v;
+        e.z += e.vz * dt;
+        e.x += e.vx * dt;
+      }
+      e.pt = Math.max(0, e.t - dt);
+      actor.update(e, 1, dt);
+      x = e.x;
+      z = e.z;
+    };
+    if (clip !== 'spawn')
+      for (let i = 0; i < 40; i++) {
+        e.state = 'approach';
+        if (clip === 'run') advance(i * dt);
+        else actor.update(e, 1, dt);
+      }
+    step = advance;
+  }
+
+  const w = innerWidth / cells;
+  const h = innerHeight / 2;
+  const camera = new THREE.PerspectiveCamera(22, w / h, 0.1, 80);
+  const far = (kind === 'rat' ? 5 : 11) / Number(params.get('zoom') ?? 1);
+  renderer.setScissorTest(true);
+  let done = 0;
+  const frames = Math.round(length / dt);
+  for (let f = 0; f <= frames; f++) {
+    step(f * dt);
+    if (f < Math.round((done / (cells - 1)) * frames)) continue;
+    key.position.set(x - 3, 7, z + 4);
+    key.target.position.set(x, 0, z);
+    floor.position.set(0, groundHeight(x, z), 0);
+    const mid = kind === 'rat' ? 0.25 : 0.95;
+    [1.08, 0.12].forEach((tilt, row) => {
+      const yaw = row === 0 ? 0 : -1.1;
+      camera.position.set(
+        x + Math.sin(yaw) * Math.cos(tilt) * far,
+        mid + Math.sin(tilt) * far,
+        z + Math.cos(yaw) * Math.cos(tilt) * far,
+      );
+      camera.lookAt(x, mid, z);
+      const y = row === 0 ? h : 0;
+      renderer.setViewport(done * w, y, w, h);
+      renderer.setScissor(done * w, y, w, h);
+      if (trail) trail.visible = row === 0;
+      renderer.render(scene, camera);
+    });
+    done++;
+  }
+  document.title = 'ready';
+}

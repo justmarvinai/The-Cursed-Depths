@@ -4,18 +4,18 @@ How the game is built and why. The rules agents must follow while coding are in 
 
 ## Stack
 
-| Part | Choice | Why |
-| --- | --- | --- |
-| Language | TypeScript 7, strict | Catches content and refactoring mistakes across a large game |
-| Build | Vite 8 | Fast dev server, small static output, works for Vercel and Electron alike |
-| 3D | three.js 0.187, `WebGLRenderer` (WebGL 2) | Mature, predictable, runs everywhere |
-| Post-processing | `postprocessing` 6.39, `n8ao` 2.1 | Bloom, ambient occlusion, colour grading in few passes |
-| Interface | React 19, Zustand 5, CSS Modules | Inventory, tooltips and menus are real UI work |
-| Physics | Own 2D collision on the ground plane | All gameplay is flat. No physics engine to download or fight with |
-| Audio | Web Audio API, own synthesis | All sounds are generated, nothing to download |
-| Tests | Vitest 5, Playwright 1.63 | Logic tests, plus real browser checks and screenshots |
-| Lint and format | Biome 2 | One fast tool |
-| Hosting | Vercel Hobby, static files only | No server functions, so most Hobby limits never apply |
+| Part            | Choice                                    | Why                                                                       |
+| --------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
+| Language        | TypeScript 7, strict                      | Catches content and refactoring mistakes across a large game              |
+| Build           | Vite 8                                    | Fast dev server, small static output, works for Vercel and Electron alike |
+| 3D              | three.js 0.187, `WebGLRenderer` (WebGL 2) | Mature, predictable, runs everywhere                                      |
+| Post-processing | `postprocessing` 6.39, `n8ao` 2.1         | Bloom, ambient occlusion, colour grading in few passes                    |
+| Interface       | React 19, Zustand 5, CSS Modules          | Inventory, tooltips and menus are real UI work                            |
+| Physics         | Own 2D collision on the ground plane      | All gameplay is flat. No physics engine to download or fight with         |
+| Audio           | Web Audio API, own synthesis              | All sounds are generated, nothing to download                             |
+| Tests           | Vitest 5, Playwright 1.63                 | Logic tests, plus real browser checks and screenshots                     |
+| Lint and format | Biome 2                                   | One fast tool                                                             |
+| Hosting         | Vercel Hobby, static files only           | No server functions, so most Hobby limits never apply                     |
 
 **Version pin:** `postprocessing` 6.39.6 supports three.js only below 0.188. Stay on three 0.187.x until it catches up.
 
@@ -73,7 +73,7 @@ One run seed feeds separate streams for dungeon, encounters, loot, AI and effect
 
 ### Collision
 
-Characters are circles. Walls and props are line segments and boxes in a small grid. Attacks are arcs, capsules and circles tested on the ground plane. Fast objects are swept so nothing passes through walls. Height exists only visually, except for flying enemies, which ignore ground traps.
+Characters are circles. Each room has one distance map with a cell size of 0.2 m that stores how far the nearest wall or prop is. Collision, navigation and the visible rock walls all read the same map, so what you see is what you bump into. Attacks are arcs, capsules and circles tested on the ground plane. Fast movement is split into small steps so nothing passes through walls. Height exists only visually, except for flying enemies, which ignore ground traps.
 
 ### Enemy AI
 
@@ -83,13 +83,13 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 
 The look test (images in [concepts/](concepts/)) proved the method and gave real numbers: a full room with characters took about 8 seconds to generate on one CPU thread. That is fine for a build step and too slow for a loading screen, so work is split:
 
-| Asset | When | How |
-| --- | --- | --- |
-| Characters, bosses, weapons, armour, props | **Build time** (`npm run bake`) | Sculpted as signed distance fields, meshed, given bones and ambient occlusion, compressed |
-| Item icons | Build time | Rendered from the same models, so icons always match |
-| Rock walls and floors | **While loading a floor**, in Web Workers | From the room template, so 135 rooms need no download |
-| Surface textures | At start, on the GPU | Shaders write colour, normal and roughness maps |
-| Sounds and music | At start, in the background | Synthesised into memory |
+| Asset                                      | When                                      | How                                                                                       |
+| ------------------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Characters, bosses, weapons, armour, props | **Build time** (`npm run bake`)           | Sculpted as signed distance fields, meshed, given bones and ambient occlusion, compressed |
+| Item icons                                 | Build time                                | Rendered from the same models, so icons always match                                      |
+| Rock walls and floors                      | **While loading a floor**, in Web Workers | From the room template, so 135 rooms need no download                                     |
+| Surface textures                           | At start, on the GPU                      | Shaders write colour, normal and roughness maps                                           |
+| Sounds and music                           | At start, in the background               | Synthesised into memory                                                                   |
 
 Baked files are not committed. The build creates them and caches by content hash, so unchanged models are skipped. Vercel Hobby builds allow 45 minutes on 2 CPU cores; our target is under 5.
 
@@ -99,24 +99,27 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-| Measure | Budget |
-| --- | --- |
-| Frame rate | 60 fps, never below 50 in the busiest boss moment |
-| Simulation | 2 ms per frame |
-| Draw calls | 300 including shadows |
-| Triangles | 900,000 |
-| Lights | fixed pool: 12 point lights, 3 with shadows |
-| First download | under 3 MB, title screen in under 3 s on a normal connection |
-| Full game download | under 25 MB |
-| Floor loading | under 2 s |
-| Memory | under 700 MB, stable after 50 floors |
+**Measured in milestone 1** (High, wave 6): about 1.07 million triangles and 104 draw calls. One game step with ten enemies takes 0.4 ms. The download is about 3 MB. Frame rates could not be measured, because the development container has no graphics card.
+
+| Measure            | Budget                                                       |
+| ------------------ | ------------------------------------------------------------ |
+| Frame rate         | 60 fps, never below 50 in the busiest boss moment            |
+| Simulation         | 2 ms per frame                                               |
+| Draw calls         | 300 including shadows                                        |
+| Triangles          | 1,200,000 including shadows                                  |
+| Lights             | fixed pool: 12 point lights, 3 with shadows                  |
+| First download     | under 3 MB, title screen in under 3 s on a normal connection |
+| Full game download | under 25 MB                                                  |
+| Floor loading      | under 2 s                                                    |
+| Memory             | under 700 MB, stable after 50 floors                         |
 
 Rules that keep it there:
 
 - The number of lights never changes at runtime. In three.js that would recompile shaders and stutter. Unused lights are set to zero.
 - All shaders are compiled behind the loading screen.
 - Repeated props use instancing. Particles, decals, projectiles and damage numbers come from pools.
-- Render scale adapts automatically on slow machines. The setting can be fixed by the player.
+- Models carry a second, simple set of triangles for shadows, and lamps take turns redrawing theirs.
+- Planned for milestone 10: the render scale adapts automatically on slow machines.
 - Quality levels: Low, Medium, High, Ultra. They change resolution, shadows, ambient occlusion and particle count, never gameplay information.
 
 ## Saving
@@ -134,12 +137,12 @@ Rules that keep it there:
 
 The owner manages Vercel **[Q16]**. We push to GitHub and make sure the repository builds without manual settings.
 
-| Limit | Value | Our use |
-| --- | --- | --- |
-| Data transfer | 100 GB per month | At 25 MB per new player, about 4,000 full first downloads a month. Return visits load from cache. |
-| Deployments | 100 per day | Far below |
-| Build | 45 min, 2 CPU cores, 8 GB | Target under 5 min |
-| Commercial use | **not allowed** | The game is free **[Q15]**. Check again before any sale. |
+| Limit          | Value                     | Our use                                                                                           |
+| -------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| Data transfer  | 100 GB per month          | At 25 MB per new player, about 4,000 full first downloads a month. Return visits load from cache. |
+| Deployments    | 100 per day               | Far below                                                                                         |
+| Build          | 45 min, 2 CPU cores, 8 GB | Target under 5 min                                                                                |
+| Commercial use | **not allowed**           | The game is free **[Q15]**. Check again before any sale.                                          |
 
 Hashed files are cached for a year. A content security policy allows only our own files. `robots` stays off until release.
 

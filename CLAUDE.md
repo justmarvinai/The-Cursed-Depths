@@ -15,6 +15,9 @@
 - For heavy pages use `goto(url, { waitUntil: 'commit' })` and wait for a "ready" flag set by the game. The default waits for `load` and times out while assets are generated.
 - One 1920x1080 frame of the look test took about 1 second here. Render single frames and run several screenshots at once.
 - Pass `--trace off` to Playwright test runs.
+- GitHub's machine draws even slower than this one. Browser tests about keys and menus use `?draw=5`, so the game clock runs at true speed. Imitate that machine with `taskset -c 0,1 npx playwright test --trace off --workers 2`.
+- A browser test that fails only sometimes is not always a slow machine. Twice it was a real lost click. Look at the page snapshot in `test-results` first.
+- `kill` on an `npx vite` process stops only the wrapper. Vite then refuses a second preview server. Stop the `node .../vite` process that you started.
 
 **three.js facts learned so far:**
 
@@ -22,5 +25,12 @@
 - `postprocessing` 6.39.6 refuses three.js 0.188 or newer.
 - When meshing distance fields, skip empty blocks. Displaced shapes need a larger safety margin or holes appear.
 - Materials changed with `onBeforeCompile` need `customProgramCacheKey`, or variants share one shader.
+
+- One invalid pixel (NaN) turns the whole screen black, because bloom spreads it. Never normalise a vector that can be zero and never take `pow` of a negative number in a shader. `cleanPixels` in `post.ts` is the safety net, not an excuse.
+- Two sets of triangles can share one index buffer: `castSimpleShadow` draws only the simple set into shadow maps. This cut the load to a quarter.
+- `MeshoptEncoder.reorderMesh` reports 0 for vertices that no triangle uses. Skip them.
+- `n8ao` ships no types. Ours are in `src/`.
+- Changing the quality or losing the graphics context needs a new canvas. `Game.rebuild` does both.
+- After `reset()` the effects disappear with the next `tick`, not with the next `draw`.
 
 Add to these lists when you learn something that would cost the next session time.

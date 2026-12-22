@@ -3,53 +3,76 @@
 Short records of choices that would be expensive to change. Add new ones at the end. Do not rewrite old ones; mark them as replaced.
 
 ## D1. WebGL 2 renderer instead of WebGPU
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 three.js offers a newer WebGPU renderer. Users report it being slower than the WebGL renderer in scenes with many objects as late as r183, and its effects ecosystem is younger. WebGL 2 runs in every current browser and in Electron, and `postprocessing` and `n8ao` are built for it. Nothing in our design needs WebGPU. Custom shaders stay in few files, so a later switch remains possible.
 
 ## D2. three.js pinned to 0.187.x
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 three 0.188 was released on 2026-12-21. `postprocessing` 6.39.6 declares support for versions below 0.188, and installation fails with it. Upgrade together, never one alone.
 
 ## D3. No game engine, no React Three Fiber
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 Game rules run in their own fixed-step simulation. A React-based scene graph would mix rules, rendering and UI and add overhead per frame. React is used only for the interface.
 
 ## D4. Own 2D collision instead of a physics engine
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 All gameplay happens on a flat plane. A physics engine adds a large download and makes exact dash distances and hit windows harder to control.
 
 ## D5. Models baked at build time, rooms built while loading
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 The look test took about 8 s of CPU time for one scene, too long for players to wait for characters. Baking all 135 rooms with mirrored versions would make the download too large. So models are baked and rooms are generated in workers.
 
 ## D6. `localStorage` for saves
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 Saves are small. IndexedDB writes may not finish while a page closes, which would lose progress or allow players to undo a death. `localStorage` writes immediately.
 
 ## D7. Difficulty factor controls encounters more than raw stats
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 See [BALANCE.md](BALANCE.md). The GDD labels its factors as a concept. Used directly on stats they would cause big jumps between layers.
 
 ## D8. Static site only
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 No server functions or database. This fits Vercel Hobby, works offline, and moves to Electron unchanged.
 
 ## D9. Everything generated, except fonts
-*Accepted, 2026-12-22.*
+
+_Accepted, 2026-12-22._
 Requested by the owner: all models, characters, items and world art are made by us. Fonts are open source (SIL OFL), because drawing a full readable typeface adds nothing to the game.
 
 ## D10. English only
-*Accepted, 2026-12-22, owner.*
+
+_Accepted, 2026-12-22, owner._
 The game ships in English. Text stays in one place, so a translation can be added without touching the code.
 
 ## D11. An evil spirit is the origin of the curse
-*Accepted, 2026-12-22, owner. Replaces the earlier proposal of an undying First Miner.*
+
+_Accepted, 2026-12-22, owner. Replaces the earlier proposal of an undying First Miner._
 The villagers dug too deep and woke it. The goal is to put it to rest, so the final fight ends with a ritual and not with a killing blow. The boss keys are the four grave seals.
 
 ## D12. Looks before low-end performance
-*Accepted, 2026-12-22, owner.*
+
+_Accepted, 2026-12-22, owner._
 Desktop only, Full HD, High as the default quality. Weak laptops get lower quality levels but do not limit the design.
 
 ## D13. One pull request per milestone
-*Accepted, 2026-12-22, owner.*
+
+_Accepted, 2026-12-22, owner._
 The owner tests, merges and manages Vercel. Agents only push to GitHub.
+
+## D14. meshoptimizer to simplify and order models
+
+_Accepted, 2026-12-22._
+Sculpting creates far more triangles than needed. meshoptimizer reduces them without losing the shape, and also makes the simple versions for shadows. It runs only at build time, so players never download it.
+
+## D15. Grenze Gotisch and Alegreya as fonts
+
+_Accepted, 2026-12-22._
+Both are open source (SIL OFL), come from the `@fontsource` packages and are served by us, so no request leaves our own address. Grenze Gotisch gives headlines an old, carved look and stays readable. Alegreya is a calm book typeface for everything else.

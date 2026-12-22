@@ -1,16 +1,16 @@
 # Balance
 
-Start values and formulas. All of them live in `src/content/balance.ts` once development starts, never scattered through code. Every change from playtesting is logged in the table at the end.
+Start values and formulas. All of them live in `src/content`, never scattered through code. Every change from playtesting is logged in the table at the end.
 
 ## Difficulty
 
 The GDD gives a factor `f` for each floor and asks for a rising base per layer.
 
-| Floor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `f` | 1.0 | 1.2 | 1.4 | 1.6 | 1.8 | 2.0 | 2.2 | 2.4 | 2.7 | 3.2 |
+| Floor |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |
+| ----- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| `f`   | 1.0 | 1.2 | 1.4 | 1.6 | 1.8 | 2.0 | 2.2 | 2.4 | 2.7 | 3.2 |
 
-**Problem:** using `f` directly on health and damage would make floor 10 enemies more than three times as strong as floor 1 enemies, then drop back at the next layer. **Solution:** `f` mainly controls *how many and which* enemies appear. Health and damage rise more gently.
+**Problem:** using `f` directly on health and damage would make floor 10 enemies more than three times as strong as floor 1 enemies, then drop back at the next layer. **Solution:** `f` mainly controls _how many and which_ enemies appear. Health and damage rise more gently.
 
 ```
 health(layer, floor)  = layerHealth[layer] * (1 + 0.16 * (f - 1))
@@ -38,46 +38,46 @@ critical hit     = 160 % damage
 
 Quick model of a player with balanced attributes and typical equipment. "Kill time" compares with the very first room. "Hit" is the share of effective health lost to a normal 12-damage attack.
 
-| Layer / floor | Enemy health | Enemy damage | Budget | Char level | Kill time | Hit |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 / 1 | 1.00 | 1.00 | 8.0 | 2 | 0.95 | 10.7 % |
-| 1 / 10 | 1.35 | 1.20 | 13.3 | 9 | 0.66 | 8.3 % |
-| 2 / 1 | 1.85 | 1.35 | 9.5 | 9 | 0.86 | 9.1 % |
-| 2 / 10 | 2.50 | 1.62 | 15.8 | 13 | 0.74 | 9.0 % |
-| 3 / 1 | 3.00 | 1.75 | 11.0 | 14 | 0.85 | 9.5 % |
-| 3 / 10 | 4.06 | 2.10 | 18.3 | 18 | 0.81 | 9.9 % |
-| 4 / 1 | 4.40 | 2.20 | 12.5 | 19 | 0.84 | 10.2 % |
-| 4 / 10 | 5.95 | 2.64 | 20.8 | 24 | 0.84 | 10.8 % |
-| 5 / 1 | 6.20 | 2.70 | 14.0 | 24 | 0.86 | 11.0 % |
-| 5 / 10 | 8.38 | 3.23 | 23.2 | 29 | 0.89 | 11.8 % |
+| Layer / floor | Enemy health | Enemy damage | Budget | Char level | Kill time |    Hit |
+| ------------- | -----------: | -----------: | -----: | ---------: | --------: | -----: |
+| 1 / 1         |         1.00 |         1.00 |    8.0 |          2 |      0.95 | 10.7 % |
+| 1 / 10        |         1.35 |         1.20 |   13.3 |          9 |      0.66 |  8.3 % |
+| 2 / 1         |         1.85 |         1.35 |    9.5 |          9 |      0.86 |  9.1 % |
+| 2 / 10        |         2.50 |         1.62 |   15.8 |         13 |      0.74 |  9.0 % |
+| 3 / 1         |         3.00 |         1.75 |   11.0 |         14 |      0.85 |  9.5 % |
+| 3 / 10        |         4.06 |         2.10 |   18.3 |         18 |      0.81 |  9.9 % |
+| 4 / 1         |         4.40 |         2.20 |   12.5 |         19 |      0.84 | 10.2 % |
+| 4 / 10        |         5.95 |         2.64 |   20.8 |         24 |      0.84 | 10.8 % |
+| 5 / 1         |         6.20 |         2.70 |   14.0 |         24 |      0.86 | 11.0 % |
+| 5 / 10        |         8.38 |         3.23 |   23.2 |         29 |      0.89 | 11.8 % |
 
 The curve holds: the player grows within a layer, meets resistance at the next one, and hits hurt slightly more over time. This is arithmetic, not a playtest. Milestone 10 replaces it with a simulator that plays thousands of runs with the real game code.
 
 ## Targets
 
-| Measure | Target |
-| --- | --- |
-| Swarm enemy | 1 to 2 light hits |
-| Normal enemy | one full combo |
-| Defender | 6 to 8 hits, or a heavy and a combo |
-| Elite | 12 to 18 seconds |
-| Boss | 90 s in layer 1, rising to 210 s in layer 5 |
-| Normal hit on the player | 8 to 14 % of health |
-| Strongest announced attack | at most 35 % of health |
+| Measure                              | Target                                                          |
+| ------------------------------------ | --------------------------------------------------------------- |
+| Swarm enemy                          | 1 to 2 light hits                                               |
+| Normal enemy                         | one full combo                                                  |
+| Defender                             | 6 to 8 hits, or a heavy and a combo                             |
+| Elite                                | 12 to 18 seconds                                                |
+| Boss                                 | 90 s in layer 1, rising to 210 s in layer 5                     |
+| Normal hit on the player             | 8 to 14 % of health                                             |
+| Strongest announced attack           | at most 35 % of health                                          |
 | First boss reached / beaten **[Q5]** | about run 2 to 3 / run 4 to 8 for a player used to action games |
 
 Nothing kills a player with more than 40 % health in one hit.
 
 ## Loot
 
-| Source | Equipment | Common / Uncommon / Rare / Epic / Legendary | Also |
-| --- | ---: | --- | --- |
-| Normal enemy | 5 % | 60 / 25 / 10 / 4 / 1 (GDD) | gold 45 %, potion 3 % |
-| Normal chest | 70 % | 60 / 25 / 10 / 4 / 1 (GDD) | gold always, potion 25 % |
-| Elite enemy | 100 % | 25 / 38 / 25 / 10 / 2 | gold always, potion 20 % |
-| Special chest | 100 %, 2 items | 0 / 35 / 40 / 20 / 5 | gold always, potion 40 % |
-| Boss | 100 %, 3 items | 0 / 0 / 35 / 45 / 20 | one from the boss reward pool |
-| Merchant | 4 to 6 goods | 10 / 35 / 35 / 17 / 3 | up to 2 potions |
+| Source        |      Equipment | Common / Uncommon / Rare / Epic / Legendary | Also                          |
+| ------------- | -------------: | ------------------------------------------- | ----------------------------- |
+| Normal enemy  |            5 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold 45 %, potion 3 %         |
+| Normal chest  |           70 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 25 %      |
+| Elite enemy   |          100 % | 25 / 38 / 25 / 10 / 2                       | gold always, potion 20 %      |
+| Special chest | 100 %, 2 items | 0 / 35 / 40 / 20 / 5                        | gold always, potion 40 %      |
+| Boss          | 100 %, 3 items | 0 / 0 / 35 / 45 / 20                        | one from the boss reward pool |
+| Merchant      |   4 to 6 goods | 10 / 35 / 35 / 17 / 3                       | up to 2 potions               |
 
 - About one fifth of rolls on Rare and better favour the current layer's element.
 - Bad-luck protection: after 12 pieces without a Rare or better, the next one is at least Rare.
@@ -85,14 +85,19 @@ Nothing kills a player with more than 40 % health in one hit.
 
 ## Contradictions found in the GDD
 
-| Topic | Problem | Solution |
-| --- | --- | --- |
-| Health on crit | The random affix (+5) is stronger than the unique Ring of Blood (2) | Affix rolls 1 to 5 by depth. The ring doubles below half health and adds to the affix. |
-| Movement speed | The random affix equals the unique Boots of the Wind (+15 %) | Affix stops at +8 %. The boots keep +15 % and gain an effect. |
-| One stat point per level | Too few levels would make attributes pointless | About 29 points in a winning run, with clear value per point |
+| Topic                    | Problem                                                             | Solution                                                                               |
+| ------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Health on crit           | The random affix (+5) is stronger than the unique Ring of Blood (2) | Affix rolls 1 to 5 by depth. The ring doubles below half health and adds to the affix. |
+| Movement speed           | The random affix equals the unique Boots of the Wind (+15 %)        | Affix stops at +8 %. The boots keep +15 % and gain an effect.                          |
+| One stat point per level | Too few levels would make attributes pointless                      | About 29 points in a winning run, with clear value per point                           |
 
 ## Change log
 
-| Version | Change | Why |
-| --- | --- | --- |
-| Plan | Start values | GDD 0.4 and the model above |
+| Version | Change                                                                                        | Why                                                             |
+| ------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Plan    | Start values                                                                                  | GDD 0.4 and the model above                                     |
+| 0.1     | Finisher hit-stop 65 ms, between light and heavy                                              | The end of a combo should feel stronger than its parts          |
+| 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                    | Otherwise fast clicking kept every miner from ever attacking    |
+| 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers | Constant pressure without two hits at the same moment           |
+| 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                  | Dash and attack at once did nothing                             |
+| 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19 |

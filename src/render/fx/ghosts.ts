@@ -1,0 +1,74 @@
+import * as THREE from 'three';
+import type { HeroActor } from '../characters/actors.ts';
+import { createSkinned } from '../characters/skinnedModel.ts';
+import type { LoadedModel } from '../models/library.ts';
+
+const COUNT = 4;
+const LIFE = 0.26;
+
+interface Ghost {
+  mesh: THREE.SkinnedMesh;
+  matrices: Float32Array;
+  material: THREE.ShaderMaterial;
+  age: number;
+}
+
+/** Pale after-images that a dash leaves behind. */
+export class Ghosts {
+  readonly group = new THREE.Group();
+  private readonly ghosts: Ghost[] = [];
+  private next = 0;
+
+  constructor(model: LoadedModel) {
+    for (let i = 0; i < COUNT; i++) {
+      const matrices = new Float32Array(model.bones.length * 16);
+      const material = new THREE.ShaderMaterial({
+        uniforms: { uPower: { value: 0 } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: /* glsl */ `
+          #include <common>
+          #include <skinning_pars_vertex>
+          varying vec3 vN; varying vec3 vV;
+          void main(){
+            #include <beginnormal_vertex>
+            #include <skinbase_vertex>
+            #include <skinnormal_vertex>
+            #include <begin_vertex>
+            #include <skinning_vertex>
+            #include <project_vertex>
+            vN=normalMatrix*objectNormal; vV=-mvPosition.xyz;
+          }`,
+        fragmentShader: /* glsl */ `
+          varying vec3 vN; varying vec3 vV; uniform float uPower;
+          void main(){ vec3 n=vN/max(length(vN),1e-4); float f=pow(clamp(1.-abs(dot(n,normalize(vV))),0.,1.),2.2); gl_FragColor=vec4(vec3(.2,.34,.7)*(f*.8+.03)*uPower,1.); }`,
+      });
+      const mesh = createSkinned(model, material, matrices);
+      mesh.castShadow = mesh.receiveShadow = false;
+      mesh.matrixAutoUpdate = false;
+      mesh.visible = false;
+      mesh.renderOrder = 7;
+      this.group.add(mesh);
+      this.ghosts.push({ mesh, matrices, material, age: LIFE });
+    }
+  }
+
+  leave(hero: HeroActor): void {
+    const g = this.ghosts[this.next];
+    this.next = (this.next + 1) % COUNT;
+    hero.copyPose(g.matrices, g.mesh.matrix);
+    g.mesh.matrixWorldNeedsUpdate = true;
+    g.mesh.visible = true;
+    g.age = 0;
+  }
+
+  update(dt: number): void {
+    for (const g of this.ghosts) {
+      if (!g.mesh.visible) continue;
+      g.age += dt;
+      g.mesh.visible = g.age < LIFE;
+      g.material.uniforms.uPower.value = (1 - g.age / LIFE) ** 1.5;
+    }
+  }
+}

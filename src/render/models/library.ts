@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+import { decodeModel } from '../../shared/modelFormat.ts';
+import { markShadowRange } from './shadowRange.ts';
+
+const urls = import.meta.glob('/baked/*.bin', { query: '?url', import: 'default', eager: true }) as Record<
+  string,
+  string
+>;
+
+export interface LoadedModel {
+  geometry: THREE.BufferGeometry;
+  bones: string[];
+}
+
+/** Loads the baked models once and hands out their geometry. */
+export class ModelLibrary {
+  private readonly models = new Map<string, LoadedModel>();
+
+  async load(onProgress?: (share: number) => void): Promise<void> {
+    const entries = Object.entries(urls);
+    let done = 0;
+    await Promise.all(
+      entries.map(async ([path, url]) => {
+        const name = path.replace(/^.*\/(.*)\.bin$/, '$1');
+        const response = await fetch(url);
+        if (!response.ok || !response.body) throw new Error(`Model "${name}" could not be loaded`);
+        const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+        this.models.set(name, build(await new Response(stream).arrayBuffer()));
+        done++;
+        onProgress?.(done / entries.length);
+      }),
+    );
+  }
+
+  get(name: string): LoadedModel {
+    const m = this.models.get(name);
+    if (!m) throw new Error(`Unknown model "${name}"`);
+    return m;
+  }
+
+  has(name: string): boolean {
+    return this.models.has(name);
+  }
+}
+
+function build(buffer: ArrayBuffer): LoadedModel {
+  const m = decodeModel(buffer);
+  const n = m.header.vertices;
+  const k = m.header.size / 32767;
+  const position = new Float32Array(n * 3);
+  const detail = new Float32Array(n * 3);
+  const normal = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++)
+    for (let c = 0; c < 3; c++) {
+      position[i * 3 + c] = m.position[i * 4 + c] * k + m.header.min[c];
+      detail[i * 3 + c] = m.detail[i * 4 + c] * k;
+      normal[i * 3 + c] = m.normal[i * 4 + c] / 127;
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  g.setAttribute('aDetail', new THREE.BufferAttribute(detail, 3));
+  g.setAttribute('aColor', new THREE.BufferAttribute(m.color.slice(), 4, true));
+  g.setAttribute('aSurface', new THREE.BufferAttribute(m.surface.slice(), 4, true));
+  if (m.header.bones.length > 0) {
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(m.skinIndex.slice(), 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight.slice(), 4, true));
+  }
+  // Both sets of triangles share one buffer. Only the first is drawn, except into shadow maps.
+  const all =
+    n < 65536
+      ? new Uint16Array(m.index.length + m.shadow.length)
+      : new Uint32Array(m.index.length + m.shadow.length);
+  all.set(m.index);
+  all.set(m.shadow, m.index.length);
+  g.setIndex(new THREE.BufferAttribute(all, 1));
+  markShadowRange(g, m.index.length);
+  return { geometry: g, bones: m.header.bones };
+}
