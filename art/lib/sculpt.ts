@@ -221,11 +221,13 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
   position = packed;
   layerOf = packedLayer;
   count = used;
+  const rough = Math.max(36, Math.floor(indices.length * 0.16));
+  const [shadow] = MeshoptSimplifier.simplify(indices, position, 3, rough - (rough % 3), 0.03);
 
   const size = Math.max(s.max[0] - s.min[0], s.max[1] - s.min[1], s.max[2] - s.min[2]);
   const bones = s.rig?.bones.map((b) => b.name) ?? [];
   const out: ModelData = {
-    header: { name: s.name, vertices: count, indices: indices.length, min: s.min, size, bones },
+    header: { name: s.name, vertices: count, indices: indices.length, shadow: shadow.length, min: s.min, size, bones },
     position: new Int16Array(count * 4),
     detail: new Int16Array(count * 4),
     normal: new Int8Array(count * 4),
@@ -234,6 +236,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
     skinIndex: new Uint8Array(bones.length ? count * 4 : 0),
     skinWeight: new Uint8Array(bones.length ? count * 4 : 0),
     index: indices,
+    shadow,
   };
   const q = (v: number): number => Math.round(clamp(v / size, 0, 1) * 32767);
   for (let i = 0; i < count; i++) {

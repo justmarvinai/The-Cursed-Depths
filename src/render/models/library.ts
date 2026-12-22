@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { decodeModel } from '../../shared/modelFormat.ts';
+import { markShadowRange } from './shadowRange.ts';
 
 const urls = import.meta.glob('/baked/*.bin', { query: '?url', import: 'default', eager: true }) as Record<
   string,
@@ -65,6 +66,11 @@ function build(buffer: ArrayBuffer): LoadedModel {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(m.skinIndex.slice(), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight.slice(), 4, true));
   }
-  g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(m.index) : m.index.slice(), 1));
+  // Both sets of triangles share one buffer. Only the first is drawn, except into shadow maps.
+  const all = n < 65536 ? new Uint16Array(m.index.length + m.shadow.length) : new Uint32Array(m.index.length + m.shadow.length);
+  all.set(m.index);
+  all.set(m.shadow, m.index.length);
+  g.setIndex(new THREE.BufferAttribute(all, 1));
+  markShadowRange(g, m.index.length);
   return { geometry: g, bones: m.header.bones };
 }

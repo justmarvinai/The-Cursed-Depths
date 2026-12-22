@@ -388,7 +388,7 @@ function hero(): Sculpt {
     min: [-0.68, -0.02, -0.36],
     max: [0.68, 1.93, 0.36],
     cell: 0.0078,
-    vertices: 30000,
+    vertices: 19000,
     rig: RIGS.hero,
   };
 }

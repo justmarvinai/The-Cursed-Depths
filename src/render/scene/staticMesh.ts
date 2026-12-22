@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fullCount, markShadowRange } from '../models/shadowRange.ts';
 
 const ATTRIBUTES = [
   ['position', 3],
@@ -20,9 +21,14 @@ export interface StaticPiece {
 export function mergeStatic(pieces: readonly StaticPiece[]): THREE.BufferGeometry {
   let vertices = 0;
   let indices = 0;
+  let full = 0;
   for (const p of pieces) {
     vertices += p.geometry.getAttribute('position').count;
-    indices += p.geometry.getIndex()?.count ?? 0;
+    const count = p.geometry.getIndex()?.count ?? 0;
+    const main = fullCount(p.geometry);
+    full += main;
+    // Pieces without a simple version use their normal triangles for the shadow.
+    indices += main + (count > main ? count - main : main);
   }
   const position = new Float32Array(vertices * 3);
   const normal = new Float32Array(vertices * 3);
@@ -34,6 +40,7 @@ export function mergeStatic(pieces: readonly StaticPiece[]): THREE.BufferGeometr
   const normalMatrix = new THREE.Matrix3();
   let base = 0;
   let at = 0;
+  let shadowAt = full;
   for (const p of pieces) {
     const [pos, nor, det, col, sur] = ATTRIBUTES.map(([name]) => p.geometry.getAttribute(name));
     normalMatrix.getNormalMatrix(p.matrix);
@@ -50,7 +57,13 @@ export function mergeStatic(pieces: readonly StaticPiece[]): THREE.BufferGeometr
         for (let c = 0; c < 3; c++) color[(base + i) * 4 + c] = Math.min(255, color[(base + i) * 4 + c] * shade);
     surface.set(sur.array as Uint8Array, base * 4);
     const idx = p.geometry.getIndex();
-    if (idx) for (let i = 0; i < idx.count; i++) index[at++] = idx.getX(i) + base;
+    if (idx) {
+      const main = fullCount(p.geometry);
+      for (let i = 0; i < main; i++) index[at++] = idx.getX(i) + base;
+      const from = idx.count > main ? main : 0;
+      const to = idx.count > main ? idx.count : main;
+      for (let i = from; i < to; i++) index[shadowAt++] = idx.getX(i) + base;
+    }
     base += pos.count;
   }
   const g = new THREE.BufferGeometry();
@@ -60,6 +73,7 @@ export function mergeStatic(pieces: readonly StaticPiece[]): THREE.BufferGeometr
   g.setAttribute('aColor', new THREE.BufferAttribute(color, 4, true));
   g.setAttribute('aSurface', new THREE.BufferAttribute(surface, 4, true));
   g.setIndex(new THREE.BufferAttribute(index, 1));
+  markShadowRange(g, full);
   return g;
 }
 

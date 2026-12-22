@@ -195,7 +195,7 @@ function miner(): Sculpt {
     min: [-0.72, -0.02, -0.42],
     max: [0.72, 1.84, 0.36],
     cell: 0.0088,
-    vertices: 16000,
+    vertices: 10000,
     rig: RIGS.miner,
   };
 }

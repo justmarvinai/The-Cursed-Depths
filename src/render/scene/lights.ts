@@ -33,6 +33,8 @@ export class RoomLights {
   readonly hero = new THREE.PointLight(0xffc896, 15, 9, 1.7);
   private readonly lamps: { light: THREE.Light; base: number; source: LightSource; seed: number }[] = [];
   private readonly effects: EffectLight[] = [];
+  private readonly lampShadows: THREE.SpotLight[] = [];
+  private turn = 0;
 
   constructor(template: RoomTemplate, quality: Quality) {
     this.group.add(new THREE.HemisphereLight(0x5f74ad, 0x2a1c14, 0.85));
@@ -74,6 +76,9 @@ export class RoomLights {
         spot.shadow.bias = -0.0015;
         spot.shadow.normalBias = 0.04;
         spot.shadow.radius = 4;
+        spot.shadow.autoUpdate = false;
+        spot.shadow.needsUpdate = true;
+        this.lampShadows.push(spot);
         this.group.add(spot, spot.target);
         this.lamps.push({ light: spot, base: 36 * l.strength, source, seed });
         const fill = new THREE.PointLight(FLAME, 1, 5, 1.7);
@@ -111,6 +116,8 @@ export class RoomLights {
   }
 
   update(time: number, dt: number): void {
+    // The lamps take turns: each frame redraws the shadows of only one of them.
+    if (this.lampShadows.length > 0) this.lampShadows[this.turn++ % this.lampShadows.length].shadow.needsUpdate = true;
     for (const l of this.lamps) {
       const lantern = l.source.kind === 'lantern';
       const f = lantern

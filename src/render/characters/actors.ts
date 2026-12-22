@@ -5,6 +5,7 @@ import type { Player } from '../../sim/entities/player.ts';
 import { DASH, PLAYER } from '../../content/balance.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
+import { useSimpleShadow } from '../models/shadowRange.ts';
 import { groundHeight } from '../scene/roomMesh.ts';
 import { Cape, type CapeBody } from './cape.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
@@ -61,6 +62,7 @@ export class HeroActor {
     this.body.matrixAutoUpdate = false;
     this.sword = new THREE.Mesh(library.get('longsword').geometry, createSculptMaterial(detail, 0.35, this.material.u));
     this.sword.castShadow = true;
+    useSimpleShadow(this.sword);
     this.sword.matrixAutoUpdate = false;
     this.sword.frustumCulled = false;
     const cloth = createSculptMaterial(detail, 0.5, this.material.u);
@@ -265,6 +267,7 @@ export class MinerActor implements EnemyActor {
     this.body.matrixAutoUpdate = false;
     this.pick = new THREE.Mesh(library.get('pickaxe').geometry, createSculptMaterial(detail, 0.5, this.look.material.u));
     this.pick.castShadow = this.pick.receiveShadow = true;
+    useSimpleShadow(this.pick);
     this.pick.matrixAutoUpdate = false;
     this.pick.frustumCulled = false;
     this.group.add(this.body, this.pick);

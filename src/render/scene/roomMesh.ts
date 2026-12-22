@@ -8,6 +8,7 @@ import { createFloorMaterial, createRockMaterial } from '../materials/floorMater
 import type { TextureLab } from '../materials/textureLab.ts';
 import { FLOOR_GLSL, GRAVEL_GLSL, ROCK_GLSL } from '../materials/worldTextures.ts';
 import type { ModelLibrary } from '../models/library.ts';
+import { useSimpleShadow } from '../models/shadowRange.ts';
 import type { RockRequest, RockResult } from './rockMesher.ts';
 import { mergeStatic, railGeometry, type StaticPiece } from './staticMesh.ts';
 
@@ -155,6 +156,7 @@ export async function buildRoom(
   }
   const props = new THREE.Mesh(mergeStatic(pieces), sculpt);
   props.castShadow = props.receiveShadow = true;
+  useSimpleShadow(props);
   props.name = 'props';
   const ground = new THREE.Mesh(mergeStatic(clutter), sculpt);
   ground.receiveShadow = true;

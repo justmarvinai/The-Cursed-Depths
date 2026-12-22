@@ -82,7 +82,7 @@ function rat(): Sculpt {
     min: [-0.19, -0.01, -0.78],
     max: [0.19, 0.42, 0.38],
     cell: 0.0056,
-    vertices: 8000,
+    vertices: 5000,
     rig: RIGS.rat,
   };
 }

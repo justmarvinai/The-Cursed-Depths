@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { LoadedModel } from '../models/library.ts';
+import { useSimpleShadow } from '../models/shadowRange.ts';
 
 /** A skinned mesh whose bones are written directly by our own solvers. */
 export function createSkinned(model: LoadedModel, material: THREE.Material, matrices: Float32Array): THREE.SkinnedMesh {
@@ -14,5 +15,6 @@ export function createSkinned(model: LoadedModel, material: THREE.Material, matr
   };
   mesh.frustumCulled = false;
   mesh.castShadow = mesh.receiveShadow = true;
+  useSimpleShadow(mesh);
   return mesh;
 }
