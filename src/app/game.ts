@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { AudioEngine } from '../audio/audioEngine.ts';
 import { DASH } from '../content/balance.ts';
-import { RAIL_HUB } from '../content/rooms.ts';
+import { POTION } from '../content/hazards.ts';
+import { RAIL_HUB, ROOM_LIST, ROOMS, type RoomTemplate } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
 import { GameView } from '../render/gameView.ts';
 import { ModelLibrary } from '../render/models/library.ts';
 import { QUALITY, type QualityLevel } from '../render/quality.ts';
+import { type BuiltRoom, disposeRoom } from '../render/scene/roomMesh.ts';
 import { addRun } from '../save/records.ts';
 import type { Settings } from '../save/settings.ts';
 import { damp } from '../shared/math.ts';
@@ -19,10 +21,21 @@ import { type Screen, useUi } from '../ui/store.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
-/** Behind the title: the hero stands before the sealed gate. */
-const TITLE_VIEW = { x: 0, z: -4.3 };
+/** Behind the title: the hero stands before the sealed gate. Distances from the gate. */
+const TITLE_VIEW = 2.45;
+const TITLE_HERO = 4.65;
 const TITLE_ZOOM = 1.42;
 const FIGHT_ZOOM = 1.1;
+/** Time to breathe between the last enemy and the next room. */
+const LEAVE_AFTER = 2.3;
+
+/** On the way to another room. The next one is built while the hero still stands in the old one. */
+interface Trip {
+  template: RoomTemplate;
+  room: BuiltRoom | null;
+  /** Seconds until the picture fades. */
+  wait: number;
+}
 
 /** Ties everything together: loads, runs the clock, and moves between the screens. */
 export class Game {
@@ -38,7 +51,10 @@ export class Game {
   private lastDrawn = 0;
   private canvas: HTMLCanvasElement;
   private readonly library = new ModelLibrary();
-  private readonly field = new RoomField(RAIL_HUB);
+  private readonly fields = new Map<string, RoomField>();
+  /** The room on screen. */
+  private room: RoomTemplate = RAIL_HUB;
+  private trip: Trip | null = null;
   private readonly overlay: Overlay;
   private readonly control = idleInput();
   private readonly aim = new THREE.Vector3(0, 0, 3);
@@ -99,7 +115,7 @@ export class Game {
       if (canvas === this.canvas && this.view && !this.busy) void this.recover();
     });
     const view = new GameView(canvas, this.library, QUALITY[quality]);
-    await view.load(RAIL_HUB, this.field, Math.min(1, QUALITY[quality].particles));
+    await view.load(this.room, this.field(this.room), Math.min(1, QUALITY[quality].particles));
     this.view = view;
     view.reset();
   }
@@ -111,6 +127,9 @@ export class Game {
     const { screen, set } = useUi.getState();
     if (screen !== 'loading') this.screenBefore = screen;
     set({ screen: 'loading', progress: 0.3 });
+    // A room that was being built belongs to the old graphics context.
+    const goal = this.trip?.template;
+    this.trip = null;
     const canvas = document.createElement('canvas');
     canvas.id = this.canvas.id;
     this.view.dispose();
@@ -121,6 +140,7 @@ export class Game {
     this.view.update(this.world, 1, 0, this.aim.x, this.aim.z);
     set({ screen: this.screenBefore });
     this.busy = false;
+    if (goal) this.travel(goal, 0.3);
   }
 
   /** The driver restarted or the computer slept. Everything on the graphics card is gone, so build it again. */
@@ -150,7 +170,62 @@ export class Game {
   // ---- Moving between screens
 
   private freshWorld(seed = Math.floor(Math.random() * 1e9)): World {
-    return new World(seed, RAIL_HUB, this.field);
+    const world = new World(seed, this.room, this.field(this.room));
+    world.waves.route = ROOM_LIST.map((r) => r.id);
+    world.waves.startAt(this.room.id);
+    return world;
+  }
+
+  private field(room: RoomTemplate): RoomField {
+    const known = this.fields.get(room.id);
+    if (known) return known;
+    const field = new RoomField(room);
+    this.fields.set(room.id, field);
+    return field;
+  }
+
+  /** Goes to another room right away (developer menu). */
+  visit(id: string): void {
+    const room = ROOMS.get(id);
+    if (!room || this.trip) return;
+    this.world.waves.startAt(id);
+    this.world.waves.phase = 'travel';
+    this.travel(room, 0);
+  }
+
+  private travel(template: RoomTemplate, wait: number): void {
+    const trip: Trip = { template, room: null, wait };
+    this.trip = trip;
+    this.view.prepare(template, this.field(template)).then(
+      (room) => {
+        if (this.trip === trip) trip.room = room;
+        else disposeRoom(room);
+      },
+      (e) => this.fail(e),
+    );
+  }
+
+  private cancelTrip(): void {
+    if (this.trip?.room) disposeRoom(this.trip.room);
+    this.trip = null;
+  }
+
+  private stepTrip(dt: number): void {
+    const { trip } = this;
+    if (!trip) return;
+    trip.wait -= dt;
+    if (trip.wait > 0) return;
+    this.fadeTarget = 0;
+    if (!trip.room || this.view.fade > 0.001) return;
+    this.trip = null;
+    this.room = trip.template;
+    this.view.enter(trip.template, trip.room);
+    this.world.enterRoom(trip.template, this.field(trip.template));
+    this.world.drainEvents();
+    this.overlay.clear();
+    this.view.camera.snap(this.world.player.x, this.world.player.z);
+    this.fadeTarget = 1;
+    this.banner(TEXT.room[trip.template.id] ?? '', 'room');
   }
 
   private key(code: string): boolean {
@@ -184,6 +259,7 @@ export class Game {
     const ui = useUi.getState();
     if (ui.screen === 'loading') return;
     const fromTitle = ui.screen === 'title';
+    this.cancelTrip();
     this.world = this.freshWorld(seed);
     this.view.reset();
     this.overlay.clear();
@@ -222,6 +298,7 @@ export class Game {
   }
 
   toTitle(): void {
+    this.cancelTrip();
     this.showTitle();
     this.overlay.clear();
     this.input.enabled = false;
@@ -237,9 +314,10 @@ export class Game {
   private showTitle(): void {
     this.world = this.freshWorld();
     const p = this.world.player;
-    p.x = p.px = 0;
-    p.z = p.pz = -2.1;
-    this.view.camera.focus = TITLE_VIEW;
+    const gate = this.room.props.find((g) => g.kind === 'gate') ?? { x: 0, z: -6.75 };
+    p.x = p.px = gate.x;
+    p.z = p.pz = gate.z + TITLE_HERO;
+    this.view.camera.focus = { x: gate.x, z: gate.z + TITLE_VIEW };
     this.view.reset();
   }
 
@@ -314,7 +392,10 @@ export class Game {
     if (playing) this.audio.follow(this.world, view.hero.animator.footfalls);
     this.overlay.visible = playing || screen === 'paused';
     this.overlay.update(this.world, view, time);
-    if (screen === 'playing') this.publish();
+    if (screen === 'playing') {
+      this.stepTrip(time);
+      this.publish();
+    }
     if (this.world.player.state === 'dead') this.afterDeath(dt);
   }
 
@@ -323,17 +404,24 @@ export class Game {
     for (const e of this.world.drainEvents()) {
       this.view.handle(e, this.world);
       this.audio.handle(e, this.world);
-      this.overlay.handle(e);
+      this.overlay.handle(e, this.world);
       if (e.type === 'waveStart') this.banner(TEXT.wave(e.wave), 'wave');
       else if (e.type === 'waveCleared') {
         this.banner(TEXT.waveCleared, 'cleared');
         this.slow = { left: 0.42, scale: 0.3 };
+      } else if (e.type === 'roomDone') {
+        const next = ROOMS.get(e.next);
+        this.banner(TEXT.roomCleared, 'cleared');
+        if (next) this.travel(next, LEAVE_AFTER);
+      } else if (e.type === 'noPotion') {
+        const { set, emptyPotion } = useUi.getState();
+        set({ emptyPotion: emptyPotion + 1 });
       } else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
       else if (e.type === 'gameOver') this.slow = { left: 0.9, scale: 0.28 };
     }
   }
 
-  private banner(text: string, kind: 'wave' | 'cleared'): void {
+  private banner(text: string, kind: 'wave' | 'cleared' | 'room'): void {
     useUi.getState().set({ banner: { id: ++this.bannerId, text, kind } });
   }
 
@@ -365,6 +453,8 @@ export class Game {
       health: Math.max(0, Math.ceil(p.health)),
       maxHealth: p.maxHealth,
       dash: Math.round((1 - p.dashCooldown / DASH.cooldown) * 40) / 40,
+      potions: p.potions,
+      drinking: p.state === 'drink' ? Math.round((p.t / POTION.time) * 30) / 30 : -1,
       wave: world.waves.wave,
       kills: world.kills,
     };
@@ -372,6 +462,8 @@ export class Game {
       hud.health !== next.health ||
       hud.maxHealth !== next.maxHealth ||
       hud.dash !== next.dash ||
+      hud.potions !== next.potions ||
+      hud.drinking !== next.drinking ||
       hud.wave !== next.wave ||
       hud.kills !== next.kills
     )

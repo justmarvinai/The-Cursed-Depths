@@ -1,0 +1,204 @@
+import type { SimEvent } from '../sim/core/events.ts';
+import type { World } from '../sim/world.ts';
+import type { SoundName } from './sounds.ts';
+
+export interface PlayOptions {
+  /** Position in the room, for left and right. */
+  x?: number;
+  gain?: number;
+  /** Playback speed. 1 is normal. */
+  pitch?: number;
+  /** Seconds to wait. */
+  delay?: number;
+}
+
+export interface Player {
+  play(name: SoundName, options?: PlayOptions): void;
+  /** Important sounds push the background down for a moment. */
+  push(amount: number, time: number): void;
+}
+
+/** One voice per attack, so a warning is understood without looking. */
+const WARNING: Readonly<Record<string, SoundName>> = {
+  leap: 'warnLeap',
+  overhead: 'warnOverhead',
+  sideswing: 'warnSwing',
+  swoop: 'warnSwoop',
+  throw: 'warnThrow',
+  bash: 'warnBash',
+  shove: 'warnShove',
+  burst: 'warnBurst',
+};
+const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
+  leap: ['leap'],
+  overhead: ['strikeGround'],
+  sideswing: ['swingBig', { pitch: 1.12, gain: 0.8 }],
+  swoop: ['swoop'],
+  throw: ['leap', { pitch: 0.8, gain: 1.2 }],
+  bash: ['slamWood'],
+  shove: ['swingBig', { pitch: 0.8 }],
+  burst: ['cursedBlast'],
+};
+const ELEMENT = { frost: 'chill', fire: 'ignite', poison: 'venom', shadow: 'shadowMark' } as const;
+
+/** Decides which sound belongs to what just happened. */
+export function react(out: Player, e: SimEvent, world: World): void {
+  switch (e.type) {
+    case 'swing':
+      out.play(e.weight === 'light' ? 'swing' : 'swingBig', {
+        x: e.x,
+        pitch: e.attack === 'backslash' ? 1.1 : e.weight === 'heavy' ? 0.82 : 1,
+      });
+      break;
+    case 'heavyWindup':
+      out.play('charge', { x: e.x });
+      break;
+    case 'hit':
+      hit(out, e);
+      break;
+    case 'dash':
+      out.play('dash', { x: e.x });
+      break;
+    case 'dodge':
+      out.play('dodge', { x: e.x });
+      break;
+    case 'playerHurt':
+      out.play('hurt', { x: e.x, pitch: e.heavy ? 0.84 : 1, gain: e.heavy ? 1.15 : 1 });
+      out.push(0.75, 0.3);
+      break;
+    case 'heal':
+      if (e.amount >= 1) out.play('heal', { x: e.x });
+      break;
+    case 'drink':
+      out.play('drink', { x: e.x });
+      break;
+    case 'noPotion':
+      out.play('emptyBottle');
+      break;
+    case 'drop':
+    case 'pickup':
+      out.play('bottle', { x: e.x, pitch: e.type === 'pickup' ? 1.12 : 0.9 });
+      break;
+
+    case 'spawn':
+      if (e.elite) {
+        out.play('eliteSpawn', { x: e.x });
+        out.push(0.6, 0.8);
+      }
+      if (e.kind === 'bat') out.play('swoop', { x: e.x, pitch: 0.8 });
+      else if (e.kind === 'rat') out.play('digSmall', { x: e.x });
+      else out.play('dig', { x: e.x, pitch: e.kind === 'guard' ? 0.78 : e.kind === 'lantern' ? 1.15 : 1 });
+      break;
+    case 'windup':
+      out.play(WARNING[e.attack] ?? 'warnSwing', { x: e.x });
+      out.push(0.35, 0.3);
+      break;
+    case 'strike': {
+      const [name, options] = STRIKE[e.attack] ?? ['swingBig'];
+      out.play(name, { x: e.x, ...options });
+      break;
+    }
+    case 'stagger':
+      if (e.kind !== 'rat' && e.kind !== 'bat')
+        out.play('stagger', { x: e.x, pitch: e.kind === 'guard' ? 0.75 : 1 });
+      break;
+    case 'block':
+      out.play('block', { x: e.x });
+      break;
+    case 'guardBreak':
+      out.play('guardBreak', { x: e.x });
+      out.push(0.5, 0.3);
+      break;
+    case 'wallSlam':
+      out.play('wallSlam', { x: e.x });
+      break;
+    case 'shield':
+      out.play(e.up ? 'shieldUp' : 'shieldBreak', { x: e.x });
+      break;
+    case 'enrage':
+      out.play('enrage', { x: e.x });
+      out.push(0.6, 0.5);
+      break;
+    case 'enemyHeal':
+      out.play('venom', { x: e.x, pitch: 0.7, gain: 1.3 });
+      break;
+    case 'split':
+      out.play('split', { x: e.x });
+      break;
+    case 'status':
+      out.play(e.frozen ? 'freeze' : ELEMENT[e.element], { x: e.x });
+      break;
+    case 'shadowBurst':
+      out.play('cursedBlast', { x: e.x, pitch: 1.3, gain: 0.7 });
+      break;
+
+    case 'bombThrown':
+      out.play('fuse', { x: e.toX });
+      break;
+    case 'chargeDropped':
+      out.play('ticking', { x: e.x });
+      break;
+    case 'bombReturned':
+      out.play('bombReturn', { x: e.x });
+      break;
+    case 'kegLit':
+      out.play('fuse', { x: e.x, gain: 1.5, pitch: 1.25 });
+      break;
+    case 'blast':
+      out.play('blast', { x: e.x, pitch: e.kind === 'keg' ? 0.85 : 1.1, gain: e.kind === 'keg' ? 1 : 0.8 });
+      out.push(0.8, 0.5);
+      break;
+    case 'spikes':
+      if (e.phase !== 'down') out.play(e.phase === 'click' ? 'spikesClick' : 'spikesStrike', { x: e.x });
+      break;
+    case 'cartWarn':
+      out.play('cart');
+      out.push(0.5, 2.2);
+      break;
+    case 'cartHit':
+      out.play('cartHit', { x: e.x });
+      break;
+    case 'rockWarn':
+      out.play('rockWarn', { x: e.x });
+      break;
+    case 'rockFall':
+      out.play('rockFall', { x: e.x });
+      break;
+    case 'mire':
+      out.play('mire', { x: e.x });
+      break;
+
+    case 'waveStart':
+      out.play('waveStart');
+      break;
+    case 'waveCleared':
+      out.play('waveCleared');
+      break;
+    case 'roomDone':
+      out.play('gate', { delay: 0.9 });
+      break;
+    case 'gameOver':
+      out.play('fallen', { x: world.player.x });
+      out.push(0.9, 1.5);
+      break;
+  }
+}
+
+function hit(out: Player, e: Extract<SimEvent, { type: 'hit' }>): void {
+  const small = e.kind === 'rat' || e.kind === 'bat';
+  if (e.shielded) out.play('shieldHit', { x: e.x });
+  else if (e.by === 'player')
+    out.play(e.weight === 'light' ? 'hit' : 'hitBig', {
+      x: e.x,
+      pitch: small ? 1.22 : e.weight === 'heavy' ? 0.88 : e.kind === 'guard' ? 0.86 : 1,
+    });
+  if (e.crit) out.play('critical', { x: e.x });
+  if (e.killed)
+    out.play(small ? 'ratDeath' : 'crumble', {
+      x: e.x,
+      pitch: e.elite ? 0.7 : e.kind === 'bat' ? 1.3 : e.kind === 'guard' ? 0.82 : 1,
+      gain: e.elite ? 1.3 : 1,
+    });
+  if (e.killed && e.elite) out.play('shieldBreak', { x: e.x, pitch: 0.7 });
+  if (e.weight === 'heavy' && e.by === 'player') out.push(0.5, 0.15);
+}

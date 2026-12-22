@@ -1,0 +1,96 @@
+import { filter, mix, pluck, type Signal, silence, swell, tone, whiteNoise } from './dsp.ts';
+
+export type Maker = (random: () => number) => Signal;
+
+export interface SoundDef {
+  /** How many different versions are made, so nothing sounds repeated. */
+  variants: number;
+  gain: number;
+  /** Share sent into the echo of the cave. */
+  echo: number;
+  make: Maker;
+}
+
+export const STEEL = [1, 1.83, 2.71, 3.62, 4.96, 6.3, 7.9];
+export const GLASS = [1, 2.32, 4.25, 6.63, 9.38];
+export const BELL = [0.5, 1, 1.19, 1.56, 2, 2.66, 3.01, 4.1];
+
+/** Air pushed aside by something fast. */
+export function whoosh(
+  random: () => number,
+  length: number,
+  from: number,
+  to: number,
+  peak: number,
+  body: number,
+): Signal {
+  const noise = whiteNoise(length, random);
+  const sweep = (t: number): number => {
+    const u = t / length;
+    const k = u < peak ? u / peak : 1 - ((u - peak) / (1 - peak)) * 0.75;
+    return from + (to - from) * k * k;
+  };
+  const air = filter(filter(noise, 'band', sweep, 1.5), 'high', 160);
+  const low = filter(noise, 'band', (t) => sweep(t) * 0.35, 1.2);
+  return swell(mix(air, low, body), peak, 2.1);
+}
+
+export function thud(length: number, from: number, to: number, tail: number): Signal {
+  return pluck(
+    tone(length, (t) => to + (from - to) * Math.exp(-t * 42)),
+    0.001,
+    tail,
+  );
+}
+
+export function click(random: () => number, frequency: number, tail: number): Signal {
+  return pluck(filter(whiteNoise(tail * 1.4, random), 'high', frequency, 0.8), 0, tail);
+}
+
+/** Many small stones falling. */
+export function rubble(
+  random: () => number,
+  length: number,
+  grains: number,
+  low: number,
+  high: number,
+): Signal {
+  const out = silence(length);
+  for (let i = 0; i < grains; i++) {
+    const when = random() ** 1.7 * (length - 0.06);
+    const f = low + random() * (high - low);
+    mix(
+      out,
+      pluck(filter(whiteNoise(0.05, random), 'band', f, 3), 0.0005, 0.02 + random() * 0.03),
+      (0.3 + random() * 0.7) * (1 - when / length),
+      when,
+    );
+  }
+  return out;
+}
+
+/** A rough voice: a buzzing source shaped by two moving resonances, like a throat. */
+export function voice(
+  random: () => number,
+  length: number,
+  pitch: (t: number) => number,
+  a: number,
+  b: number,
+  rough: number,
+): Signal {
+  let wander = 0;
+  const source = tone(
+    length,
+    (t) => {
+      wander += (random() - 0.5) * rough;
+      wander *= 0.997;
+      return pitch(t) * (1 + wander);
+    },
+    'saw',
+  );
+  mix(source, whiteNoise(length, random), 0.35);
+  const out = filter(source, 'band', a, 4);
+  mix(out, filter(source, 'band', b, 5), 0.7);
+  mix(out, filter(source, 'low', a * 0.6, 0.8), 0.35);
+  return out;
+}

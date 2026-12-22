@@ -1,7 +1,31 @@
 import * as THREE from 'three';
+import { dirX, dirZ } from '../../shared/math.ts';
 import { groundHeight } from '../scene/roomMesh.ts';
 
-export const MARK = { sector: 0, ring: 1, ash: 2, crack: 3, burst: 4, curse: 5 } as const;
+export const MARK = {
+  /** Danger: a slice of a circle, or a whole one when no arc is given. */
+  sector: 0,
+  ring: 1,
+  ash: 2,
+  crack: 3,
+  burst: 4,
+  curse: 5,
+  /** Danger: a rectangle in one direction. */
+  lane: 6,
+  /** Cursed ground that slows. */
+  mire: 7,
+  /** Reach of a supporter. */
+  aura: 8,
+} as const;
+
+export interface MarkOptions {
+  power?: number;
+  angle?: number;
+  arc?: number;
+  owner?: number;
+  /** Lanes: half of the length. The mark starts at the given point and reaches forward. */
+  length?: number;
+}
 
 interface Mark {
   mesh: THREE.Mesh;
@@ -12,7 +36,7 @@ interface Mark {
 }
 
 const COMMON = /* glsl */ `
-varying vec2 vUv; uniform float uKind; uniform float uT; uniform float uArc; uniform vec3 uColor; uniform float uPower; uniform float uSeed;
+varying vec2 vUv; uniform float uKind; uniform float uT; uniform float uArc; uniform vec3 uColor; uniform float uPower; uniform float uSeed; uniform float uAge; uniform vec2 uSize;
 float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 float f3(vec2 p){ return n(p)*.55+n(p*2.1)*.3+n(p*4.3)*.15; }
@@ -38,6 +62,8 @@ export class GroundMarks {
           uColor: { value: new THREE.Color() },
           uPower: { value: 1 },
           uSeed: { value: i * 3.7 },
+          uAge: { value: 0 },
+          uSize: { value: new THREE.Vector2(1, 1) },
         };
         const material = new THREE.ShaderMaterial({
           uniforms,
@@ -64,7 +90,7 @@ export class GroundMarks {
                 float d=length(vUv); float ang=atan(vUv.x,vUv.y); vec3 c=vec3(0.);
                 if(uKind<.5){
                   /* Danger zone: fills from the inside until the blow lands. */
-                  float half_=uArc*.5; float edgeA=(half_-abs(ang))*d; if(d>1.||edgeA<0.) discard;
+                  float half_=uArc*.5; float edgeA=uArc>6.2?1.:(half_-abs(ang))*d; if(d>1.||edgeA<0.) discard;
                   float rim=smoothstep(.05,.0,1.-d)+smoothstep(.035,.0,edgeA)*smoothstep(.02,.2,d);
                   float fill=smoothstep(uT+.015,uT-.03,d); float front=smoothstep(.09,.0,abs(d-uT))*step(d,uT+.09);
                   float stripes=.72+.28*step(.5,fract(d*7.-uT*3.));
@@ -73,10 +99,26 @@ export class GroundMarks {
                   float r=uT; float w=.16*(1.-uT)+.02; float a=smoothstep(w,.0,abs(d-r*(1.-w)))*(1.-uT); c=uColor*a*uPower;
                 } else if(uKind<4.5){
                   float k=f3(vec2(ang*3.,d*2.-uT)+uSeed); float a=smoothstep(1.,.0,d)*(1.-uT)*(1.-uT)*(.5+k); c=uColor*a*uPower;
-                } else {
+                } else if(uKind<5.5){
                   /* Curse breaking the ground open before something climbs out. */
                   vec2 p=vUv*3.+uSeed; float w=abs(f3(p)-.5); float vein=smoothstep(.055,.0,w)*smoothstep(1.,.25,d);
                   float env=smoothstep(0.,.25,uT)*smoothstep(1.,.65,uT); c=uColor*(vein*1.8+smoothstep(.8,.0,d)*.3)*env*uPower;
+                } else if(uKind<6.5){
+                  /* Danger lane: arrows run along it, the light fills it until the blow comes. */
+                  vec2 m=(1.-abs(vUv))*uSize; float edge=min(m.x,m.y); float along=vUv.y*.5+.5;
+                  float rim=smoothstep(.07,.0,edge); float len=uSize.y*2.;
+                  float arrow=smoothstep(.5,.62,fract(along*len*.9-abs(vUv.x)*.45-uAge*2.6))*smoothstep(.95,.8,fract(along*len*.9-abs(vUv.x)*.45-uAge*2.6));
+                  float fill=smoothstep(uT+.02,uT-.05,along);
+                  c=uColor*(.12+fill*.3+rim*.95+arrow*.5*smoothstep(.02,.15,m.x))*smoothstep(0.,.12,uT)*uPower;
+                } else if(uKind<7.5){
+                  vec2 p=vUv*2.4+uSeed; float n1=f3(p+vec2(uAge*.12,-uAge*.09)); float w=abs(f3(p*1.6-uAge*.1)-.5);
+                  float shape=smoothstep(1.,.78,d+(n1-.5)*.5); float env=smoothstep(0.,.05,uT)*smoothstep(1.,.86,uT);
+                  float bubble=smoothstep(.09,.05,abs(length(fract(p*1.3+vec2(0.,uAge*.2))-.5)-.16-.08*sin(uAge*3.+uSeed)));
+                  c=uColor*shape*env*(.16+smoothstep(.07,.0,w)*.75+bubble*.18+smoothstep(.7,1.,d)*.35)*uPower;
+                } else {
+                  float dash=step(.42,fract(ang*3.8197+uAge*.35)); float line=smoothstep(.022,.0,abs(d-.965))*dash;
+                  float inner=smoothstep(.012,.0,abs(d-.915)); float env=smoothstep(0.,.6,uAge);
+                  c=uColor*(line*1.3+inner*.45+smoothstep(.55,1.,d)*step(d,.98)*.1*(.8+.2*sin(uAge*2.2)))*env*uPower;
                 }
                 gl_FragColor=vec4(c,1.);
               }`,
@@ -89,7 +131,7 @@ export class GroundMarks {
         list.push({ mesh, uniforms, age: 0, life: 0, owner: -1 });
       }
     };
-    make(this.lights, 26, false);
+    make(this.lights, 48, false);
     make(this.stains, 26, true);
   }
 
@@ -109,19 +151,23 @@ export class GroundMarks {
     radius: number,
     life: number,
     color: number,
-    options: { power?: number; angle?: number; arc?: number; owner?: number } = {},
+    options: MarkOptions = {},
   ): void {
     const m = this.take(kind === MARK.ash || kind === MARK.crack ? this.stains : this.lights);
     m.age = 0;
     m.life = life;
     m.owner = options.owner ?? -1;
     m.mesh.visible = true;
-    m.mesh.position.set(x, groundHeight(x, z) + 0.015, z);
+    const length = options.length ?? 0;
+    m.mesh.userData.length = length;
     m.mesh.rotation.y = options.angle ?? Math.random() * 6;
-    m.mesh.scale.set(radius, 1, radius);
+    this.put(m, x, z);
+    m.mesh.scale.set(radius, 1, length || radius);
+    (m.uniforms.uSize.value as THREE.Vector2).set(radius, length || radius);
+    m.uniforms.uAge.value = 0;
     m.uniforms.uKind.value = kind;
     m.uniforms.uT.value = 0;
-    m.uniforms.uArc.value = options.arc ?? 1;
+    m.uniforms.uArc.value = options.arc ?? 7;
     (m.uniforms.uColor.value as THREE.Color).setHex(color);
     m.uniforms.uPower.value = options.power ?? 1;
     m.uniforms.uSeed.value = Math.random() * 60;
@@ -129,12 +175,18 @@ export class GroundMarks {
     m.mesh.userData.kind = kind;
   }
 
+  private put(m: Mark, x: number, z: number): void {
+    const l = m.mesh.userData.length as number;
+    const a = m.mesh.rotation.y;
+    m.mesh.position.set(x + dirX(a) * l, groundHeight(x, z) + 0.015, z + dirZ(a) * l);
+  }
+
   /** Moves the danger marker of an enemy that is still turning. */
   follow(owner: number, x: number, z: number, angle: number): void {
     for (const m of this.lights)
       if (m.mesh.visible && m.owner === owner) {
-        m.mesh.position.set(x, groundHeight(x, z) + 0.015, z);
         m.mesh.rotation.y = angle;
+        this.put(m, x, z);
       }
   }
 
@@ -153,6 +205,7 @@ export class GroundMarks {
       m.age += dt;
       if (m.age >= m.life) m.mesh.visible = false;
       m.uniforms.uT.value = Math.min(1, m.age / m.life);
+      m.uniforms.uAge.value = m.age;
     }
     for (const m of this.stains) {
       if (!m.mesh.visible) continue;

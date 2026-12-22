@@ -17,6 +17,9 @@ export interface Hud {
   maxHealth: number;
   /** 0 just used, 1 ready. */
   dash: number;
+  potions: number;
+  /** 0 to 1 while drinking, otherwise -1. */
+  drinking: number;
   wave: number;
   kills: number;
 }
@@ -27,7 +30,9 @@ interface UiState {
   progress: number;
   step: string;
   hud: Hud;
-  banner: { id: number; text: string; kind: 'wave' | 'cleared' } | null;
+  banner: { id: number; text: string; kind: 'wave' | 'cleared' | 'room' } | null;
+  /** Counts up when the player wants to drink but has nothing left. */
+  emptyPotion: number;
   summary: Summary | null;
   settings: Settings;
   records: Records;
@@ -43,7 +48,8 @@ export const useUi = create<UiState>()((set, get) => ({
   screen: 'loading',
   progress: 0,
   step: '',
-  hud: { health: 100, maxHealth: 100, dash: 1, wave: 0, kills: 0 },
+  hud: { health: 100, maxHealth: 100, dash: 1, potions: 1, drinking: -1, wave: 0, kills: 0 },
+  emptyPotion: 0,
   banner: null,
   summary: null,
   settings: loadSettings(storage),

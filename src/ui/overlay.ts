@@ -1,5 +1,8 @@
+import type { EnemyKind } from '../content/enemies.ts';
+import { TEXT } from '../content/text/en.ts';
 import type { GameView } from '../render/gameView.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import type { Enemy } from '../sim/entities/enemy.ts';
 import type { World } from '../sim/world.ts';
 
 interface NumberSlot {
@@ -17,12 +20,24 @@ interface BarSlot {
   el: HTMLElement;
   fill: HTMLElement;
   lag: HTMLElement;
+  shield: HTMLElement;
+  name: HTMLElement;
   enemy: number;
   shown: number;
   slow: number;
 }
 
-/** Damage numbers and health bars that follow things in the room. Plain elements, reused all the time. */
+/** Where bars and numbers float above each kind, in metres, and how wide the bar is. */
+const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> = {
+  rat: { bar: 0.95, number: 0.9, width: 34 },
+  miner: { bar: 2.45, number: 2.2, width: 56 },
+  bat: { bar: 2.15, number: 1.8, width: 36 },
+  powder: { bar: 2.5, number: 2.2, width: 50 },
+  guard: { bar: 2.75, number: 2.4, width: 74 },
+  lantern: { bar: 2.6, number: 2.2, width: 56 },
+};
+
+/** Damage numbers, health bars and names that follow things in the room. Plain elements, reused all the time. */
 export class Overlay {
   numbersOn = true;
   private readonly numbers: NumberSlot[] = [];
@@ -35,14 +50,13 @@ export class Overlay {
     this.root.className = 'overlay';
     this.root.setAttribute('aria-hidden', 'true');
     parent.prepend(this.root);
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 14; i++) {
       const el = document.createElement('div');
-      el.className = 'enemy-bar';
-      const lag = document.createElement('i');
-      const fill = document.createElement('b');
-      el.append(lag, fill);
+      const [name, lag, fill, shield] = ['span', 'i', 'b', 'u'].map((tag) => document.createElement(tag));
+      el.append(name, lag, fill, shield);
+      el.style.opacity = '0';
       this.root.append(el);
-      this.bars.push({ el, fill, lag, enemy: -1, shown: 0, slow: 1 });
+      this.bars.push({ el, fill, lag, shield, name, enemy: -1, shown: 0, slow: 1 });
     }
     for (let i = 0; i < 40; i++) {
       const el = document.createElement('div');
@@ -83,30 +97,67 @@ export class Overlay {
     Object.assign(n, { x, y, z, driftX: (Math.random() - 0.5) * 46, age: 0, life, size });
   }
 
-  handle(e: SimEvent): void {
-    if (e.type === 'hit') {
-      if (this.numbersOn) {
-        const kind = e.crit ? 'crit' : e.weight === 'light' ? '' : 'strong';
-        this.number(
-          String(e.amount),
-          kind,
-          e.x,
-          e.kind === 'rat' ? 0.9 : 2.2,
-          e.z,
-          e.crit ? 1.45 : e.weight === 'light' ? 1 : 1.22,
-          0.75,
-        );
+  /** Gives an enemy a bar, or keeps the one it has. Elites show theirs all the time. */
+  private bar(e: Enemy, shown: number): void {
+    let b = this.bars.find((n) => n.enemy === e.id);
+    if (!b) {
+      b = this.bars.find((n) => n.enemy === -1);
+      if (!b) return;
+      b.enemy = e.id;
+      b.slow = 1;
+      b.el.className = `enemy-bar ${e.elite ? 'elite' : ''}`;
+      b.el.style.width = `${e.elite ? 104 : LABEL[e.def.kind].width}px`;
+      b.name.textContent = e.elite ? `${TEXT.elite[e.elite.modifier]} ${TEXT.enemy[e.def.kind]}` : '';
+    }
+    b.shown = shown;
+  }
+
+  handle(e: SimEvent, world: World): void {
+    const words = (text: string, kind: string, x: number, z: number, life = 1): void => {
+      if (this.numbersOn) this.number(text, `word ${kind}`, x, 2.5, z, 1, life);
+    };
+    switch (e.type) {
+      case 'hit': {
+        const enemy = world.enemies.find((n) => n.id === e.enemy);
+        if (enemy && enemy.state !== 'dead') this.bar(enemy, 3.2);
+        if (!this.numbersOn) break;
+        const strong = e.weight !== 'light';
+        const y = LABEL[e.kind].number;
+        if (e.by === 'status') this.number(String(e.amount), e.element ?? '', e.x, y, e.z, 0.82, 0.7);
+        else if (e.shielded) this.number(String(e.amount), 'shielded', e.x, y, e.z, 1, 0.7);
+        else if (e.by === 'hazard') this.number(String(e.amount), 'hazard', e.x, y, e.z, 1.3, 0.9);
+        else
+          this.number(
+            String(e.amount),
+            e.crit ? 'crit' : strong ? 'strong' : '',
+            e.x,
+            y,
+            e.z,
+            e.crit ? 1.45 : strong ? 1.22 : 1,
+            0.75,
+          );
+        break;
       }
-      const bar = this.bars.find((b) => b.enemy === e.enemy) ?? this.bars.find((b) => b.enemy === -1);
-      if (bar) {
-        if (bar.enemy !== e.enemy) bar.slow = 1;
-        bar.enemy = e.enemy;
-        bar.shown = 3.2;
-      }
-    } else if (e.type === 'playerHurt' && this.numbersOn)
-      this.number(`−${e.amount}`, 'hurt', e.x, 2.3, e.z, 1.2, 0.9);
-    else if (e.type === 'heal' && this.numbersOn && e.amount >= 1)
-      this.number(`+${Math.round(e.amount)}`, 'heal', e.x, 2.4, e.z, 1.15, 1.2);
+      case 'playerHurt':
+        if (this.numbersOn) this.number(`−${e.amount}`, 'hurt', e.x, 2.3, e.z, 1.2, 0.9);
+        break;
+      case 'heal':
+        if (this.numbersOn && e.amount >= 1)
+          this.number(`+${Math.round(e.amount)}`, 'heal', e.x, 2.4, e.z, 1.15, 1.2);
+        break;
+      case 'block':
+        words(TEXT.blocked, 'dull', e.x, e.z, 0.7);
+        break;
+      case 'guardBreak':
+        words(TEXT.guardBroken, 'good', e.x, e.z);
+        break;
+      case 'status':
+        if (e.frozen) words(TEXT.frozen, 'frost', e.x, e.z);
+        break;
+      case 'noPotion':
+        words(TEXT.noPotion, 'dull', world.player.x, world.player.z);
+        break;
+    }
   }
 
   update(world: World, view: GameView, dt: number): void {
@@ -120,6 +171,7 @@ export class Overlay {
       n.el.style.opacity = t >= 1 ? '0' : String(Math.min(1, (1 - t) * 2.6));
       n.el.style.transform = `translate3d(${p.x + n.driftX * t}px, ${p.y - rise}px, 0) translate(-50%, -50%) scale(${pop * n.size})`;
     }
+    for (const e of world.enemies) if (e.elite && e.state !== 'dead' && e.state !== 'spawn') this.bar(e, 1);
     for (const b of this.bars) {
       if (b.enemy === -1) continue;
       const e = world.enemies.find((n) => n.id === b.enemy);
@@ -131,12 +183,12 @@ export class Overlay {
       }
       const share = Math.max(0, e.health / e.maxHealth);
       b.slow += (share - b.slow) * Math.min(1, dt * 5);
-      const p = view.project(e.x, e.def.kind === 'rat' ? 0.95 : 2.45, e.z);
+      const p = view.project(e.x, LABEL[e.def.kind].bar * e.size, e.z);
       b.el.style.opacity = String(Math.min(1, b.shown * 2.5));
-      b.el.style.width = e.def.kind === 'rat' ? '34px' : '56px';
       b.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%)`;
       b.fill.style.transform = `scaleX(${share})`;
       b.lag.style.transform = `scaleX(${Math.max(share, b.slow)})`;
+      b.shield.style.transform = `scaleX(${e.elite && e.elite.maxShield > 0 ? e.elite.shield / e.elite.maxShield : 0})`;
     }
   }
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DASH, PLAYER } from '../../content/balance.ts';
-import { clamp, lerp, lerpAngle } from '../../shared/math.ts';
+import { POTION } from '../../content/hazards.ts';
+import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import type { Player } from '../../sim/entities/player.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
@@ -11,6 +12,12 @@ import { HERO_STYLE } from './humanStyles.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
 import { P } from './pose.ts';
 import { createSkinned } from './skinnedModel.ts';
+
+const palm = new THREE.Vector3();
+const neck = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+const turn = new THREE.Quaternion();
+const size = new THREE.Vector3();
 
 export class HeroActor {
   readonly group = new THREE.Group();
@@ -25,6 +32,7 @@ export class HeroActor {
   trailCount = 0;
   private readonly body: THREE.SkinnedMesh;
   private readonly sword: THREE.Mesh;
+  private readonly bottle: THREE.Mesh;
   private readonly cape: Cape;
   private readonly capeBody: CapeBody;
   private readonly chest = new THREE.Matrix4();
@@ -58,6 +66,11 @@ export class HeroActor {
     castSimpleShadow(this.sword);
     this.sword.matrixAutoUpdate = false;
     this.sword.frustumCulled = false;
+    this.bottle = new THREE.Mesh(library.get('potion').geometry, createSculptMaterial(detail, 0.4));
+    this.bottle.castShadow = true;
+    castSimpleShadow(this.bottle);
+    this.bottle.matrixAutoUpdate = false;
+    this.bottle.frustumCulled = false;
     const cloth = createSculptMaterial(detail, 0.5, this.material.u);
     cloth.side = THREE.DoubleSide;
     this.cape = new Cape(cloth, HERO_STYLE.scale);
@@ -77,7 +90,7 @@ export class HeroActor {
         capsule(0.12),
       ],
     };
-    this.group.add(this.body, this.sword, this.cape.mesh);
+    this.group.add(this.body, this.sword, this.bottle, this.cape.mesh);
   }
 
   reset(): void {
@@ -116,7 +129,7 @@ export class HeroActor {
     i.vz = p.vz;
     i.fade = 0.12;
     i.tremble = 0;
-    i.striding = p.state === 'attack' && Math.hypot(p.vx, p.vz) > 0.8;
+    i.striding = (p.state === 'attack' || p.state === 'drink') && Math.hypot(p.vx, p.vz) > 0.8;
     const fresh =
       p.state !== this.lastState ||
       (p.state === 'attack' && t < this.previous.phase - 1e-4 && p.attack?.id !== this.previous.attack);
@@ -131,6 +144,10 @@ export class HeroActor {
           i.vx = (p.x - p.px) * 60;
           i.vz = (p.z - p.pz) * 60;
         }
+        break;
+      case 'drink':
+        i.clip = 'drink';
+        i.phase = clamp(t / POTION.time, 0, 1);
         break;
       case 'dash':
         i.clip = 'dash';
@@ -163,9 +180,33 @@ export class HeroActor {
     this.body.matrixWorldNeedsUpdate = true;
     this.sword.matrix.multiplyMatrices(this.root, this.animator.solver.weapon);
     this.sword.matrixWorldNeedsUpdate = true;
+    this.updateBottle(p.state === 'drink' ? i.phase : -1);
     this.updateCape(dt);
     this.flash = Math.max(0, this.flash - dt * 7);
     this.material.u.uFlash.value = this.flash * 0.75;
+  }
+
+  /** The potion follows the left hand and tips towards the mouth. */
+  private updateBottle(phase: number): void {
+    this.bottle.visible = phase >= 0 && phase < 0.93;
+    if (!this.bottle.visible) return;
+    const { joints } = this.animator.solver;
+    palm.subVectors(joints[9], joints[8]).normalize().multiplyScalar(0.09).add(joints[9]);
+    const drinking = smoothstep(0.2, 0.36, phase) * (1 - smoothstep(0.74, 0.9, phase));
+    neck
+      .copy(joints[3])
+      .add(size.set(0, 0.1, 0.1))
+      .sub(palm)
+      .normalize()
+      .addScaledVector(UP, -0.35 * drinking)
+      .multiplyScalar(drinking)
+      .addScaledVector(UP, 1 - drinking);
+    if (neck.lengthSq() < 1e-4) neck.copy(UP);
+    turn.setFromUnitVectors(UP, neck.normalize());
+    const scale = 1.2;
+    palm.addScaledVector(neck, -0.12 * scale);
+    this.bottle.matrix.compose(palm, turn, size.setScalar(scale)).premultiply(this.root);
+    this.bottle.matrixWorldNeedsUpdate = true;
   }
 
   private updateCape(dt: number): void {

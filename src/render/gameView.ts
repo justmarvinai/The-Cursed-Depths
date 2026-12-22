@@ -9,12 +9,14 @@ import { CameraRig } from './cameraRig.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
 import { HeroActor } from './characters/heroActor.ts';
+import { LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import type { Quality } from './quality.ts';
-import { groundHeight } from './scene/roomMesh.ts';
+import { type BuiltRoom, groundHeight } from './scene/roomMesh.ts';
+import { TrapView } from './scene/trapView.ts';
 import { Stage } from './stage.ts';
 
 /** Height at which the mouse is read: chest level feels right from this camera. */
@@ -27,6 +29,7 @@ export class GameView {
   readonly debug = new DebugShapes();
   hero!: HeroActor;
   effects!: Effects;
+  traps!: TrapView;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
@@ -55,7 +58,8 @@ export class GameView {
     await stage.load(template, field);
     const { library, detail } = stage;
     this.hero = new HeroActor(library, detail);
-    stage.scene.add(this.hero.group, this.debug.mesh);
+    this.traps = new TrapView(library, detail);
+    stage.scene.add(this.hero.group, this.traps.group, this.debug.mesh);
     for (const kind of ENEMY_KINDS)
       for (let i = 0; i < poolSize(kind); i++) this.free[kind].push(this.createActor(kind));
     const crystal = new THREE.MeshStandardMaterial({
@@ -75,6 +79,17 @@ export class GameView {
     );
     stage.scene.add(this.effects.group);
     this.warmUp(template, field);
+  }
+
+  /** Builds another room in the background. */
+  prepare(template: RoomTemplate, field: RoomField): Promise<BuiltRoom> {
+    return this.stage.prepare(template, field);
+  }
+
+  /** Moves into a room that is ready. */
+  enter(template: RoomTemplate, room: BuiltRoom): void {
+    this.stage.show(template, room);
+    this.reset();
   }
 
   private createActor(kind: EnemyKind): EnemyActor {
@@ -110,8 +125,10 @@ export class GameView {
       },
       world,
     );
+    this.effects.handle({ type: 'blast', kind: 'keg', x: 0, z: 0, radius: 2 }, world);
     this.camera.snap(0, 0);
     this.update(world, 1, 1 / 60, 0, 0);
+    this.traps.showSamples();
     this.stage.render(1 / 60);
     this.reset();
   }
@@ -155,6 +172,8 @@ export class GameView {
     this.stage.lights.hero.position.set(x, 3.7, z + 1.9);
 
     this.seen.clear();
+    const { cursed } = this.stage.lights;
+    cursed.intensity = 0;
     for (const e of world.enemies) {
       this.seen.add(e.id);
       let slot = this.active.get(e.id);
@@ -165,17 +184,25 @@ export class GameView {
         actor.group.visible = true;
         this.active.set(e.id, slot);
       }
-      slot.actor.update(e, alpha, dt);
-      if (slot.actor.trail)
+      const { actor } = slot;
+      actor.update(e, alpha, dt);
+      if (actor instanceof PowderManActor && actor.burning) this.effects.fuse(actor.fuse, dt);
+      if (actor instanceof LanternBearerActor && e.state !== 'dead' && e.state !== 'spawn') {
+        this.effects.soul(actor.light);
+        cursed.position.set(actor.light.x, actor.light.y + 0.2, actor.light.z + 0.4);
+        cursed.intensity = e.state === 'windup' ? 30 : 17;
+      }
+      if (actor.trail)
         this.effects.enemyTrail(
           e.id,
           e.state === 'attack' || (e.state === 'recover' && e.t < 0.05),
-          slot.actor.trail,
+          actor.trail,
         );
     }
     for (const [id, a] of this.active) if (!this.seen.has(id)) this.release(id, a);
 
-    this.effects.update(world, this.hero, dt);
+    this.traps.update(world, alpha, dt);
+    this.effects.update(world, this.hero, this.traps, alpha, dt);
     if (this.debug.mesh.visible) this.debug.update(world);
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);

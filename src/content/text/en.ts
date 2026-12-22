@@ -1,5 +1,7 @@
 import type { QualityLevel } from '../../render/quality.ts';
 import type { Action, KeyPreset } from '../../save/settings.ts';
+import type { EliteModifier } from '../elites.ts';
+import type { EnemyKind } from '../enemies.ts';
 
 /** Every word the player can read. */
 export const TEXT = {
@@ -12,13 +14,45 @@ export const TEXT = {
     ready: 'Ready',
   },
   start: 'Press any key',
-  practice: 'Practice in the Rail Hub',
+  practice: 'Practice in the upper mine',
   bestWave: (wave: number): string => `Deepest wave ${wave}`,
   wave: (wave: number): string => `Wave ${wave}`,
   waveCleared: 'Wave cleared',
+  roomCleared: 'The way is open',
+  room: {
+    'mine-rail-hub': 'Rail Hub',
+    'mine-powder-store': 'Powder Store',
+    'mine-spike-gallery': 'Spike Gallery',
+    'mine-cart-crossing': 'Cart Crossing',
+    'mine-fallen-hall': 'Fallen Hall',
+    'mine-deep-shaft': 'Deep Shaft',
+  } as Readonly<Record<string, string>>,
+  enemy: {
+    rat: 'Cave Rat',
+    miner: 'Cursed Miner',
+    bat: 'Gloom Bat',
+    powder: 'Powder Man',
+    guard: 'Timber Guard',
+    lantern: 'Lantern Bearer',
+  } satisfies Record<EnemyKind, string>,
+  elite: {
+    enraged: 'Enraged',
+    swift: 'Swift',
+    shielded: 'Shielded',
+    vampiric: 'Vampiric',
+    volatile: 'Volatile',
+    splitting: 'Splitting',
+    commander: 'Commanding',
+    cursedGround: 'Defiling',
+  } satisfies Record<EliteModifier, string>,
+  blocked: 'Blocked',
+  guardBroken: 'Guard broken',
+  frozen: 'Frozen',
+  noPotion: 'No potion',
   kills: (kills: number): string => (kills === 1 ? '1 slain' : `${kills} slain`),
   dash: 'Dash',
   health: 'Health',
+  potions: (n: number): string => (n === 1 ? '1 potion' : `${n} potions`),
   paused: 'Paused',
   resume: 'Continue',
   restart: 'Start over',
@@ -49,6 +83,7 @@ export const TEXT = {
     attack: 'Light attack',
     heavy: 'Heavy attack',
     dash: 'Dash',
+    potion: 'Drink potion',
     pause: 'Menu',
   } satisfies Record<Action, string>,
   move: 'Move',

@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { react } from '../../src/audio/reactions.ts';
 import { makeAmbience, makeSound, SOUNDS, type SoundName } from '../../src/audio/sounds.ts';
+import { ENEMIES } from '../../src/content/enemies.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
 import { addRun, loadRecords, NO_RECORDS } from '../../src/save/records.ts';
 import {
@@ -12,6 +14,7 @@ import {
   saveSettings,
 } from '../../src/save/settings.ts';
 import { decodeModel, encodeModel, type ModelData } from '../../src/shared/modelFormat.ts';
+import { World } from '../../src/sim/world.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
 
@@ -65,6 +68,17 @@ describe('settings', () => {
     expect(loadSettings(memory({ settings: odd }))).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('version 1 gets the potion key, without using a key twice', () => {
+    const old = (keys: object): string => JSON.stringify({ version: 1, data: { shake: 0.5, keys } });
+    const { potion: _, ...before } = KEY_PRESETS.standard;
+    const s = loadSettings(memory({ settings: old(before) }));
+    expect(s.keys).toEqual(KEY_PRESETS.standard);
+    expect(s.shake).toBe(0.5);
+    const taken = loadSettings(memory({ settings: old({ ...before, dash: 'KeyQ' }) }));
+    expect(taken.keys.dash).toBe('KeyQ');
+    expect(taken.keys.potion).toBe('KeyE');
+  });
+
   it('every key preset covers every action without using a key twice', () => {
     for (const preset of Object.values(KEY_PRESETS)) {
       const used = ACTIONS.map((a) => preset[a]);
@@ -104,6 +118,29 @@ describe('models', () => {
 });
 
 describe('sounds', () => {
+  it('every enemy attack has its own warning', () => {
+    const world = new World(1);
+    const heard: SoundName[] = [];
+    const ear = { play: (name: SoundName) => void heard.push(name), push: () => {} };
+    for (const def of Object.values(ENEMIES))
+      for (const a of def.attacks)
+        react(
+          ear,
+          {
+            type: 'windup',
+            enemy: 1,
+            kind: def.kind,
+            attack: a.id,
+            x: 0,
+            z: 0,
+            duration: a.windup,
+            heavy: a.heavy,
+          },
+          world,
+        );
+    expect(new Set(heard).size).toBe(Object.values(ENEMIES).flatMap((d) => d.attacks).length);
+  });
+
   const names = Object.keys(SOUNDS) as SoundName[];
   it.each(names)('%s is audible, clean and never clips', (name) => {
     const s = makeSound(name, 0);

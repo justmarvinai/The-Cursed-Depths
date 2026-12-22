@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
-import type { EnemyKind } from '../content/enemies.ts';
+import { ELITE_MODIFIERS, type EliteModifier } from '../content/elites.ts';
+import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
+import { ELEMENTS } from '../content/hazards.ts';
+import { ROOM_LIST } from '../content/rooms.ts';
+import { TEXT } from '../content/text/en.ts';
 import { useUi } from './store.ts';
 import css from './ui.module.css';
 
@@ -10,6 +14,7 @@ export function DevMenu({ game }: { game: Game }) {
   const [, refresh] = useState(0);
   const [wave, setWave] = useState(5);
   const [seed, setSeed] = useState('');
+  const [elite, setElite] = useState<EliteModifier | ''>('');
   useEffect(() => {
     const timer = setInterval(() => refresh((n) => n + 1), 250);
     return () => clearInterval(timer);
@@ -33,8 +38,8 @@ export function DevMenu({ game }: { game: Game }) {
         const d = 3.5 + Math.random() * 2;
         const x = world.player.x + Math.sin(a) * d;
         const z = world.player.z + Math.cos(a) * d;
-        if (world.field.distance(x, z) > 0.6) world.spawn(kind, x, z);
-        else world.spawn(kind, 0, 0);
+        const at = world.field.distance(x, z) > 0.6 ? { x, z } : { x: 0, z: 0 };
+        world.spawn(kind, at.x, at.z, elite ? { elite } : {});
       }
     });
   return (
@@ -74,11 +79,48 @@ export function DevMenu({ game }: { game: Game }) {
           'Heal',
           cheat(() => world.player.heal(world, 999)),
         )}
+        {button(
+          'Potions',
+          cheat(() => {
+            world.cheats.endlessPotions = !world.cheats.endlessPotions;
+          }),
+          world.cheats.endlessPotions,
+        )}
       </div>
+      <div className={css.devGrid}>
+        {ENEMY_KINDS.map((k) => button(TEXT.enemy[k], spawn(k, elite ? 1 : ENEMIES[k].packSize)))}
+      </div>
+      <label className={css.devRow}>
+        Spawn as
+        <select value={elite} onChange={(e) => setElite(e.target.value as EliteModifier | '')}>
+          <option value="">normal</option>
+          {ELITE_MODIFIERS.map((m) => (
+            <option key={m} value={m}>
+              {TEXT.elite[m]} elite
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={css.devRow}>
+        Room
+        <select value={world.template.id} onChange={(e) => cheat(() => game.visit(e.target.value))()}>
+          {ROOM_LIST.map((r) => (
+            <option key={r.id} value={r.id}>
+              {TEXT.room[r.id]}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className={css.devRow}>
-        {button('+1 miner', spawn('miner', 1))}
-        {button('+1 rat', spawn('rat', 1))}
-        {button('+5 rats', spawn('rat', 5))}
+        {ELEMENTS.map((el) =>
+          button(
+            el,
+            cheat(() => {
+              world.player.element = world.player.element === el ? null : el;
+            }),
+            world.player.element === el,
+          ),
+        )}
       </div>
       <div className={css.devRow}>
         {button(

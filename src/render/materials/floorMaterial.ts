@@ -12,7 +12,7 @@ export interface FloorUniforms {
 export function createFloorMaterial(
   slabs: Surface,
   gravel: Surface,
-  zones: THREE.Texture,
+  zones: THREE.IUniform<THREE.Texture | null>,
   size: THREE.Vector2,
   time: THREE.IUniform<number>,
 ): THREE.MeshStandardMaterial {
@@ -24,7 +24,7 @@ export function createFloorMaterial(
       uSlabN: { value: slabs.normal },
       uGravC: { value: gravel.color },
       uGravN: { value: gravel.normal },
-      uZones: { value: zones },
+      uZones: zones,
       uSize: { value: size },
       uTime: time,
     });

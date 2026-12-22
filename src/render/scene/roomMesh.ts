@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import type { RoomTemplate } from '../../content/rooms.ts';
+import { RAIL_HUB, type RoomTemplate } from '../../content/rooms.ts';
 import { clamp, smoothstep } from '../../shared/math.ts';
 import { fbm } from '../../shared/noise.ts';
+import { RailPath, type RailPoint } from '../../shared/rail.ts';
 import { Rng } from '../../shared/rng.ts';
 import { FIELD_CELL, HALF_D, HALF_W, type RoomField } from '../../sim/room/field.ts';
 import { createFloorMaterial, createRockMaterial } from '../materials/floorMaterial.ts';
@@ -38,39 +39,59 @@ export function startRock(field: RoomField): Promise<RockResult> {
   });
 }
 
-export async function buildRoom(
-  template: RoomTemplate,
-  field: RoomField,
-  library: ModelLibrary,
+/** Materials that all rooms share. Only the map of gravel, water and curse changes with the room. */
+export interface RoomLook {
+  sculpt: THREE.Material;
+  floor: THREE.Material;
+  rock: THREE.Material;
+  zones: THREE.IUniform<THREE.Texture | null>;
+}
+
+export function createRoomLook(
   lab: TextureLab,
   sculpt: THREE.Material,
   time: THREE.IUniform<number>,
   textureSize: number,
-): Promise<THREE.Group> {
-  const group = new THREE.Group();
-  const pending = startRock(field);
+): RoomLook {
+  const zones: RoomLook['zones'] = { value: null };
   const slabs = lab.surface(textureSize, FLOOR_GLSL, 0.03);
   const gravel = lab.surface(textureSize, GRAVEL_GLSL, 0.028);
-  const rockTexture = lab.surface(textureSize, ROCK_GLSL, 0.045);
-  const rail = template.rails
-    ? new THREE.CatmullRomCurve3(template.rails.map(([x, z]) => new THREE.Vector3(x, 0, z)))
-    : null;
-  const railPoints = rail?.getSpacedPoints(180) ?? [];
+  return {
+    sculpt,
+    floor: createFloorMaterial(slabs, gravel, zones, new THREE.Vector2(16, 10.5), time),
+    rock: createRockMaterial(lab.surface(textureSize, ROCK_GLSL, 0.045)),
+    zones,
+  };
+}
+
+export interface BuiltRoom {
+  group: THREE.Group;
+  zones: THREE.Texture;
+}
+
+/** Frees the memory of a room. The shared materials stay. */
+export function disposeRoom(room: BuiltRoom): void {
+  room.zones.dispose();
+  for (const o of room.group.children) if (o instanceof THREE.Mesh) o.geometry.dispose();
+}
+
+export async function buildRoom(
+  template: RoomTemplate,
+  field: RoomField,
+  library: ModelLibrary,
+  look: RoomLook,
+): Promise<BuiltRoom> {
+  const group = new THREE.Group();
+  const pending = startRock(field);
+  const rail = template.rails ? new RailPath(template.rails) : null;
+  const railPoints = rail?.points ?? [];
+  const zones = zoneTexture(template, field, railPoints);
 
   // ---- Floor
   const floorGeometry = new THREE.PlaneGeometry(32, 21, 96, 63).rotateX(-Math.PI / 2);
   const p = floorGeometry.getAttribute('position');
   for (let i = 0; i < p.count; i++) p.setY(i, groundHeight(p.getX(i), p.getZ(i)));
-  const floor = new THREE.Mesh(
-    floorGeometry,
-    createFloorMaterial(
-      slabs,
-      gravel,
-      zoneTexture(template, field, railPoints),
-      new THREE.Vector2(16, 10.5),
-      time,
-    ),
-  );
+  const floor = new THREE.Mesh(floorGeometry, look.floor);
   floor.receiveShadow = true;
   floor.renderOrder = -10;
   floor.name = 'floor';
@@ -100,6 +121,8 @@ export async function buildRoom(
     });
   };
   for (const prop of template.props) {
+    // Bars in front of running carts move, so the traps draw them.
+    if (prop.kind === 'bars' && template.traps?.carts) continue;
     if (prop.tilt) e.set(prop.tilt[0] * rad, prop.tilt[1] * rad, prop.tilt[2] * rad, 'YXZ');
     else e.set(0, (prop.turn ?? 0) * rad, 0);
     if (prop.kind === 'pickaxeProp') e.set(Math.PI / 2, 0, (prop.tilt?.[1] ?? 0) * rad, 'YXZ');
@@ -124,18 +147,13 @@ export async function buildRoom(
   // ---- Rails on wooden ties
   if (rail) {
     const rng = new Rng(71, 1);
-    const length = rail.getLength();
-    const ties = Math.floor(length / 0.62);
+    const ties = Math.floor(rail.length / 0.62);
     const at = new THREE.Vector3();
+    const spot = { x: 0, z: 0, angle: 0 };
     for (let i = 0; i < ties; i++) {
-      const t = (i + 0.5) / ties;
-      rail.getPointAt(t, at);
-      const dir = rail.getTangentAt(t);
-      e.set(
-        rng.range(-0.02, 0.02),
-        Math.atan2(dir.x, dir.z) + rng.range(-0.05, 0.05),
-        rng.range(-0.02, 0.02),
-      );
+      rail.at(((i + 0.5) / ties) * rail.length, spot);
+      at.set(spot.x, 0, spot.z);
+      e.set(rng.range(-0.02, 0.02), spot.angle + rng.range(-0.05, 0.05), rng.range(-0.02, 0.02));
       q.setFromEuler(e);
       at.y = groundHeight(at.x, at.z) + 0.012 + rng.range(-0.012, 0.008);
       put(
@@ -158,7 +176,7 @@ export async function buildRoom(
   }
 
   // ---- Loose stones, thick along the walls and thin in the open
-  const rng = new Rng(88, 2);
+  const rng = new Rng(88 + roomSeed(template.id), 2);
   for (let i = 0; i < 1500; i++) {
     const x = rng.range(-14, 14);
     const z = rng.range(-9, 8.4);
@@ -179,11 +197,11 @@ export async function buildRoom(
       true,
     );
   }
-  const props = new THREE.Mesh(mergeStatic(pieces), sculpt);
+  const props = new THREE.Mesh(mergeStatic(pieces), look.sculpt);
   props.castShadow = props.receiveShadow = true;
   castSimpleShadow(props);
   props.name = 'props';
-  const ground = new THREE.Mesh(mergeStatic(clutter), sculpt);
+  const ground = new THREE.Mesh(mergeStatic(clutter), look.sculpt);
   ground.receiveShadow = true;
   ground.name = 'clutter';
   group.add(props, ground);
@@ -195,22 +213,27 @@ export async function buildRoom(
   g.setAttribute('normal', new THREE.BufferAttribute(r.normal, 3));
   g.setAttribute('aData', new THREE.BufferAttribute(r.data, 4));
   g.setIndex(new THREE.BufferAttribute(r.index, 1));
-  const rock = new THREE.Mesh(g, createRockMaterial(rockTexture));
+  const rock = new THREE.Mesh(g, look.rock);
   rock.castShadow = rock.receiveShadow = true;
   rock.name = 'rock';
   group.add(rock);
-  return group;
+  return { group, zones };
 }
+
+/** Every room gets its own puddles and stones. The first one keeps those it was approved with. */
+const roomSeed = (id: string): number =>
+  id === RAIL_HUB.id ? 0 : [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
 
 /** Red: distance to walls. Green: gravel. Blue: water. Alpha: strength of the curse. */
 function zoneTexture(
   template: RoomTemplate,
   field: RoomField,
-  rail: readonly THREE.Vector3[],
+  rail: readonly RailPoint[],
 ): THREE.DataTexture {
   const w = 256;
   const h = 168;
   const data = new Uint8Array(w * h * 4);
+  const seed = roomSeed(template.id) * 0.37;
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       const x = ((i + 0.5) / w) * 32 - 16;
@@ -218,14 +241,14 @@ function zoneTexture(
       const d = field.wallDistance(x, z);
       let toRail = 9;
       for (const v of rail) toRail = Math.min(toRail, Math.hypot(v.x - x, v.z - z));
-      const n = fbm(x * 0.5, 11, z * 0.5, 4);
+      const n = fbm(x * 0.5 + seed, 11, z * 0.5, 4);
       const gravel = Math.max(
         smoothstep(1.75, 0.5, toRail + n * 1.1),
         smoothstep(1.1, 0.1, d + n * 1.3) * 0.9,
         smoothstep(0.12, 0.42, n) * 0.85,
       );
       const puddle =
-        smoothstep(0.16, 0.36, fbm(x * 0.36 + 40, 5, z * 0.36 + 9, 3)) *
+        smoothstep(0.16, 0.36, fbm(x * 0.36 + 40 + seed, 5, z * 0.36 + 9, 3)) *
         smoothstep(0.9, 1.7, d) *
         smoothstep(1.1, 1.9, toRail);
       let curse = 0;

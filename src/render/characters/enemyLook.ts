@@ -24,7 +24,7 @@ export const ELITE_COLOR: Record<EliteModifier, readonly [number, number, number
   vampiric: [1.3, 0.02, 0.16],
   volatile: [1.5, 0.6, 0.04],
   splitting: [1.3, 0.15, 0.95],
-  commander: [1.0, 0.85, 1.4],
+  commander: [0.52, 0.42, 0.95],
   cursedGround: [0.55, 0.12, 1.6],
 };
 
@@ -82,7 +82,7 @@ export class EnemyLook {
       const s = e.status;
       if (e.elite) {
         const c = ELITE_COLOR[e.elite.modifier];
-        const k = (e.elite.enraged ? 1.6 : 0.85) * pulse + (e.elite.shield > 0 ? 0.9 : 0);
+        const k = (e.elite.enraged ? 1.6 : 0.8) * pulse;
         goal.setRGB(c[0] * k, c[1] * k, c[2] * k);
       } else if (e.auraSpeed > 1 || e.auraDamage > 1) goal.setRGB(0.42 * pulse, 0.08, 1.15 * pulse);
       if (s.poison > 0) {

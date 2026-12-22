@@ -10,18 +10,16 @@ export class Atmosphere {
   readonly group = new THREE.Group();
   private readonly positions: THREE.Vector4[] = [];
   private readonly colors: THREE.Vector3[] = [];
-  private readonly glow: { uniform: THREE.IUniform<number>; source: LightSource; base: number }[] = [];
-  private readonly sources: LightSource[];
+  private readonly halos: {
+    mesh: THREE.Mesh;
+    power: THREE.IUniform<number>;
+    color: THREE.IUniform<THREE.Color>;
+  }[] = [];
+  private sources: readonly LightSource[] = [];
 
-  constructor(sources: LightSource[], amount: number, time: THREE.IUniform<number>) {
-    this.sources = sources;
+  constructor(amount: number, time: THREE.IUniform<number>) {
     for (let i = 0; i < MAX_SOURCES; i++) {
-      const s = sources[i];
-      this.positions.push(
-        s
-          ? new THREE.Vector4(s.position.x, s.position.y, s.position.z, s.reach)
-          : new THREE.Vector4(0, -99, 0, 0.01),
-      );
+      this.positions.push(new THREE.Vector4(0, -99, 0, 0.01));
       this.colors.push(new THREE.Vector3());
     }
     const shared = { uTime: time, uLamp: { value: this.positions }, uLampColor: { value: this.colors } };
@@ -92,13 +90,13 @@ export class Atmosphere {
     }
 
     // ---- Halos
-    for (const s of sources) {
-      const uniform = { value: 1 };
-      const lantern = s.kind === 'lantern';
+    for (let i = 0; i < MAX_SOURCES; i++) {
+      const power = { value: 0 };
+      const color = { value: new THREE.Color() };
       const halo = new THREE.Mesh(
         new THREE.PlaneGeometry(1, 1),
         new THREE.ShaderMaterial({
-          uniforms: { uPower: uniform, uColor: { value: s.color } },
+          uniforms: { uPower: power, uColor: color },
           vertexShader:
             'varying vec2 vUv; void main(){ vUv=uv*2.-1.; vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.); mv.z+=.6; vec2 s=vec2(length(modelMatrix[0].xyz)); gl_Position=projectionMatrix*(mv+vec4(position.xy*s,0.,0.)); }',
           fragmentShader:
@@ -108,11 +106,29 @@ export class Atmosphere {
           depthWrite: false,
         }),
       );
-      halo.position.copy(s.position);
-      halo.scale.setScalar(lantern ? 3.6 : 3.4);
       halo.renderOrder = 6;
+      halo.visible = false;
       this.group.add(halo);
-      this.glow.push({ uniform, source: s, base: (lantern ? 0.42 : 0.26) * Math.sqrt(s.strength) });
+      this.halos.push({ mesh: halo, power, color });
+    }
+  }
+
+  /** Moves mist, dust and halos to the lamps of another room. */
+  place(sources: readonly LightSource[]): void {
+    this.sources = sources;
+    for (let i = 0; i < MAX_SOURCES; i++) {
+      const s = sources[i];
+      const halo = this.halos[i];
+      halo.mesh.visible = s !== undefined;
+      this.colors[i].set(0, 0, 0);
+      if (!s) {
+        this.positions[i].set(0, -99, 0, 0.01);
+        continue;
+      }
+      this.positions[i].set(s.position.x, s.position.y, s.position.z, s.reach);
+      halo.color.value.copy(s.color);
+      halo.mesh.position.copy(s.position);
+      halo.mesh.scale.setScalar(s.kind === 'lantern' ? 3.6 : 3.4);
     }
   }
 
@@ -120,7 +136,7 @@ export class Atmosphere {
     this.sources.forEach((s, i) => {
       const k = s.strength * s.flicker;
       this.colors[i]?.set(s.color.r * k, s.color.g * k, s.color.b * k);
+      this.halos[i].power.value = (s.kind === 'lantern' ? 0.42 : 0.26) * Math.sqrt(s.strength) * s.flicker;
     });
-    for (const g of this.glow) g.uniform.value = g.base * g.source.flicker;
   }
 }

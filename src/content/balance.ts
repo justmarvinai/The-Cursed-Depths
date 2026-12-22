@@ -53,6 +53,8 @@ export const TOKENS = {
 /** Endless practice waves. Milestone 3 replaces this with real floors. */
 export const WAVES = {
   introDelay: 1.4,
+  /** After walking into another room: time to look around. */
+  arriveDelay: 2.4,
   breakTime: 2.4,
   healBetween: 0.1,
   maxActive: 10,

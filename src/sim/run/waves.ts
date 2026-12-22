@@ -38,7 +38,7 @@ export class WaveDirector {
   arrive(): void {
     this.pending.length = 0;
     this.phase = 'break';
-    this.timer = WAVES.introDelay;
+    this.timer = WAVES.arriveDelay;
   }
 
   /** Continue the route from this room on. */

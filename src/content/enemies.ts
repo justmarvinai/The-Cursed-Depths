@@ -27,7 +27,6 @@ export interface EnemyAttack {
 
 export interface EnemyDef {
   kind: EnemyKind;
-  name: string;
   role: EnemyRole;
   health: number;
   damage: number;
@@ -64,7 +63,6 @@ export interface EnemyDef {
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   rat: {
     kind: 'rat',
-    name: 'Cave Rat',
     role: 'swarm',
     health: 12,
     damage: 6,
@@ -101,7 +99,6 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   miner: {
     kind: 'miner',
-    name: 'Cursed Miner',
     role: 'melee',
     health: 36,
     damage: 12,
@@ -152,13 +149,12 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   bat: {
     kind: 'bat',
-    name: 'Gloom Bat',
     role: 'assassin',
     health: 14,
     damage: 8,
     cost: 1.5,
     packSize: 2,
-    most: 6,
+    most: 4,
     fromWave: 3,
     radius: 0.36,
     mass: 0.35,
@@ -190,7 +186,6 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   powder: {
     kind: 'powder',
-    name: 'Powder Man',
     role: 'ranged',
     health: 26,
     damage: 16,
@@ -227,7 +222,6 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   guard: {
     kind: 'guard',
-    name: 'Timber Guard',
     role: 'defender',
     health: 70,
     damage: 14,
@@ -279,7 +273,6 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   },
   lantern: {
     kind: 'lantern',
-    name: 'Lantern Bearer',
     role: 'support',
     health: 40,
     damage: 6,

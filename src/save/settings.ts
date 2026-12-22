@@ -2,7 +2,7 @@ import type { SaveStorage } from '../platform/storage.ts';
 import type { QualityLevel } from '../render/quality.ts';
 import { loadRecord, saveRecord } from './records.ts';
 
-export type Action = 'up' | 'down' | 'left' | 'right' | 'attack' | 'heavy' | 'dash' | 'pause';
+export type Action = 'up' | 'down' | 'left' | 'right' | 'attack' | 'heavy' | 'dash' | 'potion' | 'pause';
 export type KeyMap = Record<Action, string>;
 export type KeyPreset = 'standard' | 'gdd';
 
@@ -16,6 +16,7 @@ export const KEY_PRESETS: Record<KeyPreset, KeyMap> = {
     attack: 'Mouse0',
     heavy: 'Mouse2',
     dash: 'Space',
+    potion: 'KeyQ',
     pause: 'Escape',
   },
   gdd: {
@@ -26,6 +27,7 @@ export const KEY_PRESETS: Record<KeyPreset, KeyMap> = {
     attack: 'Mouse0',
     heavy: 'Space',
     dash: 'Mouse2',
+    potion: 'KeyQ',
     pause: 'Escape',
   },
 };
@@ -56,31 +58,41 @@ export const DEFAULT_SETTINGS: Settings = {
   keys: KEY_PRESETS.standard,
 };
 
-const VERSION = 1;
+const VERSION = 2;
+
+/** Version 2 added the potion key. Whoever already uses Q for something else gets the next free key. */
+function addPotionKey(data: Record<string, unknown>): void {
+  if (typeof data.keys !== 'object' || data.keys === null) return;
+  const keys = data.keys as Record<string, unknown>;
+  const used = new Set(Object.values(keys));
+  keys.potion = ['KeyQ', 'KeyE', 'KeyF', 'KeyR', 'KeyC'].find((k) => !used.has(k)) ?? 'KeyQ';
+}
 
 export const loadSettings = (storage: SaveStorage): Settings =>
-  loadRecord(storage, 'settings', VERSION, DEFAULT_SETTINGS, (raw, d) => {
-    const share = (v: unknown, or: number): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : or);
-    const flag = (v: unknown, or: boolean): boolean => (typeof v === 'boolean' ? v : or);
-    const keys = { ...d.keys };
-    const saved = (typeof raw.keys === 'object' && raw.keys !== null ? raw.keys : {}) as Record<
-      string,
-      unknown
-    >;
-    for (const a of ACTIONS) if (typeof saved[a] === 'string') keys[a] = saved[a];
-    const q = raw.quality;
-    return {
-      quality: q === 'low' || q === 'medium' || q === 'high' || q === 'ultra' ? q : d.quality,
-      master: share(raw.master, d.master),
-      effects: share(raw.effects, d.effects),
-      ambience: share(raw.ambience, d.ambience),
-      shake: share(raw.shake, d.shake),
-      flash: share(raw.flash, d.flash),
-      damageNumbers: flag(raw.damageNumbers, d.damageNumbers),
-      showFps: flag(raw.showFps, d.showFps),
-      keys,
-    };
-  });
+  loadRecord(storage, 'settings', VERSION, DEFAULT_SETTINGS, clean, { 1: addPotionKey });
+
+function clean(raw: Record<string, unknown>, d: Settings): Settings {
+  const share = (v: unknown, or: number): number => (typeof v === 'number' && v >= 0 && v <= 1 ? v : or);
+  const flag = (v: unknown, or: boolean): boolean => (typeof v === 'boolean' ? v : or);
+  const keys = { ...d.keys };
+  const saved = (typeof raw.keys === 'object' && raw.keys !== null ? raw.keys : {}) as Record<
+    string,
+    unknown
+  >;
+  for (const a of ACTIONS) if (typeof saved[a] === 'string') keys[a] = saved[a];
+  const q = raw.quality;
+  return {
+    quality: q === 'low' || q === 'medium' || q === 'high' || q === 'ultra' ? q : d.quality,
+    master: share(raw.master, d.master),
+    effects: share(raw.effects, d.effects),
+    ambience: share(raw.ambience, d.ambience),
+    shake: share(raw.shake, d.shake),
+    flash: share(raw.flash, d.flash),
+    damageNumbers: flag(raw.damageNumbers, d.damageNumbers),
+    showFps: flag(raw.showFps, d.showFps),
+    keys,
+  };
+}
 
 export const saveSettings = (storage: SaveStorage, settings: Settings): void =>
   saveRecord(storage, 'settings', VERSION, settings);

@@ -4,19 +4,19 @@
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
-|     # | Milestone           | Version | What you get                                      | Status        |
-| ----: | ------------------- | ------- | ------------------------------------------------- | ------------- |
-|     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | done          |
+|     # | Milestone           | Version | What you get                                      | Status         |
+| ----: | ------------------- | ------- | ------------------------------------------------- | -------------- |
+|     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | done           |
 |     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | in development |
-|     3 | Into the Deep       | 0.3     | Random floors, doors, map, saving                 | planned       |
-|     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | planned       |
-|     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | planned       |
-|     6 | Frost Caverns       | 0.6     | Layer 2 complete                                  | planned       |
-|     7 | Lava Chambers       | 0.7     | Layer 3 complete                                  | planned       |
-|     8 | Enchanted Jungle    | 0.8     | Layer 4 complete                                  | planned       |
-|     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending: all content in       | planned       |
-|    10 | Release             | 1.0     | Balance, polish, performance, launch              | planned       |
-| later | Windows version     | -       | Electron. Not part of this plan                   | after 1.0     |
+|     3 | Into the Deep       | 0.3     | Random floors, doors, map, saving                 | planned        |
+|     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | planned        |
+|     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | planned        |
+|     6 | Frost Caverns       | 0.6     | Layer 2 complete                                  | planned        |
+|     7 | Lava Chambers       | 0.7     | Layer 3 complete                                  | planned        |
+|     8 | Enchanted Jungle    | 0.8     | Layer 4 complete                                  | planned        |
+|     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending: all content in       | planned        |
+|    10 | Release             | 1.0     | Balance, polish, performance, launch              | planned        |
+| later | Windows version     | -       | Electron. Not part of this plan                   | after 1.0      |
 
 The first five milestones build the systems and finish layer 1 to final quality. The next four fill the game with content on that proven base. Combat comes first, because nothing else can save a game that does not feel good.
 
