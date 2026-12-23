@@ -103,6 +103,9 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
   const jets: (readonly [number, number, number, number])[] = [];
   const geysers: Spot[] = [];
   const slabs: Spot[] = [];
+  const bog: Carve[] = [];
+  const ponds: Carve[] = [];
+  const plants = { vines: [] as Spot[], snappers: [] as Spot[], puffs: [] as Spot[], dewcups: [] as Spot[] };
   for (const p of plans) {
     const { x, z } = p;
     for (const s of p.stamps ?? []) {
@@ -130,6 +133,9 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     for (const [jx, jz, turn, beat] of p.jets ?? []) jets.push([jx + x, jz + z, turn, beat]);
     geysers.push(...spots(p.geysers, x, z));
     slabs.push(...spots(p.slabs, x, z));
+    for (const c of p.bog ?? []) bog.push(carve(c, x, z));
+    for (const c of p.ponds ?? []) ponds.push(carve(c, x, z));
+    for (const k of ['vines', 'snappers', 'puffs', 'dewcups'] as const) plants[k].push(...spots(p[k], x, z));
   }
   const all = <T extends { x: number; z: number }>(pick: (p: PlacePlan) => readonly T[] | undefined): T[] =>
     plans.flatMap((p) => move(pick(p), p.x, p.z));
@@ -186,7 +192,9 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     tracks,
     ...(ice.length > 0 && { ice }),
     ...(lava.length > 0 && { lava }),
-    traps: { spikes, kegs, rockfall, vents, spears, jets, geysers, slabs },
+    ...(bog.length > 0 && { bog }),
+    ...(ponds.length > 0 && { ponds }),
+    traps: { spikes, kegs, rockfall, vents, spears, jets, geysers, slabs, ...plants },
     start,
     spawns: [],
     realm,

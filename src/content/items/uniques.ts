@@ -40,6 +40,14 @@ export const UNIQUES: readonly UniqueDef[] = [
   { id: 'smelters-ring', base: 'ring', layer: 3, fixed: [{ stat: 'goldFound', value: 0.25 }] },
   { id: 'furnace-blade', base: 'greatsword', layer: 3, fixed: [{ stat: 'fire', value: 0.1 }] },
   { id: 'slag-greaves', base: 'plate-trousers', layer: 3, fixed: [{ stat: 'health', value: 20 }] },
+  { id: 'heart-and-root', base: 'amulet', layer: 4, fixed: [{ stat: 'health', value: 25 }] },
+  { id: 'mooncap-hood', base: 'leather-helmet', layer: 4, fixed: [{ stat: 'poison', value: 0.12 }] },
+  { id: 'rootwalkers-boots', base: 'plate-boots', layer: 4, fixed: [{ stat: 'health', value: 25 }] },
+  { id: 'whisper', base: 'shortsword', layer: 4, fixed: [{ stat: 'critChance', value: 0.05 }] },
+  { id: 'thornmail', base: 'chain-chest', layer: 4, fixed: [{ stat: 'guard', value: 0.06 }] },
+  { id: 'gardeners-ring', base: 'ring', layer: 4, fixed: [{ stat: 'potion', value: 0.2 }] },
+  { id: 'spore-heart', base: 'charm', layer: 4, fixed: [{ stat: 'poison', value: 0.12 }] },
+  { id: 'thunderhorn', base: 'twinhammers', layer: 4, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
 ];
 export const uniqueOf = (id: UniqueId): UniqueDef => {
   const u = UNIQUES.find((q) => q.id === id);
@@ -105,4 +113,21 @@ export const POWERS = {
   furnace: { from: 0.86, time: 1.5, most: 3, keeps: 0.9 },
   /** Seconds of standing still until the crust is complete, seconds of walking until it is gone, and what it holds. */
   slag: { grows: 1.4, breaks: 0.7, holds: 0.35, still: 0.6 },
+  /** Seconds that roots hold whoever a heavy blow has hit. */
+  root: { holds: 1.8, boss: 0 },
+  /** Share of all health for every poisoned enemy that dies. */
+  mooncap: { heal: 0.03 },
+  /**
+   * Seconds without a blow until the hero fades, and how long that takes. The first blow out of the shadow does this
+   * much more, and enemies see only this share as far.
+   */
+  whisper: { after: 1.6, fades: 0.5, damage: 1.2, sight: 0.55 },
+  /** Damage to whoever strikes the hero, as a share of a normal hit. */
+  thorns: { damage: 1.3, boss: 0.8 },
+  /** Every so many enemies a flower grows. Share of all health, and seconds until it withers. */
+  garden: { every: 9, heal: 0.14, lasts: 14, reach: 0.9 },
+  /** Spores around the hero after a blow. Damage is a share of a normal hit for every touch. */
+  spores: { every: 5, damage: 0.12, cloud: { radius: 2.7, lasts: 3.4 } },
+  /** The end of a whirl. Metres, share of a normal hit, and how much it shakes. */
+  thunder: { radius: 3.3, damage: 1.6, poise: 60 },
 } as const;

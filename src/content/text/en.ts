@@ -72,7 +72,13 @@ export const TEXT = {
     'burning-lake': 'The Burning Lake',
   } as Readonly<Record<string, string>>,
   /** By number, from top to bottom. */
-  layers: ['', 'The Old Mine', 'The Frost Caverns', 'The Lava Chambers'] as readonly string[],
+  layers: [
+    '',
+    'The Old Mine',
+    'The Frost Caverns',
+    'The Lava Chambers',
+    'The Enchanted Jungle',
+  ] as readonly string[],
   /** What somebody reads on the way down, by the number of the layer they come to. */
   descent: {
     2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
@@ -279,6 +285,19 @@ export const TEXT = {
       won: 'The fire goes out',
       wonSub: 'The lake turns to stone. Far below, something stops snoring',
     },
+    ancientRoot: {
+      name: 'The Ancient Root',
+      phase: ['Growth', 'Bloom'],
+      line: [
+        '“Hush. It is dreaming. All of this is what it dreams.”',
+        '“You cut so well. Then grow here with the others.”',
+        '“Look. I have not blossomed since the first of you lit a lamp.”',
+      ],
+      open: 'Its heart lies open. Strike now!',
+      pillar: 'The heart is closed. Cut the three nodes that feed it.',
+      won: 'The leaves fall',
+      wonSub: 'All of the jungle holds its breath, and far below something opens an eye',
+    },
   } as Readonly<
     Record<
       string,
@@ -308,6 +327,11 @@ export const TEXT = {
       name: 'Third Grave Seal',
       note: '“They did not build it to keep us out. They built it to keep the other one warm. It only sleeps when it is warm.”',
       gain: 'Grave seal 3 of 4 · a way leads over the cold lake',
+    },
+    ancientRoot: {
+      name: 'Fourth Grave Seal',
+      note: '“The tree grew around it so that nobody would find it. A tree has a lot of time, and only one idea.”',
+      gain: 'Grave seal 4 of 4 · the roots let go of the last door',
     },
   } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
@@ -440,6 +464,14 @@ export const TEXT = {
     frostWarden: 'The Frost Warden',
     flameColossus: 'The Flame Colossus',
     colossusHand: 'Hand of the Colossus',
+    thornling: 'Thornling',
+    rootwalker: 'Rootwalker',
+    spittingBloom: 'Spitting Bloom',
+    bladeMantis: 'Blade Mantis',
+    hornedBeetle: 'Horned Beetle',
+    sporeMother: 'Spore Mother',
+    ancientRoot: 'The Ancient Root',
+    rootNode: 'Root of the Ancient',
   } satisfies Record<EnemyKind, string>,
   elite: {
     enraged: 'Enraged',
@@ -476,6 +508,14 @@ export const TEXT = {
     motherAsh: { name: 'Mother Ash', title: 'Nobody Stays Dead for Her' },
     kilnheart: { name: 'Kilnheart', title: 'The Oven That Walked Away' },
     slagfist: { name: 'Slagfist', title: 'Poured, Not Born' },
+    bristle: { name: 'Old Bristle', title: 'The Bush That Followed Them' },
+    mossback: { name: 'Mossback', title: 'He Walked Here from the Forest' },
+    ladyNettle: { name: 'Lady Nettle', title: 'She Spits on Every Guest' },
+    quietOne: { name: 'The Quiet One', title: 'You Have Walked Past Her Twice' },
+    ramhorn: { name: 'Ramhorn', title: 'The Wall Gave Way First' },
+    grannyMorel: { name: 'Granny Morel', title: 'All of Them Are Hers' },
+    sickle: { name: 'Sickle', title: 'Reaper of the High Garden' },
+    hollowKing: { name: 'The Hollow King', title: 'A Crown Grew on Him' },
   } satisfies Record<ChampionId, { name: string; title: string }>,
   championBeaten: (name: string): string => `${name} is no more`,
   championsLeft: (left: number): string =>

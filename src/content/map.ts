@@ -185,6 +185,9 @@ export interface GameMap {
   ice?: readonly Carve[];
   /** Melted rock, in the same shapes. Pillars are islands in it. */
   lava?: readonly Carve[];
+  /** Poison water, and clear water that washes it off. */
+  bog?: readonly Carve[];
+  ponds?: readonly Carve[];
   props: readonly PropPlacement[];
   lights: readonly RoomLight[];
   tracks: readonly Track[];

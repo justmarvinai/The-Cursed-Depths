@@ -78,6 +78,9 @@ export class RoomField {
   readonly ice: Float32Array | null = null;
   /** Melted rock: distance to its edge, positive in it. */
   readonly lava: Float32Array | null = null;
+  /** Poison water and clear water: distance to the edge, positive in it. */
+  readonly bog: Float32Array | null = null;
+  readonly pond: Float32Array | null = null;
   /** Lava in here has turned to stone: left, top, right and bottom edge. */
   cooled: readonly [number, number, number, number] | null = null;
   /** The same for bodies in the air: rock and closed barriers. */
@@ -97,6 +100,8 @@ export class RoomField {
     if (map.ice?.length) this.ice = this.outline(map.ice);
     // Narrow streams need a calm edge, or a dash would not carry across everywhere.
     if (map.lava?.length) this.lava = this.outline(map.lava, 2, 0.2);
+    if (map.bog?.length) this.bog = this.outline(map.bog, 2, 0.35);
+    if (map.ponds?.length) this.pond = this.outline(map.ponds, 2, 0.35);
     if (map.village) {
       this.clearing = this.outline(map.village.clearing);
       this.solid.forEach((d, i, all) => {
@@ -307,6 +312,15 @@ export class RoomField {
     const c = this.cooled;
     if (c && x > c[0] && x < c[2] && z > c[1] && z < c[3]) return -RANGE;
     return this.sample(this.lava, x, z);
+  }
+
+  /** Metres to the edge of the poison water and of the clear water, positive in it. */
+  bogDistance(x: number, z: number): number {
+    return this.bog ? this.sample(this.bog, x, z) : -RANGE;
+  }
+
+  pondDistance(x: number, z: number): number {
+    return this.pond ? this.sample(this.pond, x, z) : -RANGE;
   }
 
   /** Metres to the nearest obstacle or to the lava. For everybody who does not want to burn. */

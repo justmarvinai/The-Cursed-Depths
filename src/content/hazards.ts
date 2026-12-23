@@ -77,6 +77,8 @@ export const STATUS = {
   cold: { chill: 0.4, burn: 1.6 },
   /** Bodies of fire: they hardly feel flames, but the cold of the caverns goes deep. */
   hot: { chill: 1.5, burn: 0.3 },
+  /** Leaves and wood: poison is nothing new to them, but they burn like straw. */
+  plant: { chill: 1, burn: 1.7, poison: 0.4 },
   /** Cursed ground under the player. */
   mire: { slow: 0.55 },
 } as const;

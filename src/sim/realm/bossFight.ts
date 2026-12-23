@@ -5,6 +5,7 @@ import { XP } from '../../content/progress.ts';
 import { GRAVE_SEAL, PACK } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
 import { TICK } from '../combat/hitSource.ts';
+import { AncientRoot, plantRoot } from '../entities/ancientRoot.ts';
 import type { Boss } from '../entities/boss.ts';
 import { Colossus } from '../entities/colossus.ts';
 import type { Enemy } from '../entities/enemy.ts';
@@ -17,7 +18,12 @@ import type { RoomField } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { hash } from './packs.ts';
 
-const BODY = { foreman: Foreman, frostWarden: FrostWarden, flameColossus: Colossus } as const;
+const BODY = {
+  foreman: Foreman,
+  frostWarden: FrostWarden,
+  flameColossus: Colossus,
+  ancientRoot: AncientRoot,
+} as const;
 
 export const bossBar = (boss: string, i: number): string => `${boss}/bar${i}`;
 export const bossPillar = (boss: string, i: number): string => `${boss}/pillar${i}`;
@@ -38,6 +44,7 @@ export const freshBoss = (): BossRecord => ({ tries: 0, won: false, time: 0, pai
 
 /** Bars and pillars of the hall, for the collision map. */
 export function addHall(field: RoomField, spot: BossSpot): void {
+  if (spot.kind === 'ancientRoot') plantRoot(field, spot);
   spot.bars.forEach(([x, z, turn], i) => {
     field.addBarrier(bossBar(spot.id, i), { x, z, turn, w: 2, d: 0.35 });
   });
@@ -259,6 +266,8 @@ export class BossFight {
     world.shots.clear();
     world.cold.clear();
     world.heat.clear();
+    world.wild.clear();
+    world.spears.clear();
     this.endShift(world);
     world.dismiss((e) => body.parts.includes(e));
     this.quench(world, true);
@@ -305,6 +314,8 @@ export class BossFight {
     world.shots.clear();
     world.cold.clear();
     world.heat.clear();
+    world.wild.clear();
+    world.spears.clear();
     this.lock(world, false);
     this.rebuild(world);
     this.cover(world);

@@ -27,7 +27,16 @@ export type ChampionId =
   | 'cinder'
   | 'motherAsh'
   | 'kilnheart'
-  | 'slagfist';
+  | 'slagfist'
+  // The Enchanted Jungle
+  | 'bristle'
+  | 'mossback'
+  | 'ladyNettle'
+  | 'quietOne'
+  | 'ramhorn'
+  | 'grannyMorel'
+  | 'sickle'
+  | 'hollowKing';
 
 export interface ChampionDef {
   kind: EnemyKind;
@@ -105,4 +114,36 @@ export const CHAMPIONS: Readonly<Record<ChampionId, ChampionDef>> = {
     damage: 1.2,
   },
   slagfist: { kind: 'lavaGolem', modifiers: ['vampiric', 'shielded'], size: 1.3, health: 5.2, damage: 1.2 },
+  bristle: { kind: 'thornling', modifiers: ['commander', 'swift'], size: 2, health: 32, damage: 1.5 },
+  mossback: { kind: 'rootwalker', modifiers: ['shielded', 'enraged'], size: 1.35, health: 10, damage: 1.25 },
+  ladyNettle: {
+    kind: 'spittingBloom',
+    modifiers: ['cursedGround', 'commander'],
+    size: 1.45,
+    health: 15,
+    damage: 1.3,
+  },
+  quietOne: { kind: 'bladeMantis', modifiers: ['swift', 'shielded'], size: 1.35, health: 15, damage: 1.25 },
+  ramhorn: {
+    kind: 'hornedBeetle',
+    modifiers: ['volatile', 'commander'],
+    size: 1.3,
+    health: 6.2,
+    damage: 1.2,
+  },
+  grannyMorel: {
+    kind: 'sporeMother',
+    modifiers: ['commander', 'cursedGround'],
+    size: 1.4,
+    health: 13,
+    damage: 1.3,
+  },
+  sickle: { kind: 'bladeMantis', modifiers: ['enraged', 'splitting'], size: 1.4, health: 15, damage: 1.3 },
+  hollowKing: {
+    kind: 'rootwalker',
+    modifiers: ['vampiric', 'commander'],
+    size: 1.42,
+    health: 12,
+    damage: 1.3,
+  },
 };

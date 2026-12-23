@@ -128,6 +128,11 @@ export interface RoomTraps {
   geysers?: readonly (readonly [number, number])[];
   /** Basalt that floats on the lava and does not carry for long. */
   slabs?: readonly (readonly [number, number])[];
+  /** Vines that wait for a foot, plants with teeth, mushrooms full of spores, and flowers full of clear water. */
+  vines?: readonly (readonly [number, number])[];
+  snappers?: readonly (readonly [number, number])[];
+  puffs?: readonly (readonly [number, number])[];
+  dewcups?: readonly (readonly [number, number])[];
 }
 
 export interface RoomTemplate {

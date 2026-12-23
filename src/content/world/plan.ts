@@ -67,6 +67,14 @@ export interface PlacePlan {
   jets?: readonly (readonly [number, number, number, number])[];
   geysers?: readonly Spot[];
   slabs?: readonly Spot[];
+  /** Poison water and clear water. Pillars are islands and bridges in it. */
+  bog?: readonly Carve[];
+  ponds?: readonly Carve[];
+  /** Vines that wait for a foot, plants with teeth, mushrooms full of spores, and flowers full of clear water. */
+  vines?: readonly Spot[];
+  snappers?: readonly Spot[];
+  puffs?: readonly Spot[];
+  dewcups?: readonly Spot[];
   camps?: readonly CampSpot[];
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];

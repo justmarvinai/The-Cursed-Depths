@@ -4,10 +4,12 @@ import { CHILL, ICE } from '../../content/frost.ts';
 import { type Element, POTION } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
 import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
+import { BOG, HOLD } from '../../content/wild.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ, TAU, turnTowards } from '../../shared/math.ts';
 import { chargeUp, force, growSlag, leaveAsh, openGround } from '../combat/firePowers.ts';
 import { hitEnemy } from '../combat/playerHit.ts';
 import { brush, footing, sendIce, stepPowers, warm } from '../combat/powers.ts';
+import { burstSpores, fade, prick, thunder } from '../combat/wildPowers.ts';
 import type { Scorch } from '../core/events.ts';
 import type { PlayerInput } from '../core/input.ts';
 import { Gear } from '../items/gear.ts';
@@ -17,6 +19,8 @@ import { Blaze } from './blaze.ts';
 import { Chill } from './chill.ts';
 import type { Enemy } from './enemy.ts';
 import { Growth } from './growth.ts';
+import { Hold } from './hold.ts';
+import { Venom } from './venom.ts';
 
 export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'stagger' | 'dead';
 
@@ -28,6 +32,8 @@ export interface Cause {
   chill?: number;
   /** The clothes catch fire. */
   burn?: boolean;
+  /** Poison that stays in the blood, before layer scaling. */
+  venom?: number;
   /** Who struck. Nobody for traps. */
   by?: Enemy;
 }
@@ -69,6 +75,8 @@ export class Player {
   freeze = 0;
   readonly chill = new Chill();
   readonly blaze = new Blaze();
+  readonly venom = new Venom();
+  readonly hold = new Hold();
   potions: number = POTION.start;
   gold = 0;
   /** Extra attack speed from an unbroken combo, and how long it still holds. */
@@ -84,6 +92,13 @@ export class Player {
   plateIn = 0;
   /** Seconds in which gold makes every blow harder, share of the crust of slag, and heat in the blade. */
   smelt = 0;
+  /** How well the hero is hidden (0 to 1), seconds since their last blow, and is this blow the first out of hiding? */
+  hidden = 0;
+  quiet = 0;
+  unseen = false;
+  /** Seconds until spores can burst out again, and enemies since the last flower. */
+  sporesIn = 0;
+  harvest = 0;
   slag = 0;
   charge = 0;
   private readonly brushed = new Set<number>();
@@ -169,8 +184,12 @@ export class Player {
     this.freeze = this.mercy = this.invulnerable = this.dashCooldown = this.heavyCooldown = 0;
     this.rage = this.gust = this.guardianIn = this.heartIn = this.plateIn = 0;
     this.smelt = this.slag = this.charge = 0;
+    this.hidden = this.quiet = this.sporesIn = 0;
+    this.unseen = false;
     this.chill.clear();
     this.blaze.clear();
+    this.venom.clear();
+    this.hold.clear();
     this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
   }
 
@@ -229,10 +248,14 @@ export class Player {
     this.rageTime -= dt;
     if (this.rageTime <= 0) this.rage = 0;
     this.smelt = Math.max(0, this.smelt - dt);
+    this.sporesIn = Math.max(0, this.sporesIn - dt);
+    fade(world, this, dt);
     growSlag(world, this, dt);
     stepPowers(world, this, dt);
     this.chill.step(world, dt);
     this.blaze.step(world, dt);
+    this.venom.step(world, dt);
+    this.hold.step(world, dt);
     // The flames may have been too much. A second call keeps the compiler from thinking that nobody can die here.
     if (this.fallen) return;
     // The fire in the flask reaches even through the ice.
@@ -247,6 +270,11 @@ export class Player {
     if (this.state !== 'attack') this.t += dt;
     else if (!chargeUp(world, this, input.holdHeavy, dt)) this.t += dt * (this.whirling ? 1 : this.pace);
 
+    // Nobody dashes with roots around the legs. A tug at them helps all the same.
+    if (this.hold.active) {
+      this.bufferedDash = 0;
+      if (input.dash) this.hold.cut(world, HOLD.tears);
+    }
     if (this.bufferedDash > 0 && this.dashCooldown <= 0 && this.state !== 'dash')
       this.startDash(world, input);
 
@@ -298,7 +326,9 @@ export class Player {
       world.emit({ type: 'noPotion' });
       return;
     }
-    if (this.health >= this.maxHealth && !(this.warms && this.chill.value > 0.3)) return;
+    const ill = this.venom.pending > this.maxHealth * 0.08;
+    if (this.health >= this.maxHealth && !ill && !(this.warms && this.chill.value > 0.3)) return;
+    this.venom.cure(world);
     this.potions--;
     this.drunk = 0;
     this.comboIndex = 0;
@@ -309,6 +339,11 @@ export class Player {
 
   private get warms(): boolean {
     return this.stats.powers.has('ember-flask');
+  }
+
+  /** Stands like a tree. */
+  private get steadfast(): boolean {
+    return this.stats.powers.has('rootwalkers-boots');
   }
 
   /** Does the ground slide away under these boots? */
@@ -371,7 +406,13 @@ export class Player {
 
   private walk(world: World, input: PlayerInput, dt: number, step: number): void {
     const len = Math.hypot(input.moveX, input.moveZ);
-    const speedScale = world.heat.molten(world, this.x, this.z) ? step * LAVA.slow : step;
+    // Roots hold the legs, lava and bog hold the feet.
+    const ground = world.heat.molten(world, this.x, this.z)
+      ? LAVA.slow
+      : world.wild.foul(world, this.x, this.z) && !this.steadfast
+        ? BOG.slow
+        : 1;
+    const speedScale = this.hold.active ? 0 : step * ground;
     const ice = this.slides(world);
     const cold = this.stats.powers.has('lunds-cleats') ? 1 : this.chill.pace;
     const full = PLAYER.runSpeed * this.stats.moveSpeed * cold;
@@ -422,6 +463,7 @@ export class Player {
     this.gustNow = this.gust > 0;
     this.charge = 0;
     this.turned = this.pturned = 0;
+    this.unseen = this.hidden >= 1;
     this.touched.clear();
     if (attack.whirl) this.rounds = Math.max(1, Math.round(attack.whirl.turns * this.pace * attack.active));
     // Many small touches: they sound and shake like light blows.
@@ -434,7 +476,8 @@ export class Player {
     let bestScore = Number.POSITIVE_INFINITY;
     const reach = attack.throws?.range ?? attack.reach + attack.lunge;
     for (const e of world.enemies) {
-      if (!e.targetable) continue;
+      // The aim does not give away who cannot be seen.
+      if (!e.targetable || e.veil > 0.5) continue;
       const dist = Math.hypot(e.x - this.x, e.z - this.z);
       const gap = dist - e.radius - PLAYER.radius;
       if (gap > reach) continue;
@@ -449,6 +492,7 @@ export class Player {
     }
     this.facing = best ? best.angle : aim;
     if (best) this.lungeLeft = clamp(best.gap - (this.weapon.keep ?? 0.45), 0, attack.lunge);
+    if (this.hold.active) this.lungeLeft = 0;
     if (attack.weight === 'heavy')
       world.emit({ type: 'heavyWindup', x: this.x, z: this.z, duration: attack.windup / this.pace });
   }
@@ -491,6 +535,8 @@ export class Player {
         z: this.z,
         facing: this.facing,
       });
+      // Slow weapons cut deeper. Whatever they hit, the roots are always in the way.
+      this.hold.cut(world, Math.max(0.6, (this.weapon.baseDamage * (a.whirl ? 1 : a.damage)) / 10));
       if (a.throws) world.blows.throwBlades(world, a, this.x, this.z, this.facing);
       if (this.stats.powers.has('blade-of-the-gale') && ++this.breath >= POWERS.gale.every) {
         this.breath = 0;
@@ -528,6 +574,7 @@ export class Player {
     }
     if (a.weight === 'heavy' && powers.has('wardens-vigil')) sendIce(world, this, a);
     if (a.weight === 'heavy' && powers.has('colossus-fists')) openGround(world, this);
+    if (a.whirl && powers.has('thunderhorn')) thunder(world, this, a);
     if (a.weight === 'finisher' && powers.has('powdermans-trousers'))
       world.bombs.plant(world, this.x + dirX(this.facing) * 1.4, this.z + dirZ(this.facing) * 1.4);
   }
@@ -607,6 +654,7 @@ export class Player {
     if (world.bombs.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
     if (world.shots.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
     if (world.hazards.strike(world, x, z, this.facing, a.reach, lo, hi, weight, this.alreadyHit)) hits++;
+    if (world.wild.strike(world, x, z, this.facing, a.reach, lo, hi, weight, this.alreadyHit)) hits++;
     if (world.realm?.strike(world, x, z, this.facing, a.reach, lo, hi, weight, this.alreadyHit)) hits++;
     if (world.prologue?.strike(world, x, z, this.facing, a.reach, lo, hi, weight, this.alreadyHit)) hits++;
     if (hits > 0) this.freeze = Math.max(this.freeze, stop);
@@ -657,6 +705,7 @@ export class Player {
   }
 
   private applyKnockback(world: World, dt: number): void {
+    if (this.hold.active) this.knockX = this.knockZ = 0;
     if (Math.abs(this.knockX) + Math.abs(this.knockZ) < 0.05) return;
     world.field.move(this, this.knockX * dt, this.knockZ * dt, PLAYER.radius);
     const f = Math.exp(-11 * (this.slides(world) ? ICE.thrown : 1) * dt);
@@ -666,10 +715,19 @@ export class Player {
 
   /** Pushed away without being hurt. */
   shove(angle: number, speed: number): void {
-    if (this.state === 'dead') return;
+    if (this.state === 'dead' || this.steadfast) return;
     this.knockX = dirX(angle) * speed;
     this.knockZ = dirZ(angle) * speed;
     if (this.state !== 'dash') this.enter('stagger');
+  }
+
+  /** Poison does its work. It hurts, but it never takes the last of the health. */
+  wither(world: World, amount: number): void {
+    if (this.state === 'dead' || world.cheats.godMode) return;
+    const taken = Math.min(amount, Math.floor(this.health) - 1);
+    if (taken < 1) return;
+    this.health -= taken;
+    world.emit({ type: 'wither', x: this.x, z: this.z, amount: taken });
   }
 
   /** A burn: no push, no pause, and no mercy afterwards. */
@@ -728,13 +786,19 @@ export class Player {
     const killed = this.health <= 0;
     this.mercy = PLAYER.mercyTime;
     this.freeze = HIT_STOP.playerHurt;
-    const push = heavy ? 7 : 4;
+    const push = this.steadfast ? 0 : heavy ? 7 : 4;
     this.knockX = dirX(angle) * push;
     this.knockZ = dirZ(angle) * push;
     if (killed) {
       this.enter('dead');
       this.freeze = 0.16;
-    } else if (heavy && this.state !== 'dash' && this.state !== 'drink' && !this.whirling) {
+    } else if (
+      heavy &&
+      !this.steadfast &&
+      this.state !== 'dash' &&
+      this.state !== 'drink' &&
+      !this.whirling
+    ) {
       // Nobody waits a whole pause for a blow that never fell.
       const a = this.state === 'attack' ? this.attack : null;
       if (a?.weight === 'heavy' && this.t < a.windup)
@@ -744,6 +808,10 @@ export class Player {
     world.emit({ type: 'playerHurt', amount: dealt, x: this.x, z: this.z, angle, heavy, killed });
     if (cause.element === 'frost') this.chill.add(world, cause.chill ?? CHILL.perHit);
     if (cause.burn && !killed) this.blaze.ignite(world);
+    if (cause.venom && !killed) this.venom.add(world, cause.venom);
+    if (!killed && powers.has('spore-heart')) burstSpores(world, this);
+    // Only hands get hurt, not what somebody throws.
+    if (cause.by && powers.has('thornmail')) prick(world, this, cause.by);
     return true;
   }
 

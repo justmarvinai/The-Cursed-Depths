@@ -314,6 +314,47 @@ export const ITEM_TEXT = {
       effect: 'Standing still covers you in slag that holds off up to 35% of every blow. Walking breaks it.',
       story: 'Whoever stands long enough beside the oven becomes part of it.',
     },
+    'heart-and-root': {
+      name: 'Heart and Root',
+      effect: 'Your heavy attack lets roots hold everybody it hits for 1.8 seconds.',
+      story: 'Cut out of the oldest wood below the mountain. It still beats, once every hour.',
+    },
+    'mooncap-hood': {
+      name: 'Mooncap Hood',
+      effect: 'Poison cannot hurt you. Every poisoned enemy that dies gives back 3% of your health.',
+      story: 'The mushroom was there first. The head came later.',
+    },
+    'rootwalkers-boots': {
+      name: 'Rootwalker’s Boots',
+      effect: 'Nothing can hold you, slow you down in the mire, push you back or throw you off balance.',
+      story: 'They stand better than you do.',
+    },
+    whisper: {
+      name: 'Whisper',
+      effect:
+        'You fade from sight if you do not strike for 1.6 seconds. The first blow out of hiding deals 120% more damage.',
+      story: 'The green one never saw it either.',
+    },
+    thornmail: {
+      name: 'Thornmail',
+      effect: 'Whoever strikes you with their own hands takes 130% of your normal hit.',
+      story: 'It was not forged. It was pruned.',
+    },
+    'gardeners-ring': {
+      name: 'Gardener’s Ring',
+      effect: 'Every ninth enemy you defeat leaves a flower. It restores 14% of your health.',
+      story: 'He planted one for each of his friends. It is a large garden.',
+    },
+    'spore-heart': {
+      name: 'Spore Heart',
+      effect: 'When you are hurt, a cloud of spores poisons everybody around you. Every 5 seconds.',
+      story: 'Do not breathe in while you wear it. Do not breathe out either.',
+    },
+    thunderhorn: {
+      name: 'Thunderhorn',
+      effect: 'Your whirl ends in a clap of thunder that throws everybody around you off balance.',
+      story: 'Both halves of one horn. The beetle is said to be still looking for them.',
+    },
   } satisfies Record<UniqueId, { name: string; effect: string; story: string }>,
   itemLevel: (level: number): string => `Level ${level}`,
   damagePerHit: 'Damage per hit',
