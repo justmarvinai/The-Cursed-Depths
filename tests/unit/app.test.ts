@@ -14,6 +14,7 @@ import {
   saveSettings,
 } from '../../src/save/settings.ts';
 import { decodeModel, encodeModel, type ModelData } from '../../src/shared/modelFormat.ts';
+import { Rng } from '../../src/shared/rng.ts';
 import { World } from '../../src/sim/world.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -110,21 +111,43 @@ describe('records', () => {
 });
 
 describe('models', () => {
-  it('come back from the file exactly as they were stored', () => {
-    const m: ModelData = {
-      header: { name: 'x', vertices: 3, indices: 3, shadow: 3, min: [0, 1, 2], size: 2, bones: ['a'] },
-      position: new Int16Array([1, 2, 3, 0, 4, 5, 6, 0, 7, 8, 9, 0]),
-      detail: new Int16Array(12).fill(5),
-      normal: new Int8Array(12).fill(-7),
-      color: new Uint8Array(12).fill(200),
-      surface: new Uint8Array(12).fill(3),
-      skinIndex: new Uint8Array(12),
-      skinWeight: new Uint8Array(12).fill(255),
-      index: new Uint32Array([0, 1, 2]),
-      shadow: new Uint32Array([2, 1, 0]),
+  /** A strip of triangles with wild numbers in it. */
+  const strip = (n: number, bones: string[]): ModelData => {
+    const rng = new Rng(9);
+    const wild = (list: Int16Array | Int8Array | Uint8Array, from: number, to: number) =>
+      list.map(() => Math.round(rng.range(from, to)));
+    const index = Array.from({ length: n - 2 }, (_, t) => (t % 2 ? [t + 1, t, t + 2] : [t, t + 1, t + 2]));
+    return {
+      header: {
+        name: 'x',
+        vertices: n,
+        indices: (n - 2) * 3,
+        shadow: 6,
+        min: [0, 1, 2],
+        size: 2,
+        steps: 32767,
+        bones,
+      },
+      position: wild(new Int16Array(n * 4), 0, 32767).map((v, i) => (i % 4 === 3 ? v % 3 : v)) as Int16Array,
+      normal: wild(new Int8Array(n * 4), -127, 127).map((v, i) => (i % 4 === 3 ? 0 : v)) as Int8Array,
+      color: wild(new Uint8Array(n * 4), 0, 255) as Uint8Array,
+      surface: wild(new Uint8Array(n * 4), 0, 255) as Uint8Array,
+      skinIndex: wild(new Uint8Array(bones.length ? n * 4 : 0), 0, 255) as Uint8Array,
+      skinWeight: wild(new Uint8Array(bones.length ? n * 4 : 0), 0, 255) as Uint8Array,
+      index: new Uint32Array(index.flat()),
+      shadow: new Uint32Array([0, n - 1, 5, n - 2, 0, 1]),
     };
-    const bytes = encodeModel(m);
-    expect(decodeModel(bytes.slice().buffer)).toEqual(m);
+  };
+
+  it('come back from the file exactly as they were stored', () => {
+    for (const m of [strip(70_000, []), strip(300, ['a'])])
+      expect(decodeModel(encodeModel(m).slice().buffer)).toEqual(m);
+  });
+
+  it('refuse to be stored when the vertices are in the wrong order', () => {
+    const m = strip(9, []);
+    m.index.reverse();
+    expect(() => encodeModel(m)).toThrow('order');
   });
 });
 

@@ -46,16 +46,19 @@ export class ModelLibrary {
 function build(buffer: ArrayBuffer): LoadedModel {
   const m = decodeModel(buffer);
   const n = m.header.vertices;
-  const k = m.header.size / 32767;
+  const k = m.header.size / m.header.steps;
   const position = new Float32Array(n * 3);
   const detail = new Float32Array(n * 3);
   const normal = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++)
+  for (let i = 0; i < n; i++) {
+    // The shader draws the lines of a surface along y, so the grain and y change places.
+    const grain = m.position[i * 4 + 3];
     for (let c = 0; c < 3; c++) {
       position[i * 3 + c] = m.position[i * 4 + c] * k + m.header.min[c];
-      detail[i * 3 + c] = m.detail[i * 4 + c] * k;
+      detail[i * 3 + c] = m.position[i * 4 + (c === 1 ? grain : c === grain ? 1 : c)] * k;
       normal[i * 3 + c] = m.normal[i * 4 + c] / 127;
     }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(position, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));

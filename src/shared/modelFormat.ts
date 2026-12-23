@@ -1,4 +1,8 @@
-/** How baked models are stored: a small JSON header followed by the raw vertex data. */
+/**
+ * How baked models are stored: a small JSON header, then the packed vertex data.
+ * Neighbours are much alike, so every number is stored as the difference to a guess from vertices
+ * that are already known. The rest is left to gzip. Nothing is lost on the way.
+ */
 
 export const DETAIL = {
   stone: 0,
@@ -18,17 +22,20 @@ export interface ModelHeader {
   indices: number;
   /** Second, much simpler set of triangles over the same vertices, only for casting shadows. */
   shadow: number;
-  /** Positions are stored as 16-bit numbers inside this box. */
+  /** Positions are stored as whole numbers from 0 to `steps` inside this box. */
   min: [number, number, number];
   size: number;
+  steps: number;
   bones: string[];
 }
 
+/** Along which axis the grain of wood and the lines of a surface run. */
+export const GRAIN = { x: 0, y: 1, z: 2 } as const;
+
 export interface ModelData {
   header: ModelHeader;
+  /** Three positions and the grain. */
   position: Int16Array;
-  /** Position used by the surface detail, with wood grain and similar always along y. */
-  detail: Int16Array;
   normal: Int8Array;
   /** Red, green, blue (square root of linear light) and baked occlusion. */
   color: Uint8Array;
@@ -36,68 +43,139 @@ export interface ModelData {
   surface: Uint8Array;
   skinIndex: Uint8Array;
   skinWeight: Uint8Array;
+  /** Must name the vertices in the order in which they are stored. */
   index: Uint32Array;
   shadow: Uint32Array;
 }
 
+type Numbers = Int16Array | Int8Array | Uint8Array;
+
+/** For every vertex up to two older corners of the triangle that brings it in. */
+class Neighbours {
+  private readonly a: Int32Array;
+  private readonly b: Int32Array;
+
+  constructor(vertices: number, index: Uint32Array) {
+    this.a = new Int32Array(vertices);
+    this.b = new Int32Array(vertices);
+    let v = 0;
+    for (let i = 0; i < index.length; i++) {
+      if (index[i] !== v) continue;
+      const t = i - (i % 3);
+      const one = index[t + ((i + 1) % 3)];
+      const two = index[t + ((i + 2) % 3)];
+      this.a[v] = two < v ? two : one < v ? one : Math.max(0, v - 1);
+      this.b[v] = one < v ? one : this.a[v];
+      v++;
+    }
+  }
+
+  /** What the number of a vertex probably is: the middle of its neighbours, or the same as the first one. */
+  guess(list: Numbers, v: number, k: number, blend: boolean): number {
+    if (v === 0) return 0;
+    const first = list[this.a[v] * 4 + k];
+    return blend ? (first + list[this.b[v] * 4 + k]) >> 1 : first;
+  }
+}
+
+/** Small numbers of either sign become small positive ones. */
+const fold = (d: number): number => (d << 1) ^ (d >> 31);
+const unfold = (n: number): number => (n >>> 1) ^ -(n & 1);
+
 const pad4 = (n: number): number => (n + 3) & ~3;
 
-const layout = (v: number, i: number, shadow: number, skinned: boolean) =>
-  [
-    ['position', v * 4 * 2],
-    ['detail', v * 4 * 2],
-    ['normal', v * 4],
-    ['color', v * 4],
-    ['surface', v * 4],
-    ['skinIndex', skinned ? v * 4 : 0],
-    ['skinWeight', skinned ? v * 4 : 0],
-    ['index', i * 4],
-    ['shadow', shadow * 4],
-  ] as const;
+/** Bytes for a list of numbers: all low bytes, then the middle ones, then the high ones. */
+const WIDE = 3;
+
+function* tracks(m: Omit<ModelData, 'header' | 'index' | 'shadow'>, skinned: boolean) {
+  for (const k of [0, 1, 2]) yield { list: m.position as Numbers, k, bits: 16, blend: true };
+  yield { list: m.position as Numbers, k: 3, bits: 8, blend: false };
+  for (const k of [0, 1, 2]) yield { list: m.normal as Numbers, k, bits: 8, blend: true };
+  for (const k of [0, 1, 2, 3]) yield { list: m.color as Numbers, k, bits: 8, blend: true };
+  for (const k of [0, 1, 2, 3]) yield { list: m.surface as Numbers, k, bits: 8, blend: k < 3 };
+  if (!skinned) return;
+  for (const k of [0, 1, 2, 3]) yield { list: m.skinIndex as Numbers, k, bits: 8, blend: false };
+  for (const k of [0, 1, 2, 3]) yield { list: m.skinWeight as Numbers, k, bits: 8, blend: false };
+}
+
+const packedSize = (h: ModelHeader): number =>
+  h.vertices * (3 * 2 + 1 + 3 + 4 + 4 + (h.bones.length > 0 ? 8 : 0)) + (h.indices + h.shadow) * WIDE;
 
 export function encodeModel(m: ModelData): Uint8Array {
+  const { vertices: n, indices, shadow, bones } = m.header;
   const head = new TextEncoder().encode(JSON.stringify(m.header));
-  const parts = layout(m.header.vertices, m.header.indices, m.header.shadow, m.header.bones.length > 0);
-  const start = pad4(4 + head.length);
-  const out = new Uint8Array(start + parts.reduce((s, [, n]) => s + n, 0));
+  let at = pad4(4 + head.length);
+  const out = new Uint8Array(at + packedSize(m.header));
   new DataView(out.buffer).setUint32(0, head.length, true);
   out.set(head, 4);
-  let at = start;
-  for (const [key, bytes] of parts) {
-    const src = m[key];
-    out.set(new Uint8Array(src.buffer, src.byteOffset, bytes), at);
-    at += bytes;
+  const wide = (i: number, count: number, value: number): void => {
+    for (let b = 0; b < WIDE; b++) out[at + b * count + i] = (value >> (b * 8)) & 255;
+  };
+
+  // The next new vertex is always 0, one that was just used is a small number.
+  let known = 0;
+  for (let i = 0; i < indices; i++) {
+    const back = known - m.index[i];
+    if (back < 0) throw new Error(`${m.header.name}: vertices are not stored in the order of their use`);
+    wide(i, indices, back);
+    if (back === 0) known++;
+  }
+  at += indices * WIDE;
+  for (let i = 0; i < shadow; i++) wide(i, shadow, fold(m.shadow[i] - (i > 0 ? m.shadow[i - 1] : 0)));
+  at += shadow * WIDE;
+
+  const near = new Neighbours(n, m.index);
+  for (const { list, k, bits, blend } of tracks(m, bones.length > 0)) {
+    for (let v = 0; v < n; v++) {
+      const off = list[v * 4 + k] - near.guess(list, v, k, blend);
+      const d = fold((off << (32 - bits)) >> (32 - bits));
+      out[at + v] = d & 255;
+      if (bits === 16) out[at + n + v] = (d >> 8) & 255;
+    }
+    at += (n * bits) / 8;
   }
   return out;
 }
 
 export function decodeModel(buffer: ArrayBuffer): ModelData {
+  const bytes = new Uint8Array(buffer);
   const headLength = new DataView(buffer).getUint32(0, true);
-  const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, headLength))) as ModelHeader;
+  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headLength))) as ModelHeader;
+  const { vertices: n, indices, shadow, bones } = header;
   let at = pad4(4 + headLength);
-  const take = new Map<string, [number, number]>();
-  for (const [key, bytes] of layout(
-    header.vertices,
-    header.indices,
-    header.shadow,
-    header.bones.length > 0,
-  )) {
-    take.set(key, [at, bytes]);
-    at += bytes;
-  }
-  const range = (key: string): [number, number] => take.get(key) ?? [0, 0];
-  const i16 = (key: string) => new Int16Array(buffer, range(key)[0], range(key)[1] / 2);
-  const u8 = (key: string) => new Uint8Array(buffer, range(key)[0], range(key)[1]);
-  return {
+  const wide = (i: number, count: number): number =>
+    bytes[at + i] | (bytes[at + count + i] << 8) | (bytes[at + 2 * count + i] << 16);
+
+  const skin = bones.length > 0 ? n * 4 : 0;
+  const m: ModelData = {
     header,
-    position: i16('position'),
-    detail: i16('detail'),
-    normal: new Int8Array(buffer, range('normal')[0], range('normal')[1]),
-    color: u8('color'),
-    surface: u8('surface'),
-    skinIndex: u8('skinIndex'),
-    skinWeight: u8('skinWeight'),
-    index: new Uint32Array(buffer, range('index')[0], range('index')[1] / 4),
-    shadow: new Uint32Array(buffer, range('shadow')[0], range('shadow')[1] / 4),
+    position: new Int16Array(n * 4),
+    normal: new Int8Array(n * 4),
+    color: new Uint8Array(n * 4),
+    surface: new Uint8Array(n * 4),
+    skinIndex: new Uint8Array(skin),
+    skinWeight: new Uint8Array(skin),
+    index: new Uint32Array(indices),
+    shadow: new Uint32Array(shadow),
   };
+  let known = 0;
+  for (let i = 0; i < indices; i++) {
+    const back = wide(i, indices);
+    m.index[i] = known - back;
+    if (back === 0) known++;
+  }
+  at += indices * WIDE;
+  for (let i = 0; i < shadow; i++) m.shadow[i] = unfold(wide(i, shadow)) + (i > 0 ? m.shadow[i - 1] : 0);
+  at += shadow * WIDE;
+
+  const near = new Neighbours(n, m.index);
+  for (const { list, k, bits, blend } of tracks(m, skin > 0)) {
+    for (let v = 0; v < n; v++) {
+      const d = unfold(bytes[at + v] | (bits === 16 ? bytes[at + n + v] << 8 : 0));
+      // The list itself cuts the number back to its size.
+      list[v * 4 + k] = near.guess(list, v, k, blend) + d;
+    }
+    at += (n * bits) / 8;
+  }
+  return m;
 }

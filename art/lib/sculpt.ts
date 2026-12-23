@@ -1,6 +1,6 @@
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { clamp, smoothstep } from '../../src/shared/math.ts';
-import { DETAIL, type ModelData } from '../../src/shared/modelFormat.ts';
+import { DETAIL, GRAIN, type ModelData } from '../../src/shared/modelFormat.ts';
 import { fbm } from '../../src/shared/noise.ts';
 import type { Rig } from '../../src/shared/rigs.ts';
 import { type Shape, smoothMax, smoothMin } from '../../src/shared/sdf.ts';
@@ -66,6 +66,8 @@ export class Sculptor {
 
 const BLOCK = 6;
 const DEFAULT_K = 0.025;
+/** Metres. Finer steps would only make the files bigger. */
+const PRECISION = 0.0002;
 
 interface Active {
   layer: Layer;
@@ -225,6 +227,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
   const [shadow] = MeshoptSimplifier.simplify(indices, position, 3, rough - (rough % 3), 0.03);
 
   const size = Math.max(s.max[0] - s.min[0], s.max[1] - s.min[1], s.max[2] - s.min[2]);
+  const steps = Math.min(32767, Math.ceil(size / PRECISION));
   const bones = s.rig?.bones.map((b) => b.name) ?? [];
   const out: ModelData = {
     header: {
@@ -234,10 +237,10 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
       shadow: shadow.length,
       min: s.min,
       size,
+      steps,
       bones,
     },
     position: new Int16Array(count * 4),
-    detail: new Int16Array(count * 4),
     normal: new Int8Array(count * 4),
     color: new Uint8Array(count * 4),
     surface: new Uint8Array(count * 4),
@@ -246,7 +249,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
     index: indices,
     shadow,
   };
-  const q = (v: number): number => Math.round(clamp(v / size, 0, 1) * 32767);
+  const q = (v: number): number => Math.round(clamp(v / size, 0, 1) * steps);
   for (let i = 0; i < count; i++) {
     const x = position[i * 3];
     const y = position[i * 3 + 1];
@@ -290,15 +293,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
     const rough = clamp(m.rough - smoothstep(0.3, 1.2, curve) * m.wear * 0.18, 0.05, 1);
 
     const vi = i * 4;
-    out.position.set([q(x - s.min[0]), q(y - s.min[1]), q(z - s.min[2]), 0], vi);
-    const local = [x - s.min[0], y - s.min[1], z - s.min[2]];
-    const swapped =
-      m.grain === 'x'
-        ? [local[1], local[0], local[2]]
-        : m.grain === 'z'
-          ? [local[0], local[2], local[1]]
-          : local;
-    out.detail.set([q(swapped[0]), q(swapped[1]), q(swapped[2]), 0], vi);
+    out.position.set([q(x - s.min[0]), q(y - s.min[1]), q(z - s.min[2]), GRAIN[m.grain]], vi);
     out.normal.set([Math.round(gx * 127), Math.round(gy * 127), Math.round(gz * 127), 0], vi);
     out.color.set([...rgb.map((v) => Math.round(Math.sqrt(clamp(v, 0, 1)) * 255)), Math.round(ao * 255)], vi);
     out.surface.set(

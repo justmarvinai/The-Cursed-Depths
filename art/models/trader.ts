@@ -422,7 +422,7 @@ function cart(): Sculpt {
     min: [-1.02, -0.01, -0.72],
     max: [1.82, 2.16, 0.72],
     cell: 0.0125,
-    vertices: 26000,
+    vertices: 17000,
   };
 }
 
