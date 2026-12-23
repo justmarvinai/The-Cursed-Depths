@@ -20,10 +20,30 @@ export const BLOOD: Rgb = [2.6, 0.1, 0.22];
 export const DUST: Rgb = [0.17, 0.145, 0.125];
 export const SOOT: Rgb = [0.05, 0.035, 0.065];
 export const DANGER = 0xff3a12;
-/** What a step throws up in each layer: dust, powder snow, or ash. */
-const GROUND: Readonly<Record<number, Rgb>> = { 2: [0.34, 0.42, 0.5], 3: [0.12, 0.108, 0.1] };
+/** What a step throws up in each layer: dust, powder snow, ash, or earth. */
+const GROUND: Readonly<Record<number, Rgb>> = {
+  2: [0.34, 0.42, 0.5],
+  3: [0.12, 0.108, 0.1],
+  4: [0.13, 0.115, 0.066],
+};
 
 export const r = (a: number, b: number): number => a + Math.random() * (b - a);
+
+/** A pointed leaf, folded along its middle. */
+function leaf(): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  // Tip, both sides, and the middle rib that lies lower.
+  g.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(
+      [0, 0, 0.14, 0.055, 0.03, 0.02, 0, 0, 0, -0.055, 0.03, 0.02, 0, 0.01, -0.12],
+      3,
+    ),
+  );
+  g.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]);
+  g.computeVertexNormals();
+  return g;
+}
 
 /** The box of tricks all effects are made of: sparks, dust, glow, chunks, light and shaking. */
 export class Emitter {
@@ -35,6 +55,8 @@ export class Emitter {
   readonly shards: Debris;
   /** Splinters of ice. In the frozen world the ground breaks into them as well. */
   readonly ice: Debris;
+  /** Leaves that whirl up. */
+  readonly leaves: Debris;
   /** What a step throws up: dust, or snow. */
   private ground: Rgb = DUST;
   private world = 1;
@@ -82,6 +104,16 @@ export class Emitter {
       metalness: 0,
     });
     this.ice = new Debris(new THREE.OctahedronGeometry(0.11, 0).scale(0.6, 1.35, 0.42), clear);
+    this.leaves = new Debris(
+      leaf(),
+      new THREE.MeshStandardMaterial({
+        color: 0x6f9c34,
+        emissive: 0x16280a,
+        roughness: 0.7,
+        side: THREE.DoubleSide,
+      }),
+      true,
+    );
     this.group.add(
       this.marks.group,
       this.glow.mesh,
@@ -89,6 +121,7 @@ export class Emitter {
       this.debris.mesh,
       this.shards.mesh,
       this.ice.mesh,
+      this.leaves.mesh,
     );
   }
 
@@ -106,6 +139,10 @@ export class Emitter {
     return this.world === 3;
   }
 
+  get green(): boolean {
+    return this.world === 4;
+  }
+
   clear(): void {
     this.lights.clear();
     this.marks.clear();
@@ -114,6 +151,7 @@ export class Emitter {
     this.debris.clear();
     this.shards.clear();
     this.ice.clear();
+    this.leaves.clear();
   }
 
   update(dt: number, field: RoomField): void {
@@ -123,6 +161,7 @@ export class Emitter {
     this.debris.update(dt, field);
     this.shards.update(dt, field);
     this.ice.update(dt, field);
+    this.leaves.update(dt, field);
   }
 
   sparks(

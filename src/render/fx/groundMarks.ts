@@ -29,6 +29,8 @@ export interface MarkOptions {
   owner?: number;
   /** Lanes: half of the length. The mark starts at the given point and reaches forward. */
   length?: number;
+  /** Slices: share of the radius that is safe in the middle. */
+  inner?: number;
   /** Added to the angle, for several lanes of one owner. */
   offset?: number;
 }
@@ -42,7 +44,7 @@ interface Mark {
 }
 
 const COMMON = /* glsl */ `
-varying vec2 vUv; uniform float uKind; uniform float uT; uniform float uArc; uniform vec3 uColor; uniform float uPower; uniform float uSeed; uniform float uAge; uniform vec2 uSize;
+varying vec2 vUv; uniform float uKind; uniform float uT; uniform float uArc; uniform vec3 uColor; uniform float uPower; uniform float uSeed; uniform float uAge; uniform vec2 uSize; uniform float uInner;
 float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 float f3(vec2 p){ return n(p)*.55+n(p*2.1)*.3+n(p*4.3)*.15; }
@@ -65,6 +67,7 @@ export class GroundMarks {
           uKind: { value: 0 },
           uT: { value: 0 },
           uArc: { value: 1 },
+          uInner: { value: 0 },
           uColor: { value: new THREE.Color() },
           uPower: { value: 1 },
           uSeed: { value: i * 3.7 },
@@ -97,9 +100,10 @@ export class GroundMarks {
                 float d=length(vUv); float ang=atan(vUv.x,vUv.y); vec3 c=vec3(0.);
                 if(uKind<.5){
                   /* Danger zone: fills from the inside until the blow lands. */
-                  float half_=uArc*.5; float edgeA=uArc>6.2?1.:(half_-abs(ang))*d; if(d>1.||edgeA<0.) discard;
-                  float rim=smoothstep(.05,.0,1.-d)+smoothstep(.035,.0,edgeA)*smoothstep(.02,.2,d);
-                  float fill=smoothstep(uT+.015,uT-.03,d); float front=smoothstep(.09,.0,abs(d-uT))*step(d,uT+.09);
+                  float half_=uArc*.5; float edgeA=uArc>6.2?1.:(half_-abs(ang))*d; if(d>1.||edgeA<0.||d<uInner) discard;
+                  float q=(d-uInner)/(1.-uInner);
+                  float rim=smoothstep(.05,.0,1.-d)+smoothstep(.035,.0,edgeA)*smoothstep(.02,.2,d)+step(.01,uInner)*smoothstep(.05,.0,d-uInner);
+                  float fill=smoothstep(uT+.015,uT-.03,q); float front=smoothstep(.09,.0,abs(q-uT))*step(q,uT+.09);
                   float stripes=.72+.28*step(.5,fract(d*7.-uT*3.));
                   c=uColor*(.13*stripes+fill*.34+rim*1.15+front*.8)*smoothstep(0.,.12,uT)*uPower;
                 } else if(uKind<1.5){
@@ -193,6 +197,7 @@ export class GroundMarks {
     m.uniforms.uKind.value = kind;
     m.uniforms.uT.value = 0;
     m.uniforms.uArc.value = options.arc ?? 7;
+    m.uniforms.uInner.value = options.inner ?? 0;
     (m.uniforms.uColor.value as THREE.Color).setHex(color);
     m.uniforms.uPower.value = options.power ?? 1;
     m.uniforms.uSeed.value = Math.random() * 60;

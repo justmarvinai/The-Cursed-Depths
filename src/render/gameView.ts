@@ -31,6 +31,7 @@ import { RealmView } from './scene/realmView.ts';
 import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
+import { WildView } from './scene/wildView.ts';
 import { isFrozen, type WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
@@ -157,6 +158,11 @@ export class GameView {
           Array.from({ length: poolSize(kind) }, () => this.createActor(kind)),
         );
     if (isFrozen(map)) this.effects.frost.build(this.stage.library, this.stage.detail);
+    if (map.layer === 4 && !this.effects.jungle.view) {
+      const view = new WildView(this.stage.library, this.stage.detail);
+      this.effects.jungle.view = view;
+      this.stage.scene.add(view.group);
+    }
     this.learn();
     this.boss.freeze(isFrozen(map));
     this.effects.fx.enter(map.layer ?? 1);
@@ -385,6 +391,7 @@ export class GameView {
     this.stage.post.set('uLow', share < 0.35 ? (0.35 - share) / 0.35 : 0);
     this.cold += (p.chill.value - this.cold) * Math.min(1, dt * (p.chill.frozen > 0 ? 14 : 6));
     this.stage.post.set('uFrost', this.cold);
+    this.hero.material.u.uVeil.value = p.hidden * 0.72;
     this.hero.material.u.uFrost.value = this.cold * (p.chill.frozen > 0 ? 0.95 : 0.6);
     this.stage.post.set('uFade', this.fade);
     this.slow += ((world.slow > 0 ? 1 : 0) - this.slow) * Math.min(1, dt * 9);

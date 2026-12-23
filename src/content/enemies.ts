@@ -46,5 +46,9 @@ const JUNGLE = [
 /** Everybody who can turn up in a layer. Practice rooms and the village have none, there it is the mine. */
 export const kindsOf = (layer = 1): readonly EnemyKind[] => [MINE, FROST, LAVA, JUNGLE][layer - 1] ?? MINE;
 
+/** Is somebody made of leaves and roots, or has lived among them for too long? */
+export const isWild = (kind: EnemyKind): boolean =>
+  kind in JUNGLE_ENEMIES || kind === 'ancientRoot' || kind === 'rootNode';
+
 /** No warning is ever shorter than this, whatever makes an enemy faster. */
 export const MIN_WARNING = { light: 0.35, heavy: 0.7 } as const;
