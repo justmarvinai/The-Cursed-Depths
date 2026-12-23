@@ -1,3 +1,4 @@
+import { BOSS_SOUNDS } from './bossSounds.ts';
 import { DANGER_SOUNDS } from './dangerSounds.ts';
 import {
   drive,
@@ -24,6 +25,7 @@ export type { SoundDef };
 
 export const SOUNDS = {
   ...DANGER_SOUNDS,
+  ...BOSS_SOUNDS,
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,
   swing: {

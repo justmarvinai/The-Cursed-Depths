@@ -9,7 +9,7 @@ import type { RoomField } from '../sim/room/field.ts';
 const DETAIL = 4;
 
 export type MapMark =
-  'camp' | 'coldCamp' | 'trader' | 'chest' | 'gate' | 'crack' | 'seal' | 'keepsake' | 'exit';
+  'camp' | 'coldCamp' | 'trader' | 'chest' | 'gate' | 'crack' | 'seal' | 'boss' | 'keepsake' | 'exit';
 type Look = 'paper' | 'dark';
 
 /** The lamp of the world with everything it reveals, or null. */
@@ -33,6 +33,7 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   gate: 'M-9-9H9V-6H7V9H4V-6H1.5V9H-1.5V-6H-4V9H-7V-6H-9Z',
   crack: 'M-9 7L-5-4 0 1 3-9 9 7 4 3 0 8-4 3Z',
   seal: 'M0-11L6-1 0 11-6-1Z',
+  boss: 'M-10-10H10V-1H3V11H-3V-1H-10ZM-6-7V-4H-2V-7ZM2-7V-4H6V-7Z',
   keepsake: 'M-2-3H2V9H-2ZM0-11C3-8 3-5 0-4-3-5-3-8 0-11Z',
   exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
 };
@@ -44,6 +45,7 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   gate: ['#3a2a1e', '#b9aea2'],
   crack: ['#4d3a29', '#a89a86'],
   seal: ['#6d28b8', '#b777ff'],
+  boss: ['#8d1420', '#ff6a5e'],
   keepsake: ['#385a78', '#a9cdf0'],
   exit: ['#3c1a66', '#b777ff'],
 };
@@ -75,7 +77,10 @@ export class MapPainter {
     this.fog = canvas(1, 1);
     this.paper = canvas(w, h);
     this.drawRock(map, field);
-    for (const look of ['paper', 'dark'] as const) this.drawRails(map, look);
+    for (const look of ['paper', 'dark'] as const) {
+      this.drawRails(map, look);
+      this.drawPillars(look);
+    }
   }
 
   private drawRock(map: GameMap, field: RoomField): void {
@@ -151,6 +156,17 @@ export class MapPainter {
     }
   }
 
+  private drawPillars(look: Look): void {
+    const ctx = pen(this.full[look]);
+    ctx.fillStyle = look === 'paper' ? '#2e1c12' : 'rgba(238,214,178,.85)';
+    const half = DETAIL * 0.55;
+    for (const { pillars } of this.data.bosses)
+      for (const [x, z] of pillars) {
+        const [px, py] = this.at(x, z);
+        ctx.fillRect(px - half, py - half, half * 2, half * 2);
+      }
+  }
+
   /** Pixel of the drawing for a point of the world. */
   at(x: number, z: number): [number, number] {
     return [(x - this.bounds[0]) * DETAIL, (z - this.bounds[1]) * DETAIL];
@@ -196,6 +212,9 @@ export class MapPainter {
     for (const c of realm.chests) if (!c.done) put('chest', c.spot.x, c.spot.z, true);
     for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true);
     for (const a of realm.ambushes) if (a.spot.seal && a.phase !== 'won') put('seal', a.spot.x, a.spot.z);
+    for (const b of realm.bosses)
+      if (b.phase !== 'won')
+        put('boss', (b.spot.hall[0] + b.spot.hall[2]) / 2, (b.spot.hall[1] + b.spot.hall[3]) / 2);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
     put('exit', this.data.exit[0], this.data.exit[1]);

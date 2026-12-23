@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ELITE_MODIFIERS } from '../content/elites.ts';
-import { ENEMY_KINDS } from '../content/enemies.ts';
+import { ENEMIES, type EnemyKind } from '../content/enemies.ts';
 import { type BaseId, type Item, RARITIES } from '../content/items/types.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
@@ -138,7 +138,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     }
     step = advance;
   } else {
-    const known = ENEMY_KINDS.find((k) => k === kind);
+    const known = (Object.keys(ENEMIES) as EnemyKind[]).find((k) => k === kind);
     if (!known) throw new Error(`Unknown enemy "${kind}"`);
     const actor = createEnemyActor(known, library, detail);
     scene.add(actor.group);
@@ -150,17 +150,20 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     e.facing = e.pfacing = 0;
     actor.begin(e);
     const attack = e.def.attacks.find((a) => a.id === clip);
-    length = attack
-      ? attack.windup + attack.active + attack.recovery
-      : clip === 'spawn'
-        ? e.def.spawnTime
-        : clip === 'dead'
-          ? CORPSE_TIME
-          : clip === 'stagger' || clip === 'broken'
-            ? e.staggerFor
-            : clip === 'run'
-              ? 0.75
-              : 1;
+    if (params.has('daze')) e.staggerFor = Number(params.get('daze'));
+    length = params.has('length')
+      ? Number(params.get('length'))
+      : attack
+        ? attack.windup + attack.active + attack.recovery
+        : clip === 'spawn'
+          ? e.def.spawnTime
+          : clip === 'dead'
+            ? CORPSE_TIME
+            : clip === 'stagger' || clip === 'broken'
+              ? e.staggerFor
+              : clip === 'run'
+                ? 0.75
+                : 1;
     const advance = (time: number): void => {
       e.px = e.x;
       e.pz = e.z;
@@ -179,7 +182,14 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
           e.t = time - attack.windup - attack.active;
         }
       } else if (clip === 'broken') e.state = 'stagger';
-      else if (clip === 'spawn' || clip === 'dead' || clip === 'stagger') e.state = clip;
+      else if (
+        clip === 'spawn' ||
+        clip === 'dead' ||
+        clip === 'stagger' ||
+        clip === 'idle' ||
+        clip === 'alert'
+      )
+        e.state = clip;
       else if (clip === 'run') {
         const v = Number(params.get('speed') ?? e.def.speed);
         e.vz = Math.cos(heading) * v;

@@ -121,6 +121,27 @@ export const TEXT = {
       : left === 1
         ? 'One seal still holds this gate.'
         : `${left} seals still hold this gate.`,
+  guarded: 'It does not move. A round hollow in the middle waits for a seal.',
+  boss: {
+    phase: ['Overtime', 'Cave-in'],
+    /** What he says when a phase begins. */
+    line: [
+      '“Nobody leaves before the bell.”',
+      '“Then we work through the night.”',
+      '“Let it all come down!”',
+    ],
+    cart: 'The cart hit him. Strike now!',
+    pillar: 'The pillar gave way. Strike now!',
+    won: 'The shift is over',
+    wonSub: 'The Foreman puts down his hammer',
+  },
+  graveSeals: {
+    foreman: {
+      name: 'First Grave Seal',
+      note: '“Four of these kept something asleep. We pried them out one by one, because they were gold.”',
+      gain: 'Grave seal 1 of 4 · the gate behind him opens',
+    },
+  } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
     chest: 'Locked. Something is watching it.',
     camp: 'Not while you are hunted.',
@@ -150,6 +171,7 @@ export const TEXT = {
     gate: 'Closed gate',
     crack: 'Loose stones',
     seal: 'Seal',
+    boss: 'Someone strong',
     keepsake: 'Keepsake',
     exit: 'Way down',
     trader: 'Trader',

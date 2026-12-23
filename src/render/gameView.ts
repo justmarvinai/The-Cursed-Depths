@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
-import type { GameMap } from '../content/map.ts';
+import { ENEMIES, type EnemyKind } from '../content/enemies.ts';
+import type { GameMap, Mood } from '../content/map.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { RoomField } from '../sim/room/field.ts';
@@ -9,13 +9,14 @@ import { CameraRig } from './cameraRig.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
 import { HeroActor } from './characters/heroActor.ts';
-import { LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
+import { ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { Portraits } from './portraits.ts';
 import type { Quality } from './quality.ts';
+import { BossView } from './scene/bossView.ts';
 import { groundHeight } from './scene/ground.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
 import { LootView } from './scene/lootView.ts';
@@ -28,6 +29,14 @@ import { Stage } from './stage.ts';
 /** Height at which the mouse is read: chest level feels right from this camera. */
 const AIM_HEIGHT = 0.75;
 
+/** The hall gets darker and redder with every phase of a boss. */
+const RAGE: readonly Partial<Mood>[] = [
+  {},
+  { sky: 0x6b4a8c, ground: 0x5a2420, mist: 1.3 },
+  { sky: 0x7c3a6a, ground: 0x7a2016, light: 0.95, mist: 1.6 },
+];
+const KINDS = Object.keys(ENEMIES) as EnemyKind[];
+
 /** Draws one simulated world: actors, effects and camera. It never changes the simulation. */
 export class GameView {
   readonly stage: Stage;
@@ -39,6 +48,7 @@ export class GameView {
   realm!: RealmView;
   loot!: LootView;
   trader!: TraderView;
+  boss!: BossView;
   portraits!: Portraits;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
@@ -60,6 +70,8 @@ export class GameView {
   private readonly aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -AIM_HEIGHT);
   private readonly icons: Map<string, string>;
   private hurt = 0;
+  /** Footsteps and hammer strokes of a boss, for the ears. */
+  readonly giant = { steps: 0, strokes: 0 };
   private slow = 0;
   /** The place whose light and air are shown. */
   private place = '';
@@ -86,15 +98,17 @@ export class GameView {
     this.realm = new RealmView(library, stage.look.sculpt, stage.lights);
     this.loot = new LootView(library, detail);
     this.trader = new TraderView(library, detail, stage.lights);
+    this.boss = new BossView(library, stage.look.sculpt, detail);
     stage.scene.add(
       this.hero.group,
       this.traps.group,
       this.realm.group,
       this.loot.group,
       this.trader.group,
+      this.boss.group,
       this.debug.mesh,
     );
-    for (const kind of ENEMY_KINDS)
+    for (const kind of KINDS)
       for (let i = 0; i < poolSize(kind); i++) this.free[kind].push(this.createActor(kind));
     const crystal = new THREE.MeshStandardMaterial({
       color: 0x5a2a99,
@@ -110,6 +124,7 @@ export class GameView {
       stage.lights,
       this.camera,
       particles,
+      this.boss,
     );
     stage.scene.add(this.effects.group);
     this.portraits = new Portraits(stage.renderer, library, detail, stage.scene.environment, this.icons);
@@ -145,7 +160,7 @@ export class GameView {
   private warmUp(map: GameMap, field: RoomField): void {
     const world = new World(1, map, field);
     const { x, z } = world.player;
-    ENEMY_KINDS.forEach((kind, i) => {
+    KINDS.forEach((kind, i) => {
       world.spawn(kind, x - 5 + i * 2, z + (i % 2) * 2);
     });
     this.camera.snap(x, z);
@@ -211,6 +226,7 @@ export class GameView {
     this.seen.clear();
     const { cursed } = this.stage.lights;
     cursed.intensity = 0;
+    let steps = 0;
     for (const e of world.enemies) {
       this.seen.add(e.id);
       let slot = this.active.get(e.id);
@@ -229,6 +245,15 @@ export class GameView {
         cursed.position.set(actor.light.x, actor.light.y + 0.2, actor.light.z + 0.4);
         cursed.intensity = e.state === 'windup' ? 30 : 17;
       }
+      if (actor instanceof ForemanActor) {
+        steps = actor.animator.footfalls;
+        if (actor.strokes !== this.giant.strokes) {
+          this.giant.strokes = actor.strokes;
+          this.effects.boss.stroke(e.x, e.z, e.facing);
+        }
+        cursed.position.set(e.x, 2.9, e.z + 0.9);
+        cursed.intensity = actor.glow;
+      }
       if (actor.trail)
         this.effects.enemyTrail(
           e.id,
@@ -243,10 +268,15 @@ export class GameView {
     this.trader.update(world, dt);
     this.effects.beams.begin(dt);
     this.loot.update(world, this.effects.beams, this.stage.time.value);
+    this.boss.update(world, this.effects.beams, dt);
+    this.giant.steps = steps;
+    this.effects.boss.update(world, steps, dt);
     this.breathe(world);
     this.effects.update(world, this.hero, this.traps, alpha, dt);
     this.effects.beams.end();
     if (this.debug.mesh.visible) this.debug.update(world);
+    const boss = world.realm?.bosses.find((b) => b.phase === 'intro')?.spot ?? null;
+    this.camera.drawn = boss;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;
@@ -260,9 +290,10 @@ export class GameView {
   /** Every place has its own light and air. They change slowly while walking. */
   private breathe(world: World): void {
     const place = world.realm?.place;
-    const id = place?.id ?? 'none';
+    const rage = world.realm?.bosses.find((b) => b.active)?.body?.phase ?? 0;
+    const id = `${place?.id ?? 'none'}${rage}`;
     if (id === this.place) return;
-    const mood = place?.mood ?? PLAIN_MOOD;
+    const mood = { ...(place?.mood ?? PLAIN_MOOD), ...RAGE[rage] };
     const now = this.place === '';
     this.stage.lights.setMood(mood, now);
     this.stage.atmosphere.setMist(mood.mist, now);

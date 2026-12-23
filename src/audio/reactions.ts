@@ -29,6 +29,14 @@ const WARNING: Readonly<Record<string, SoundName>> = {
   bash: 'warnBash',
   shove: 'warnShove',
   burst: 'warnBurst',
+  hammerRight: 'warnHammerRight',
+  hammerLeft: 'warnHammerLeft',
+  hammerSlam: 'warnHammerSlam',
+  groundLine: 'warnGroundLine',
+  stomp: 'warnStomp',
+  bell: 'warnBell',
+  charge: 'warnCharge',
+  roar: 'warnRoar',
 };
 const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   leap: ['leap'],
@@ -39,7 +47,21 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   bash: ['slamWood'],
   shove: ['swingBig', { pitch: 0.8 }],
   burst: ['cursedBlast'],
+  hammerRight: ['bossSwing'],
+  hammerLeft: ['bossSwing', { pitch: 1.08 }],
+  hammerSlam: ['bossSlam'],
+  groundLine: ['bossSlam', { pitch: 1.2, gain: 0.8 }],
+  stomp: ['bossStomp'],
+  bell: ['bossBell'],
+  charge: ['bossRun'],
+  roar: ['bossRoar'],
 };
+const BOSS_CUE = {
+  start: 'bossStart',
+  phase: 'bossPhase',
+  cart: 'cartHit',
+  won: 'bossFalls',
+} as const satisfies Record<string, SoundName>;
 const DROP: Readonly<Record<Rarity, SoundName>> = {
   common: 'dropCommon',
   uncommon: 'dropUncommon',
@@ -148,15 +170,31 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'windup':
       out.play(WARNING[e.attack] ?? 'warnSwing', { x: e.x });
-      out.push(0.35, 0.3);
+      out.push(e.kind === 'foreman' ? 0.5 : 0.35, 0.3);
       break;
     case 'strike': {
       const [name, options] = STRIKE[e.attack] ?? ['swingBig'];
       out.play(name, { x: e.x, ...options });
       break;
     }
+    case 'boss':
+      out.play(BOSS_CUE[e.event], { x: e.x });
+      out.push(0.8, e.event === 'won' ? 3.5 : 1.2);
+      break;
+    case 'shock':
+      out.play('shockwave', { x: e.x });
+      break;
+    case 'pillar':
+      out.play('pillarBreak', { x: e.x });
+      out.push(0.8, 1);
+      break;
+    case 'graveSeal':
+      out.play('graveSeal');
+      out.push(0.8, 3);
+      break;
     case 'stagger':
-      if (e.kind !== 'rat' && e.kind !== 'bat')
+      if (e.kind === 'foreman') out.play('bossDazed', { x: e.x });
+      else if (e.kind !== 'rat' && e.kind !== 'bat')
         out.play('stagger', { x: e.x, pitch: e.kind === 'guard' ? 0.75 : 1 });
       break;
     case 'block':

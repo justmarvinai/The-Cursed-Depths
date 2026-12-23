@@ -138,6 +138,8 @@ export const BOSS = {
   intro: 2.7,
   /** The gate behind him opens this long after his death. */
   outro: 2.4,
+  /** His treasure falls when his body hits the ground. */
+  spoils: 2.25,
   /** Seconds between two uses of the same special move, at least and at most. */
   shock: [7, 10],
   bell: [12, 16],

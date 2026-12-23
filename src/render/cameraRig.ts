@@ -9,6 +9,10 @@ export class CameraRig {
   zoom = 1;
   /** A fixed view, used behind the title. Null follows the hero. */
   focus: { x: number; z: number } | null = null;
+  /** Something so important that the camera looks at it as well. */
+  drawn: { x: number; z: number } | null = null;
+  private pull = 0;
+  private last = { x: 0, z: 0 };
   /** Small practice rooms keep the camera near their middle. */
   roomy = false;
   private x = 0;
@@ -22,7 +26,7 @@ export class CameraRig {
   snap(x: number, z: number): void {
     this.x = this.focus?.x ?? this.clampX(x);
     this.z = this.focus?.z ?? this.clampZ(z);
-    this.trauma = this.kickX = this.kickZ = this.punch = 0;
+    this.trauma = this.kickX = this.kickZ = this.punch = this.pull = 0;
   }
 
   shake(amount: number): void {
@@ -53,6 +57,11 @@ export class CameraRig {
     this.time += dt;
     const ahead = 0.16;
     const share = this.roomy ? 1 : 0.72;
+    this.pull += ((this.drawn ? 0.55 : 0) - this.pull) * damp(2.2, dt);
+    if (this.drawn) this.last = this.drawn;
+    const { last, pull } = this;
+    x += (last.x - x) * pull;
+    z += (last.z - z) * pull;
     const gx = this.focus?.x ?? this.clampX(x * share + clamp(aimX - x, -7, 7) * ahead);
     const gz = this.focus?.z ?? this.clampZ(z * share + clamp(aimZ - z, -5, 5) * ahead);
     const k = damp(5.5, dt);
@@ -68,7 +77,7 @@ export class CameraRig {
     stage.aim(
       this.x + this.kickX * this.shakeScale,
       this.z + this.kickZ * this.shakeScale,
-      this.zoom * (1 + this.punch * this.shakeScale),
+      this.zoom * (1 + this.punch * this.shakeScale + this.pull * 0.22),
       noise3(t, 0, 3) * 0.75 * s,
       noise3(0, t, 9) * 0.6 * s,
       noise3(7, 2, t) * 0.03 * s,

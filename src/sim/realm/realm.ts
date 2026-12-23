@@ -632,10 +632,7 @@ export class Realm {
 
   onKill(world: World, e: Enemy): void {
     for (const b of this.bosses) if (b.body === e) b.win(world);
-    if (e.def.role === 'boss') {
-      this.shower(world, e);
-      return;
-    }
+    if (e.def.role === 'boss') return;
     const rng = world.lootRng;
     if (!e.elite && !rng.chance(GOLD.chance)) return;
     const depth = 1 + (e.floor - 1) * GOLD.perDepth;
@@ -650,11 +647,11 @@ export class Realm {
   }
 
   /** So much gold that it falls in several heaps. */
-  private shower(world: World, e: Enemy): void {
+  shower(world: World, x: number, z: number): void {
     const heaps = 9;
     for (let i = 0; i < heaps; i++) {
       const a = (i / heaps) * Math.PI * 2;
-      const at = { x: e.x + Math.sin(a) * 2.3, z: e.z + Math.cos(a) * 2.3 };
+      const at = { x: x + Math.sin(a) * 2.3, z: z + Math.cos(a) * 2.3 };
       world.field.resolve(at, 0.4);
       const amount = Math.round((BOSS.gold / heaps) * world.player.stats.goldFound);
       this.coins.push({ id: this.nextCoin++, x: at.x, z: at.z, amount, t: -0.3 });

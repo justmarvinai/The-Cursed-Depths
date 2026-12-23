@@ -31,7 +31,7 @@ export const foremanHall: PlacePlan = {
   x: 210,
   z: 110,
   mood: { sky: 0x6a5a86, ground: 0x4c2a26, light: 1, mist: 1.05 },
-  water: 0.12,
+  water: 0,
   stone: 0xb4a6bc,
   veins: 0.42,
   style: { lamps: 9, crystals: 7.5, goods: 9, rocks: 2.8, traces: 5 },

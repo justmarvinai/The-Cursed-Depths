@@ -104,6 +104,8 @@ export class Game {
   private slow = { left: 0, scale: 1 };
   private fadeTarget = 1;
   private deadTime = 0;
+  /** Something that waits for its turn. */
+  private later: { time: number; go: () => void } | null = null;
   private fpsTime = 0;
   private fpsFrames = 0;
   private busy = false;
@@ -310,6 +312,7 @@ export class Game {
     this.accumulator = 0;
     this.slow.left = 0;
     this.deadTime = 0;
+    this.later = null;
     this.audio.setPaused(false);
     this.audio.setMood('fight');
     useUi.getState().set({
@@ -727,9 +730,16 @@ export class Game {
       calm ? player.z : this.aim.z,
     );
     if (screen === 'hero') view.portraits.update(player, dt);
-    if (playing) this.audio.follow(this.world, view.hero.animator.footfalls);
+    if (playing) this.audio.follow(this.world, view.hero.animator.footfalls, view.giant);
     this.overlay.visible = playing || screen === 'paused';
     this.overlay.update(this.world, view, time);
+    if (playing && this.later) {
+      this.later.time -= dt;
+      if (this.later.time <= 0) {
+        this.later.go();
+        this.later = null;
+      }
+    }
     if (screen === 'playing') {
       this.saver.tick(this.world, time);
       this.publish();
@@ -767,6 +777,10 @@ export class Game {
         this.slow = { left: 0.42, scale: 0.3 };
         this.saver.soon();
         break;
+      case 'triumph':
+        this.slow = { left: 1.7, scale: 0.22 };
+        this.saver.soon();
+        break;
       case 'save':
         this.saver.soon();
         break;
@@ -787,7 +801,11 @@ export class Game {
     else if (e.type === 'bagFull') hint(TEXT.item.bagFull);
     else if (e.type === 'levelUp') {
       const { points } = this.world.player.growth;
-      announce(TEXT.item.charLevel(e.charLevel), 'place', TEXT.item.levelUp);
+      const words = (): void => announce(TEXT.item.charLevel(e.charLevel), 'place', TEXT.item.levelUp);
+      // A victory over a boss has the screen for itself first.
+      if (this.world.realm?.bosses.some((b) => b.phase === 'won' && b.seal.t < 1))
+        this.later = { time: 3.4, go: words };
+      else words();
       // Later the mark beside the health bar is enough.
       if (e.charLevel === 2) hint(TEXT.item.levelUpHint(points, TEXT.keyName(this.input.keys.inventory)));
     } else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
@@ -837,6 +855,7 @@ export class Game {
     const { world } = this;
     const p = world.player;
     const { hud, set } = useUi.getState();
+    const boss = world.realm?.bosses.find((b) => b.active);
     const next: Hud = {
       health: Math.max(0, Math.ceil(p.health)),
       maxHealth: p.maxHealth,
@@ -850,6 +869,9 @@ export class Game {
       charLevel: p.growth.charLevel,
       xp: Math.round((p.growth.xp / p.growth.needed) * 200) / 200,
       points: p.growth.points,
+      boss: boss ? boss.spot.id : '',
+      bossHealth: boss?.body ? Math.ceil(Math.max(0, boss.body.health / boss.body.maxHealth) * 400) / 400 : 1,
+      bossOpen: boss?.body?.state === 'stagger',
     };
     for (const k of Object.keys(next) as (keyof Hud)[])
       if (hud[k] !== next[k]) {

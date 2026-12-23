@@ -65,7 +65,7 @@ export class EnemyLook {
     this.time += dt;
     this.flash = Math.max(0, this.flash - dt * 9);
     // A big body that turns fully white hides its own attack, so it flashes less.
-    u.uFlash.value = this.flash * clamp(1.3 - e.radius * 1.1, 0.45, 0.85);
+    u.uFlash.value = this.flash * clamp(1.3 - e.radius * 1.15, 0.3, 0.85);
     let charge = 0;
     if (e.state === 'windup')
       charge = 0.25 + smoothstep(0.3, 1, e.attackPhase(t)) * (e.attack?.heavy ? 1.1 : 0.6);
@@ -73,8 +73,10 @@ export class EnemyLook {
     this.charge += (charge - this.charge) * Math.min(1, dt * 16);
     u.uCharge.value = this.charge;
     const dead = e.state === 'dead';
-    u.uDissolve.value = dead ? smoothstep(0.42, CORPSE_TIME, t) : 0;
-    u.uGlow.value = dead ? Math.max(0, 1 - t * 2.4) : e.state === 'windup' ? 1 + this.charge : 1;
+    // Whoever is important takes longer to fall apart.
+    const slow = e.corpseTime / CORPSE_TIME;
+    u.uDissolve.value = dead ? smoothstep(slow > 1 ? slow : 0.42, e.corpseTime, t) : 0;
+    u.uGlow.value = dead ? Math.max(0, 1 - (t * 2.4) / slow) : e.state === 'windup' ? 1 + this.charge : 1;
 
     // The strongest message wins: elite, then cursed light, then poison and shadow.
     goal.setRGB(0, 0, 0);

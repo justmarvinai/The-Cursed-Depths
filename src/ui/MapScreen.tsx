@@ -17,6 +17,7 @@ const LEGEND: readonly MapMark[] = [
   'gate',
   'crack',
   'seal',
+  'boss',
   'exit',
 ];
 

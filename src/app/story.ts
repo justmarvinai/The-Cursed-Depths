@@ -4,7 +4,7 @@ import type { World } from '../sim/world.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 
 /** What the game has to do after an event, beyond showing a message. */
-export type Consequence = 'camp' | 'trader' | 'found' | 'ending' | 'save' | 'victory' | null;
+export type Consequence = 'camp' | 'trader' | 'found' | 'ending' | 'save' | 'victory' | 'triumph' | null;
 
 /** Turns what happens in the open world into words for the player. */
 export function tell(e: SimEvent, world: World): Consequence {
@@ -35,7 +35,7 @@ export function tell(e: SimEvent, world: World): Consequence {
       hint(TEXT.gateOpen);
       return 'save';
     case 'sealed':
-      hint(TEXT.sealed(e.left));
+      hint(e.boss ? TEXT.guarded : TEXT.sealed(e.left));
       return null;
     case 'locked':
       hint(realm.near?.use === 'camp' ? TEXT.locked.camp : TEXT.locked.chest);
@@ -53,6 +53,25 @@ export function tell(e: SimEvent, world: World): Consequence {
       announce(TEXT.ambushWon, 'cleared', seal ? TEXT.sealBroken(realm.sealsLeft) : '');
       return 'victory';
     }
+    case 'boss':
+      if (e.event === 'cart') hint(TEXT.boss.cart);
+      if (e.event === 'cart') return null;
+      if (e.event === 'won') {
+        announce(TEXT.boss.won, 'cleared', TEXT.boss.wonSub);
+        return 'triumph';
+      }
+      announce(
+        e.phase === 0 ? TEXT.enemy.foreman : TEXT.boss.phase[e.phase - 1],
+        'danger',
+        TEXT.boss.line[e.phase],
+      );
+      return null;
+    case 'pillar':
+      hint(TEXT.boss.pillar);
+      return null;
+    case 'graveSeal':
+      useUi.getState().set({ found: { id: e.boss, count: 1, all: 4 } });
+      return 'found';
     case 'descend':
       return 'ending';
     case 'upgrade': {

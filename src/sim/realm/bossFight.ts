@@ -21,10 +21,12 @@ export interface BossRecord {
   won: boolean;
   /** Seconds the last fight took. */
   time: number;
+  /** What he guarded has fallen to the ground. */
+  paid: boolean;
   /** The player has picked up his grave seal. */
   taken: boolean;
 }
-export const freshBoss = (): BossRecord => ({ tries: 0, won: false, time: 0, taken: false });
+export const freshBoss = (): BossRecord => ({ tries: 0, won: false, time: 0, paid: false, taken: false });
 
 /** Bars and pillars of the hall, for the collision map. */
 export function addHall(field: RoomField, spot: BossSpot): void {
@@ -64,7 +66,8 @@ export class BossFight {
     if (!record.won) return;
     this.phase = 'won';
     const [x0, z0, x1, z1] = spot.hall;
-    if (!record.taken) Object.assign(this.seal, { x: (x0 + x1) / 2, z: (z0 + z1) / 2, t: 99 });
+    if (!record.taken || !record.paid)
+      Object.assign(this.seal, { x: (x0 + x1) / 2, z: (z0 + z1) / 2, t: 99 });
   }
 
   get active(): boolean {
@@ -131,6 +134,7 @@ export class BossFight {
         return;
       case 'won':
         if (this.timer <= 0 && this.timer + dt > 0) this.lock(world, false);
+        if (!record.paid && this.seal.t >= BOSS.spoils) this.pay(world);
     }
   }
 
@@ -147,7 +151,7 @@ export class BossFight {
 
   /** He falls. What he guarded belongs to the player. */
   win(world: World): void {
-    const { spot, record, depth } = this;
+    const { spot, record } = this;
     const body = this.body;
     if (!body || this.phase === 'won') return;
     this.phase = 'won';
@@ -162,11 +166,18 @@ export class BossFight {
     this.seal.t = 0;
     world.emit({ type: 'boss', boss: spot.id, x: body.x, z: body.z, event: 'won', phase: body.phase });
     gainXp(world, XP.boss);
+  }
+
+  /** Equipment, a potion and gold. Also when the game was closed while he fell. */
+  private pay(world: World): void {
+    const { spot, record, depth, seal: at } = this;
+    record.paid = true;
     const rng = new Rng(hash(`${this.seed}/${spot.id}`), 14);
     const prize = makeUnique(rng, world.loot.nextId++, BOSS.prize, Loot.levelAt(world, depth));
     world.loot.drop(world, prize, at.x, at.z + 1.2);
     world.loot.from(world, rng, 'boss', at.x, at.z, depth);
     world.dropPotion(at.x - 1.4, at.z + 0.8);
+    world.realm?.shower(world, at.x, at.z);
   }
 
   /** Can it be picked up? */

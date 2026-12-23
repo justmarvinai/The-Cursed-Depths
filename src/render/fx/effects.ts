@@ -8,9 +8,11 @@ import { BODY } from '../characters/enemyActors.ts';
 import type { HeroActor } from '../characters/heroActor.ts';
 import type { WeaponSample } from '../characters/placement.ts';
 import type { ModelLibrary } from '../models/library.ts';
+import type { BossView } from '../scene/bossView.ts';
 import type { WorldLights } from '../scene/lights.ts';
 import type { TrapView } from '../scene/trapView.ts';
 import { Beams } from './beams.ts';
+import { BossEffects } from './bossEffects.ts';
 import { Bubbles } from './bubbles.ts';
 import { CURSE, DANGER, DUST, Emitter, HEAL, PALE, r, SOOT, STEEL } from './emitter.ts';
 import { FlyingBlades } from './flyingBlades.ts';
@@ -30,6 +32,7 @@ export class Effects {
   private readonly hazards: HazardEffects;
   private readonly realm: RealmEffects;
   private readonly loot: LootEffects;
+  readonly boss: BossEffects;
   readonly beams = new Beams();
   readonly blades: FlyingBlades;
   private readonly bubbles = new Bubbles();
@@ -49,11 +52,13 @@ export class Effects {
     lights: WorldLights,
     camera: CameraRig,
     amount: number,
+    bossView: BossView,
   ) {
     this.fx = new Emitter(library, material, crystal, lights, camera, amount);
     this.hazards = new HazardEffects(this.fx);
     this.realm = new RealmEffects(this.fx);
     this.loot = new LootEffects(this.fx, this.beams);
+    this.boss = new BossEffects(this.fx, bossView);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
     this.group.add(
@@ -71,6 +76,7 @@ export class Effects {
   clear(): void {
     this.fx.clear();
     this.hazards.clear();
+    this.boss.clear();
     this.loot.clear();
     this.blades.clear();
     this.trail.clear();
@@ -184,6 +190,7 @@ export class Effects {
         this.loot.handle(e, world);
         this.hazards.handle(e);
         this.realm.handle(e, world);
+        this.boss.handle(e, world);
     }
   }
 
@@ -277,6 +284,7 @@ export class Effects {
     const enemy = world.enemies.find((n) => n.id === e.enemy);
     const attack = ENEMIES[e.kind].attacks.find((a) => a.id === e.attack);
     if (!enemy || !attack) return;
+    if (e.kind === 'foreman') this.boss.windup(e, world);
     const reach = attack.reach * enemy.size;
     if (attack.kind === 'swoop')
       fx.marks.add(MARK.lane, e.x, e.z, reach, e.duration, DANGER, {
@@ -287,7 +295,7 @@ export class Effects {
       });
     else if (attack.kind === 'burst')
       fx.marks.add(MARK.sector, e.x, e.z, reach, e.duration, DANGER, { owner: e.enemy, power: 1.1 });
-    else if (attack.kind === 'swing' && e.heavy)
+    else if (attack.kind === 'swing' && e.heavy && e.kind !== 'foreman')
       fx.marks.add(MARK.sector, e.x, e.z, reach + attack.lunge, e.duration, DANGER, {
         angle: enemy.facing,
         arc: attack.arc,
@@ -309,6 +317,11 @@ export class Effects {
     const { fx } = this;
     const { marks, lights, camera } = fx;
     const ahead = (d: number): [number, number] => [e.x + dirX(e.facing) * d, e.z + dirZ(e.facing) * d];
+    if (e.kind === 'foreman') {
+      this.boss.strike(e);
+      if (/^hammer|Line$/.test(e.attack)) this.redTrail(e.enemy, 1.5);
+      return;
+    }
     switch (e.attack) {
       case 'overhead': {
         const [x, z] = ahead(1.75);
@@ -355,10 +368,7 @@ export class Effects {
         fx.dust(e.x, 0.05, e.z, 4, 0.2, 1.2, 0.24, DUST, 0.4, 0.5);
         break;
       case 'sideswing': {
-        const free = this.trailOwners.indexOf(-1);
-        const i = Math.max(free, 0);
-        this.trailOwners[i] = e.enemy;
-        this.enemyTrails[i].start(0xff6a3a, 0.9);
+        this.redTrail(e.enemy, 0.9);
         break;
       }
       default: {
@@ -367,6 +377,12 @@ export class Effects {
         fx.dust(x, 0.05, z, 6, 0.4, 1.8, 0.32);
       }
     }
+  }
+
+  private redTrail(owner: number, power: number): void {
+    const i = Math.max(this.trailOwners.indexOf(-1), 0);
+    this.trailOwners[i] = owner;
+    this.enemyTrails[i].start(0xff6a3a, power);
   }
 
   // ---- Every frame

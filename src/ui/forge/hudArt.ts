@@ -52,6 +52,26 @@ export function healthFrame(): string {
   return p.svg(1.6);
 }
 
+/** Frame around the life of a boss, a spear point at both ends. Three parts: 60 units left and right. */
+export function bossFrame(): string {
+  const p = new Piece(0, 0, 240, 56);
+  const outer: V2[] = [
+    [4, 28],
+    [30, 13],
+    [210, 13],
+    [236, 28],
+    [210, 43],
+    [30, 43],
+  ];
+  p.path(`M${inset(outer, 3).join('L')}Z`, '#0c0807');
+  for (const side of mirror)
+    for (const up of mirror)
+      thorn(p, [120 + side * 86, 28 + up * 13], [120 + side * 102, 28 + up * 25], 8, IRON, 0.05);
+  rim(p, outer, 2.8, 1.7, 2.6, IRON, 3);
+  for (const side of mirror) gem(p, 120 + side * 101, 28, 5, AMBER);
+  return p.svg(1.6);
+}
+
 /** End of the short spear below a banner. */
 export function twigEnd(): string {
   const p = new Piece(0, -26, 130, 52);

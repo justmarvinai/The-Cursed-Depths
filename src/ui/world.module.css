@@ -55,7 +55,7 @@
 
 /* ---- Map */
 .map {
-  width: min(calc(100vw - 2rem), 138vh);
+  width: min(calc(100vw - 2rem), 176vh);
 }
 .map h2 {
   position: absolute;
@@ -72,7 +72,7 @@
 }
 .sheet {
   position: relative;
-  aspect-ratio: 180 / 132;
+  aspect-ratio: 240 / 132;
   box-shadow:
     0 0 0 2px #0a0706,
     inset 0 0 6rem rgba(40, 20, 8, 0.7);

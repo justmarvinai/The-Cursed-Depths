@@ -307,7 +307,7 @@ export class Hazards {
   callCart(world: World, id: number, dir: 1 | -1, wait = 0): boolean {
     const track = this.tracks[id];
     const c = track?.cart;
-    if (!c || c.state !== 'away') return false;
+    if (c?.state !== 'away') return false;
     this.warn(world, track, c, dir, wait);
     return true;
   }

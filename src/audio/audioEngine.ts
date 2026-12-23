@@ -33,6 +33,7 @@ export class AudioEngine {
   private nearness = 1;
   private nextCrackle = 0;
   private steps = 0;
+  private readonly bossSeen = { steps: 0, strokes: 0 };
   private mood: 'title' | 'fight' | 'death' = 'title';
   private paused = false;
   private hidden = false;
@@ -205,7 +206,7 @@ export class AudioEngine {
     g.setTargetAtTime(1, c.currentTime + time, 0.25);
   }
 
-  follow(world: World, footfalls: number): void {
+  follow(world: World, footfalls: number, boss: { steps: number; strokes: number }): void {
     // Practice rooms do not scroll all the way, so the ears stay a little behind.
     this.listenerX = world.player.x * (world.realm ? 1 : 0.75);
     this.crackle(world);
@@ -213,6 +214,7 @@ export class AudioEngine {
       this.steps = footfalls;
       if (world.player.state !== 'dash') this.play('step', { x: world.player.x });
     }
+    this.giant(world, boss);
   }
 
   /** Things far away are quiet, and beyond hearing they are not played at all. */
@@ -224,6 +226,20 @@ export class AudioEngine {
     }
     react(this, e, world);
     this.nearness = 1;
+  }
+
+  /** The heavy steps of a boss, and his hammer while he still works. */
+  private giant(world: World, seen: { steps: number; strokes: number }): void {
+    const body = world.realm?.bosses.find((b) => b.body)?.body;
+    const { bossSeen } = this;
+    if (body && body.state !== 'dead') {
+      const d = Math.hypot(body.x - world.player.x, body.z - world.player.z);
+      const gain = 1 - smoothstep(4, 30, d);
+      if (seen.steps !== bossSeen.steps && gain > 0) this.play('bossStep', { x: body.x, gain });
+      if (seen.strokes !== bossSeen.strokes && gain > 0) this.play('bossWork', { x: body.x, gain });
+    }
+    bossSeen.steps = seen.steps;
+    bossSeen.strokes = seen.strokes;
   }
 
   /** Burning camps nearby. */

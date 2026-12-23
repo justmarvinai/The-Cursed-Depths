@@ -215,6 +215,9 @@ describe('the Cursed Foreman', () => {
     b.takeHit(w, 1e6, true, { ...HIT }, 0);
     const seen = steps(0.2);
     expect(seen).toContainEqual(expect.objectContaining({ type: 'boss', event: 'won' }));
+    expect(w.loot.list).toHaveLength(0);
+    // His treasure falls together with him. The player stands aside.
+    steps(BOSS.spoils);
     expect(w.loot.list).toHaveLength(3);
     for (const l of w.loot.list) expect(['rare', 'epic', 'legendary']).toContain(l.item.rarity);
     expect(w.loot.list.some((l) => l.item.unique === 'foremans-maul')).toBe(true);

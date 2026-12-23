@@ -55,8 +55,14 @@ function bosses(raw: unknown): RunState['bosses'] {
   if (typeof raw !== 'object' || raw === null) return out;
   for (const [id, b] of Object.entries(raw as Raw)) {
     if (typeof b !== 'object' || b === null) continue;
-    const { tries, won, time, taken } = b as Raw;
-    out[id] = { tries: num(tries, 0), won: flag(won), time: num(time, 0), taken: flag(won) && flag(taken) };
+    const { tries, won, time, paid, taken } = b as Raw;
+    out[id] = {
+      tries: num(tries, 0),
+      won: flag(won),
+      time: num(time, 0),
+      paid: flag(won) && flag(paid),
+      taken: flag(won) && flag(taken),
+    };
   }
   return out;
 }

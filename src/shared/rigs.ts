@@ -148,11 +148,26 @@ export const TRADER: HumanProportions = {
   foot: [0.12, 0.1, -0.02],
 };
 
+/** The first boss. Arms like beams, legs like pillars. Drawn half as large again. */
+export const FOREMAN: HumanProportions = {
+  hips: [0, 0.98, 0],
+  spine: [0, 1.12, 0.02],
+  chest: [0, 1.34, 0.03],
+  head: [0, 1.63, 0.14],
+  arm: [0.37, 1.53, 0.01],
+  elbow: [0.57, 1.2, -0.01],
+  hand: [0.71, 0.87, 0.08],
+  leg: [0.17, 0.94, 0],
+  knee: [0.2, 0.53, 0.02],
+  foot: [0.215, 0.1, -0.02],
+};
+
 export const RIGS = {
   hero: humanRig('hero', HERO),
   miner: humanRig('miner', MINER),
   powderMan: humanRig('powderMan', POWDER),
   timberGuard: humanRig('timberGuard', GUARD),
+  foreman: humanRig('foreman', FOREMAN),
   lanternBearer: humanRig('lanternBearer', LANTERN),
   trader: humanRig('trader', TRADER),
   bat: {

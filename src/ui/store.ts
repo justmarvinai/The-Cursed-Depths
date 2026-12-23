@@ -58,6 +58,12 @@ export interface Hud {
   xp: number;
   /** Attribute points that wait to be spent. */
   points: number;
+  /** The boss that is being fought, empty otherwise. */
+  boss: string;
+  /** Share of his health, 0 to 1. */
+  bossHealth: number;
+  /** He is dazed: this is the moment to hit him. */
+  bossOpen: boolean;
 }
 
 /** A piece that was just picked up. */
@@ -122,6 +128,9 @@ export const useUi = create<UiState>()((set, get) => ({
     charLevel: 1,
     xp: 0,
     points: 0,
+    boss: '',
+    bossHealth: 1,
+    bossOpen: false,
   },
   emptyPotion: 0,
   banner: null,

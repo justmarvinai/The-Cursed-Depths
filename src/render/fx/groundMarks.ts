@@ -25,6 +25,8 @@ export interface MarkOptions {
   owner?: number;
   /** Lanes: half of the length. The mark starts at the given point and reaches forward. */
   length?: number;
+  /** Added to the angle, for several lanes of one owner. */
+  offset?: number;
 }
 
 interface Mark {
@@ -161,7 +163,9 @@ export class GroundMarks {
     m.mesh.visible = true;
     const length = options.length ?? 0;
     m.mesh.userData.length = length;
-    m.mesh.rotation.y = options.angle ?? Math.random() * 6;
+    const offset = options.offset ?? 0;
+    m.mesh.userData.offset = offset;
+    m.mesh.rotation.y = (options.angle ?? Math.random() * 6) + offset;
     this.put(m, x, z);
     m.mesh.scale.set(radius, 1, length || radius);
     (m.uniforms.uSize.value as THREE.Vector2).set(radius, length || radius);
@@ -186,7 +190,7 @@ export class GroundMarks {
   follow(owner: number, x: number, z: number, angle: number): void {
     for (const m of this.lights)
       if (m.mesh.visible && m.owner === owner) {
-        m.mesh.rotation.y = angle;
+        m.mesh.rotation.y = angle + (m.mesh.userData.offset as number);
         this.put(m, x, z);
       }
   }
