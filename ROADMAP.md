@@ -1,13 +1,13 @@
 # Roadmap to 1.0
 
-**Status: milestone 1 is built and waits for the owner's test. Milestone 2 does not start before the approval.**
+**Status: milestone 2 is finished and waits for your test. Milestone 3 starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
 |     # | Milestone           | Version | What you get                                      | Status        |
 | ----: | ------------------- | ------- | ------------------------------------------------- | ------------- |
-|     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | ready to test |
-|     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | planned       |
+|     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | done          |
+|     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | ready to test |
 |     3 | Into the Deep       | 0.3     | Random floors, doors, map, saving                 | planned       |
 |     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | planned       |
 |     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | planned       |
@@ -59,7 +59,7 @@ The first five milestones build the systems and finish layer 1 to final quality.
 
 **Goal:** a real run through nine random floors.
 
-- Floor generator with all 27 room templates of layer 1
+- Floor generator with all 27 room templates of layer 1. This makes a level something to explore: 5 to 9 connected rooms with branches and secrets
 - Doors, room transitions, exit shaft
 - Normal, trap, elite, treasure and secret rooms, Cursed Altars, healing spring
 - Minimap and map screen

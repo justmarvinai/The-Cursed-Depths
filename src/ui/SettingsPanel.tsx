@@ -7,7 +7,7 @@ import css from './ui.module.css';
 
 type Tab = keyof typeof TEXT.tabs;
 type NumberSetting = 'master' | 'effects' | 'ambience' | 'shake' | 'flash';
-type FlagSetting = 'holdAttack' | 'damageNumbers' | 'showFps';
+type FlagSetting = 'damageNumbers' | 'showFps';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -111,9 +111,7 @@ function Picture() {
           onPick={(v) => (v === 'on') !== full && void toggleFullscreen()}
         />
       </Row>
-      <Slider name="shake" label={TEXT.shake} />
       <Slider name="flash" label={TEXT.flash} />
-      <Flag name="damageNumbers" label={TEXT.numbers} />
       <Flag name="showFps" label={TEXT.fps} />
     </>
   );
@@ -223,7 +221,12 @@ export function SettingsPanel() {
               <Slider name="ambience" label={TEXT.ambience} />
             </>
           )}
-          {tab === 'play' && <Flag name="holdAttack" label={TEXT.holdAttack} hint={TEXT.holdAttackHint} />}
+          {tab === 'play' && (
+            <>
+              <Slider name="shake" label={TEXT.shake} />
+              <Flag name="damageNumbers" label={TEXT.numbers} />
+            </>
+          )}
           {tab === 'keys' && <Keys />}
         </div>
         <div className={css.panelFoot}>

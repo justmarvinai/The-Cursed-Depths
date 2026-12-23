@@ -1,0 +1,270 @@
+import * as THREE from 'three';
+import { DASH, PLAYER } from '../../content/balance.ts';
+import { POTION } from '../../content/hazards.ts';
+import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
+import type { Player } from '../../sim/entities/player.ts';
+import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
+import type { ModelLibrary } from '../models/library.ts';
+import { castSimpleShadow } from '../models/shadowRange.ts';
+import { Cape, type CapeBody } from './cape.ts';
+import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
+import { HERO_STYLE } from './humanStyles.ts';
+import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
+import { P } from './pose.ts';
+import { createSkinned } from './skinnedModel.ts';
+
+const palm = new THREE.Vector3();
+const neck = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+const turn = new THREE.Quaternion();
+const size = new THREE.Vector3();
+
+export class HeroActor {
+  readonly group = new THREE.Group();
+  readonly material: SculptMaterial;
+  readonly animator = new HumanAnimator(HERO_STYLE);
+  readonly root = new THREE.Matrix4();
+  /** Filled every frame while the blade cuts: where it was between the last frame and this one. */
+  readonly trail: WeaponSample[] = Array.from({ length: 10 }, () => ({
+    base: new THREE.Vector3(),
+    tip: new THREE.Vector3(),
+  }));
+  trailCount = 0;
+  private readonly body: THREE.SkinnedMesh;
+  private readonly sword: THREE.Mesh;
+  private readonly bottle: THREE.Mesh;
+  private readonly cape: Cape;
+  private readonly capeBody: CapeBody;
+  private readonly chest = new THREE.Matrix4();
+  private readonly input: HumanInput = {
+    x: 0,
+    z: 0,
+    yaw: 0,
+    vx: 0,
+    vz: 0,
+    clip: null,
+    phase: 0,
+    key: '',
+    fade: 0.1,
+    tremble: 0,
+    striding: false,
+  };
+  private readonly previous = { phase: 0, x: 0, z: 0, yaw: 0, attack: '' };
+  private action = 0;
+  private lastState = '';
+  private flash = 0;
+
+  constructor(library: ModelLibrary, detail: THREE.Texture) {
+    this.material = createSculptMaterial(detail, 0.85);
+    this.body = createSkinned(library.get('hero'), this.material, this.animator.solver.matrices);
+    this.body.matrixAutoUpdate = false;
+    this.sword = new THREE.Mesh(
+      library.get('longsword').geometry,
+      createSculptMaterial(detail, 0.35, this.material.u),
+    );
+    this.sword.castShadow = true;
+    castSimpleShadow(this.sword);
+    this.sword.matrixAutoUpdate = false;
+    this.sword.frustumCulled = false;
+    this.bottle = new THREE.Mesh(library.get('potion').geometry, createSculptMaterial(detail, 0.4));
+    this.bottle.castShadow = true;
+    castSimpleShadow(this.bottle);
+    this.bottle.matrixAutoUpdate = false;
+    this.bottle.frustumCulled = false;
+    const cloth = createSculptMaterial(detail, 0.5, this.material.u);
+    cloth.side = THREE.DoubleSide;
+    this.cape = new Cape(cloth, HERO_STYLE.scale);
+    const capsule = (r: number) => ({
+      a: new THREE.Vector3(),
+      b: new THREE.Vector3(),
+      r: r * HERO_STYLE.scale,
+    });
+    this.capeBody = {
+      capsules: [
+        capsule(0.215),
+        capsule(0.2),
+        capsule(0.125),
+        capsule(0.125),
+        capsule(0.105),
+        capsule(0.105),
+        capsule(0.12),
+      ],
+    };
+    this.group.add(this.body, this.sword, this.bottle, this.cape.mesh);
+  }
+
+  reset(): void {
+    this.animator.reset();
+    this.cape.reset();
+    this.lastState = '';
+    this.flash = 0;
+  }
+
+  hurt(angle: number, yaw: number, heavy: boolean): void {
+    this.flash = 1;
+    this.animator.hit(angle, yaw, heavy ? 13 : 8);
+  }
+
+  /** Bones and place of the current pose, for the ghosts of a dash. */
+  copyPose(matrices: Float32Array, root: THREE.Matrix4): void {
+    matrices.set(this.animator.solver.matrices);
+    root.copy(this.root);
+  }
+
+  /** World position of a joint of the last frame. */
+  joint(index: number, out: THREE.Vector3): THREE.Vector3 {
+    return out.copy(this.animator.solver.joints[index]).applyMatrix4(this.root);
+  }
+
+  update(p: Player, alpha: number, dt: number): void {
+    const x = lerp(p.px, p.x, alpha);
+    const z = lerp(p.pz, p.z, alpha);
+    const yaw = lerpAngle(p.pfacing, p.facing, alpha);
+    const t = smoothTime(p, alpha);
+    const i = this.input;
+    i.x = x;
+    i.z = z;
+    i.yaw = yaw;
+    i.vx = p.vx;
+    i.vz = p.vz;
+    i.fade = 0.12;
+    i.tremble = 0;
+    i.striding = (p.state === 'attack' || p.state === 'drink') && Math.hypot(p.vx, p.vz) > 0.8;
+    const fresh =
+      p.state !== this.lastState ||
+      (p.state === 'attack' && t < this.previous.phase - 1e-4 && p.attack?.id !== this.previous.attack);
+    if (fresh) this.action++;
+    this.lastState = p.state;
+    switch (p.state) {
+      case 'attack':
+        i.clip = p.attack?.id ?? null;
+        i.phase = p.attackPhase(t);
+        i.fade = 0.055;
+        if (i.striding && p.freeze <= 0) {
+          i.vx = (p.x - p.px) * 60;
+          i.vz = (p.z - p.pz) * 60;
+        }
+        break;
+      case 'drink':
+        i.clip = 'drink';
+        i.phase = clamp(t / POTION.time, 0, 1);
+        break;
+      case 'dash':
+        i.clip = 'dash';
+        i.phase = clamp(t / DASH.duration, 0, 1);
+        i.fade = 0.05;
+        i.vx = (p.x - p.px) * 60;
+        i.vz = (p.z - p.pz) * 60;
+        break;
+      case 'stagger':
+        i.clip = 'stagger';
+        i.phase = clamp(t / PLAYER.heavyStagger, 0, 1);
+        i.fade = 0.04;
+        break;
+      case 'dead':
+        i.clip = 'dead';
+        i.phase = t / 1.1;
+        i.fade = 0.08;
+        break;
+      default:
+        i.clip = null;
+        i.phase = 0;
+    }
+    i.key = `${p.state}${p.attack?.id ?? ''}${this.action}`;
+    this.animator.update(i, dt);
+    const pose = this.animator.current;
+    this.sampleTrail(i, p);
+
+    placeRoot(this.root, x, z, yaw, HERO_STYLE.scale, pose[P.lift], pose[P.tip], pose[P.tilt]);
+    this.body.matrix.copy(this.root);
+    this.body.matrixWorldNeedsUpdate = true;
+    this.sword.matrix.multiplyMatrices(this.root, this.animator.solver.weapon);
+    this.sword.matrixWorldNeedsUpdate = true;
+    this.updateBottle(p.state === 'drink' ? i.phase : -1);
+    this.updateCape(dt);
+    this.flash = Math.max(0, this.flash - dt * 7);
+    this.material.u.uFlash.value = this.flash * 0.75;
+  }
+
+  /** The potion follows the left hand and tips towards the mouth. */
+  private updateBottle(phase: number): void {
+    this.bottle.visible = phase >= 0 && phase < 0.93;
+    if (!this.bottle.visible) return;
+    const { joints } = this.animator.solver;
+    palm.subVectors(joints[9], joints[8]).normalize().multiplyScalar(0.09).add(joints[9]);
+    const drinking = smoothstep(0.2, 0.36, phase) * (1 - smoothstep(0.74, 0.9, phase));
+    neck
+      .copy(joints[3])
+      .add(size.set(0, 0.1, 0.1))
+      .sub(palm)
+      .normalize()
+      .addScaledVector(UP, -0.35 * drinking)
+      .multiplyScalar(drinking)
+      .addScaledVector(UP, 1 - drinking);
+    if (neck.lengthSq() < 1e-4) neck.copy(UP);
+    turn.setFromUnitVectors(UP, neck.normalize());
+    const scale = 1.2;
+    palm.addScaledVector(neck, -0.12 * scale);
+    this.bottle.matrix.compose(palm, turn, size.setScalar(scale)).premultiply(this.root);
+    this.bottle.matrixWorldNeedsUpdate = true;
+  }
+
+  private updateCape(dt: number): void {
+    const s = this.animator.solver;
+    this.chest.fromArray(s.matrices, 2 * 16).premultiply(this.root);
+    const pairs: [number, number][] = [
+      [0, 2],
+      [2, 3],
+      [10, 11],
+      [13, 14],
+      [11, 12],
+      [14, 15],
+    ];
+    pairs.forEach(([a, b], k) => {
+      const c = this.capeBody.capsules[k];
+      this.joint(a, c.a);
+      this.joint(b, c.b);
+    });
+    const head = this.capeBody.capsules[6];
+    this.joint(4, head.a);
+    this.joint(7, head.b);
+    this.cape.update(this.chest, this.capeBody, dt);
+  }
+
+  /** Re-poses the hero a few times between frames, so fast swings leave a round trail. */
+  private sampleTrail(i: HumanInput, p: Player): void {
+    const last = this.previous;
+    this.trailCount = 0;
+    const cutting = p.state === 'attack' && i.clip !== null && i.phase > 0.96 && last.phase < 2.3;
+    if (cutting && i.clip && i.phase > last.phase && last.attack === i.clip) {
+      const pose = this.animator.current.slice();
+      const n = Math.min(this.trail.length, 2 + Math.ceil((i.phase - last.phase) * 9));
+      for (let k = 1; k <= n; k++) {
+        const u = k / n;
+        const phase = lerp(last.phase, i.phase, u);
+        if (phase < 0.96 || phase > 2.3) continue;
+        this.animator.solveAt(i.clip, phase);
+        placeRoot(
+          this.root,
+          lerp(last.x, i.x, u),
+          lerp(last.z, i.z, u),
+          lerpAngle(last.yaw, i.yaw, u),
+          HERO_STYLE.scale,
+          0,
+          0,
+          0,
+        );
+        const s = this.trail[this.trailCount++];
+        const { weaponBase, bladeDirection } = this.animator.solver;
+        s.base.copy(weaponBase).addScaledVector(bladeDirection, 0.42).applyMatrix4(this.root);
+        s.tip.copy(weaponBase).addScaledVector(bladeDirection, 1.3).applyMatrix4(this.root);
+      }
+      this.animator.solver.solve(pose);
+    }
+    last.phase = p.state === 'attack' ? i.phase : 0;
+    last.x = i.x;
+    last.z = i.z;
+    last.yaw = i.yaw;
+    last.attack = i.clip ?? '';
+  }
+}

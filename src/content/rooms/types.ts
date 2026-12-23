@@ -1,0 +1,85 @@
+/**
+ * Handmade rooms. One character is one square metre: '#' is rock, '.' is floor.
+ * The outline is softened and roughened when the room is built, so walls never look like blocks.
+ */
+export type PropKind =
+  | 'crate'
+  | 'barrel'
+  | 'mineCart'
+  | 'rockA'
+  | 'rockB'
+  | 'rockC'
+  | 'crystals'
+  | 'bucket'
+  | 'sack'
+  | 'shovel'
+  | 'pickaxeProp'
+  | 'ropeCoil'
+  | 'bones'
+  | 'post'
+  | 'beam'
+  | 'brace'
+  | 'lantern'
+  | 'gate'
+  | 'bars'
+  | 'oreVein';
+
+export interface PropPlacement {
+  kind: PropKind;
+  x: number;
+  z: number;
+  y?: number;
+  /** Turn around the vertical axis, in degrees. */
+  turn?: number;
+  /** Full rotation in degrees for leaning or lying objects. Overrides turn. */
+  tilt?: readonly [number, number, number];
+  scale?: number;
+  stretch?: readonly [number, number, number];
+}
+
+export interface RoomLight {
+  kind: 'lantern' | 'crystal';
+  x: number;
+  y: number;
+  z: number;
+  strength: number;
+  /** Only three lights per room may cast shadows. */
+  shadow?: boolean;
+}
+
+/** Traps are part of the room. Positions in metres. */
+export interface RoomTraps {
+  /** Plates: x, z and optionally half width and half depth. */
+  spikes?: readonly (readonly [number, number, number?, number?])[];
+  kegs?: readonly (readonly [number, number])[];
+  /** Carts run along the room's rails. */
+  carts?: boolean;
+  /** Loose ceiling: x, z and radius. */
+  rockfall?: readonly (readonly [number, number, number])[];
+}
+
+export interface RoomTemplate {
+  id: string;
+  map: readonly string[];
+  props: readonly PropPlacement[];
+  lights: readonly RoomLight[];
+  /** Points of the rail track, from one wall to the other. */
+  rails?: readonly (readonly [number, number])[];
+  traps?: RoomTraps;
+  start: readonly [number, number];
+  spawns: readonly (readonly [number, number])[];
+}
+
+/** Ground shapes that block movement: circle radius, or box half-width and half-depth. */
+export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: number; d: number }>> = {
+  crate: { w: 0.5, d: 0.5 },
+  barrel: { r: 0.46 },
+  mineCart: { w: 0.82, d: 0.6 },
+  rockA: { r: 0.5 },
+  rockB: { r: 0.46 },
+  rockC: { r: 0.42 },
+  crystals: { r: 0.55 },
+  post: { r: 0.24 },
+  gate: { w: 2, d: 0.3 },
+  bars: { w: 1.9, d: 0.2 },
+};

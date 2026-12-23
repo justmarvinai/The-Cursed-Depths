@@ -458,6 +458,26 @@ export const HERO_STYLE: HumanStyle = {
       },
       { at: 1, hipY: -0.24, chestPitch: 38, handA: -132, bladeA: -176, bladeE: 6 },
     ]),
+    // 0 to 1 over the whole potion. The sword hangs low, the legs keep walking.
+    drink: makeClip(heroStance, [
+      {
+        at: 0,
+        chestPitch: 6,
+        handA: -74,
+        handR: 0.42,
+        handH: 0.92,
+        bladeA: -52,
+        bladeE: -22,
+        leftA: 58,
+        leftR: 0.32,
+        leftH: 0.98,
+      },
+      { at: 0.24, chestPitch: -2, headPitch: -8, leftA: 26, leftR: 0.3, leftH: 1.44 },
+      { at: 0.36, chestPitch: -9, headPitch: -26, leftA: 14, leftR: 0.27, leftH: 1.62 },
+      { at: 0.58, chestPitch: -12, headPitch: -32, leftH: 1.66 },
+      { at: 0.76, chestPitch: -9, headPitch: -24, leftH: 1.6 },
+      { at: 1, chestPitch: 9, headPitch: 6, leftA: 52, leftR: 0.34, leftH: 1.05 },
+    ]),
     stagger: makeClip(heroStance, [
       {
         at: 0,

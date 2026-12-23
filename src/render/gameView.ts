@@ -1,21 +1,24 @@
 import * as THREE from 'three';
-import type { EnemyKind } from '../content/enemies.ts';
+import { ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
 import type { RoomTemplate } from '../content/rooms.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
 import { CameraRig } from './cameraRig.ts';
-import { type EnemyActor, HeroActor, MinerActor, RatActor } from './characters/actors.ts';
+import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
+import type { EnemyActor } from './characters/enemyLook.ts';
+import { HeroActor } from './characters/heroActor.ts';
+import { LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import type { Quality } from './quality.ts';
-import { groundHeight } from './scene/roomMesh.ts';
+import { type BuiltRoom, groundHeight } from './scene/roomMesh.ts';
+import { TrapView } from './scene/trapView.ts';
 import { Stage } from './stage.ts';
 
-const POOL = 13;
 /** Height at which the mouse is read: chest level feels right from this camera. */
 const AIM_HEIGHT = 0.75;
 
@@ -26,10 +29,18 @@ export class GameView {
   readonly debug = new DebugShapes();
   hero!: HeroActor;
   effects!: Effects;
+  traps!: TrapView;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
-  private readonly free: Record<EnemyKind, EnemyActor[]> = { rat: [], miner: [] };
+  private readonly free: Record<EnemyKind, EnemyActor[]> = {
+    rat: [],
+    miner: [],
+    bat: [],
+    powder: [],
+    guard: [],
+    lantern: [],
+  };
   private readonly active = new Map<number, { actor: EnemyActor; kind: EnemyKind }>();
   private readonly seen = new Set<number>();
   private readonly projected = new THREE.Vector3();
@@ -47,16 +58,10 @@ export class GameView {
     await stage.load(template, field);
     const { library, detail } = stage;
     this.hero = new HeroActor(library, detail);
-    stage.scene.add(this.hero.group, this.debug.mesh);
-    for (let i = 0; i < POOL; i++) {
-      this.free.rat.push(new RatActor(library, detail));
-      this.free.miner.push(new MinerActor(library, detail));
-    }
-    for (const kind of ['rat', 'miner'] as const)
-      for (const actor of this.free[kind]) {
-        actor.group.visible = false;
-        stage.scene.add(actor.group);
-      }
+    this.traps = new TrapView(library, detail);
+    stage.scene.add(this.hero.group, this.traps.group, this.debug.mesh);
+    for (const kind of ENEMY_KINDS)
+      for (let i = 0; i < poolSize(kind); i++) this.free[kind].push(this.createActor(kind));
     const crystal = new THREE.MeshStandardMaterial({
       color: 0x5a2a99,
       emissive: 0x7a2cff,
@@ -76,32 +81,44 @@ export class GameView {
     this.warmUp(template, field);
   }
 
+  /** Builds another room in the background. */
+  prepare(template: RoomTemplate, field: RoomField): Promise<BuiltRoom> {
+    return this.stage.prepare(template, field);
+  }
+
+  /** Moves into a room that is ready. */
+  enter(template: RoomTemplate, room: BuiltRoom): void {
+    this.stage.show(template, room);
+    this.reset();
+  }
+
+  private createActor(kind: EnemyKind): EnemyActor {
+    const actor = createEnemyActor(kind, this.stage.library, this.stage.detail);
+    actor.group.visible = false;
+    this.stage.scene.add(actor.group);
+    return actor;
+  }
+
   /** Shows everything once, so nothing has to be prepared for the first time in the middle of a fight. */
   private warmUp(template: RoomTemplate, field: RoomField): void {
     const world = new World(1, template, field);
-    for (let i = 0; i < 2; i++) {
-      world.spawn('miner', -3 + i * 6, 0);
-      world.spawn('rat', -2 + i * 4, 2);
-    }
-    this.effects.handle({ type: 'swing', attack: 'slash', weight: 'light', x: 0, z: 0, facing: 0 }, world);
-    this.effects.handle(
-      {
-        type: 'hit',
-        enemy: 1,
-        kind: 'miner',
-        x: 1,
-        z: 1,
-        angle: 0,
-        amount: 1,
-        crit: true,
-        weight: 'heavy',
-        killed: true,
-      },
-      world,
-    );
+    ENEMY_KINDS.forEach((kind, i) => {
+      world.spawn(kind, -5 + i * 2, (i % 2) * 2);
+    });
     this.camera.snap(0, 0);
     this.update(world, 1, 1 / 60, 0, 0);
+    // Whatever is hidden now will be needed at some point. Drawing it once prepares its shader.
+    const hidden: THREE.Object3D[] = [];
+    const culled: THREE.Object3D[] = [];
+    this.stage.scene.traverse((o) => {
+      if (!o.visible) hidden.push(o);
+      if (o.frustumCulled) culled.push(o);
+    });
+    for (const o of hidden) o.visible = true;
+    for (const o of culled) o.frustumCulled = false;
     this.stage.render(1 / 60);
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
     this.reset();
   }
 
@@ -144,28 +161,37 @@ export class GameView {
     this.stage.lights.hero.position.set(x, 3.7, z + 1.9);
 
     this.seen.clear();
+    const { cursed } = this.stage.lights;
+    cursed.intensity = 0;
     for (const e of world.enemies) {
       this.seen.add(e.id);
       let slot = this.active.get(e.id);
       if (!slot) {
-        const actor = this.free[e.def.kind].pop();
-        if (!actor) continue;
+        const actor = this.free[e.def.kind].pop() ?? this.createActor(e.def.kind);
         slot = { actor, kind: e.def.kind };
         actor.begin(e);
         actor.group.visible = true;
         this.active.set(e.id, slot);
       }
-      slot.actor.update(e, alpha, dt);
-      if (slot.actor instanceof MinerActor)
+      const { actor } = slot;
+      actor.update(e, alpha, dt);
+      if (actor instanceof PowderManActor && actor.burning) this.effects.fuse(actor.fuse, dt);
+      if (actor instanceof LanternBearerActor && e.state !== 'dead' && e.state !== 'spawn') {
+        this.effects.soul(actor.light);
+        cursed.position.set(actor.light.x, actor.light.y + 0.2, actor.light.z + 0.4);
+        cursed.intensity = e.state === 'windup' ? 30 : 17;
+      }
+      if (actor.trail)
         this.effects.enemyTrail(
           e.id,
           e.state === 'attack' || (e.state === 'recover' && e.t < 0.05),
-          slot.actor.trail,
+          actor.trail,
         );
     }
     for (const [id, a] of this.active) if (!this.seen.has(id)) this.release(id, a);
 
-    this.effects.update(world, this.hero, dt);
+    this.traps.update(world, alpha, dt);
+    this.effects.update(world, this.hero, this.traps, alpha, dt);
     if (this.debug.mesh.visible) this.debug.update(world);
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);

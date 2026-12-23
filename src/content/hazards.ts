@@ -1,0 +1,73 @@
+/** Traps, explosives, status effects and potions. Damage values are before layer scaling. */
+
+export const BLAST = {
+  /** Enemies take more than the player: luring them into explosions is a tactic. */
+  dynamite: { radius: 1.75, player: 16, enemy: 30, knockback: 11 },
+  charge: { radius: 1.6, player: 13, enemy: 22, knockback: 9 },
+  keg: { radius: 2.7, player: 26, enemy: 48, knockback: 14 },
+  /** Share of the damage that is left at the rim. */
+  rim: 0.6,
+  chainDelay: 0.14,
+} as const;
+
+export const DYNAMITE = {
+  flight: 0.75,
+  /** Seconds it lies on the ground before it goes off. */
+  fuse: 0.65,
+  height: 2.4,
+  /** Knocked back by the player: flies fast and hits much harder. */
+  returned: { speed: 15, range: 8, damage: 2 },
+  hitRadius: 0.5,
+} as const;
+
+export const KEG = {
+  radius: 0.42,
+  fuse: 1,
+  /** Metres it rolls after a hit. */
+  roll: { light: 0.9, finisher: 2, heavy: 3.6 },
+} as const;
+
+export const SPIKES = {
+  warn: 0.6,
+  active: 0.22,
+  hold: 0.55,
+  rest: 0.9,
+  player: 14,
+  enemy: 24,
+} as const;
+
+export const CART = {
+  every: [8, 13],
+  warn: 1.6,
+  speed: 13,
+  radius: 0.95,
+  player: 22,
+  enemy: 60,
+  knockback: 12,
+} as const;
+
+export const ROCKFALL = {
+  every: [3.4, 6],
+  warn: 1.25,
+  radius: 1.45,
+  player: 18,
+  enemy: 34,
+  knockback: 5,
+} as const;
+
+/** An enemy thrown against a wall takes damage and is dazed. */
+export const WALL_SLAM = { speed: 5, damage: 8, dazed: 0.55 } as const;
+
+export type Element = 'frost' | 'fire' | 'poison' | 'shadow';
+export const ELEMENTS: readonly Element[] = ['frost', 'fire', 'poison', 'shadow'];
+
+export const STATUS = {
+  frost: { perHit: 0.28, slow: 0.7, lasts: 3, frozen: 1.2, immune: 2.5 },
+  fire: { lasts: 3, perSecond: 4, tick: 0.5, spread: 2.4 },
+  poison: { stacks: 5, lasts: 5, perSecond: 1.3, tick: 0.5 },
+  shadow: { lasts: 6, burst: 1.6 },
+  /** Cursed ground under the player. */
+  mire: { slow: 0.55 },
+} as const;
+
+export const POTION = { start: 1, most: 3, heal: 0.35, time: 0.9, walk: 0.4, reach: 0.75 } as const;

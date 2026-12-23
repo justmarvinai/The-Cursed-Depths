@@ -92,18 +92,90 @@ test('death shows the summary, and one key starts again quickly', async ({ page 
   });
   await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeVisible({ timeout: 45_000 });
   // The new fight must begin within the key press itself, not some frames later.
-  const startedBy = page.evaluate(
-    () =>
-      new Promise<string | undefined>((done) => {
-        window.__cd?.ui.subscribe((s) => {
-          if (s.screen === 'playing') done(window.event?.type);
-        });
-      }),
-  );
+  // The listener must be in place before the key is pressed, so wait for it.
+  await page.evaluate(() => {
+    const stop = window.__cd?.ui.subscribe((s) => {
+      if (s.screen !== 'playing') return;
+      document.body.dataset.startedBy = window.event?.type ?? 'later';
+      stop?.();
+    });
+  });
   await page.keyboard.press('KeyR');
   await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeHidden();
   await expect.poll(async () => (await player(page)).health).toBe(100);
-  expect(await startedBy).toBe('keydown');
+  await expect(page.locator('body')).toHaveAttribute('data-started-by', 'keydown');
+  expect(problems).toEqual([]);
+});
+
+test('a cleared room leads into the next one, and its name appears', async ({ page }) => {
+  const problems = await open(page, FEW_PICTURES);
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => {
+    const cd = window.__cd;
+    if (!cd) return;
+    // The name is only on screen for a moment, so every name is written down.
+    cd.ui.subscribe((s) => {
+      if (s.banner?.kind === 'room') document.body.dataset.room = s.banner.text;
+    });
+    const { waves } = cd.game.world;
+    waves.jumpTo(4);
+    const timer = setInterval(() => {
+      const { world } = cd.game;
+      if (waves.wave > 4 || world.template.id !== 'mine-rail-hub') return clearInterval(timer);
+      world.enemies.length = 0;
+    }, 50);
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.__cd?.game.world.template.id), { timeout: 60_000 })
+    .toBe('mine-powder-store');
+  await expect(page.locator('body')).toHaveAttribute('data-room', 'Powder Store');
+  await expect
+    .poll(() => page.evaluate(() => window.__cd?.game.world.waves.wave), { timeout: 20_000 })
+    .toBe(5);
+  expect(problems).toEqual([]);
+});
+
+test('falling right after the last wave ends the run in the same room', async ({ page }) => {
+  const problems = await open(page, FEW_PICTURES);
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => {
+    const world = window.__cd?.game.world;
+    if (!world) return;
+    world.waves.jumpTo(4);
+    const timer = setInterval(() => {
+      world.enemies.length = 0;
+      if (world.waves.phase !== 'travel') return;
+      clearInterval(timer);
+      world.player.health = 1;
+      world.bombs.drop(world, world.player.x, world.player.z);
+    }, 50);
+  });
+  await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeVisible({ timeout: 45_000 });
+  // Long enough for the change of rooms that must not happen.
+  await page.waitForTimeout(3500);
+  expect(await page.evaluate(() => window.__cd?.game.world.template.id)).toBe('mine-rail-hub');
+  expect(problems).toEqual([]);
+});
+
+test('the potion key drinks, and the developer menu changes the room', async ({ page }) => {
+  const problems = await open(page, FEW_PICTURES);
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => {
+    const world = window.__cd?.game.world;
+    if (!world) return;
+    world.waves.enabled = false;
+    world.enemies.length = 0;
+    world.player.health = 30;
+  });
+  await page.keyboard.press('KeyQ');
+  await expect.poll(async () => (await player(page)).health, { timeout: 15_000 }).toBeCloseTo(65, 0);
+  expect(await page.evaluate(() => window.__cd?.game.world.player.potions)).toBe(0);
+
+  await page.keyboard.press('F1');
+  await page.getByLabel('Room').selectOption('mine-deep-shaft');
+  await expect
+    .poll(() => page.evaluate(() => window.__cd?.game.world.template.id), { timeout: 30_000 })
+    .toBe('mine-deep-shaft');
   expect(problems).toEqual([]);
 });
 
@@ -121,14 +193,14 @@ test('settings are kept, keys can be changed', async ({ page }) => {
   await page.getByRole('button', { name: 'Middle mouse' }).click();
   await page.keyboard.press('KeyF');
   await page.getByRole('tab', { name: 'Game' }).click();
-  await page.getByRole('button', { name: 'On' }).click();
+  await page.getByRole('button', { name: 'Off' }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByText('Press any key')).toBeVisible();
   await page.reload({ waitUntil: 'commit' });
   await expect(page.getByText('Press any key')).toBeVisible({ timeout: 60_000 });
   const settings = await page.evaluate(() => window.__cd?.ui.getState().settings);
   expect(settings?.keys.dash).toBe('KeyF');
-  expect(settings?.holdAttack).toBe(true);
+  expect(settings?.damageNumbers).toBe(false);
   expect(problems).toEqual([]);
 });
 
@@ -162,11 +234,12 @@ test('a lost graphics card pauses the game and the picture comes back', async ({
   await expect.poll(() => page.evaluate(() => window.__cd?.game.world.time)).toBeGreaterThan(before);
 });
 
-test('two minutes of fighting run without errors and the picture never turns black', async ({ page }) => {
+test('two minutes of fighting through several rooms: no errors, never a black picture', async ({ page }) => {
   const problems = await open(page, '?manual');
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
+    const rooms = new Set<string>();
     cd.game.start(77);
     cd.game.world.cheats.godMode = true;
     const gl = cd.game.view.stage.renderer.getContext();
@@ -175,16 +248,26 @@ test('two minutes of fighting run without errors and the picture never turns bla
     let darkest = 255;
     for (let i = 0; i < 24; i++) {
       cd.play(5);
+      rooms.add(cd.game.world.template.id);
+      // The next room is built while the browser has a moment to breathe.
+      for (let k = 0; k < 100 && cd.game.world.waves.phase === 'travel'; k++) {
+        await new Promise((done) => setTimeout(done, 20));
+        cd.bot(0.1, { fight: false });
+      }
+      // Fade in after a room change, and draw: a pause empties the picture that is read below.
+      if (cd.game.view.fade < 1) cd.bot(1, { fight: false });
+      cd.draw();
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
       let sum = 0;
       for (let k = 0; k < pixels.length; k += 4) sum += pixels[k];
       darkest = Math.min(darkest, sum / (w * h));
     }
-    return { darkest, kills: cd.game.world.kills, wave: cd.game.world.waves.wave };
+    return { darkest, kills: cd.game.world.kills, wave: cd.game.world.waves.wave, rooms: rooms.size };
   });
   expect(result.darkest).toBeGreaterThan(15);
   expect(result.kills).toBeGreaterThan(20);
-  expect(result.wave).toBeGreaterThan(3);
+  expect(result.wave).toBeGreaterThan(4);
+  expect(result.rooms).toBeGreaterThan(1);
   expect(problems).toEqual([]);
 });

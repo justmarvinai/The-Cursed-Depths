@@ -2,18 +2,11 @@ import { clamp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import { RATE } from './dsp.ts';
+import { type PlayOptions, react } from './reactions.ts';
 import { SOUNDS, type SoundDef, type SoundName } from './sounds.ts';
 import type { SynthMessage } from './synth.worker.ts';
 
 const MAX_VOICES = 28;
-
-interface PlayOptions {
-  /** Position in the room, for left and right. */
-  x?: number;
-  gain?: number;
-  /** Playback speed. 1 is normal. */
-  pitch?: number;
-}
 
 /** Plays our own synthesised sounds: effects placed left and right, cave echo, ambience and ducking. */
 export class AudioEngine {
@@ -191,11 +184,11 @@ export class AudioEngine {
       send.disconnect();
       pan.disconnect();
     };
-    source.start();
+    source.start(c.currentTime + (options.delay ?? 0));
   }
 
   /** Important sounds push the background down for a moment. */
-  private push(amount: number, time: number): void {
+  push(amount: number, time: number): void {
     const c = this.context;
     if (!c) return;
     const g = this.duck.gain;
@@ -208,70 +201,11 @@ export class AudioEngine {
     this.listenerX = world.player.x * 0.75;
     if (footfalls !== this.steps) {
       this.steps = footfalls;
-      if (world.player.state === 'free') this.play('step', { x: world.player.x });
+      if (world.player.state !== 'dash') this.play('step', { x: world.player.x });
     }
   }
 
   handle(e: SimEvent, world: World): void {
-    switch (e.type) {
-      case 'swing':
-        this.play(e.weight === 'light' ? 'swing' : 'swingBig', {
-          x: e.x,
-          pitch: e.attack === 'backslash' ? 1.1 : e.weight === 'heavy' ? 0.82 : 1,
-        });
-        break;
-      case 'heavyWindup':
-        this.play('charge', { x: e.x });
-        break;
-      case 'hit': {
-        const small = e.kind === 'rat';
-        this.play(e.weight === 'light' ? 'hit' : 'hitBig', {
-          x: e.x,
-          pitch: small ? 1.22 : e.weight === 'heavy' ? 0.88 : 1,
-        });
-        if (e.crit) this.play('critical', { x: e.x });
-        if (e.killed) this.play(small ? 'ratDeath' : 'crumble', { x: e.x });
-        if (e.weight === 'heavy') this.push(0.5, 0.15);
-        break;
-      }
-      case 'dash':
-        this.play('dash', { x: e.x });
-        break;
-      case 'dodge':
-        this.play('dodge', { x: e.x });
-        break;
-      case 'playerHurt':
-        this.play('hurt', { x: e.x, pitch: e.heavy ? 0.84 : 1, gain: e.heavy ? 1.15 : 1 });
-        this.push(0.75, 0.3);
-        break;
-      case 'heal':
-        if (e.amount >= 1) this.play('heal', { x: e.x });
-        break;
-      case 'spawn':
-        this.play(e.kind === 'miner' ? 'dig' : 'digSmall', { x: e.x });
-        break;
-      case 'windup':
-        this.play(e.kind === 'rat' ? 'warnLeap' : e.heavy ? 'warnOverhead' : 'warnSwing', { x: e.x });
-        this.push(0.35, 0.3);
-        break;
-      case 'strike':
-        if (e.kind === 'rat') this.play('leap', { x: e.x });
-        else if (e.heavy) this.play('strikeGround', { x: e.x });
-        else this.play('swingBig', { x: e.x, pitch: 1.12, gain: 0.8 });
-        break;
-      case 'stagger':
-        if (e.kind === 'miner') this.play('stagger', { x: e.x });
-        break;
-      case 'waveStart':
-        this.play('waveStart');
-        break;
-      case 'waveCleared':
-        this.play('waveCleared');
-        break;
-      case 'gameOver':
-        this.play('fallen', { x: world.player.x });
-        this.push(0.9, 1.5);
-        break;
-    }
+    react(this, e, world);
   }
 }

@@ -1,19 +1,42 @@
 import { enemyDamageScale, enemyHealthScale, HIT_STOP, PLAYER } from '../../content/balance.ts';
-import { ENEMIES, type EnemyAttack, type EnemyDef, type EnemyKind } from '../../content/enemies.ts';
-import type { AttackDef } from '../../content/weapons.ts';
-import { angleDelta, angleOf, damp, dirX, dirZ, turnTowards } from '../../shared/math.ts';
+import { ELITE, type EliteModifier } from '../../content/elites.ts';
+import {
+  ENEMIES,
+  type EnemyAttack,
+  type EnemyDef,
+  type EnemyKind,
+  MIN_WARNING,
+} from '../../content/enemies.ts';
+import { type Element, WALL_SLAM } from '../../content/hazards.ts';
+import { angleDelta, angleOf, dirX, dirZ, turnTowards } from '../../shared/math.ts';
+import { steer } from '../ai/movement.ts';
+import { Bombs } from '../combat/bombs.ts';
+import { type HitSource, TICK } from '../combat/hitSource.ts';
+import { StatusSet } from '../combat/status.ts';
+import type { HitBy } from '../core/events.ts';
 import type { World } from '../world.ts';
+import { EliteState } from './elite.ts';
 
 export type EnemyState = 'spawn' | 'approach' | 'windup' | 'attack' | 'recover' | 'stagger' | 'dead';
 
 /** Seconds a dead body stays in the world, so it can crumble. */
 export const CORPSE_TIME = 1.5;
 
-const want = { x: 0, z: 0 };
+export interface SpawnOptions {
+  elite?: EliteModifier;
+  /** Size and health compared to a normal one of its kind. */
+  size?: number;
+  health?: number;
+}
 
 export class Enemy {
   readonly id: number;
   readonly def: EnemyDef;
+  readonly elite: EliteState | null;
+  readonly status = new StatusSet();
+  readonly size: number;
+  readonly radius: number;
+  readonly mass: number;
   x: number;
   z: number;
   px: number;
@@ -29,6 +52,11 @@ export class Enemy {
   t = 0;
   pt = 0;
   attack: EnemyAttack | null = null;
+  /** Length of the current warning. Fast enemies warn shorter, but never too short. */
+  windup = 1;
+  /** Length of the current stagger, and why it happened. */
+  staggerFor = 1;
+  guardBroken = false;
   freeze = 0;
   /** Direction of the last hit, for reactions and falling. */
   hitAngle = 0;
@@ -36,40 +64,80 @@ export class Enemy {
   hasToken = false;
   cooldown: number;
   waited = 0;
+  orbit: 1 | -1;
+  orbitTimer = 0;
+  /** Effect of lantern bearers and commanders nearby. The world sets both before each step. */
+  auraSpeed = 1;
+  auraDamage = 1;
 
-  private readonly damage: number;
+  private readonly baseDamage: number;
+  private readonly maxPoise: number;
   private poise: number;
   private poiseTimer = 0;
   private knockX = 0;
   private knockZ = 0;
-  private orbit: 1 | -1;
-  private orbitTimer = 0;
+  private slammed = false;
   private struck = false;
   private followUp: EnemyAttack | null = null;
 
-  constructor(world: World, id: number, kind: EnemyKind, x: number, z: number) {
+  constructor(world: World, id: number, kind: EnemyKind, x: number, z: number, options: SpawnOptions = {}) {
     this.id = id;
     this.def = ENEMIES[kind];
+    const elite = options.elite;
+    this.size = (options.size ?? 1) * (elite ? ELITE.size : 1);
+    this.radius = this.def.radius * this.size;
+    this.mass = this.def.mass * (elite ? ELITE.mass : 1);
     this.x = this.px = x;
     this.z = this.pz = z;
     this.facing = this.pfacing = angleOf(world.player.x - x, world.player.z - z);
-    this.maxHealth = this.health = Math.round(this.def.health * enemyHealthScale(world.layer, world.floor));
-    this.damage = this.def.damage * enemyDamageScale(world.layer, world.floor);
-    this.poise = this.def.poise;
+    const share = (options.health ?? 1) * (elite ? ELITE.health : 1);
+    this.maxHealth = Math.round(this.def.health * share * enemyHealthScale(world.layer, world.floor));
+    this.health = this.maxHealth;
+    this.elite = elite ? new EliteState(elite, this.maxHealth) : null;
+    this.baseDamage =
+      this.def.damage * (elite ? ELITE.damage : 1) * enemyDamageScale(world.layer, world.floor);
+    this.maxPoise = this.poise = this.def.poise * (elite ? ELITE.poise : 1);
     this.cooldown = world.aiRng.range(0.2, this.def.cooldown[1] * 0.7);
     this.orbit = world.aiRng.sign();
-    world.emit({ type: 'spawn', enemy: id, kind, x, z, duration: this.def.spawnTime });
+    world.emit({
+      type: 'spawn',
+      enemy: id,
+      kind,
+      x,
+      z,
+      duration: this.def.spawnTime,
+      elite: elite ?? null,
+    });
   }
 
   get targetable(): boolean {
     return this.state !== 'dead' && !(this.state === 'spawn' && this.t < this.def.spawnTime * 0.55);
   }
 
+  /** Is it being thrown through the room right now? */
+  get thrown(): boolean {
+    return Math.hypot(this.knockX, this.knockZ) > 3;
+  }
+
+  get speed(): number {
+    const swift = this.elite?.modifier === 'swift' ? ELITE.swift.speed : 1;
+    return this.def.speed * swift * this.auraSpeed * this.status.pace * (this.elite?.enraged ? 1.2 : 1);
+  }
+
+  get damage(): number {
+    return this.baseDamage * this.auraDamage;
+  }
+
+  /** How much faster than normal it attacks. */
+  private get pace(): number {
+    return this.elite?.enraged ? ELITE.enraged.pace : 1;
+  }
+
   /** Same scale as the player's: 0-1 wind-up, 1-2 active, 2-3 recovery. */
   attackPhase(time: number): number {
     const a = this.attack;
     if (!a) return 0;
-    if (this.state === 'windup') return Math.min(1, time / a.windup);
+    if (this.state === 'windup') return Math.min(1, time / this.windup);
     if (this.state === 'attack') return 1 + Math.min(1, time / a.active);
     if (this.state === 'recover') return 2 + Math.min(1, time / a.recovery);
     return 0;
@@ -79,6 +147,11 @@ export class Enemy {
   get committed(): boolean {
     if (this.state === 'attack') return this.def.commitAt < 1;
     return this.state === 'windup' && this.attackPhase(this.t) >= this.def.commitAt && this.def.commitAt < 1;
+  }
+
+  /** The shield side is up while walking and during the warning. After an attack it is open. */
+  get guarding(): boolean {
+    return this.def.guard !== undefined && (this.state === 'approach' || this.state === 'windup');
   }
 
   private enter(state: EnemyState): void {
@@ -95,10 +168,14 @@ export class Enemy {
       this.freeze -= dt;
       return;
     }
+    if (this.state !== 'dead') {
+      this.status.step(world, this, dt);
+      this.elite?.step(world, this, dt);
+    }
     this.t += dt;
     this.cooldown -= dt;
     this.poiseTimer -= dt;
-    if (this.poiseTimer <= 0) this.poise = this.def.poise;
+    if (this.poiseTimer <= 0) this.poise = this.maxPoise;
 
     switch (this.state) {
       case 'spawn':
@@ -115,27 +192,23 @@ export class Enemy {
         break;
       case 'recover':
         this.brake(dt);
-        if (this.attack && this.t >= this.attack.recovery * (this.followUp ? 0.35 : 1))
+        if (this.attack && this.t >= (this.attack.recovery * (this.followUp ? 0.35 : 1)) / this.pace)
           this.finishAttack(world);
         break;
       case 'stagger':
         this.brake(dt);
-        if (this.t >= this.def.staggerTime) this.enter('approach');
+        if (this.t >= this.staggerFor) {
+          this.guardBroken = false;
+          this.enter('approach');
+        }
         break;
       case 'dead':
         this.brake(dt);
         break;
     }
-
-    const kick = Math.hypot(this.knockX, this.knockZ);
-    if (kick > 0.05) {
-      world.field.move(this, this.knockX * dt, this.knockZ * dt, this.def.radius);
-      const f = Math.exp(-9 * dt);
-      this.knockX *= f;
-      this.knockZ *= f;
-    }
+    this.stepKnockback(world, dt);
     if (this.vx !== 0 || this.vz !== 0) {
-      const wall = world.field.move(this, this.vx * dt, this.vz * dt, this.def.radius);
+      const wall = world.field.move(this, this.vx * dt, this.vz * dt, this.radius, this.def.flying);
       if (wall && this.state === 'approach' && this.orbitTimer < 0.6) this.orbit = this.orbit === 1 ? -1 : 1;
     }
   }
@@ -146,79 +219,62 @@ export class Enemy {
     this.vz *= f;
   }
 
+  private knock(angle: number, speed: number): void {
+    this.knockX = dirX(angle) * speed;
+    this.knockZ = dirZ(angle) * speed;
+    this.slammed = false;
+  }
+
+  private stepKnockback(world: World, dt: number): void {
+    const kick = Math.hypot(this.knockX, this.knockZ);
+    if (kick <= 0.05) return;
+    const fromX = this.x;
+    const fromZ = this.z;
+    const wall = world.field.move(this, this.knockX * dt, this.knockZ * dt, this.radius, this.def.flying);
+    const moved = Math.hypot(this.x - fromX, this.z - fromZ);
+    const f = Math.exp(-9 * dt);
+    this.knockX *= f;
+    this.knockZ *= f;
+    // Thrown hard against rock: that hurts, and it takes a moment to get up.
+    if (wall && !this.slammed && kick > WALL_SLAM.speed && moved < kick * dt * 0.6 && this.state !== 'dead') {
+      this.slammed = true;
+      const angle = angleOf(this.knockX, this.knockZ);
+      this.knockX *= -0.2;
+      this.knockZ *= -0.2;
+      const amount = Math.round(WALL_SLAM.damage * enemyHealthScale(world.layer, world.floor));
+      world.emit({ type: 'wallSlam', enemy: this.id, kind: this.def.kind, x: this.x, z: this.z, angle });
+      this.takeHit(world, amount, false, TICK, angle, 'hazard');
+      if (this.health > 0) this.daze(world, WALL_SLAM.dazed);
+    }
+  }
+
   private stepApproach(world: World, dt: number): void {
     const p = world.player;
     const dx = p.x - this.x;
     const dz = p.z - this.z;
     const dist = Math.hypot(dx, dz) || 0.001;
     const toPlayer = angleOf(dx, dz);
-    this.facing = turnTowards(this.facing, toPlayer, this.def.turnRate * dt);
+    this.facing = turnTowards(this.facing, toPlayer, this.def.turnRate * this.status.pace * dt);
     this.waited += dt;
-
     if (p.state === 'dead') {
       // Nothing left to fight: slow down and stare.
       this.brake(dt);
       return;
     }
-
     const attack = this.attack ?? this.chooseAttack(world);
     this.attack = attack;
+    // A support only defends itself, so it needs nobody's permission.
+    const allowed = this.hasToken || (this.def.role === 'support' && this.cooldown <= 0);
     if (
-      this.hasToken &&
+      allowed &&
       dist < attack.range + PLAYER.radius &&
-      Math.abs(angleDelta(this.facing, toPlayer)) < 0.5
+      Math.abs(angleDelta(this.facing, toPlayer)) < 0.5 &&
+      world.director.mayStart()
     ) {
-      if (world.director.mayStart()) {
-        this.startWindup(world, attack);
-        return;
-      }
+      this.startWindup(world, attack);
+      return;
     }
-
-    let speed = this.def.speed;
-    if (this.hasToken || dist > this.def.waitDistance + 0.8) {
-      // Close in. Walk straight if the way is free, otherwise follow the shared path.
-      if (world.field.lineClear(this.x, this.z, p.x, p.z, this.def.radius)) {
-        want.x = dx / dist;
-        want.z = dz / dist;
-      } else world.flow.direction(this.x, this.z, want);
-      if (dist < attack.range * 0.7) speed *= 0.2;
-    } else {
-      // Circle at a distance until it is this enemy's turn.
-      this.orbitTimer -= dt;
-      if (this.orbitTimer <= 0) {
-        this.orbitTimer = world.aiRng.range(1.2, 2.8);
-        if (world.aiRng.chance(0.45)) this.orbit = this.orbit === 1 ? -1 : 1;
-      }
-      const inward = (dist - this.def.waitDistance) * 0.9;
-      want.x = (dx / dist) * inward + (dz / dist) * this.orbit;
-      want.z = (dz / dist) * inward - (dx / dist) * this.orbit;
-      const l = Math.hypot(want.x, want.z) || 1;
-      want.x /= Math.max(1, l);
-      want.z /= Math.max(1, l);
-      speed *= this.def.role === 'swarm' ? 0.62 : 0.5;
-    }
-
-    // Keep some room between bodies.
-    for (const o of world.enemies) {
-      if (o === this || o.state === 'dead') continue;
-      const ox = this.x - o.x;
-      const oz = this.z - o.z;
-      const od = Math.hypot(ox, oz);
-      const space = this.def.radius + o.def.radius + 0.45;
-      if (od < space && od > 0.001) {
-        const push = (1 - od / space) * 1.4;
-        want.x += (ox / od) * push;
-        want.z += (oz / od) * push;
-      }
-    }
-    const l = Math.hypot(want.x, want.z);
-    if (l > 1) {
-      want.x /= l;
-      want.z /= l;
-    }
-    const k = damp(9, dt);
-    this.vx += (want.x * speed - this.vx) * k;
-    this.vz += (want.z * speed - this.vz) * k;
+    steer(world, this, dx, dz, dist, dt);
   }
 
   private chooseAttack(world: World): EnemyAttack {
@@ -230,6 +286,10 @@ export class Enemy {
   private startWindup(world: World, attack: EnemyAttack): void {
     this.enter('windup');
     this.attack = attack;
+    this.windup = Math.max(
+      Math.min(attack.windup, attack.heavy ? MIN_WARNING.heavy : MIN_WARNING.light),
+      attack.windup / this.pace,
+    );
     this.struck = false;
     this.vx = 0;
     this.vz = 0;
@@ -241,7 +301,7 @@ export class Enemy {
       attack: attack.id,
       x: this.x,
       z: this.z,
-      duration: attack.windup,
+      duration: this.windup,
       heavy: attack.heavy,
     });
   }
@@ -252,22 +312,25 @@ export class Enemy {
       this.enter('approach');
       return;
     }
-    if (this.t < a.windup * a.trackUntil) {
+    if (this.t < this.windup * a.trackUntil) {
       const aim = angleOf(world.player.x - this.x, world.player.z - this.z);
       this.facing = turnTowards(this.facing, aim, this.def.turnRate * 0.8 * dt);
     }
-    if (this.t >= a.windup) {
-      this.enter('attack');
-      world.emit({
-        type: 'strike',
-        enemy: this.id,
-        kind: this.def.kind,
-        attack: a.id,
-        x: this.x,
-        z: this.z,
-        facing: this.facing,
-        heavy: a.heavy,
-      });
+    if (this.t < this.windup) return;
+    this.enter('attack');
+    world.emit({
+      type: 'strike',
+      enemy: this.id,
+      kind: this.def.kind,
+      attack: a.id,
+      x: this.x,
+      z: this.z,
+      facing: this.facing,
+      heavy: a.heavy,
+    });
+    if (a.kind === 'throw') {
+      const at = Bombs.aim(world, this.x, this.z, a.range);
+      world.bombs.throwAt(world, this.x, this.z, at.x, at.z);
     }
   }
 
@@ -278,18 +341,34 @@ export class Enemy {
       return;
     }
     const step = (a.lunge / a.active) * dt;
-    world.field.move(this, dirX(this.facing) * step, dirZ(this.facing) * step, this.def.radius);
+    const wall =
+      step > 0 &&
+      world.field.move(
+        this,
+        dirX(this.facing) * step,
+        dirZ(this.facing) * step,
+        this.radius,
+        this.def.flying,
+      );
     const p = world.player;
-    if (!this.struck) {
+    if (!this.struck && a.kind !== 'throw') {
       const dx = p.x - this.x;
       const dz = p.z - this.z;
       const dist = Math.hypot(dx, dz);
       const angle = angleOf(dx, dz);
       const inArc = a.arc >= Math.PI * 1.9 || Math.abs(angleDelta(this.facing, angle)) <= a.arc / 2 + 0.12;
-      if (dist < a.reach + PLAYER.radius * 0.7 && inArc) {
+      if (dist < a.reach * this.size + PLAYER.radius * 0.7 && inArc) {
         this.struck = true;
-        p.takeHit(world, this.damage * a.damage, dist > 0.05 ? angle : this.facing, a.heavy);
+        const amount = this.damage * a.damage;
+        const hit = p.takeHit(world, amount, dist > 0.05 ? angle : this.facing, a.heavy);
+        if (hit && this.elite?.modifier === 'vampiric') this.heal(world, amount * ELITE.vampiric.heal);
       }
+    }
+    // A bat that misses and meets the rock is an easy target for a moment.
+    if (wall && a.kind === 'swoop' && this.t > a.active * 0.3) {
+      this.vx = this.vz = 0;
+      this.daze(world, this.def.staggerTime * 2);
+      return;
     }
     if (this.t >= a.active) {
       // After a big swing the miner sometimes follows up if the player stays close.
@@ -316,18 +395,68 @@ export class Enemy {
     this.waited = 0;
     this.attack = null;
     this.followUp = null;
-    this.cooldown = world.aiRng.range(this.def.cooldown[0], this.def.cooldown[1]);
+    this.cooldown = world.aiRng.range(this.def.cooldown[0], this.def.cooldown[1]) / this.pace;
   }
 
-  takeHit(world: World, amount: number, crit: boolean, source: AttackDef, angle: number): void {
-    this.health -= amount;
+  private heal(world: World, amount: number): void {
+    const before = this.health;
+    this.health = Math.min(this.maxHealth, this.health + amount);
+    const gained = Math.round(this.health - before);
+    if (gained > 0) world.emit({ type: 'enemyHeal', enemy: this.id, x: this.x, z: this.z, amount: gained });
+  }
+
+  /** Stops whatever it is doing for a while. */
+  daze(world: World, seconds: number): void {
+    if (this.state === 'dead' || this.state === 'spawn') return;
+    this.releaseToken(world);
+    this.cooldown = Math.max(this.cooldown, 0.35);
+    if (this.state === 'stagger') this.staggerFor = Math.max(this.staggerFor, this.t + seconds);
+    else {
+      this.enter('stagger');
+      this.staggerFor = seconds;
+    }
+    world.emit({ type: 'stagger', enemy: this.id, kind: this.def.kind, x: this.x, z: this.z });
+  }
+
+  /** Does a hit travelling in this direction meet the guard? */
+  private blocks(angle: number): boolean {
+    const guard = this.def.guard;
+    return (
+      guard !== undefined &&
+      this.guarding &&
+      Math.abs(angleDelta(this.facing, angle + Math.PI)) <= guard.arc / 2
+    );
+  }
+
+  /** `angle` is the direction the hit travels. Returns false if it was blocked. */
+  takeHit(
+    world: World,
+    amount: number,
+    crit: boolean,
+    source: HitSource,
+    angle: number,
+    by: HitBy = 'player',
+    element: Element | null = null,
+  ): boolean {
+    if (this.state === 'dead') return false;
     this.hitAngle = angle;
-    this.freeze = Math.max(this.freeze, HIT_STOP[source.weight]);
-    const push = source.knockback / this.def.mass ** 0.6;
-    const held = this.committed && source.weight === 'light' ? 0.25 : 1;
-    this.knockX = dirX(angle) * push * held;
-    this.knockZ = dirZ(angle) * push * held;
+    const guard = by !== 'status' && this.blocks(angle) ? this.def.guard : undefined;
+    if (guard && !source.guardBreak) {
+      this.freeze = Math.max(this.freeze, HIT_STOP.light);
+      this.knock(angle, (source.knockback / this.mass ** 0.6) * 0.5);
+      world.emit({ type: 'block', enemy: this.id, x: this.x, z: this.z, angle });
+      return false;
+    }
+
+    const shielded = this.elite?.absorb(world, this, amount) ?? false;
+    if (!shielded) this.health -= amount;
     const killed = this.health <= 0;
+    if (by !== 'status') {
+      const stop = killed && this.elite ? HIT_STOP.eliteKill : HIT_STOP[source.weight];
+      this.freeze = Math.max(this.freeze, by === 'player' ? stop : HIT_STOP.light);
+    }
+    const held = shielded || (this.committed && source.weight === 'light') ? 0.25 : 1;
+    if (source.knockback > 0) this.knock(angle, (source.knockback / this.mass ** 0.6) * held);
     world.emit({
       type: 'hit',
       enemy: this.id,
@@ -335,30 +464,40 @@ export class Enemy {
       x: this.x,
       z: this.z,
       angle,
-      amount,
+      amount: Math.round(amount),
       crit,
       weight: source.weight,
       killed,
+      elite: this.elite !== null,
+      by,
+      element,
+      shielded,
     });
     if (killed) {
       this.releaseToken(world);
       this.enter('dead');
       this.knockX *= 1.5;
       this.knockZ *= 1.5;
-      world.onEnemyKilled();
-      return;
+      world.onEnemyKilled(this);
+      return true;
     }
-    if (this.state === 'spawn') return;
+    if (guard) {
+      this.poise = this.maxPoise;
+      this.guardBroken = true;
+      const seconds = guard.broken * (this.elite ? ELITE.stagger : 1);
+      this.daze(world, seconds);
+      world.emit({ type: 'guardBreak', enemy: this.id, x: this.x, z: this.z, angle, duration: seconds });
+      return true;
+    }
+    if (this.state === 'spawn' || source.poise === 0 || shielded) return true;
     this.poise -= source.poise;
     this.poiseTimer = 1.6;
-    if (this.poise <= 0 && !(this.committed && source.weight === 'light')) {
-      this.poise = this.def.poise;
+    if (this.poise <= 0 && !(this.committed && source.weight === 'light') && !this.guardBroken) {
+      this.poise = this.maxPoise;
       this.vx = 0;
       this.vz = 0;
-      if (this.hasToken) this.releaseToken(world);
-      this.cooldown = Math.max(this.cooldown, 0.35);
-      this.enter('stagger');
-      world.emit({ type: 'stagger', enemy: this.id, kind: this.def.kind, x: this.x, z: this.z });
+      this.daze(world, this.def.staggerTime * (this.elite ? ELITE.stagger : 1));
     }
+    return true;
   }
 }

@@ -92,9 +92,69 @@ export const MINER: HumanProportions = {
   foot: [0.165, 0.1, -0.02],
 };
 
+/** Short, round and heavy. */
+export const POWDER: HumanProportions = {
+  hips: [0, 0.8, 0],
+  spine: [0, 0.94, 0.01],
+  chest: [0, 1.12, 0.01],
+  head: [0, 1.38, 0.05],
+  arm: [0.27, 1.27, 0.01],
+  elbow: [0.44, 1.03, -0.01],
+  hand: [0.55, 0.8, 0.065],
+  leg: [0.13, 0.77, 0],
+  knee: [0.155, 0.43, 0.025],
+  foot: [0.165, 0.1, -0.02],
+};
+
+/** A wall of a man. */
+export const GUARD: HumanProportions = {
+  hips: [0, 0.96, 0],
+  spine: [0, 1.1, 0.01],
+  chest: [0, 1.32, 0.01],
+  head: [0, 1.62, 0.09],
+  arm: [0.35, 1.5, 0],
+  elbow: [0.56, 1.2, -0.02],
+  hand: [0.68, 0.9, 0.06],
+  leg: [0.17, 0.92, 0],
+  knee: [0.2, 0.5, 0.03],
+  foot: [0.21, 0.11, -0.02],
+};
+
+/** Tall, starved, bent forward. */
+export const LANTERN: HumanProportions = {
+  hips: [0, 1.04, 0],
+  spine: [0, 1.17, 0.01],
+  chest: [0, 1.38, 0.02],
+  head: [0, 1.68, 0.1],
+  arm: [0.21, 1.57, 0.01],
+  elbow: [0.38, 1.27, -0.01],
+  hand: [0.5, 0.98, 0.06],
+  leg: [0.1, 1.0, 0],
+  knee: [0.115, 0.55, 0.025],
+  foot: [0.125, 0.1, -0.02],
+};
+
 export const RIGS = {
   hero: humanRig('hero', HERO),
   miner: humanRig('miner', MINER),
+  powderMan: humanRig('powderMan', POWDER),
+  timberGuard: humanRig('timberGuard', GUARD),
+  lanternBearer: humanRig('lanternBearer', LANTERN),
+  bat: {
+    name: 'bat',
+    bones: [
+      { name: 'body', at: [0, 0, 0] },
+      { name: 'head', at: [0, 0.035, 0.13] },
+      { name: 'jaw', at: [0, 0.01, 0.17] },
+      { name: 'wingR1', at: [-0.06, 0.03, 0.05] },
+      { name: 'wingR2', at: [-0.192, 0.045, 0.09] },
+      { name: 'wingR3', at: [-0.352, 0.045, 0.13] },
+      { name: 'wingL1', at: [0.06, 0.03, 0.05] },
+      { name: 'wingL2', at: [0.192, 0.045, 0.09] },
+      { name: 'wingL3', at: [0.352, 0.045, 0.13] },
+      { name: 'feet', at: [0, -0.04, -0.13] },
+    ],
+  } satisfies Rig,
   rat: {
     name: 'rat',
     bones: [

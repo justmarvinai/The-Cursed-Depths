@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { POTION } from '../content/hazards.ts';
 import { TEXT } from '../content/text/en.ts';
 import { useUi } from './store.ts';
 import css from './ui.module.css';
@@ -56,6 +57,49 @@ function DashIcon({ share }: { share: number }) {
   );
 }
 
+/** Up to three bottles on the belt. The key stands below them. */
+function Potions() {
+  const potions = useUi((s) => s.hud.potions);
+  const drinking = useUi((s) => s.hud.drinking);
+  const empty = useUi((s) => s.emptyPotion);
+  const key = useUi((s) => s.settings.keys.potion);
+  return (
+    <div className={css.potions} role="img" aria-label={TEXT.potions(potions)}>
+      <div key={empty} className={empty > 0 ? css.refuse : undefined}>
+        {Array.from({ length: POTION.most }, (_, i) => {
+          // While drinking, the bottle that was just taken is still shown and runs empty.
+          const now = i === potions && drinking >= 0;
+          const fill = i < potions ? 1 : now ? 1 - drinking : 0;
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the bottles have fixed places
+            <svg key={i} viewBox="0 0 30 44" aria-hidden="true">
+              <defs>
+                <clipPath id={`fill${i}`}>
+                  <rect x="0" y={40 - 26 * fill} width="30" height="30" />
+                </clipPath>
+              </defs>
+              <path
+                d="M11 4h8v9c5 2 8 7 8 13 0 8-5 14-12 14S3 34 3 26c0-6 3-11 8-13z"
+                fill="rgba(14,8,9,.78)"
+                stroke={fill > 0 ? '#c9a05e' : '#5d524a'}
+                strokeWidth="2"
+              />
+              <path
+                d="M12.5 14.5c-4.5 2-7.5 6-7.5 11.5 0 7 4 12 10 12s10-5 10-12c0-5.5-3-9.5-7.5-11.5z"
+                fill="#c0202a"
+                clipPath={`url(#fill${i})`}
+              />
+              {fill > 0 && <path d="M9 22c.6-3 2-4.8 4-6" stroke="#ff9d92" strokeWidth="2" fill="none" />}
+              <rect x="10" y="1.5" width="10" height="4.5" rx="1" fill={fill > 0 ? '#7c5a3a' : '#40372f'} />
+            </svg>
+          );
+        })}
+      </div>
+      <kbd className={css.key}>{TEXT.keyName(key)}</kbd>
+    </div>
+  );
+}
+
 function Hints() {
   const keys = useUi((s) => s.settings.keys);
   const learned = useUi((s) => s.records.runs > 2);
@@ -93,7 +137,7 @@ function Banner() {
   return (
     <div
       key={banner.id}
-      className={`${css.banner} ${banner.kind === 'cleared' ? css.bannerCleared : ''}`}
+      className={`${css.banner} ${banner.kind === 'wave' ? '' : css.bannerCleared}`}
       role="status"
     >
       <h2>{banner.text}</h2>
@@ -132,6 +176,7 @@ export function Hud() {
             </span>
           </div>
         </div>
+        <Potions />
       </div>
       {hud.wave > 0 && (
         <div className={css.count}>

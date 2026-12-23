@@ -137,7 +137,8 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 
 - The combo resets 0.65 seconds after the last hit's recovery.
 - Presses up to 0.15 seconds early are buffered, so fast clicking never drops inputs. An attack pressed during a dash always follows right after it.
-- One click is one attack. "Hold to attack" is an accessibility option.
+- One click is one attack. Holding the button plays the whole combo again and again **[feedback after 0.1]**.
+- Attacks never stop the player **[feedback after 0.1]**. The hero keeps 80 % of the running speed during light hits, 68 % during the finisher and 55 % during a heavy attack. Standing still, each hit takes a step forward.
 - These values are for the longsword. Every weapon class has its own timing and shape.
 
 ### Heavy attack
@@ -147,6 +148,7 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 ### Potions
 
 - Start with 1, carry at most 3. Each restores 35 % of maximum health over the 0.9 s drink animation.
+- Normal enemies drop one in 3 % of cases, elites in 20 %.
 - The player moves at 40 % speed while drinking and can be hit. A hit does not cancel the potion. A dash does, and only the part already drunk counts.
 
 ### Controls [Q6]
@@ -173,6 +175,20 @@ All keys can be rebound, and the GDD layout is a one-click preset. Opening the i
 - **Hit-stop.** 40 ms on light hits, 90 ms on heavies, 140 ms on kills of elites. Only the two fighters freeze, not the room.
 - **Mercy window.** After being hit, the player is invulnerable for 0.5 seconds.
 - **Friendly fire.** Traps, explosives and mine carts hurt enemies too. Luring enemies into them is a real tactic.
+- **Guarding.** A Timber Guard blocks everything light from the front (150 degrees). A heavy attack, an explosion or a trap breaks the guard for 3.2 seconds. During and after its own attack it is open.
+- **Throwing.** An enemy thrown against rock takes extra damage and is dazed for a moment.
+- **Elites** stagger for a shorter time, so they cannot be held down forever.
+
+### Traps
+
+| Trap         | Warning                                                   | Rule                                                                                     |
+| ------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Floor spikes | click, plate lights up red, 0.6 s                         | Triggered by the player or a thrown enemy. Whoever keeps walking is safe. Not for flyers |
+| Mine cart    | rails glow and sing, a bell, 1.6 s                        | Crosses the room every 8 to 13 s while enemies are alive. Hits harder than anything else |
+| Falling rock | dust and trickling stones, red circle, 1.25 s             | Only under cracked ceiling, and only during fights                                       |
+| Powder keg   | hit: it rolls, hisses and glows for 1 s with a red circle | Never explodes at once. Lights other kegs. New kegs stand ready in every wave            |
+
+Enemies take roughly twice the damage the player takes from the same trap.
 
 ### Status effects
 
@@ -243,7 +259,7 @@ The spirit is evil. There is no twist that excuses it.
 - Screens: title, settings, inventory and character, map, merchant, pause, records, run summary, credits.
 - Style: worn iron, parchment and candlelight. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.
-- Accessibility: key rebinding, shake and flash sliders, text size, hold-to-attack, high-contrast telegraphs, separate volume sliders.
+- Accessibility: key rebinding, shake and flash sliders, text size, high-contrast telegraphs, separate volume sliders.
 
 ## 14. Not in 1.0
 

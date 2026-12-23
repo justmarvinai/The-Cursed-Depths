@@ -123,16 +123,17 @@ export class RoomField {
     return this.sample(this.walls, x, z);
   }
 
-  /** Pushes a circle out of anything solid. Returns true if it touched something. */
-  resolve(body: { x: number; z: number }, radius: number): boolean {
+  /** Pushes a circle out of anything solid. Returns true if it touched something. Flying bodies only meet rock. */
+  resolve(body: { x: number; z: number }, radius: number, flying = false): boolean {
+    const map = flying ? this.walls : this.solid;
     let touched = false;
     for (let i = 0; i < 4; i++) {
-      const d = this.distance(body.x, body.z);
+      const d = this.sample(map, body.x, body.z);
       if (d >= radius) return touched;
       touched = true;
       const e = FIELD_CELL * 0.75;
-      let nx = this.distance(body.x + e, body.z) - this.distance(body.x - e, body.z);
-      let nz = this.distance(body.x, body.z + e) - this.distance(body.x, body.z - e);
+      let nx = this.sample(map, body.x + e, body.z) - this.sample(map, body.x - e, body.z);
+      let nz = this.sample(map, body.x, body.z + e) - this.sample(map, body.x, body.z - e);
       const len = Math.hypot(nx, nz);
       if (len < 1e-5) {
         // Flat spot in the middle of an obstacle: move towards the room centre.
@@ -147,13 +148,13 @@ export class RoomField {
   }
 
   /** Moves a circle in small steps, so fast bodies cannot pass through walls. */
-  move(body: { x: number; z: number }, dx: number, dz: number, radius: number): boolean {
+  move(body: { x: number; z: number }, dx: number, dz: number, radius: number, flying = false): boolean {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.15));
     let touched = false;
     for (let i = 0; i < steps; i++) {
       body.x += dx / steps;
       body.z += dz / steps;
-      if (this.resolve(body, radius)) touched = true;
+      if (this.resolve(body, radius, flying)) touched = true;
     }
     return touched;
   }

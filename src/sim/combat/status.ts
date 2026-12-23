@@ -1,0 +1,91 @@
+import { type Element, STATUS } from '../../content/hazards.ts';
+import type { Enemy } from '../entities/enemy.ts';
+import type { World } from '../world.ts';
+import { TICK } from './hitSource.ts';
+
+/** Lasting effects on one enemy. All values count down to zero. */
+export class StatusSet {
+  /** Build-up from 0 to 1. At 1 the enemy freezes solid. */
+  chill = 0;
+  chillTime = 0;
+  frozen = 0;
+  private immune = 0;
+  burn = 0;
+  private burnTick = 0;
+  poison = 0;
+  poisonTime = 0;
+  private poisonTick = 0;
+  mark = 0;
+
+  /** 1 is normal speed. */
+  get pace(): number {
+    return this.chillTime > 0 ? STATUS.frost.slow : 1;
+  }
+
+  add(world: World, e: Enemy, element: Element): void {
+    if (e.state === 'dead') return;
+    let frozen = false;
+    switch (element) {
+      case 'frost':
+        this.chillTime = STATUS.frost.lasts;
+        if (this.immune > 0 || this.frozen > 0) break;
+        this.chill += STATUS.frost.perHit;
+        if (this.chill >= 1) {
+          this.chill = 0;
+          this.frozen = STATUS.frost.frozen;
+          this.immune = STATUS.frost.frozen + STATUS.frost.immune;
+          frozen = true;
+          e.daze(world, STATUS.frost.frozen);
+        }
+        break;
+      case 'fire':
+        if (this.burn <= 0) this.burnTick = STATUS.fire.tick;
+        this.burn = STATUS.fire.lasts;
+        break;
+      case 'poison':
+        if (this.poison === 0) this.poisonTick = STATUS.poison.tick;
+        this.poison = Math.min(STATUS.poison.stacks, this.poison + 1);
+        this.poisonTime = STATUS.poison.lasts;
+        break;
+      case 'shadow':
+        this.mark = STATUS.shadow.lasts;
+        break;
+    }
+    world.emit({ type: 'status', enemy: e.id, element, x: e.x, z: e.z, frozen });
+  }
+
+  step(world: World, e: Enemy, dt: number): void {
+    this.immune = Math.max(0, this.immune - dt);
+    this.frozen = Math.max(0, this.frozen - dt);
+    this.mark = Math.max(0, this.mark - dt);
+    this.chillTime = Math.max(0, this.chillTime - dt);
+    if (this.chillTime <= 0) this.chill = 0;
+    if (this.burn > 0) {
+      this.burn -= dt;
+      this.burnTick -= dt;
+      if (this.burnTick <= 0) {
+        this.burnTick += STATUS.fire.tick;
+        e.takeHit(world, STATUS.fire.perSecond * STATUS.fire.tick, false, TICK, e.hitAngle, 'status', 'fire');
+      }
+    }
+    if (this.poison > 0) {
+      this.poisonTime -= dt;
+      this.poisonTick -= dt;
+      if (this.poisonTick <= 0) {
+        this.poisonTick += STATUS.poison.tick;
+        const amount = STATUS.poison.perSecond * STATUS.poison.tick * this.poison;
+        e.takeHit(world, amount, false, TICK, e.hitAngle, 'status', 'poison');
+      }
+      if (this.poisonTime <= 0) this.poison = 0;
+    }
+  }
+
+  /** Fire jumps to others when its victim dies. */
+  spread(world: World, from: Enemy): void {
+    if (this.burn <= 0) return;
+    for (const o of world.enemies) {
+      if (o === from || !o.targetable || o.status.burn > 0) continue;
+      if (Math.hypot(o.x - from.x, o.z - from.z) < STATUS.fire.spread) o.status.add(world, o, 'fire');
+    }
+  }
+}

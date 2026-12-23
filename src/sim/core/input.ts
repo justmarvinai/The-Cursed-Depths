@@ -10,7 +10,8 @@ export interface PlayerInput {
   attack: boolean;
   heavy: boolean;
   dash: boolean;
-  /** Accessibility option: keep attacking while the button is held. */
+  potion: boolean;
+  /** The attack button is down. Holding it plays the whole combo again and again. */
   holdAttack: boolean;
 }
 
@@ -22,5 +23,6 @@ export const idleInput = (): PlayerInput => ({
   attack: false,
   heavy: false,
   dash: false,
+  potion: false,
   holdAttack: false,
 });

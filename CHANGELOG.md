@@ -4,6 +4,31 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+Milestone 2 "Dangers of the Mine":
+
+- Four new enemies: Gloom Bat (dives in a straight line), Powder Man (throws dynamite that can be knocked back), Timber Guard (blocks from the front), Lantern Bearer (makes others faster and stronger)
+- Elites: bigger, named, with one of eight modifiers. Enraged, Swift, Shielded, Vampiric, Volatile, Splitting, Commanding, Defiling
+- Traps that hurt both sides: floor spikes, mine carts, falling rock, powder kegs. Enemies can be lured or thrown into them, and thrown against walls
+- Frost, fire, poison and shadow effects. Until there is equipment in milestone 4, they are switched on in the developer menu
+- Healing potions (Q): start with one, carry up to three. Enemies sometimes drop one, and every cleared room gives one
+- Five new rooms: Powder Store, Spike Gallery, Cart Crossing, Fallen Hall, Deep Shaft. After four waves the way to the next room opens
+- Waves are bought from a budget that mixes roles, and every new enemy introduces itself in its own wave
+- 37 new sounds. Every attack and every trap has its own warning
+- Developer menu: all enemies, elites, rooms, elements and endless potions
+
+### Changed
+
+- Holding the attack button plays the whole combo again and again. Clicking still works. The old option for it is gone
+- Attacks no longer stop the hero. The legs keep running while the sword swings, in every direction
+- Big enemies flash less when hit, so their own attacks stay visible
+- Settings saved by version 0.1 are kept and get a key for the potion
+
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 Milestone 1 "First Blood":

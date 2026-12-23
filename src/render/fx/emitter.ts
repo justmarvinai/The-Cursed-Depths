@@ -1,0 +1,327 @@
+import * as THREE from 'three';
+import { dirX, dirZ } from '../../shared/math.ts';
+import type { CameraRig } from '../cameraRig.ts';
+import type { ModelLibrary } from '../models/library.ts';
+import type { RoomLights } from '../scene/lights.ts';
+import { Debris } from './debris.ts';
+import { GroundMarks } from './groundMarks.ts';
+import { type ParticleSpec, Particles, SHAPE } from './particles.ts';
+
+export type Rgb = readonly [number, number, number];
+export const STEEL: Rgb = [5.5, 2.9, 1.1];
+export const CURSE: Rgb = [1.5, 0.4, 3.4];
+export const HEAL: Rgb = [0.4, 2.4, 0.7];
+export const PALE: Rgb = [0.9, 1.3, 2.4];
+export const FIRE: Rgb = [4.2, 1.35, 0.25];
+export const ICE: Rgb = [0.8, 1.9, 3.2];
+export const VENOM: Rgb = [0.55, 1.7, 0.12];
+export const BLOOD: Rgb = [2.6, 0.1, 0.22];
+export const DUST: Rgb = [0.17, 0.145, 0.125];
+export const SOOT: Rgb = [0.05, 0.035, 0.065];
+export const DANGER = 0xff3a12;
+
+export const r = (a: number, b: number): number => a + Math.random() * (b - a);
+
+/** The box of tricks all effects are made of: sparks, dust, glow, chunks, light and shaking. */
+export class Emitter {
+  readonly group = new THREE.Group();
+  readonly marks = new GroundMarks();
+  readonly lights: RoomLights;
+  readonly camera: CameraRig;
+  readonly debris: Debris;
+  readonly shards: Debris;
+  private readonly glow = new Particles(1300, true);
+  private readonly solid = new Particles(420, false);
+  /** From the quality setting. */
+  readonly amount: number;
+  private readonly spec: ParticleSpec = {
+    x: 0,
+    y: 0,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    life: 1,
+    size: 0.1,
+    grow: 1,
+    color: STEEL,
+    alpha: 1,
+    gravity: 0,
+    drag: 0,
+    shape: 0,
+    streak: 0,
+    bounce: 0,
+  };
+
+  constructor(
+    library: ModelLibrary,
+    material: THREE.Material,
+    crystal: THREE.Material,
+    lights: RoomLights,
+    camera: CameraRig,
+    amount: number,
+  ) {
+    this.lights = lights;
+    this.camera = camera;
+    this.amount = amount;
+    this.debris = new Debris(library.get('pebbleA').geometry, material);
+    this.shards = new Debris(new THREE.OctahedronGeometry(0.11, 0).scale(0.55, 1.5, 0.55), crystal);
+    this.group.add(this.marks.group, this.glow.mesh, this.solid.mesh, this.debris.mesh, this.shards.mesh);
+  }
+
+  clear(): void {
+    this.lights.clear();
+    this.marks.clear();
+    this.glow.clear();
+    this.solid.clear();
+    this.debris.clear();
+    this.shards.clear();
+  }
+
+  update(dt: number): void {
+    this.marks.update(dt);
+    this.glow.update(dt);
+    this.solid.update(dt);
+    this.debris.update(dt);
+    this.shards.update(dt);
+  }
+
+  sparks(
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    spread: number,
+    count: number,
+    speed: number,
+    color: Rgb,
+  ): void {
+    const s = this.spec;
+    for (let i = 0; i < count * this.amount; i++) {
+      const a = angle + r(-spread, spread);
+      const v = speed * r(0.25, 1);
+      Object.assign(s, {
+        x,
+        y,
+        z,
+        vx: dirX(a) * v,
+        vy: r(0.2, 1) * speed * 0.5,
+        vz: dirZ(a) * v,
+        life: r(0.16, 0.42),
+        size: r(0.018, 0.04),
+        grow: 0.4,
+        color,
+        alpha: 1,
+        gravity: 15,
+        drag: 2.4,
+        shape: SHAPE.spark,
+        streak: 0.035,
+        bounce: 0.35,
+      });
+      this.glow.emit(s);
+    }
+  }
+
+  dust(
+    x: number,
+    y: number,
+    z: number,
+    count: number,
+    radius: number,
+    speed: number,
+    size: number,
+    color: Rgb = DUST,
+    alpha = 0.4,
+    life = 0.9,
+  ): void {
+    const s = this.spec;
+    for (let i = 0; i < count * this.amount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * radius;
+      Object.assign(s, {
+        x: x + dirX(a) * d,
+        y: y + r(0, 0.2),
+        z: z + dirZ(a) * d,
+        vx: dirX(a) * speed * r(0.4, 1),
+        vy: r(0.1, 0.6),
+        vz: dirZ(a) * speed * r(0.4, 1),
+        life: life * r(0.6, 1.2),
+        size: size * r(0.6, 1.2),
+        grow: 2.3,
+        color,
+        alpha: alpha * r(0.6, 1),
+        gravity: -0.15,
+        drag: 2.6,
+        shape: SHAPE.smoke,
+        streak: 0,
+        bounce: 0,
+      });
+      this.solid.emit(s);
+    }
+  }
+
+  motes(
+    x: number,
+    y: number,
+    z: number,
+    count: number,
+    radius: number,
+    rise: number,
+    color: Rgb,
+    life = 1.1,
+    size = 0.05,
+  ): void {
+    const s = this.spec;
+    for (let i = 0; i < count * this.amount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = Math.sqrt(Math.random()) * radius;
+      Object.assign(s, {
+        x: x + dirX(a) * d,
+        y: y + r(0, 0.7),
+        z: z + dirZ(a) * d,
+        vx: r(-0.5, 0.5),
+        vy: rise * r(0.4, 1.2),
+        vz: r(-0.5, 0.5),
+        life: life * r(0.5, 1.2),
+        size: size * r(0.5, 1.3),
+        grow: 0.2,
+        color,
+        alpha: r(0.5, 1),
+        gravity: -0.6,
+        drag: 1,
+        shape: SHAPE.dot,
+        streak: 0,
+        bounce: 0,
+      });
+      this.glow.emit(s);
+    }
+  }
+
+  flare(x: number, y: number, z: number, size: number, color: Rgb, life: number, alpha = 0.8): void {
+    this.glow.emit(
+      Object.assign(this.spec, {
+        x,
+        y,
+        z,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        life,
+        size,
+        grow: 1.5,
+        color,
+        alpha,
+        gravity: 0,
+        drag: 0,
+        shape: SHAPE.dot,
+        streak: 0,
+        bounce: 0,
+      }),
+    );
+  }
+
+  chunks(
+    target: Debris,
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    count: number,
+    speed: number,
+    size: number,
+  ): void {
+    for (let i = 0; i < count * Math.min(1, this.amount); i++) {
+      const a = angle + r(-1.1, 1.1);
+      const v = speed * r(0.3, 1);
+      target.emit(
+        x + r(-0.15, 0.15),
+        y,
+        z + r(-0.15, 0.15),
+        dirX(a) * v,
+        r(1.6, 4.6),
+        dirZ(a) * v,
+        size * r(0.6, 1.5),
+        r(0.9, 1.9),
+      );
+    }
+  }
+
+  /** Rolling fire that cools down to smoke. */
+  fireball(x: number, y: number, z: number, radius: number, count: number): void {
+    const s = this.spec;
+    for (let i = 0; i < count * this.amount; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = radius * r(1.2, 3.4);
+      const hot = Math.random();
+      Object.assign(s, {
+        x: x + dirX(a) * radius * 0.15,
+        y: y + r(0, 0.4),
+        z: z + dirZ(a) * radius * 0.15,
+        vx: dirX(a) * v,
+        vy: r(0.6, 3.2),
+        vz: dirZ(a) * v,
+        life: r(0.22, 0.55),
+        size: radius * r(0.22, 0.46),
+        grow: 1.7,
+        color: hot > 0.6 ? ([5.5, 2.9, 0.8] as const) : ([3.2, 0.8, 0.12] as const),
+        alpha: r(0.16, 0.36),
+        gravity: -1.5,
+        drag: 4.2,
+        shape: SHAPE.smoke,
+        streak: 0,
+        bounce: 0,
+      });
+      this.glow.emit(s);
+    }
+  }
+
+  /** One small flame that rises. */
+  flame(x: number, y: number, z: number, size: number, color: Rgb, rise = 1.5): void {
+    this.glow.emit(
+      Object.assign(this.spec, {
+        x,
+        y,
+        z,
+        vx: r(-0.25, 0.25),
+        vy: rise * r(0.6, 1.3),
+        vz: r(-0.25, 0.25),
+        life: r(0.22, 0.5),
+        size: size * r(0.6, 1.2),
+        grow: 0.25,
+        color,
+        alpha: r(0.4, 0.8),
+        gravity: -1,
+        drag: 0.6,
+        shape: SHAPE.smoke,
+        streak: 0,
+        bounce: 0,
+      }),
+    );
+  }
+
+  /** A grain of dust falling from the ceiling. */
+  trickle(x: number, z: number, radius: number): void {
+    const a = Math.random() * Math.PI * 2;
+    const d = Math.sqrt(Math.random()) * radius;
+    this.solid.emit(
+      Object.assign(this.spec, {
+        x: x + dirX(a) * d,
+        y: r(3.2, 4.6),
+        z: z + dirZ(a) * d,
+        vx: 0,
+        vy: -2,
+        vz: 0,
+        life: r(0.5, 0.75),
+        size: r(0.05, 0.16),
+        grow: 1.6,
+        color: DUST,
+        alpha: 0.75,
+        gravity: 9,
+        drag: 0.4,
+        shape: SHAPE.smoke,
+        streak: 0.03,
+        bounce: 0,
+      }),
+    );
+  }
+}

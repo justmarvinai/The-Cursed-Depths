@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { react } from '../../src/audio/reactions.ts';
 import { makeAmbience, makeSound, SOUNDS, type SoundName } from '../../src/audio/sounds.ts';
+import { ENEMIES } from '../../src/content/enemies.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
 import { addRun, loadRecords, NO_RECORDS } from '../../src/save/records.ts';
 import {
@@ -12,6 +14,7 @@ import {
   saveSettings,
 } from '../../src/save/settings.ts';
 import { decodeModel, encodeModel, type ModelData } from '../../src/shared/modelFormat.ts';
+import { World } from '../../src/sim/world.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
 
@@ -52,7 +55,7 @@ describe('boundaries', () => {
 describe('settings', () => {
   it('survive a round trip', () => {
     const s = memory();
-    const mine = { ...DEFAULT_SETTINGS, shake: 0.25, holdAttack: true, keys: KEY_PRESETS.gdd };
+    const mine = { ...DEFAULT_SETTINGS, shake: 0.25, damageNumbers: false, keys: KEY_PRESETS.gdd };
     saveSettings(s, mine);
     expect(loadSettings(s)).toEqual(mine);
   });
@@ -60,8 +63,20 @@ describe('settings', () => {
   it('fall back to defaults when the save is damaged or from the future', () => {
     expect(loadSettings(memory({ settings: '{nonsense' }))).toEqual(DEFAULT_SETTINGS);
     expect(loadSettings(memory({ settings: '{"version":99,"data":{}}' }))).toEqual(DEFAULT_SETTINGS);
-    const odd = '{"version":1,"data":{"quality":"mega","master":7,"keys":{"dash":4},"holdAttack":"yes"}}';
+    const odd =
+      '{"version":1,"data":{"quality":"mega","master":7,"keys":{"dash":4},"damageNumbers":"yes","holdAttack":true}}';
     expect(loadSettings(memory({ settings: odd }))).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('version 1 gets the potion key, without using a key twice', () => {
+    const old = (keys: object): string => JSON.stringify({ version: 1, data: { shake: 0.5, keys } });
+    const { potion: _, ...before } = KEY_PRESETS.standard;
+    const s = loadSettings(memory({ settings: old(before) }));
+    expect(s.keys).toEqual(KEY_PRESETS.standard);
+    expect(s.shake).toBe(0.5);
+    const taken = loadSettings(memory({ settings: old({ ...before, dash: 'KeyQ' }) }));
+    expect(taken.keys.dash).toBe('KeyQ');
+    expect(taken.keys.potion).toBe('KeyE');
   });
 
   it('every key preset covers every action without using a key twice', () => {
@@ -103,6 +118,29 @@ describe('models', () => {
 });
 
 describe('sounds', () => {
+  it('every enemy attack has its own warning', () => {
+    const world = new World(1);
+    const heard: SoundName[] = [];
+    const ear = { play: (name: SoundName) => void heard.push(name), push: () => {} };
+    for (const def of Object.values(ENEMIES))
+      for (const a of def.attacks)
+        react(
+          ear,
+          {
+            type: 'windup',
+            enemy: 1,
+            kind: def.kind,
+            attack: a.id,
+            x: 0,
+            z: 0,
+            duration: a.windup,
+            heavy: a.heavy,
+          },
+          world,
+        );
+    expect(new Set(heard).size).toBe(Object.values(ENEMIES).flatMap((d) => d.attacks).length);
+  });
+
   const names = Object.keys(SOUNDS) as SoundName[];
   it.each(names)('%s is audible, clean and never clips', (name) => {
     const s = makeSound(name, 0);

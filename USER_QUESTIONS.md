@@ -1,6 +1,6 @@
 # Questions and Answers
 
-**Status: all 20 answered on 2026-12-22 by the owner and their friend.** The plan is updated to match. These answers outrank the design documents if the two ever disagree.
+**Status: questions 1 to 20 were answered on 2026-12-22 by the owner and their friend. Question 21 is new and open.** The plan is updated to match. These answers outrank the design documents if the two ever disagree.
 
 ---
 
@@ -234,6 +234,22 @@ Which graphics card and processor do you have, which screen resolution, and whic
 
 ---
 
+## Part D: New since version 0.1
+
+### 21. How big should the levels be?
+
+The GDD says a level has several connected rooms and each room fits on one screen, with a camera that stays with the room. Milestone 3 builds exactly that: every level gets 5 to 9 rooms with branches, treasure, traps and secret rooms, a map, and doors between them. The brief says nothing about single rooms that are larger than the screen.
+
+- **A)** Keep the plan: many rooms, each fits the screen. Exploring means finding rooms.
+- **B)** Like A, but more rooms per level (about 9 to 14). Runs take longer.
+- **C)** Also some rooms that are up to twice as wide as the screen, with a camera that follows the hero. More freedom to roam, but danger can come from outside the picture.
+
+**Recommended: A**, then decide after playing milestone 3. B is a small change at any time. C is best decided before milestone 3 starts.
+
+**Your answer:** _open_
+
+---
+
 ## What I will do unless you object
 
 These are smaller gaps in the GDD. Nobody objected, so they are part of the plan. They can still be changed at any time.
@@ -241,7 +257,7 @@ These are smaller gaps in the GDD. Nobody objected, so they are part of the plan
 | Topic                   | Plan                                                                                             |
 | ----------------------- | ------------------------------------------------------------------------------------------------ |
 | Aiming                  | The hero looks and attacks towards the mouse cursor                                              |
-| Combo                   | One click is one attack. "Hold to attack" is a setting                                           |
+| Combo                   | A click is one attack, holding the button plays the whole combo (your feedback after 0.1)        |
 | Inventory               | 24 spaces. The game pauses while it is open                                                      |
 | Unwanted items          | Can be broken down for a little gold, or sold to a merchant for more                             |
 | Going back              | Possible within a level, never up to an earlier level                                            |

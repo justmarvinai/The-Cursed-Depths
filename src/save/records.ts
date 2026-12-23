@@ -12,14 +12,21 @@ export function loadRecord<T extends object>(
   version: number,
   defaults: T,
   clean: (raw: Record<string, unknown>, defaults: T) => T,
+  /** One step per old version. Each turns the data of that version into the next one. */
+  migrate: Readonly<Record<number, (data: Record<string, unknown>) => void>> = {},
 ): T {
   const text = storage.read(key);
   if (!text) return { ...defaults };
   try {
     const envelope = JSON.parse(text) as Envelope;
-    if (envelope.version !== version || typeof envelope.data !== 'object' || envelope.data === null)
-      return { ...defaults };
-    return clean(envelope.data as Record<string, unknown>, defaults);
+    if (typeof envelope.data !== 'object' || envelope.data === null) return { ...defaults };
+    const data = envelope.data as Record<string, unknown>;
+    for (let v = envelope.version; v !== version; v++) {
+      const step = migrate[v];
+      if (!step) return { ...defaults };
+      step(data);
+    }
+    return clean(data, defaults);
   } catch {
     return { ...defaults };
   }

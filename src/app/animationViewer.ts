@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import type { EnemyKind } from '../content/enemies.ts';
+import { ELITE_MODIFIERS } from '../content/elites.ts';
+import { ENEMY_KINDS } from '../content/enemies.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
-import { HeroActor, MinerActor, RatActor } from '../render/characters/actors.ts';
+import { createEnemyActor } from '../render/characters/enemyActors.ts';
+import { HeroActor } from '../render/characters/heroActor.ts';
 import { createReflections } from '../render/environment.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
 import { ModelLibrary } from '../render/models/library.ts';
@@ -63,7 +65,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     const actor = new HeroActor(library, detail);
     scene.add(actor.group);
     const attack = [...player.weapon.combo, player.weapon.heavy].find((a) => a.id === clip);
-    const moving = clip === 'run' || clip === 'dash';
+    const walking = params.has('speed') && attack !== undefined;
+    const moving = clip === 'run' || clip === 'dash' || walking;
     length = attack
       ? attack.windup + attack.active + attack.recovery
       : clip === 'run'
@@ -90,7 +93,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       player.px = player.x;
       player.pz = player.z;
       if (moving) {
-        const v = clip === 'dash' ? 12.5 : speed;
+        const v = clip === 'dash' ? 12.5 : speed * (attack?.walk ?? 1);
         player.vx = Math.sin(heading) * v;
         player.vz = Math.cos(heading) * v;
         player.x += player.vx * dt;
@@ -99,7 +102,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       if (attack) {
         player.state = 'attack';
         player.attack = attack;
-        if (time > attack.windup * 0.55 && time < attack.windup + attack.active)
+        if (!walking && time > attack.windup * 0.55 && time < attack.windup + attack.active)
           player.z += (attack.lunge / (attack.windup * 0.45 + attack.active)) * dt;
       } else if (clip === 'dash' || clip === 'dead' || clip === 'stagger') player.state = clip;
       player.pt = Math.max(0, time - dt);
@@ -111,12 +114,28 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       x = player.x;
       z = player.z;
     };
-    if (clip === 'run') for (let i = 0; i < 50; i++) advance(i * dt);
+    if (clip === 'run' || walking) {
+      for (let i = 0; i < 50; i++) {
+        player.px = player.x;
+        player.pz = player.z;
+        player.vx = Math.sin(heading) * speed;
+        player.vz = Math.cos(heading) * speed;
+        player.x += player.vx * dt;
+        player.z += player.vz * dt;
+        actor.update(player, 1, dt);
+      }
+    }
     step = advance;
   } else {
-    const actor = kind === 'rat' ? new RatActor(library, detail) : new MinerActor(library, detail);
+    const known = ENEMY_KINDS.find((k) => k === kind);
+    if (!known) throw new Error(`Unknown enemy "${kind}"`);
+    const actor = createEnemyActor(known, library, detail);
     scene.add(actor.group);
-    const e = world.spawn(kind as EnemyKind, 0, 0);
+    const elite = ELITE_MODIFIERS.find((m) => m === params.get('elite'));
+    const e = world.spawn(known, 0, 0, elite ? { elite } : {});
+    const broken = clip === 'broken' && e.def.guard;
+    e.guardBroken = clip === 'broken';
+    e.staggerFor = broken ? broken.broken : e.def.staggerTime;
     e.facing = e.pfacing = 0;
     actor.begin(e);
     const attack = e.def.attacks.find((a) => a.id === clip);
@@ -126,8 +145,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
         ? e.def.spawnTime
         : clip === 'dead'
           ? CORPSE_TIME
-          : clip === 'stagger'
-            ? e.def.staggerTime
+          : clip === 'stagger' || clip === 'broken'
+            ? e.staggerFor
             : clip === 'run'
               ? 0.75
               : 1;
@@ -138,6 +157,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       e.t = time;
       if (attack) {
         e.attack = attack;
+        e.windup = attack.windup;
         if (time < attack.windup) e.state = 'windup';
         else if (time < attack.windup + attack.active) {
           e.state = 'attack';
@@ -147,7 +167,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
           e.state = 'recover';
           e.t = time - attack.windup - attack.active;
         }
-      } else if (clip === 'spawn' || clip === 'dead' || clip === 'stagger') e.state = clip;
+      } else if (clip === 'broken') e.state = 'stagger';
+      else if (clip === 'spawn' || clip === 'dead' || clip === 'stagger') e.state = clip;
       else if (clip === 'run') {
         const v = Number(params.get('speed') ?? e.def.speed);
         e.vz = Math.cos(heading) * v;

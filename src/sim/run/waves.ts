@@ -1,18 +1,24 @@
 import { WAVES } from '../../content/balance.ts';
-import { ENEMIES, type EnemyKind } from '../../content/enemies.ts';
+import type { EliteModifier } from '../../content/elites.ts';
+import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../../content/enemies.ts';
 import type { World } from '../world.ts';
+import { type Group, planEncounter } from './encounter.ts';
 
 interface Pending {
   kind: EnemyKind;
   x: number;
   z: number;
+  elite?: EliteModifier;
 }
 
 /** Endless waves for practising combat. */
 export class WaveDirector {
   wave = 0;
-  phase: 'break' | 'fight' = 'break';
+  phase: 'break' | 'fight' | 'travel' = 'break';
   enabled = true;
+  /** Rooms to visit in turn. Empty: stay here. */
+  route: readonly string[] = [];
+  private stop = 0;
   private timer: number = WAVES.introDelay;
   private readonly pending: Pending[] = [];
 
@@ -28,8 +34,20 @@ export class WaveDirector {
     this.timer = 0.4;
   }
 
+  /** The player is in the next room. */
+  arrive(): void {
+    this.pending.length = 0;
+    this.phase = 'break';
+    this.timer = WAVES.arriveDelay;
+  }
+
+  /** Continue the route from this room on. */
+  startAt(room: string): void {
+    this.stop = Math.max(0, this.route.indexOf(room));
+  }
+
   step(world: World, dt: number): void {
-    if (!this.enabled || world.player.state === 'dead') return;
+    if (!this.enabled || world.player.state === 'dead' || this.phase === 'travel') return;
     this.timer -= dt;
     if (this.phase === 'break') {
       if (this.timer > 0) return;
@@ -37,6 +55,7 @@ export class WaveDirector {
       this.phase = 'fight';
       this.plan(world);
       this.timer = 0;
+      world.hazards.refill();
       world.emit({ type: 'waveStart', wave: this.wave });
       return;
     }
@@ -44,44 +63,54 @@ export class WaveDirector {
     if (this.pending.length > 0) {
       if (this.timer <= 0 && alive < WAVES.maxActive) {
         const next = this.pending.shift();
-        if (next) world.spawn(next.kind, next.x, next.z);
+        if (next) world.spawn(next.kind, next.x, next.z, next.elite ? { elite: next.elite } : {});
         this.timer = WAVES.spawnGap;
       }
       return;
     }
-    if (alive === 0) {
-      this.phase = 'break';
-      this.timer = WAVES.breakTime;
-      world.emit({ type: 'waveCleared', wave: this.wave });
-      world.player.heal(world, world.player.maxHealth * WAVES.healBetween);
-    }
+    if (alive > 0) return;
+    this.phase = 'break';
+    this.timer = WAVES.breakTime;
+    world.emit({ type: 'waveCleared', wave: this.wave });
+    world.player.heal(world, world.player.maxHealth * WAVES.healBetween);
+    if (this.wave % WAVES.perRoom !== 0) return;
+    world.player.addPotion();
+    if (this.route.length < 2) return;
+    this.stop = (this.stop + 1) % this.route.length;
+    this.phase = 'travel';
+    world.emit({ type: 'roomDone', next: this.route[this.stop] });
+  }
+
+  private groups(world: World): Group[] {
+    const n = this.wave;
+    if (n === 1) return [{ kind: 'rat', count: 3 }];
+    if (n === 2)
+      return [
+        { kind: 'miner', count: 1 },
+        { kind: 'miner', count: 1 },
+      ];
+    const kinds = ENEMY_KINDS.filter((k) => ENEMIES[k].fromWave <= n);
+    const lead = kinds.find((k) => ENEMIES[k].fromWave === n);
+    return planEncounter(world.encounterRng, {
+      budget: WAVES.budget(n),
+      kinds,
+      elite: n >= WAVES.eliteFrom && (n - WAVES.eliteFrom) % 2 === 0 && !lead,
+      ...(lead ? { lead } : {}),
+    });
   }
 
   private plan(world: World): void {
-    const groups: EnemyKind[] = [];
-    if (this.wave === 1) groups.push('rat');
-    else if (this.wave === 2) groups.push('miner', 'miner');
-    else if (this.wave === 3) groups.push('miner', 'rat', 'miner');
-    else {
-      let budget = WAVES.budget(this.wave);
-      const ratPack = ENEMIES.rat.cost * ENEMIES.rat.packSize;
-      while (budget >= ENEMIES.miner.cost) {
-        const rats = budget >= ratPack && world.encounterRng.chance(0.42);
-        groups.push(rats ? 'rat' : 'miner');
-        budget -= rats ? ratPack : ENEMIES.miner.cost;
-      }
-    }
     const used = new Set<number>();
-    for (const kind of groups) {
+    for (const g of this.groups(world)) {
+      const def = ENEMIES[g.kind];
       const spot = this.pickSpawn(world, used);
-      const pack = ENEMIES[kind].packSize;
       const turn = world.encounterRng.range(0, 6.28);
-      for (let i = 0; i < pack; i++) {
-        const a = turn + (i / pack) * 6.28;
-        const r = pack > 1 ? 0.75 : 0;
+      for (let i = 0; i < g.count; i++) {
+        const a = turn + (i / g.count) * 6.28;
+        const r = g.count > 1 ? 0.75 : 0;
         const body = { x: spot[0] + Math.cos(a) * r, z: spot[1] + Math.sin(a) * r };
-        world.field.resolve(body, ENEMIES[kind].radius + 0.1);
-        this.pending.push({ kind, x: body.x, z: body.z });
+        world.field.resolve(body, def.radius + 0.1);
+        this.pending.push({ kind: g.kind, x: body.x, z: body.z, ...(g.elite ? { elite: g.elite } : {}) });
       }
     }
   }

@@ -14,13 +14,15 @@
 
 CI runs on every push. A milestone is not finished while anything is red.
 
+`src/app/bot.ts` is the automatic player for unit tests, browser tests, pictures and balance runs. Its `skill` is the chance to notice a danger in time.
+
 Keep the suites fast: independent groups run in parallel, and quick checks finish in about a minute. Long bot runs are a separate command.
 
 **What cannot be tested automatically:** whether combat feels good, whether sound is pleasant, and real frame rates. The development container has no graphics card. That is what your playtests are for.
 
 ## Developer menu
 
-Available in test builds, removed from the 1.0 release. Opens with `F1` during a fight. In 0.1 it has: wave, enemies, god mode, one-hit kills, healing, slow motion, hitboxes, frame rate and seed. The full list for later milestones:
+Available in test builds, removed from the 1.0 release. Opens with `F1` during a fight. In 0.2 it has: wave, room, all enemies, elites with any modifier, weapon elements, god mode, one-hit kills, healing, endless potions, slow motion, hitboxes, frame rate and seed. The full list for later milestones:
 
 - jump to any layer, floor, room type or boss
 - god mode, one-hit kills, full potions

@@ -68,6 +68,32 @@ The curve holds: the player grows within a layer, meets resistance at the next o
 
 Nothing kills a player with more than 40 % health in one hit.
 
+## Traps and explosions
+
+Before layer scaling. Warning is the time from the first sign to the damage.
+
+| Danger            | Warning | Radius | Player | Enemy |
+| ----------------- | ------: | -----: | -----: | ----: |
+| Floor spikes      |   0.6 s |  plate |     14 |    24 |
+| Mine cart         |   1.6 s | 0.95 m |     22 |    60 |
+| Falling rock      |  1.25 s | 1.45 m |     18 |    34 |
+| Powder keg        |     1 s |  2.7 m |     26 |    48 |
+| Dynamite          |   1.4 s | 1.75 m |     16 |    30 |
+| Dynamite returned |       - | 1.75 m |      - |    60 |
+| Volatile charge   |   1.3 s |  1.6 m |     13 |    22 |
+| Thrown into rock  |       - |      - |      - |     8 |
+
+Explosions do 60 % of their damage at the rim. A lit keg that touches another lights it after 0.14 s.
+
+## Practice waves
+
+Used until milestone 3 brings real floors.
+
+- Budget `3.5 + 2 * wave`, at most 10 enemies at once. Waves 3, 4, 6 and 7 introduce bat, Powder Man, guard and Lantern Bearer.
+- From wave 5 every second wave brings an elite, unless a new enemy is introduced.
+- Limits in one wave: 4 bats, 3 Powder Men, 2 guards, 1 Lantern Bearer.
+- 10 % health after each wave. After every fourth wave one potion and the next room.
+
 ## Loot
 
 | Source        |      Equipment | Common / Uncommon / Rare / Epic / Legendary | Also                          |
@@ -93,11 +119,15 @@ Nothing kills a player with more than 40 % health in one hit.
 
 ## Change log
 
-| Version | Change                                                                                        | Why                                                             |
-| ------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Plan    | Start values                                                                                  | GDD 0.4 and the model above                                     |
-| 0.1     | Finisher hit-stop 65 ms, between light and heavy                                              | The end of a combo should feel stronger than its parts          |
-| 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                    | Otherwise fast clicking kept every miner from ever attacking    |
-| 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers | Constant pressure without two hits at the same moment           |
-| 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                  | Dash and attack at once did nothing                             |
-| 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19 |
+| Version | Change                                                                                        | Why                                                                   |
+| ------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Plan    | Start values                                                                                  | GDD 0.4 and the model above                                           |
+| 0.1     | Finisher hit-stop 65 ms, between light and heavy                                              | The end of a combo should feel stronger than its parts                |
+| 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                    | Otherwise fast clicking kept every miner from ever attacking          |
+| 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers | Constant pressure without two hits at the same moment                 |
+| 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                  | Dash and attack at once did nothing                                   |
+| 0.2     | Attacks keep 55 to 80 % of the running speed. Before, the hero almost stopped                 | Feedback: fighting should flow while walking                          |
+| 0.2     | Bat damage 8 to 7, at most 4 bats per wave instead of 6                                       | Bats caused 31 to 39 % of all damage to the test bots, now 22 to 27 % |
+| 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19       |
+
+**Test bots, version 0.2** (5 runs each through all rooms): a careless bot reaches wave 13 on average, a middling one 19, an attentive one 22. In 0.1 the numbers were 12 and 19. Bots do not feel stress and do not enjoy anything, so this only shows that skill pays off and that no single danger dominates.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { WeaponSample } from '../characters/actors.ts';
+import type { WeaponSample } from '../characters/placement.ts';
 
 const MAX = 90;
 const LIFE = 0.16;

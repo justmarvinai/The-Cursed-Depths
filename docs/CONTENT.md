@@ -29,12 +29,23 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 | -------------- | ----------- | -----: | -----: | ---: | ---: | ----------------------------------------------------------------------------- |
 | Cave Rat       | swarm melee |     12 |      6 |    1 |    1 | Packs of three. Circles, then lunges.                                         |
 | Cursed Miner   | melee       |     36 |     12 |    2 |    1 | Slow overhead pickaxe swing, then a quick side swing.                         |
-| Gloom Bat      | assassin    |     14 |      8 |  1.5 |    2 | Flies over traps. Swoops in a straight line, then retreats.                   |
+| Gloom Bat      | assassin    |     14 |      7 |  1.5 |    2 | Flies over traps. Swoops in a straight line, then retreats.                   |
 | Powder Man     | ranged      |     26 |     16 |  2.5 |    3 | Throws dynamite with a ground marker. A hit knocks it back at them.           |
 | Timber Guard   | defender    |     70 |     14 |    4 |    6 | Blocks from the front with a mine door. A heavy attack breaks the block.      |
 | Lantern Bearer | support     |     40 |      6 |  3.5 |    6 | Cursed light makes nearby enemies faster and stronger. Flees from the player. |
 
 **Traps:** floor spikes (click, pause, strike), mine cart (rails hum, then a cart crosses the room), collapsing ceiling (dust falls first), powder kegs (explode when hit).
+
+**How to beat them:**
+
+| Enemy          | Warning                                      | Answer                                                                                   |
+| -------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Gloom Bat      | screech, red lane on the ground              | Step sideways. A bat that hits rock is stunned.                                          |
+| Powder Man     | match and chuckle, red circle where it lands | Leave the circle, or hit the dynamite: it flies where you aim and does double damage.    |
+| Timber Guard   | groaning wood, raised door                   | Heavy attack, explosion or trap breaks the guard for 3.2 s. Or get behind it.            |
+| Lantern Bearer | backwards choir, red circle around it        | Kill it first. It is slower than you. Its circle of purple light shows whom it supports. |
+
+**Finished rooms:** Rail Hub, Powder Store, Spike Gallery, Cart Crossing, Fallen Hall, Deep Shaft. Milestone 3 adds the other 21.
 
 **Boss: The Cursed Foreman.** Arena: rail hub with four wooden pillars.
 
@@ -155,6 +166,8 @@ Elites are 25 % larger with 3.2 times health, 1.3 times damage, a name and a glo
 | Splitting     | Becomes two weaker copies on death      |
 | Commander     | Nearby enemies deal more damage         |
 | Cursed Ground | Leaves zones that slow the player       |
+
+The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volatile, Splitting, Commanding, Defiling. Each one also has its own glow, and every elite announces itself with a horn.
 
 ## Weapon classes
 

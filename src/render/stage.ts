@@ -9,7 +9,7 @@ import { PostStack } from './post.ts';
 import type { Quality } from './quality.ts';
 import { Atmosphere } from './scene/atmosphere.ts';
 import { RoomLights } from './scene/lights.ts';
-import { buildRoom } from './scene/roomMesh.ts';
+import { type BuiltRoom, buildRoom, createRoomLook, disposeRoom, type RoomLook } from './scene/roomMesh.ts';
 
 const TILT = (62 * Math.PI) / 180;
 const DISTANCE = 24.5;
@@ -22,11 +22,13 @@ export class Stage {
   readonly time: THREE.IUniform<number> = { value: 0 };
   readonly library: ModelLibrary;
   readonly detail: THREE.Texture;
-  lights!: RoomLights;
+  readonly lights: RoomLights;
   post!: PostStack;
   private readonly quality: Quality;
   private readonly lab: TextureLab;
-  private atmosphere!: Atmosphere;
+  private readonly atmosphere: Atmosphere;
+  private readonly roomLook: RoomLook;
+  private room: BuiltRoom | null = null;
 
   constructor(canvas: HTMLCanvasElement, library: ModelLibrary, quality: Quality) {
     this.library = library;
@@ -44,25 +46,36 @@ export class Stage {
     this.detail = this.lab.plain(quality.textures, DETAIL_GLSL);
     this.scene.environment = createReflections(this.renderer);
     this.scene.environmentIntensity = 0.42;
+    this.roomLook = createRoomLook(this.lab, createSculptMaterial(this.detail), this.time, quality.textures);
+    this.lights = new RoomLights(quality);
+    this.atmosphere = new Atmosphere(quality.particles, this.time);
+    this.scene.add(this.lights.group, this.atmosphere.group);
   }
 
+  /** Builds the first room and everything that depends on the size of the window. */
   async load(template: RoomTemplate, field: RoomField): Promise<void> {
-    const sculpt = createSculptMaterial(this.detail);
-    const room = await buildRoom(
-      template,
-      field,
-      this.library,
-      this.lab,
-      sculpt,
-      this.time,
-      this.quality.textures,
-    );
-    this.lights = new RoomLights(template, this.quality);
-    this.atmosphere = new Atmosphere(this.lights.sources, this.quality.particles, this.time);
-    this.scene.add(room, this.lights.group, this.atmosphere.group);
+    this.show(template, await this.prepare(template, field));
     this.resize();
     this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality);
     this.resize();
+  }
+
+  /** Builds a room without showing it. The walls are made in the background. */
+  prepare(template: RoomTemplate, field: RoomField): Promise<BuiltRoom> {
+    return buildRoom(template, field, this.library, this.roomLook);
+  }
+
+  /** Replaces the room on screen. Lights and materials stay the same, so nothing has to be compiled. */
+  show(template: RoomTemplate, room: BuiltRoom): void {
+    if (this.room) {
+      this.scene.remove(this.room.group);
+      disposeRoom(this.room);
+    }
+    this.room = room;
+    this.roomLook.zones.value = room.zones;
+    this.lights.place(template);
+    this.atmosphere.place(this.lights.sources);
+    this.scene.add(room.group);
   }
 
   resize(): void {

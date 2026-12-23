@@ -33,4 +33,9 @@
 - Changing the quality or losing the graphics context needs a new canvas. `Game.rebuild` does both.
 - After `reset()` the effects disappear with the next `tick`, not with the next `draw`.
 
+- The first picture after a room change redraws the shadows of all lamps at once. Measure the load only after several pictures.
+- A hidden mesh compiles its shader when it first appears, which stutters. `GameView.warmUp` draws everything once while loading, so new effects need no extra work as long as they are in the scene from the start.
+- The browser empties the drawing buffer at every pause. Draw again before `readPixels` after an `await`.
+- `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops, and `await cd.visit(room)` for another room.
+
 Add to these lists when you learn something that would cost the next session time.

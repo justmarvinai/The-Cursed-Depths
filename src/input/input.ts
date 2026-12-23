@@ -6,7 +6,6 @@ const mouseCode = (button: number): string => `Mouse${button}`;
 /** Reads keyboard and mouse and turns them into what the player wants to do. */
 export class InputReader {
   keys: KeyMap;
-  holdAttack = false;
   /** Mouse position from -1 to 1. */
   ndcX = 0;
   ndcY = -0.3;
@@ -78,7 +77,8 @@ export class InputReader {
     out.attack = this.pressed.has('attack');
     out.heavy = this.pressed.has('heavy');
     out.dash = this.pressed.has('dash');
-    out.holdAttack = this.holdAttack && this.held('attack');
+    out.potion = this.pressed.has('potion');
+    out.holdAttack = this.held('attack');
     this.pressed.clear();
   }
 }
