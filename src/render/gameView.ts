@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ENEMIES, type EnemyKind } from '../content/enemies.ts';
+import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
@@ -8,6 +8,7 @@ import { World } from '../sim/world.ts';
 import { CameraRig } from './cameraRig.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
+import { GolemActor, HunterActor, WraithActor } from './characters/frostEnemy.ts';
 import { HeroActor } from './characters/heroActor.ts';
 import { DrillerActor, ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { RatActor } from './characters/ratActor.ts';
@@ -25,7 +26,7 @@ import { RealmView } from './scene/realmView.ts';
 import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
-import type { WorldMesh } from './scene/worldMesh.ts';
+import { isFrozen, type WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
 /** Height at which the mouse is read: chest level feels right from this camera. */
@@ -37,7 +38,6 @@ const RAGE: readonly Partial<Mood>[] = [
   { sky: 0x6b4a8c, ground: 0x5a2420, mist: 1.3 },
   { sky: 0x7c3a6a, ground: 0x7a2016, light: 0.95, mist: 1.6 },
 ];
-const KINDS = Object.keys(ENEMIES) as EnemyKind[];
 
 /** The camera follows everywhere except in the small practice rooms. */
 const roomy = (map: GameMap): boolean => map.realm !== undefined || map.village !== undefined;
@@ -77,6 +77,9 @@ export class GameView {
   /** Footsteps and hammer strokes of a boss, for the ears. */
   readonly giant = { steps: 0, strokes: 0 };
   private slow = 0;
+  private cold = 0;
+  /** Layers whose shaders are ready. */
+  private readonly warm = new Set<number>();
   /** The place whose light and air are shown. */
   private place = '';
 
@@ -114,11 +117,6 @@ export class GameView {
       this.village.group,
       this.debug.mesh,
     );
-    for (const kind of KINDS)
-      this.free.set(
-        kind,
-        Array.from({ length: poolSize(kind) }, () => this.createActor(kind)),
-      );
     const crystal = new THREE.MeshStandardMaterial({
       color: 0x5a2a99,
       emissive: 0x7a2cff,
@@ -137,7 +135,21 @@ export class GameView {
     );
     stage.scene.add(this.effects.group);
     this.portraits = new Portraits(stage.renderer, library, detail, stage.scene.environment, this.icons);
+    this.people(map);
     this.warmUp(map, field);
+  }
+
+  /** Prepares everybody who lives in this map. */
+  private people(map: GameMap): void {
+    for (const kind of kindsOf(map.layer))
+      if (!this.free.has(kind))
+        this.free.set(
+          kind,
+          Array.from({ length: poolSize(kind) }, () => this.createActor(kind)),
+        );
+    if (isFrozen(map)) this.effects.frost.build(this.stage.library, this.stage.detail);
+    this.boss.freeze(isFrozen(map));
+    this.effects.fx.enter(isFrozen(map));
   }
 
   /** Builds another map in the background. */
@@ -149,7 +161,10 @@ export class GameView {
   enter(map: GameMap, field: RoomField, mesh: WorldMesh): void {
     this.camera.roomy = roomy(map);
     this.stage.show(map, field, mesh);
-    this.reset();
+    this.people(map);
+    // Somewhere new. The screen is black now, so this is the time to prepare everything that lives there.
+    if (this.warm.has(map.layer ?? 1)) this.reset();
+    else this.warmUp(map, field);
   }
 
   /** The hero is suddenly somewhere else. */
@@ -167,9 +182,10 @@ export class GameView {
 
   /** Shows everything once, so nothing has to be prepared for the first time in the middle of a fight. */
   private warmUp(map: GameMap, field: RoomField): void {
+    this.warm.add(map.layer ?? 1);
     const world = new World(1, map, field);
     const { x, z } = world.player;
-    KINDS.forEach((kind, i) => {
+    kindsOf(map.layer).forEach((kind, i) => {
       world.spawn(kind, x - 5 + i * 2, z + (i % 2) * 2);
     });
     this.camera.snap(x, z);
@@ -196,7 +212,7 @@ export class GameView {
     this.effects.clear();
     this.hero.reset();
     this.trader.reset();
-    this.hurt = 0;
+    this.hurt = this.cold = 0;
     this.place = '';
     if (this.camera.focus) this.jump(0, 0);
   }
@@ -266,10 +282,19 @@ export class GameView {
         this.effects.drill(actor.point, actor.power, e.state === 'attack', dt);
       if (actor instanceof LanternBearerActor && e.state !== 'dead' && e.state !== 'spawn') {
         this.effects.soul(actor.light);
+        cursed.color.setHex(0x9440ff);
         cursed.position.set(actor.light.x, actor.light.y + 0.2, actor.light.z + 0.4);
         cursed.intensity = e.state === 'windup' ? 30 : 17;
       }
+      if (actor instanceof WraithActor && e.state !== 'dead') {
+        cursed.color.setHex(0x58b4ff);
+        cursed.position.set(actor.palms.x, actor.palms.y + 0.2, actor.palms.z + 0.4);
+        cursed.intensity = 9 + actor.power * 18;
+      } else if (actor instanceof GolemActor && e.state !== 'dead' && e.plates <= 0)
+        this.effects.heart(actor.heart, dt);
+      else if (actor instanceof HunterActor && actor.aim > 0.1) this.effects.aim(actor.muzzle, actor.aim);
       if (actor instanceof ForemanActor) {
+        cursed.color.setHex(0x9440ff);
         steps = actor.animator.footfalls;
         if (actor.strokes !== this.giant.strokes) {
           this.giant.strokes = actor.strokes;
@@ -303,6 +328,9 @@ export class GameView {
     const share = p.health / p.maxHealth;
     this.stage.post.set('uHurt', this.hurt * this.flashScale);
     this.stage.post.set('uLow', share < 0.35 ? (0.35 - share) / 0.35 : 0);
+    this.cold += (p.chill.value - this.cold) * Math.min(1, dt * (p.chill.frozen > 0 ? 14 : 6));
+    this.stage.post.set('uFrost', this.cold);
+    this.hero.material.u.uFrost.value = this.cold * (p.chill.frozen > 0 ? 0.95 : 0.6);
     this.stage.post.set('uFade', this.fade);
     this.slow += ((world.slow > 0 ? 1 : 0) - this.slow) * Math.min(1, dt * 9);
     this.stage.post.set('uSlow', this.slow);

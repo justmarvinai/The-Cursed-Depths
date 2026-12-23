@@ -17,6 +17,8 @@ export interface SculptUniforms {
   uAura: THREE.IUniform<THREE.Color>;
   /** 0 to 1: covered in ice. */
   uFrost: THREE.IUniform<number>;
+  /** 0 to 1: snow lies on everything that faces up. */
+  uSnow: THREE.IUniform<number>;
 }
 
 export type SculptMaterial = THREE.MeshStandardMaterial & { u: SculptUniforms };
@@ -28,7 +30,7 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
 vec3 gBlend;
@@ -82,6 +84,7 @@ export function createSculptMaterial(
     uGlow: { value: 1 },
     uAura: { value: new THREE.Color(0, 0, 0) },
     uFrost: { value: 0 },
+    uSnow: { value: 0 },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as SculptMaterial;
   m.u = u;
@@ -143,7 +146,12 @@ export function createSculptMaterial(
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.g;')
         .replace(
           '#include <normal_fragment_maps>',
-          'normal=bump(-vViewPosition,normal,gSlope,faceDirection);',
+          /* glsl */ `
+          normal=bump(-vViewPosition,normal,gSlope,faceDirection);
+          if(uSnow>0.){
+            float lies=smoothstep(.56,.84,inverseTransformDirection(normal,viewMatrix).y+(gDetail-.5)*.45)*uSnow*vTint.a;
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.325,.39),lies); roughnessFactor=mix(roughnessFactor,.93,lies); metalnessFactor*=1.-lies;
+          }`,
         )
         .replace(
           '#include <emissivemap_fragment>',

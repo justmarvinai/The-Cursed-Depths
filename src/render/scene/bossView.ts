@@ -53,9 +53,11 @@ export class BossView {
   private readonly extra = new THREE.Quaternion();
   private readonly up = new THREE.Vector3(0, 1, 0);
   private shown: BossFight | null = null;
+  private readonly library: ModelLibrary;
   private time = 0;
 
   constructor(library: ModelLibrary, material: THREE.Material, detail: THREE.Texture) {
+    this.library = library;
     const add = (model: string, m: THREE.Material = material): THREE.Mesh => {
       const mesh = new THREE.Mesh(library.get(model).geometry, m);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -85,6 +87,14 @@ export class BossView {
     this.fangs = many('fang', FANGS, this.group);
     this.group.name = 'boss';
     this.group.add(this.hall);
+  }
+
+  /** In the frozen world the ground breaks into ice. */
+  freeze(frozen: boolean): void {
+    const { geometry } = this.library.get(frozen ? 'frostFang' : 'fang');
+    if (this.fangs.geometry === geometry) return;
+    this.fangs.geometry = geometry;
+    castSimpleShadow(this.fangs);
   }
 
   /** A fang of rock bursts out of the floor here. */

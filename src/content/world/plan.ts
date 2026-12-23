@@ -27,6 +27,10 @@ export interface Style {
   rocks: number;
   /** Metres between two signs of the missing workers. */
   traces: number;
+  /** Metres between two people in the ice, between two webs, and whether icicles stand instead of rocks. */
+  tombs?: number;
+  webs?: number;
+  spires?: boolean;
 }
 
 /** One place of the world. All positions count from its centre. */

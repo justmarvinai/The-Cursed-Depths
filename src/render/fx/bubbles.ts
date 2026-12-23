@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { World } from '../../sim/world.ts';
+import { BODY } from '../characters/enemyActors.ts';
 import { groundHeight } from '../scene/ground.ts';
 
 const COUNT = 4;
@@ -60,7 +61,7 @@ export class Bubbles {
       const b = this.list[i++];
       const x = e.px + (e.x - e.px) * alpha;
       const z = e.pz + (e.z - e.pz) * alpha;
-      const low = e.def.kind === 'rat';
+      const low = BODY[e.def.kind].middle < 0.7;
       const flying = e.def.flying ?? false;
       const radius = (low ? 0.75 : flying ? 0.9 : 1.15) * e.size;
       b.mesh.visible = true;

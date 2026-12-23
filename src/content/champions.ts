@@ -2,7 +2,23 @@ import type { EliteModifier } from './elites.ts';
 import type { EnemyKind } from './enemyTypes.ts';
 
 export type ChampionId =
-  'grettle' | 'oldFuse' | 'weaver' | 'brakeman' | 'hollowAnna' | 'wardenKrail' | 'ashwing' | 'jost';
+  | 'grettle'
+  | 'oldFuse'
+  | 'weaver'
+  | 'brakeman'
+  | 'hollowAnna'
+  | 'wardenKrail'
+  | 'ashwing'
+  | 'jost'
+  // The Frost Caverns
+  | 'whitetooth'
+  | 'halvar'
+  | 'gnawer'
+  | 'silkMother'
+  | 'brannok'
+  | 'lund'
+  | 'paleSister'
+  | 'colossus';
 
 export interface ChampionDef {
   kind: EnemyKind;
@@ -44,4 +60,18 @@ export const CHAMPIONS: Readonly<Record<ChampionId, ChampionDef>> = {
   wardenKrail: { kind: 'guard', modifiers: ['vampiric', 'commander'], size: 1.35, health: 6.5, damage: 1.25 },
   ashwing: { kind: 'bat', modifiers: ['volatile', 'swift'], size: 1.95, health: 17, damage: 1.45 },
   jost: { kind: 'miner', modifiers: ['enraged', 'splitting'], size: 1.42, health: 10, damage: 1.35 },
+  whitetooth: { kind: 'frostling', modifiers: ['swift', 'commander'], size: 1.9, health: 27, damage: 1.6 },
+  halvar: { kind: 'iceHunter', modifiers: ['shielded', 'swift'], size: 1.3, health: 11, damage: 1.25 },
+  gnawer: { kind: 'frostling', modifiers: ['splitting', 'volatile'], size: 2.1, health: 32, damage: 1.7 },
+  silkMother: { kind: 'frostSpider', modifiers: ['commander', 'swift'], size: 1.7, health: 17, damage: 1.35 },
+  brannok: { kind: 'frozenMiner', modifiers: ['enraged', 'splitting'], size: 1.42, health: 11, damage: 1.35 },
+  lund: { kind: 'iceHunter', modifiers: ['volatile', 'commander'], size: 1.3, health: 13, damage: 1.3 },
+  paleSister: {
+    kind: 'frostWraith',
+    modifiers: ['cursedGround', 'shielded'],
+    size: 1.35,
+    health: 12,
+    damage: 1.3,
+  },
+  colossus: { kind: 'iceGolem', modifiers: ['vampiric', 'commander'], size: 1.3, health: 6.5, damage: 1.2 },
 };

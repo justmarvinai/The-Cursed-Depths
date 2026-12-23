@@ -21,7 +21,7 @@ export const PACK = {
 } as const;
 
 /** How many layers can be played so far. */
-export const LAYERS = 1;
+export const LAYERS = 2;
 
 /** How crowded the depths are. */
 export const HORDE = {

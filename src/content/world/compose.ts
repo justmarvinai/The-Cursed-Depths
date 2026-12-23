@@ -202,6 +202,19 @@ function fixtures(realm: Realm, field: RoomField): PropPlacement[] {
   return out;
 }
 
+/** Things that come out of a wall are only roughly placed in the plan. Here they get their exact spot at the rock. */
+function hung(list: RoomTraps['vents'], field: RoomField): (readonly [number, number, number])[] {
+  return (list ?? []).map(([x0, z0, turn]) => {
+    const [dx, dz] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
+    let [x, z] = [x0 + dx * 2.5, z0 + dz * 2.5];
+    for (let far = 0; far < 5.5 && field.wallDistance(x, z) > 0.12; far += 0.05) {
+      x -= dx * 0.05;
+      z -= dz * 0.05;
+    }
+    return [x, z, turn] as const;
+  });
+}
+
 /**
  * One layer as one open world.
  * `build` makes the collision map. It is handed in because it lives in the simulation.
@@ -212,6 +225,8 @@ export function buildLayer(
 ): { map: GameMap; field: RoomField } {
   const { map, realm } = compose(plan);
   const field = build(map);
+  const { traps } = map;
+  if (traps) map.traps = { ...traps, vents: hung(traps.vents, field), spears: hung(traps.spears, field) };
   const { props, lights } = plan.dress(map, realm, plan.plans, field);
   props.push(...fixtures(realm, field));
   field.addProps(props);

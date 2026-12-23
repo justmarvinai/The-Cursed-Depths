@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GameMap, Mood } from '../../content/map.ts';
+import type { RoomLight } from '../../content/rooms/types.ts';
 import { clamp, damp } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
 import type { RoomField } from '../../sim/room/field.ts';
@@ -8,8 +9,9 @@ import type { Quality } from '../quality.ts';
 const FLAME = new THREE.Color(1, 0.53, 0.2);
 const FIRE = new THREE.Color(1, 0.45, 0.13);
 const CURSE = new THREE.Color(0.52, 0.16, 1);
+const ICE = new THREE.Color(0.3, 0.68, 1);
 
-export type LightKind = 'lantern' | 'crystal' | 'fire';
+export type LightKind = RoomLight['kind'];
 
 export interface LightSource {
   position: THREE.Vector3;
@@ -56,7 +58,12 @@ const POWER: Record<LightKind, { alone: number; far: number; withSpot: number; n
   lantern: { alone: 24, far: 14, withSpot: 9, near: 5 },
   fire: { alone: 40, far: 15, withSpot: 22, near: 9 },
   crystal: { alone: 15, far: 8, withSpot: 15, near: 8 },
+  ice: { alone: 17, far: 9.5, withSpot: 9, near: 6.5 },
 };
+
+const COLOR: Record<LightKind, THREE.Color> = { lantern: FLAME, fire: FIRE, crystal: CURSE, ice: ICE };
+/** How far it shines into dust and mist. */
+const REACH: Record<LightKind, number> = { lantern: 6.5, fire: 8, crystal: 4, ice: 5.5 };
 
 const FADE_TIME = 0.45;
 /** The look of the mine without a special mood. */
@@ -160,8 +167,8 @@ export class WorldLights {
       field.away(x, z, away);
       return {
         position: new THREE.Vector3(x, y, z),
-        color: kind === 'crystal' ? CURSE : kind === 'fire' ? FIRE : FLAME,
-        reach: kind === 'crystal' ? 4 : kind === 'fire' ? 8 : 6.5,
+        color: COLOR[kind],
+        reach: REACH[kind],
         strength,
         kind,
         shadow,
@@ -261,7 +268,7 @@ export class WorldLights {
     for (const source of this.sources) {
       if (!source.lit) continue;
       const { x, z } = source.position;
-      const reach = source.kind === 'crystal' ? 1 : 1.15;
+      const reach = source.kind === 'crystal' || source.kind === 'ice' ? 1 : 1.15;
       const d = Math.hypot(x - this.x, (z - this.z) * 1.35) / reach;
       if (d > 24) continue;
       order.push({ source, d: this.points.some((p) => p.source === source) ? d - 1.5 : d });
@@ -329,7 +336,7 @@ export class WorldLights {
       }
       const { kind, strength } = source;
       s.flicker =
-        kind === 'crystal'
+        kind === 'crystal' || kind === 'ice'
           ? 0.88 + Math.sin(time * 1.6 + s.seed) * 0.16
           : 0.93 +
             noise3(time * 3.1, s.seed, 0) * (kind === 'fire' ? 0.3 : 0.16) +

@@ -460,11 +460,17 @@ export class Game {
     else this.ending();
   }
 
-  newGame(hard: boolean, seed = Math.floor(Math.random() * 1e9), where: Beginning = 'opening'): void {
+  /** Tests and the developer menu may begin in a deeper layer. */
+  newGame(
+    hard: boolean,
+    seed = Math.floor(Math.random() * 1e9),
+    where: Beginning = 'opening',
+    layer = 1,
+  ): void {
     this.saver.erase();
     useUi.getState().set({ records: this.ledger.started() });
-    const { camp, x, z } = startOf(1);
-    const run = newRun(seed, hard, camp, x, z);
+    const { camp, x, z } = startOf(layer);
+    const run = { ...newRun(seed, hard, camp, x, z), layer };
     if (where === 'mine') {
       this.startWorld(run, () => this.save());
       return;

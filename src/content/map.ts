@@ -39,7 +39,7 @@ export interface Place {
   /** Left, top, right and bottom edge. */
   area: readonly [number, number, number, number];
   mood: Mood;
-  /** How much water stands on the ground, 0 to 1. */
+  /** How much water stands on the ground, or snow lies on it, 0 to 1. */
   water: number;
   /** Colour of the rock here. Mid grey (0xcccccc) leaves it as it is. */
   stone: number;

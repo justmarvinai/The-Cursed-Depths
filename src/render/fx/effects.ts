@@ -15,8 +15,9 @@ import type { TrapView } from '../scene/trapView.ts';
 import { Beams } from './beams.ts';
 import { BossEffects } from './bossEffects.ts';
 import { Bubbles } from './bubbles.ts';
-import { CURSE, DANGER, DUST, Emitter, HEAL, PALE, r, SOOT, STEEL } from './emitter.ts';
+import { CURSE, DANGER, DUST, Emitter, HEAL, ICE, PALE, r, SOOT, STEEL } from './emitter.ts';
 import { FlyingBlades } from './flyingBlades.ts';
+import { FrostEffects } from './frostEffects.ts';
 import { Ghosts } from './ghosts.ts';
 import { MARK } from './groundMarks.ts';
 import { HazardEffects } from './hazardEffects.ts';
@@ -34,6 +35,7 @@ export class Effects {
   private readonly realm: RealmEffects;
   private readonly loot: LootEffects;
   readonly boss: BossEffects;
+  readonly frost: FrostEffects;
   readonly beams = new Beams();
   readonly blades: FlyingBlades;
   private readonly bubbles = new Bubbles();
@@ -60,6 +62,7 @@ export class Effects {
     this.realm = new RealmEffects(this.fx);
     this.loot = new LootEffects(this.fx, this.beams);
     this.boss = new BossEffects(this.fx, bossView);
+    this.frost = new FrostEffects(this.fx);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
     this.group.add(
@@ -70,6 +73,7 @@ export class Effects {
       this.bubbles.group,
       this.beams.group,
       this.blades.group,
+      this.frost.group,
     );
     for (const t of this.enemyTrails) this.group.add(t.mesh);
   }
@@ -79,6 +83,7 @@ export class Effects {
     this.hazards.clear();
     this.boss.clear();
     this.loot.clear();
+    this.frost.clear();
     this.blades.clear();
     this.trail.clear();
     this.offTrail.clear();
@@ -195,6 +200,7 @@ export class Effects {
         fx.sparks(e.x, 1.05, e.z, r(0, 6), 1.5, 8, 5, STEEL);
         break;
       default:
+        if (this.frost.handle(e, world)) break;
         this.loot.handle(e, world);
         this.hazards.handle(e);
         this.realm.handle(e, world);
@@ -212,11 +218,14 @@ export class Effects {
       return;
     }
     const small = size < 0.8;
+    const { cold } = ENEMIES[e.kind];
     const radius = (small ? 0.95 : 1.5) * Math.max(1, size) * (e.elite ? 1.3 : 1);
-    fx.marks.add(MARK.curse, e.x, e.z, radius, e.duration + 0.5, 0x8a34ff, { power: e.elite ? 1.9 : 1.2 });
+    fx.marks.add(MARK.curse, e.x, e.z, radius, e.duration + 0.5, cold ? 0x5a7cff : 0x8a34ff, {
+      power: e.elite ? 1.9 : 1.2,
+    });
     fx.dust(e.x, 0.05, e.z, small ? 6 : 12, radius * 0.45, 1, 0.42, DUST, 0.5, 1.2);
     fx.chunks(fx.debris, e.x, 0.15, e.z, Math.random() * 6, small ? 3 : 7, 2, 0.6);
-    fx.lights.flash(e.x, 0.8, e.z, 0x7a2cff, e.elite ? 24 : 11, e.duration);
+    fx.lights.flash(e.x, 0.8, e.z, cold ? 0x4a90ff : 0x7a2cff, e.elite ? 24 : 11, e.duration);
     if (e.elite) fx.camera.shake(0.3);
   }
 
@@ -239,12 +248,14 @@ export class Effects {
       return;
     }
     const small = size < 0.8;
+    const { cold } = ENEMIES[e.kind];
     if (e.by === 'player') {
       const power = e.weight === 'heavy' ? 1.8 : e.weight === 'finisher' ? 1.4 : 1;
       fx.flare(x, y, z, (small ? 0.3 : 0.4) * power, [1.7, 1.3, 0.95], 0.09, 0.7);
       fx.sparks(x, y, z, e.angle, 0.75, 13 * power, 9 * power, STEEL);
-      fx.sparks(x, y, z, e.angle, 1.2, 9 * power, 6, CURSE);
-      fx.dust(x, y - 0.2, z, 3 * power, 0.2, 1.3, 0.34, SOOT, 0.5, 0.6);
+      fx.sparks(x, y, z, e.angle, 1.2, 9 * power, 6, cold ? ICE : CURSE);
+      fx.dust(x, y - 0.2, z, 3 * power, 0.2, 1.3, 0.34, cold ? DUST : SOOT, 0.5, 0.6);
+      if (cold && !small) fx.chunks(fx.ice, x, y, z, e.angle, 2 * power, 3.6, 0.5);
       lights.flash(x, y + 0.4, z, e.crit ? 0xffd890 : 0xffb070, (small ? 8 : 12) * power, 0.16);
       camera.shake(0.16 * power + (e.crit ? 0.12 : 0));
       camera.kick(e.angle, 0.07 * power);
@@ -254,7 +265,7 @@ export class Effects {
       }
       if (e.weight === 'heavy') fx.chunks(fx.debris, e.x, 0.3, e.z, e.angle, 5, 5, 0.6);
     } else if (e.by === 'hazard') {
-      fx.sparks(x, y, z, e.angle, 1.4, 10, 7, CURSE);
+      fx.sparks(x, y, z, e.angle, 1.4, 10, 7, cold ? ICE : CURSE);
       fx.dust(x, y - 0.2, z, 3, 0.2, 1.3, 0.34, SOOT, 0.5, 0.6);
     }
     if (e.killed) this.kill(e);
@@ -267,19 +278,33 @@ export class Effects {
     const small = size < 0.8;
     const big = e.elite ? 1.5 : Math.max(1, size);
     marks.cancel(e.enemy);
-    fx.chunks(fx.shards, e.x, middle, e.z, e.angle, (small ? 4 : 9) * big, 5.5, small ? 0.7 : big);
+    // The curse leaves everybody as a purple breath. Those of the ice shatter first.
+    const { cold } = ENEMIES[e.kind];
+    const color = cold ? ICE : CURSE;
+    fx.chunks(
+      cold ? fx.ice : fx.shards,
+      e.x,
+      middle,
+      e.z,
+      e.angle,
+      (small ? 4 : 9) * big,
+      5.5,
+      small ? 0.7 : big,
+    );
     fx.motes(e.x, small ? 0.2 : 0.6, e.z, (small ? 12 : 26) * big, small ? 0.3 : 0.5, 2, CURSE, 1.3, 0.06);
-    fx.sparks(e.x, middle, e.z, e.angle, 1.5, (small ? 10 : 22) * big, 8, CURSE);
-    marks.add(MARK.burst, e.x, e.z, (small ? 1.1 : 1.9) * big, 0.5, 0x8030ff, { power: 0.9 });
+    fx.sparks(e.x, middle, e.z, e.angle, 1.5, (small ? 10 : 22) * big, 8, color);
+    marks.add(MARK.burst, e.x, e.z, (small ? 1.1 : 1.9) * big, 0.5, cold ? 0x3a80ff : 0x8030ff, {
+      power: 0.9,
+    });
     marks.add(
       MARK.ash,
       e.x + dirX(e.angle) * 0.7,
       e.z + dirZ(e.angle) * 0.7,
       (small ? 0.75 : 1.35) * big,
       26,
-      0x1c1418,
+      cold ? 0x4c6470 : 0x1c1418,
     );
-    lights.flash(e.x, 1, e.z, 0x8a3cff, (small ? 12 : 22) * big, 0.4);
+    lights.flash(e.x, 1, e.z, cold ? 0x5aa8ff : 0x8a3cff, (small ? 12 : 22) * big, 0.4);
     camera.shake(small ? 0.08 : 0.2 * big);
     if (!e.elite) return;
     marks.add(MARK.ring, e.x, e.z, 4.2, 0.6, 0xb070ff, { power: 1.4 });
@@ -293,8 +318,11 @@ export class Effects {
     const attack = ENEMIES[e.kind].attacks.find((a) => a.id === e.attack);
     if (!enemy || !attack) return;
     if (e.kind === 'foreman') this.boss.windup(e, world);
+    const painted = this.frost.windup(e, enemy, world);
     const reach = attack.reach * enemy.size;
-    if (attack.kind === 'swoop')
+    if (painted) {
+      // The floor already says it.
+    } else if (attack.kind === 'swoop')
       fx.marks.add(MARK.lane, e.x, e.z, reach, e.duration, DANGER, {
         angle: enemy.facing,
         length: (attack.lunge + reach) / 2,
@@ -343,6 +371,7 @@ export class Effects {
       if (/^hammer|^ground|Leap$|^whirl$/.test(e.attack)) this.redTrail(e.enemy, 1.5);
       return;
     }
+    if (this.frost.strike(e)) return;
     switch (e.attack) {
       case 'overhead': {
         const [x, z] = ahead(1.75);
@@ -471,6 +500,17 @@ export class Effects {
     if (Math.random() < 0.08) this.fx.motes(at.x, at.y - 0.3, at.z, 1, 0.2, 0.5, CURSE, 1, 0.045);
   }
 
+  /** The open breast of a golem without its armour. */
+  heart(at: THREE.Vector3, dt: number): void {
+    this.fx.flare(at.x, at.y, at.z, 0.5, [0.7, 1.9, 3.4], 0.05, 0.6);
+    if (Math.random() < dt * 8) this.fx.motes(at.x, at.y - 0.3, at.z, 1, 0.3, 0.6, ICE, 0.8, 0.05);
+  }
+
+  /** The point of the icicle shines brighter the surer the hunter is. */
+  aim(at: THREE.Vector3, power: number): void {
+    this.fx.flare(at.x, at.y, at.z, 0.12 + power * 0.22, [0.9, 2.2, 3.6], 0.05, 0.4 + power * 0.5);
+  }
+
   footstep(hero: HeroActor, x: number, z: number): void {
     if (hero.animator.footfalls === this.steps) return;
     this.steps = hero.animator.footfalls;
@@ -497,6 +537,7 @@ export class Effects {
     this.blades.update(world, hero, alpha, dt);
     hero.emptyHands = this.blades.any;
     this.bubbles.update(world, alpha, dt);
+    this.frost.update(world, alpha, dt, this.fx.frozen);
     this.fx.update(dt, world.field);
     this.trail.update(dt);
     this.offTrail.update(dt);

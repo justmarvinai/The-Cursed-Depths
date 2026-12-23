@@ -3,64 +3,8 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import { support } from '../rooms/parts.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
+import { clearings, DEG, type Ring, Spread, survey } from '../world/furnish.ts';
 import type { PlacePlan } from '../world/plan.ts';
-import { PLACE_HALF } from '../world/plan.ts';
-
-type Ring = readonly [number, number, number];
-
-/** A point at the foot of a wall. The normal points away from the rock. */
-interface Foot {
-  x: number;
-  z: number;
-  nx: number;
-  nz: number;
-}
-
-const STEP = 0.7;
-const DEG = 180 / Math.PI;
-
-/** Everything that needs free ground around it. */
-function clearings(map: GameMap, realm: Realm): Ring[] {
-  const out: Ring[] = [[map.start[0], map.start[1], 2.5]];
-  for (const c of realm.camps) out.push([c.x, c.z, 3.4]);
-  for (const c of realm.chests) out.push([c.x, c.z, 1.7]);
-  for (const k of realm.keepsakes) out.push([k.x, k.z, 1.5]);
-  for (const t of realm.traders) out.push([t.x, t.z + 0.6, 3.1]);
-  for (const c of realm.cracks) out.push([c.x, c.z, 3]);
-  for (const g of realm.gates) {
-    out.push([g.x, g.z, 3.2]);
-    if (g.lever) out.push([g.lever[0], g.lever[1], 1.8]);
-  }
-  for (const a of realm.ambushes) {
-    out.push([a.x, a.z, 5.4]);
-    for (const [x, z] of a.bars) out.push([x, z, 3]);
-  }
-  for (const b of realm.bosses) for (const [x, z] of b.bars) out.push([x, z, 2.6]);
-  for (const [x, z] of map.traps?.spikes ?? []) out.push([x, z, 2]);
-  for (const [x, z] of map.traps?.kegs ?? []) out.push([x, z, 1.3]);
-  for (const t of map.tracks)
-    for (let i = 0; i < t.points.length - 1; i++) {
-      const [ax, az] = t.points[i];
-      const [bx, bz] = t.points[i + 1];
-      const n = Math.ceil(Math.hypot(bx - ax, bz - az));
-      for (let k = 0; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, 1.35]);
-    }
-  out.push([realm.exit[0], realm.exit[1], 3]);
-  return out;
-}
-
-/** Everything of one kind keeps its distance from its own kind. */
-class Spread {
-  private readonly taken: (readonly [number, number])[] = [];
-
-  add(x: number, z: number): void {
-    this.taken.push([x, z]);
-  }
-
-  free(x: number, z: number, gap: number): boolean {
-    return !this.taken.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < gap);
-  }
-}
 
 /**
  * Furnishes the caves between the handmade spots: timber, lamps, stacks of goods, rocks, crystals
@@ -99,39 +43,11 @@ export function dress(
   const traces = new Spread();
   const veins = new Spread();
   const frames = new Spread();
-  const n = { x: 0, z: 0 };
 
   for (const plan of plans) {
     const rng = new Rng(4200 + plan.depth, 21);
     const { style } = plan;
-    const feet: Foot[] = [];
-    const floor: Foot[] = [];
-    for (let z = plan.z - PLACE_HALF.d; z < plan.z + PLACE_HALF.d; z += STEP)
-      for (let x = plan.x - PLACE_HALF.w; x < plan.x + PLACE_HALF.w; x += STEP) {
-        const px = x + rng.range(-0.3, 0.3);
-        const pz = z + rng.range(-0.3, 0.3);
-        const d = field.wallDistance(px, pz);
-        if (d > 0.25 && d < 0.75) {
-          field.away(px, pz, n);
-          feet.push({ x: px, z: pz, nx: n.x, nz: n.z });
-        } else if (d >= 0.9 && d < 2.8) {
-          field.away(px, pz, n);
-          floor.push({ x: px, z: pz, nx: n.x, nz: n.z });
-        }
-      }
-    rng.shuffle(feet);
-    rng.shuffle(floor);
-
-    /** The spot at exactly this distance from the rock. */
-    const foot = (f: Foot, far: number): Foot => {
-      const at = { ...f };
-      for (let i = 0; i < 5; i++) {
-        const off = far - field.wallDistance(at.x, at.z);
-        at.x += at.nx * off * 0.8;
-        at.z += at.nz * off * 0.8;
-      }
-      return at;
-    };
+    const { feet, floor, foot } = survey(plan, field, rng);
 
     // Timber frames with lamps where the wall faces the camera, single posts elsewhere.
     for (const pass of [0, 1])

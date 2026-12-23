@@ -20,7 +20,7 @@ class GradeEffect extends Effect {
     super(
       'GradeEffect',
       /* glsl */ `
-      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow;
+      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost;
       void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
         vec3 c=inputColor.rgb;
         float l=dot(c,vec3(.2126,.7152,.0722));
@@ -34,6 +34,16 @@ class GradeEffect extends Effect {
         float edge=smoothstep(.07,.42,d);
         float beat=.75+.25*sin(uTime*6.5);
         c=mix(c,vec3(.42,.012,.01),clamp(edge*(uHurt*.7+uLow*.42*beat),0.,.85));
+        if(uFrost>.001){
+          /* Ice flowers grow from the edges of the picture. */
+          vec2 g=(uv-.5)*vec2(1.78,1.); float k=0.; float s=1.;
+          for(int i=0;i<4;i++){ vec2 w=g*(6.+float(i)*8.); w+=sin(w.yx*1.7+float(i)*2.3)*.8; k+=s*(1.-abs(sin(w.x+w.y*.4)*cos(w.y-w.x*.3))); s*=.66; }
+          k=clamp(k/2.4,0.,1.);
+          float rim=min(.89-abs(g.x),.5-abs(g.y));
+          float deep=uFrost*uFrost*.2+uFrost*.05;
+          float grow=smoothstep(deep,deep*.15,rim-(k-.55)*.22*uFrost);
+          c=mix(c,vec3(.3,.58,.78)*(.28+pow(k,5.)*1.1),grow*.72);
+        }
         vec3 q3=fract(vec3(gl_FragCoord.xyx+fract(uTime*7.)*97.)*.1031); q3+=dot(q3,q3.yzx+33.33);
         c+=(fract((q3.x+q3.y)*q3.z)-.5)*.008;
         outputColor=vec4(c*uFade,inputColor.a);
@@ -46,6 +56,7 @@ class GradeEffect extends Effect {
           ['uFade', new THREE.Uniform(1)],
           ['uTime', new THREE.Uniform(0)],
           ['uSlow', new THREE.Uniform(0)],
+          ['uFrost', new THREE.Uniform(0)],
         ]),
       },
     );
@@ -116,7 +127,7 @@ export class PostStack {
     this.composer.addPass(new EffectPass(camera, new SMAAEffect()));
   }
 
-  set(name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow', value: number): void {
+  set(name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost', value: number): void {
     const u = this.grade.uniforms.get(name);
     if (u) u.value = value;
   }

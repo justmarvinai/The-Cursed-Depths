@@ -50,6 +50,16 @@ export const TEXT = {
     'deep-shaft': 'Deep Shaft',
     'crystal-vein': 'Crystal Vein',
     'foreman-hall': 'Foreman’s Hall',
+    'frost-landing': 'The Landing',
+    'icicle-gallery': 'Icicle Gallery',
+    'mirror-lake': 'Mirror Lake',
+    'lost-expedition': 'Lost Expedition',
+    'glass-tunnels': 'Glass Tunnels',
+    'white-web': 'The White Web',
+    'frozen-shift': 'The Frozen Shift',
+    'breathing-hall': 'Breathing Hall',
+    'blue-quarry': 'Blue Quarry',
+    'warden-lake': 'The Warden’s Lake',
   } as Readonly<Record<string, string>>,
   /** By number, from top to bottom. */
   layers: ['', 'The Old Mine', 'The Frost Caverns'] as readonly string[],
@@ -65,8 +75,14 @@ export const TEXT = {
     'camp-sump': 'Dry Ledge',
     'camp-crystal': 'Crystal Camp',
     'camp-foreman': 'Last Fire',
+    'camp-landing': 'Below the Shaft',
+    'camp-expedition': 'Lund’s Tents',
+    'camp-glass': 'Hollow in the Glass',
+    'camp-breath': 'Out of the Wind',
+    'camp-quarry': 'Quarry Fire',
+    'camp-warden': 'Last Warmth',
   } as Readonly<Record<string, string>>,
-  /** One line about each of the nine miners who never came home. */
+  /** One line about each of those who never came home. Nine in every layer. */
   keepsakes: {
     'keep-lamp': {
       name: 'Dead Lamp',
@@ -103,6 +119,42 @@ export const TEXT = {
     'keep-hammer': {
       name: 'Foreman’s Hammer',
       note: '“We struck the vein and it sang. I should have let it sleep. God forgive me, it is so beautiful.”',
+    },
+    'keep-mitten': {
+      name: 'Red Mitten',
+      note: '“Karin knitted two. Her brother left one at home, so that he would have to come back for it.”',
+    },
+    'keep-cup': {
+      name: 'Tin Cup',
+      note: '“The coffee froze between the pot and the mouth. On the first day we still laughed about it.”',
+    },
+    'keep-skate': {
+      name: 'Bone Skate',
+      note: '“Somebody skated on the lake long before us. The tracks lead out to the middle. None lead back.”',
+    },
+    'keep-diary': {
+      name: 'Lund’s Diary',
+      note: '“Day 40. The light comes from below. I have measured it: it grows brighter when we sleep.”',
+    },
+    'keep-harmonica': {
+      name: 'Harmonica',
+      note: '“He played so that the tunnels would answer. On the fifth night the tunnels played first.”',
+    },
+    'keep-goggles': {
+      name: 'Snow Goggles',
+      note: '“Do not look for the spider. Look for the place where the snow has stopped falling.”',
+    },
+    'keep-tag': {
+      name: 'Brass Tag',
+      note: '“Number 117. All forty tags of the late shift still hang on the board. The clock above it is running.”',
+    },
+    'keep-compass': {
+      name: 'Compass',
+      note: '“It does not point north any more. It points down, and it trembles.”',
+    },
+    'keep-portrait': {
+      name: 'Small Portrait',
+      note: '“She stood at the gate before there was a gate. We asked her for the way, and she wept ice.”',
     },
   } as Readonly<Record<string, { name: string; note: string }>>,
   keepsakeGain: (health: number, found: number, all: number): string =>
@@ -290,6 +342,14 @@ export const TEXT = {
     wardenKrail: { name: 'Warden Krail', title: 'Keeper of the Flooded Gate' },
     ashwing: { name: 'Ashwing', title: 'The Shadow under the Lamps' },
     jost: { name: 'Jost', title: 'The Sleepless' },
+    whitetooth: { name: 'Whitetooth', title: 'First at Every Feast' },
+    halvar: { name: 'One-Eyed Halvar', title: 'Who Never Misses Twice' },
+    gnawer: { name: 'The Gnawer', title: 'One Hunger, Many Mouths' },
+    silkMother: { name: 'The Silk Mother', title: 'She Keeps Everyone' },
+    brannok: { name: 'Brannok', title: 'The Thawed Man' },
+    lund: { name: 'Surveyor Lund', title: 'Who Had to Know' },
+    paleSister: { name: 'The Pale Sister', title: 'Singing under the Ice' },
+    colossus: { name: 'The Old Colossus', title: 'It Carried the Mountain' },
   } satisfies Record<ChampionId, { name: string; title: string }>,
   championBeaten: (name: string): string => `${name} is no more`,
   championsLeft: (left: number): string =>

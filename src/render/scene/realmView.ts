@@ -29,6 +29,15 @@ const KEEPSAKE_MODEL: Readonly<Record<string, string>> = {
   'keep-letter': 'keepLetter',
   'keep-pick': 'keepPick',
   'keep-hammer': 'keepHammer',
+  'keep-mitten': 'frostKeepMitten',
+  'keep-cup': 'frostKeepCup',
+  'keep-skate': 'frostKeepSkate',
+  'keep-diary': 'frostKeepDiary',
+  'keep-harmonica': 'frostKeepHarmonica',
+  'keep-goggles': 'frostKeepGoggles',
+  'keep-tag': 'frostKeepTag',
+  'keep-compass': 'frostKeepCompass',
+  'keep-portrait': 'frostKeepPortrait',
 };
 
 interface Door {

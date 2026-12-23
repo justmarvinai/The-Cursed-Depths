@@ -1,6 +1,7 @@
 import * as THREE from 'three';
+import { VENT } from '../../content/frost.ts';
 import { CART, KEG, ROCKFALL, SPIKES } from '../../content/hazards.ts';
-import { clamp, damp, lerp, smoothstep } from '../../shared/math.ts';
+import { clamp, damp, dirX, dirZ, lerp, smoothstep } from '../../shared/math.ts';
 import { AWAY, type Cart, type Hazards, type RailTrack } from '../../sim/room/hazards.ts';
 import type { World } from '../../sim/world.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
@@ -15,6 +16,8 @@ const BARS_AT = 3;
 /** How far the bars of a tunnel rise for a cart, and how fast. */
 const BARS = { rise: 2.35, up: 5.5, down: 9 } as const;
 const FALL_TIME = 0.34;
+/** How far spears shoot out of a wall. */
+const THRUST = 3;
 const UP = new THREE.Vector3(0, 1, 0);
 
 interface Part {
@@ -57,6 +60,8 @@ export class TrapView {
   private readonly rocks: THREE.Mesh[] = [];
   private readonly potions: Part[] = [];
   private readonly lines: Line[] = [];
+  /** Mouths in the wall that blow ice. Their models belong to the second layer. */
+  private readonly vents: THREE.Mesh[] = [];
   private readonly shared: SculptMaterial;
   private readonly detail: THREE.Texture;
   private readonly square = new THREE.PlaneGeometry(1.86, 1.86).rotateX(-Math.PI / 2);
@@ -162,9 +167,21 @@ export class TrapView {
     for (const o of this.group.children) o.visible = false;
   }
 
+  /** The same trap looks different in every world. */
+  private dress(mesh: THREE.Mesh, name: string): void {
+    const { geometry } = this.library.get(name);
+    if (mesh.geometry === geometry) return;
+    mesh.geometry = geometry;
+    castSimpleShadow(mesh);
+  }
+
   /** Prepares the traps of another map. */
-  place(hazards: Hazards): void {
+  place(world: World): void {
+    const { hazards } = world;
+    const frozen = world.map.layer === 2;
+    const { vents } = world.cold;
     this.hazards = hazards;
+    while (this.vents.length < vents.length) this.vents.push(this.add('frostVent', this.shared));
     const lines = hazards.tracks.filter((t) => t.cart);
     while (this.plates.length < hazards.spikes.length) this.addSpikes();
     while (this.kegs.length < hazards.kegs.length) this.addKeg();
@@ -172,11 +189,25 @@ export class TrapView {
     this.hideAll();
     for (const k of this.kegs) k.tip = 0;
     hazards.spikes.forEach((s, i) => {
-      for (const mesh of [this.plates[i], this.spikes[i], this.alarms[i]]) {
+      const [plate, spikes, alarm] = [this.plates[i], this.spikes[i], this.alarms[i]];
+      this.dress(plate, s.wall ? 'frostSpearWall' : frozen ? 'frostSpearBed' : 'spikePlate');
+      this.dress(spikes, s.wall ? 'frostWallSpears' : frozen ? 'frostSpears' : 'spikes');
+      for (const mesh of [plate, spikes, alarm]) {
         mesh.position.set(s.x, groundHeight(s.x, s.z), s.z);
+        mesh.rotation.y = s.angle;
         mesh.scale.set(s.w / 0.9, 1, s.d / 0.9);
       }
-      this.plates[i].visible = true;
+      if (s.wall) {
+        for (const mesh of [plate, spikes]) mesh.scale.setScalar(1);
+        plate.position.set(s.x - dirX(s.angle) * s.d, plate.position.y, s.z - dirZ(s.angle) * s.d);
+      }
+      plate.visible = true;
+    });
+    vents.forEach((w, i) => {
+      const mesh = this.vents[i];
+      mesh.visible = true;
+      mesh.position.set(w.x, groundHeight(w.x, w.z), w.z);
+      mesh.rotation.y = w.angle;
     });
     const spot = { x: 0, z: 0, angle: 0 };
     lines.forEach((track, i) => {
@@ -220,10 +251,11 @@ export class TrapView {
 
   update(world: World, alpha: number, dt: number): void {
     const h = world.hazards;
-    if (h !== this.hazards) this.place(h);
+    if (h !== this.hazards) this.place(world);
     this.time += dt;
     this.fuses = 0;
     this.updateSpikes(h);
+    this.updateVents(world);
     this.updateKegs(h, alpha);
     let line = 0;
     for (const t of h.tracks) if (t.cart) this.updateCart(this.lines[line++], t.cart, alpha, dt);
@@ -242,6 +274,16 @@ export class TrapView {
     });
   }
 
+  /** A mouth shakes before it blows. */
+  private updateVents(world: World): void {
+    world.cold.vents.forEach((w, i) => {
+      const mesh = this.vents[i];
+      const wild = w.state === 'warn' ? 1 - w.t / VENT.warn : w.state === 'blow' ? 1 : 0;
+      const shake = Math.sin(this.time * 71 + i) * 0.014 * wild;
+      mesh.position.set(w.x + shake, groundHeight(w.x, w.z), w.z + shake * 0.6);
+    });
+  }
+
   private updateSpikes(h: Hazards): void {
     h.spikes.forEach((s, i) => {
       const mesh = this.spikes[i];
@@ -257,7 +299,13 @@ export class TrapView {
         if (s.t > SPIKES.active + SPIKES.hold - 0.12) y -= 0.1;
       } else if (s.state === 'rest') y = lerp(-0.05, -0.95, smoothstep(0, 0.4, s.t));
       mesh.visible = y > -0.9;
-      mesh.position.y = groundHeight(s.x, s.z) + y;
+      if (!s.wall) {
+        mesh.position.y = groundHeight(s.x, s.z) + y;
+        return;
+      }
+      const back = s.d - (y / 0.95) * THRUST;
+      mesh.position.x = s.x - dirX(s.angle) * back;
+      mesh.position.z = s.z - dirZ(s.angle) * back;
     });
   }
 

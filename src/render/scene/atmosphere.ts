@@ -156,9 +156,14 @@ export class Atmosphere {
       this.positions[i].set(s.position.x, s.position.y, s.position.z, s.reach);
       halo.color.value.copy(s.color);
       halo.mesh.position.copy(s.position);
-      halo.mesh.scale.setScalar(s.kind === 'crystal' ? 3.4 : s.kind === 'fire' ? 5.2 : 3.6);
+      halo.mesh.scale.setScalar(
+        s.kind === 'crystal' || s.kind === 'ice' ? 3.4 : s.kind === 'fire' ? 5.2 : 3.6,
+      );
       halo.power.value =
-        (s.kind === 'crystal' ? 0.26 : 0.42) * Math.sqrt(s.strength) * slot.flicker * slot.fade;
+        (s.kind === 'crystal' ? 0.26 : s.kind === 'ice' ? 0.2 : 0.42) *
+        Math.sqrt(s.strength) *
+        slot.flicker *
+        slot.fade;
     }
   }
 }

@@ -1,3 +1,4 @@
+import { FROST_CAVERNS } from '../../content/caverns/frostCaverns.ts';
 import type { GameMap, Realm } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
 import { buildLayer, type LayerPlan } from '../../content/world/compose.ts';
@@ -5,7 +6,7 @@ import { RoomField } from '../room/field.ts';
 import { addBarriers } from './realm.ts';
 
 /** From top to bottom. */
-export const PLANS: readonly LayerPlan[] = [OLD_MINE];
+export const PLANS: readonly LayerPlan[] = [OLD_MINE, FROST_CAVERNS];
 
 /** One layer, ready to play: map, collision and doors. */
 export interface Layer {

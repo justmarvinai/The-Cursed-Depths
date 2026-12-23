@@ -49,7 +49,24 @@ export type PropKind =
   | 'fence'
   | 'woodpile'
   | 'graveMark'
-  | 'minePortal';
+  | 'minePortal'
+  // The Frost Caverns
+  | 'frostCrystals'
+  | 'frostSpiresA'
+  | 'frostSpiresB'
+  | 'frostFringe'
+  | 'frostTombA'
+  | 'frostTombB'
+  | 'frostPane'
+  | 'frostSled'
+  | 'frostTent'
+  | 'frostFlag'
+  | 'frostDrift'
+  | 'frostRockA'
+  | 'frostRockB'
+  | 'frostCocoon'
+  | 'frostNet'
+  | 'frostStove';
 
 export interface PropPlacement {
   kind: PropKind;
@@ -65,7 +82,7 @@ export interface PropPlacement {
 }
 
 export interface RoomLight {
-  kind: 'lantern' | 'crystal' | 'fire';
+  kind: 'lantern' | 'crystal' | 'fire' | 'ice';
   x: number;
   y: number;
   z: number;
@@ -134,4 +151,16 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   fence: { w: 1.1, d: 0.1 },
   woodpile: { w: 0.95, d: 0.42 },
   graveMark: { r: 0.2 },
+  frostCrystals: { r: 0.55 },
+  frostSpiresA: { r: 0.46 },
+  frostSpiresB: { r: 0.44 },
+  frostTombA: { r: 0.6 },
+  frostTombB: { r: 0.6 },
+  frostSled: { w: 1.1, d: 0.42 },
+  frostTent: { w: 1.05, d: 1.05 },
+  frostFlag: { r: 0.14 },
+  frostRockA: { r: 0.52 },
+  frostRockB: { r: 0.5 },
+  frostCocoon: { r: 0.34 },
+  frostStove: { r: 0.32 },
 };
