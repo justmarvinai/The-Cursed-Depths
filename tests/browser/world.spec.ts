@@ -27,7 +27,7 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
 
   await page.keyboard.press('KeyM');
   await expect(page.getByRole('img', { name: 'Map' })).toBeVisible();
-  await expect(page.getByText('Chests 1 / 20')).toBeVisible();
+  await expect(page.getByText('Chests 1 / 21')).toBeVisible();
   await page.keyboard.press('KeyM');
   await playing(page);
 

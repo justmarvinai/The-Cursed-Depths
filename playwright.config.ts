@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'tests/browser',
-  timeout: 90_000,
+  // GitHub's machine draws much slower than ours.
+  timeout: process.env.CI ? 240_000 : 90_000,
   fullyParallel: true,
   // Every worker draws on the processor, so more than two only slow each other down on GitHub.
   workers: process.env.CI ? 2 : 3,
