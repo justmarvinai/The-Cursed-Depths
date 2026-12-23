@@ -31,18 +31,21 @@ src/
     entities/   player, enemies, elites
     room/       distance map, traps
     ai/         behaviours, attack tokens, steering, boss scripts
-    realm/      the open world: packs, ambushes, camps, chests, gates, fog, state of a game
+    realm/      the open world: packs, ambushes, boss fights, camps, chests, gates, fog, state of a game
+    village/    the night before the mine: talks, boards, collapse
     items/      rolling pieces, bag and equipment, the numbers of the hero, loot on the ground
     run/        encounter budget, practice waves
   content/    Data only: enemies, bosses, items, balance, texts
-    mine/       the Old Mine: nine places, written by hand
+    mine/       the Old Mine: ten places, written by hand
     rooms/      the six practice rooms, which are also parts of the mine
   render/     Shows the simulation. Reads it, never changes it.
     scene/      building the world in squares, camera, lights, camps, chests and gates
     characters/ skeletons, animation, equipment on the body
     fx/         particles, trails, decals, screen effects
     materials/  shaders and procedural textures
-  audio/      sound recipes, which event makes which sound, mixer
+    village/    Ashfold: ground, houses, people, the opening scene
+  audio/      sound recipes, which event makes which sound, surroundings, mixer
+    music/      instruments, scores, player, conductor
   ui/         React: HUD, inventory, menus, dialogs
     forge/      draws all ornaments of the interface as vector pictures
   input/      keyboard and mouse to actions, rebinding
@@ -86,11 +89,26 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 
 ### The open world
 
-- **Data.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe nine places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. `oldMine.ts` joins them and fills the space between with lamps, crystals and debris (`dress.ts`).
+- **Data.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe ten places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. `oldMine.ts` joins them and fills the space between with lamps, crystals and debris (`dress.ts`).
 - **Rules.** `sim/realm/realm.ts` holds everything that lasts: camps, chests, gates, seals, keepsakes, upgrades, explored ground. `packs.ts` wakes and puts to sleep the enemies around the hero, so 125 enemies cost no more than the few nearby. `ambush.ts` runs the fights at the seals.
 - **Picture.** `render/scene/worldMesh.ts` cuts the map into squares of 16 m. Web Workers build rock, floor and pebbles, always the square next that is closest to the hero. A finished square stays. The whole mine is ready after a while in the background, and nobody ever waits except at the start and after fast travel.
 - **Lights.** The pool moves to the lamps closest to the camera. Lights are never added.
 - **Places** differ through data only: mood (light, fog, colours), a small texture with rock colour and curse for each place, and water. No new shader.
+
+### The boss
+
+- **Data:** `content/foreman.ts`. All his attacks and numbers.
+- **Rules:** `sim/entities/foreman.ts` is a subclass of `Enemy` that chooses attacks by phase, charges, breaks pillars and calls the carts. `sim/realm/bossFight.ts` owns the fight: waiting, intro, fight, victory, treasure, seal, and starting again after a death. Its record is part of the saved game.
+- **Picture:** `render/characters` for the body, `render/scene/bossView.ts` for pillars and carts, `render/fx/bossEffects.ts` for warnings and impacts.
+- A new boss needs these four files, a place with a `boss` spot, a theme in `audio/music/scores.ts` and texts.
+
+### The village and the opening
+
+The village is a small map of its own with the same field, light pool and materials as the mine. `sim/village/prologue.ts` holds its few rules. The opening (`app/opening.ts`) moves the camera through four shots of the running village and gives the hero his steps. A new game is written before the scene begins, with `entered: false`, so "Continue" leads back to the village.
+
+### Lessons and records
+
+`app/lessons.ts` watches the world and shows one lesson at the moment it is needed. What was learned is stored once for all games. `app/ledger.ts` adds up kills, time and deaths for the records page. Games with cheats do not count.
 
 ### Items and the numbers of the hero
 
@@ -134,7 +152,7 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-**Measured in milestone 4** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): 1.12 to 1.52 million triangles on average, 1.6 million at most in the Drowned Quarters, and 213 to 285 draw calls. No shader is compiled after loading, not even for the equipment screen. The download is 7.6 MB, 6.8 of them models. Frame rates could not be measured, because the development container has no graphics card.
+**Measured in milestone 5** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): 1.01 to 1.54 million triangles on average, for moments 1.68 million in the Drowned Quarters, which is a little above the budget, 1.37 million in the village, and 133 to 285 draw calls. No shader is compiled after loading, not even for the boss. The download is 8.8 MB, 8.0 of them models. Frame rates could not be measured, because the development container has no graphics card.
 
 | Measure            | Budget                                                       |
 | ------------------ | ------------------------------------------------------------ |
@@ -160,7 +178,7 @@ Rules that keep it there:
 ## Saving
 
 - One `SaveStorage` interface. In the browser it uses `localStorage`, because writes finish immediately even while the page is closing. In Electron it will write a file.
-- Three separate records: game, records (practice), settings. A broken game can never destroy the others.
+- Four separate records: game, records, lessons, settings. A broken game can never destroy the others.
 - The game (`save/run.ts`) is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
 - `app/saver.ts` saves every 20 seconds, soon after important things, and when the page is hidden or closed. A death is written before the death screen appears.
 - Every save has a version, and each format change ships with a migration and a test.

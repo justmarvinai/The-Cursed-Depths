@@ -2,7 +2,7 @@
 
 All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothing is downloaded or licensed.
 
-**Honest limit:** synthesised effects, drones, bells, percussion and strings can sound very good. A real orchestra or a human voice cannot be matched. So the music is written for what synthesis does well: dark ambience, low strings, metal percussion, bells and choir-like pads. The player accepts normal audio files as well, so any track can be replaced later without code changes.
+**Honest limit:** synthesised effects, drones, bells, percussion and strings can sound very good. A real orchestra or a human voice cannot be matched. So the music is written for what synthesis does well: dark ambience, low strings, metal percussion, bells and choir-like pads. If you ever want a recorded track, one new kind of layer in `player.ts` could play a file in the same place.
 
 ## Effects
 
@@ -12,27 +12,60 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 - Every enemy attack and every trap has its own warning sound. A player should be able to dodge by ear. A test checks that no two attacks share a warning.
 - Important sounds win: player hit, danger warning and boss cues lower everything else for a moment.
 
-**In the code:** `parts.ts` has the building blocks, `sounds.ts`, `dangerSounds.ts`, `worldSounds.ts` and `lootSounds.ts` the recipes, `reactions.ts` decides which event makes which sound. They are made in about 3 seconds in the background.
+**In the code:** `parts.ts` has the building blocks. `sounds.ts`, `dangerSounds.ts`, `bossSounds.ts`, `villageSounds.ts`, `worldSounds.ts` and `lootSounds.ts` have the recipes. `reactions.ts` decides which event makes which sound. Everything is made in the background while the game loads, by two workers side by side.
 
 **The open world:** sounds get quieter with distance and are silent after 21 m. Only gates and special fights are heard everywhere. Camps crackle, so they can be found by ear.
 
 **Loot:** every rarity has its own sound when a piece falls. The better it is, the longer and brighter, so a legendary piece can be heard with closed eyes. Each weapon class has its own swing. Putting on metal sounds different from leather.
 
+**The Foreman** has a voice for each of his eight attacks. His steps shake the ground, and before the fight his hammer can be heard from outside the hall.
+
+**Ashfold:** somebody works behind the nailed boards. Three dull blows, then a rest. The boards tremble with every blow.
+
+## Surroundings
+
+Every place has its own air (`surroundings.ts`): endless backgrounds that fade into each other, and calls from far away every 7 to 17 seconds. In a fight nobody calls.
+
+| Background | Where                                    |
+| ---------- | ---------------------------------------- |
+| Cave       | everywhere below                         |
+| Wind       | Ashfold and the title                    |
+| Water      | Drowned Quarters, a little in Deep Shaft |
+| Crystals   | Crystal Vein, a little in the last hall  |
+
+Calls: a pick, falling stones, creaking timber, a voice without words, and in the village an owl and two crickets.
+
 ## Music
 
-| Track            | Mood                                          |
-| ---------------- | --------------------------------------------- |
-| Title            | lonely bell, wind, low strings                |
-| Old Mine         | hammer rhythm, creaking wood, deep drone      |
-| Frost Caverns    | glass tones, slow choir, silence              |
-| Lava Chambers    | heavy drums, distorted low brass              |
-| Enchanted Jungle | wooden percussion, odd rhythm, flutes         |
-| Origin           | the title melody, reversed and broken         |
-| Five boss themes | one per boss, intensity rises with each phase |
-| Ending           | the title melody, complete for the first time |
+| Track            | Mood                                          | State   |
+| ---------------- | --------------------------------------------- | ------- |
+| Title            | lonely bell, wind, low strings                | done    |
+| Old Mine         | hammer rhythm, creaking wood, deep drone      | done    |
+| The Foreman      | drums, low brass, his hammer on one and three | done    |
+| Frost Caverns    | glass tones, slow choir, silence              | planned |
+| Lava Chambers    | heavy drums, distorted low brass              | planned |
+| Enchanted Jungle | wooden percussion, odd rhythm, flutes         | planned |
+| Origin           | the title melody, reversed and broken         | planned |
+| Four more bosses | one per boss, intensity rises with each phase | planned |
+| Ending           | the title melody, complete for the first time | planned |
 
-Each layer track has a calm and a combat version playing in sync. A pack that notices the hero fades in the combat version, and it fades out on the beat when the fight is over.
+**One melody holds the game together.** `SEALS` in `scores.ts` is the melody of the four grave seals. The title plays it on a bell, somebody hums pieces of it in the mine, and the last phase of the Foreman sings it with a full choir.
+
+**How it works.** There are no audio files. The game plays its own scores live (`src/audio/music`):
+
+- `instruments.ts`: 14 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about two seconds in the background and 21 MB of memory, the surroundings another 24 MB.
+- `scores.ts`: tempo, chords, melodies and beats as short text, for example `D5:3 A4:1` or `X..x..x.`.
+- `player.ts`: prepares the next half second. Each track has layers with their own volume.
+- `conductor.ts`: watches the game and decides which layers are heard.
+
+**Calm and combat** are layers of the same piece, so they always fit. A pack that notices the hero brings the combat layer on the next beat. Three seconds after the fight it leaves at the end of a bar. The boss theme has three layers, one more for each phase. After a boss there are eleven seconds without music.
+
+**Adding a track:** write it in `scores.ts`, name it in `conductor.ts`, and look at it with `node tests/tools/music.ts folder name:seconds`. This writes a WAV file and a picture of all tones, and prints how loud it is and where the energy lies. A test checks that every note fits into its bar and its instrument.
 
 ## Mixer
 
-Sliders for master, music, effects, ambience and interface. Sound pauses when the browser tab is hidden. Browsers only allow sound after a click, so the title screen is silent until the first click or key.
+Five sliders: everything, music, effects, surroundings and menus. The menus have their own way to the speakers, so they stay clear while everything else is dull during a pause. After a death everything sounds dull. Danger warnings, hits on the player and boss cues push the surroundings down for a moment, and the music half as much.
+
+Sound stops completely when the browser tab is hidden. Browsers only allow sound after a click, so the title screen is silent until the first click or key.
+
+**Not tested by ear:** the development container has no speakers. Loudness and tones were measured, but whether the music is pleasant is a question for the playtest.

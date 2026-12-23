@@ -115,15 +115,16 @@ Dark, calm and warm **(D18)**. The interface must never look louder than the wor
 - **Text:** Grenze Gotisch for titles only. Alegreya for everything that must be read quickly, Alegreya SC for names and buttons. Bone white, gold for rewards and records.
 - **States:** quiet = idle, brighter edge and gold text = mouse or keyboard is on it, filled = chosen.
 - **The golden mouse pointer stays** (wish of the owner and the friend).
+- **Scenes and talks:** the opening has black bars and one line of text in the lower one. Villagers speak in a quiet strip at the bottom, without portraits. The game never stops for a talk.
 - **Only what the game needs.** No bar, slot or frame without a use.
 
 All ornaments come from the forge in `src/ui/forge`. It builds small low-poly solids (rods, thorns, horns, rims, gems, skulls), lights them and writes vector pictures. `drawings.ts` lists them all. Styles use them as `var(--art-name)`, components as `<Art name="..." />`. Frames are cut into nine parts (`border-image`), so they fit any size.
 
-| Part                       | Used for                              |
-| -------------------------- | ------------------------------------- |
-| Panel, crest, line         | Pause, settings, camp, map, stories   |
-| Bar                        | Health, loading, elites, later bosses |
-| Flask, coin, key, map sign | HUD, camp, merchant                   |
-| Slots                      | A frame for each rarity, empty slots  |
-| Map ring                   | Minimap                               |
-| Pointer                    | The golden mouse pointer              |
+| Part                       | Used for                             |
+| -------------------------- | ------------------------------------ |
+| Panel, crest, line         | Pause, settings, camp, map, stories  |
+| Bar                        | Health, loading, elites, bosses      |
+| Flask, coin, key, map sign | HUD, camp, merchant                  |
+| Slots                      | A frame for each rarity, empty slots |
+| Map ring                   | Minimap                              |
+| Pointer                    | The golden mouse pointer             |

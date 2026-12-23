@@ -44,7 +44,7 @@ The GDD uses "Level" for both dungeon stages and character level, so code and do
 ## 3. Structure of the game
 
 ```
-Title -> mine entrance -> the entrance collapses
+Title -> opening scene -> the village Ashfold -> the entrance collapses
   -> Layer 1 Old Mine             nine places, three seals, then the Cursed Foreman
   -> Layer 2 Frost Caverns        ... the Frost Warden
   -> Layer 3 Lava Chambers        ... the Flame Colossus
@@ -56,13 +56,13 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 - **Scope [Q3]:** five layers. The Abandoned Temple and Shadow World are candidates for later updates.
 - **Length [Q4]:** about 2.5 to 3.5 hours for the whole game, 30 to 40 minutes for a layer on the first visit. This is an estimate until people have played it.
-- The GDD plans ten levels for each layer. They became nine connected places and the boss. Depth 1 to 10 still controls how dangerous a place is.
+- The GDD plans ten levels for each layer. They became nine connected places and the hall of the boss. Depth 1 to 10 still controls how dangerous a place is.
 
 ## 4. The world
 
 ### One layer
 
-- One connected map of about 180 x 132 m with nine named places, each with its own mood, colour of rock, water and curse. No loading, no doors between places.
+- One connected map of about 240 x 132 m with ten named places, each with its own mood, colour of rock, water and curse. No loading, no doors between places.
 - The way is open in all directions from the start. A place that is too hard is dangerous, not closed. Depth rises with the distance from the entrance.
 - The map is made by hand in `src/content/mine`. It is not random. What lives there and what the chests contain comes from the seed of the game.
 
@@ -231,8 +231,8 @@ The first meeting is always near the entrance, in the Rail Hub or on the way int
 
 The story stays this simple. It is told through the opening, a few villagers' lines, short notes in the mine, and the bosses.
 
-- **Opening:** a short, skippable in-engine scene. A village at night, a light in the old mine, missing workers. The hero volunteers.
-- **Mine entrance:** a small playable area with two or three villagers. The entrance collapses when the hero steps in.
+- **Opening:** four pictures of the village at night, 26 seconds, skippable at any time. It shows the houses, the graves, the nailed boards of the mine, and the hero who comes up the road.
+- **Mine entrance:** the village Ashfold, a small playable area. Three villagers tell what they know, one sentence at a time. Breaking the boards teaches the first blows. The entrance collapses when the hero steps in.
 - **Keepsakes:** every worker who is missing left something behind. Together they tell what happened.
 - **What happened:** the miners followed a rich vein and broke into an ancient tomb. Four **grave seals** kept the spirit inside asleep. The miners took them. The spirit woke, and now it haunts everything in the mountain. The purple crystals are its presence growing through the rock.
 - **Bosses:** the spirit's strongest servants. Each guards one grave seal. A seal opens the way to the next layer, and all four are needed at the tomb.
@@ -245,7 +245,10 @@ The spirit is evil. There is no twist that excuses it.
 
 - HUD: health, dash and potions in the lower left corner, minimap with the name of the place and gold in the upper right corner. A thin line under the health shows the way to the next level. Elites and bosses have a bar at the top.
 - Minimap and map show only what the hero has seen.
-- Screens: title, settings, camp, map, inventory and character, merchant, pause, credits.
+- **Lessons:** nothing is explained before it is needed. A lesson is one line with the right keys, one at a time: walk, attack, heavy attack, dash, breaking a guard, potion, camp, map, bag. It disappears when the player has done it, and is never shown again. The first big blow of a miner comes in slow motion, so there is time to read. Lessons can be switched off or started again in the settings.
+- **Records** in the title menu: time, games, slain, deaths and highest level over all games, the best victories over each boss, and practice.
+- **After the first boss** a page sums up the journey. The mine stays open, and the saved game will continue in layer 2.
+- Screens: title, opening, settings, records, credits, camp, map, inventory and character, merchant, pause, death, ending.
 - Style: dark, calm and warm, see ART_DIRECTION.md. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.
 - Accessibility: key rebinding, shake and flash sliders, text size, high-contrast telegraphs, separate volume sliders.
