@@ -2,44 +2,58 @@ import * as THREE from 'three';
 import { AudioEngine } from '../audio/audioEngine.ts';
 import { DASH } from '../content/balance.ts';
 import { POTION } from '../content/hazards.ts';
-import { RAIL_HUB, ROOM_LIST, ROOMS, type RoomTemplate } from '../content/rooms.ts';
+import type { GameMap, Realm as RealmData } from '../content/map.ts';
+import type { Upgrade } from '../content/realm.ts';
+import { RAIL_HUB, ROOM_LIST, ROOMS } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
 import { GameView } from '../render/gameView.ts';
 import { ModelLibrary } from '../render/models/library.ts';
 import { QUALITY, type QualityLevel } from '../render/quality.ts';
-import { type BuiltRoom, disposeRoom } from '../render/scene/roomMesh.ts';
+import type { WorldMesh } from '../render/scene/worldMesh.ts';
 import { addRun } from '../save/records.ts';
 import type { Settings } from '../save/settings.ts';
 import { damp } from '../shared/math.ts';
 import { idleInput } from '../sim/core/input.ts';
+import { openOldMine } from '../sim/realm/oldMine.ts';
+import { lostGold, placeOf } from '../sim/realm/realm.ts';
+import { newRun, type RunState } from '../sim/realm/state.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { STEP, World } from '../sim/world.ts';
+import { MapPainter } from '../ui/mapPainter.ts';
 import { Overlay } from '../ui/overlay.ts';
-import { type Screen, useUi } from '../ui/store.ts';
+import { announce, type Hud, type Saved, type Screen, useUi } from '../ui/store.ts';
+import { Saver } from './saver.ts';
+import { tell } from './story.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
-/** Behind the title: the hero stands before the sealed gate. Distances from the gate. */
-const TITLE_VIEW = 2.45;
+/** Behind the title: the hero stands before the last gate. Distances from the gate. */
+const TITLE_VIEW = 3.15;
 const TITLE_HERO = 4.65;
-const TITLE_ZOOM = 1.42;
+const ZOOM: Partial<Record<Screen, number>> = { title: 1.42, camp: 1.4, found: 1.7, ending: 1.3 };
 const FIGHT_ZOOM = 1.1;
-/** Time to breathe between the last enemy and the next room. */
+/** The open world shows a little more of the surroundings. */
+const WORLD_ZOOM = 1.02;
+/** Time to breathe between the last enemy and the next practice room. */
 const LEAVE_AFTER = 2.3;
+/** Metres from the fire to the middle of the picture while resting. */
+const CAMP_VIEW = 3.1;
+/** Screens on which the rules stand still but fires keep burning. */
+const CALM: ReadonlySet<Screen> = new Set(['title', 'passage', 'camp', 'found', 'ending']);
 
-/** On the way to another room. The next one is built while the hero still stands in the old one. */
-interface Trip {
-  template: RoomTemplate;
-  room: BuiltRoom | null;
+/** The way to somewhere else: the picture fades, everything is swapped in the dark, the picture returns. */
+interface Passage {
   /** Seconds until the picture fades. */
   wait: number;
+  ready: boolean;
+  go: () => void;
 }
 
 /** Ties everything together: loads, runs the clock, and moves between the screens. */
 export class Game {
-  world: World;
+  world!: World;
   view!: GameView;
   readonly audio = new AudioEngine();
   readonly input: InputReader;
@@ -48,13 +62,17 @@ export class Game {
   manual = false;
   /** Seconds between two pictures. Tests raise it where no graphics card is present. */
   drawEvery = 0;
+  /** The open world. Its collision map is shared by all games, because it is large. */
+  mine!: { map: GameMap; field: RoomField; realm: RealmData };
+  painter!: MapPainter;
   private lastDrawn = 0;
   private canvas: HTMLCanvasElement;
   private readonly library = new ModelLibrary();
   private readonly fields = new Map<string, RoomField>();
-  /** The room on screen. */
-  private room: RoomTemplate = RAIL_HUB;
-  private trip: Trip | null = null;
+  private passage: Passage | null = null;
+  /** The open world on the graphics card. */
+  private mineMesh: WorldMesh | null = null;
+  private readonly saver = new Saver(storage);
   private readonly overlay: Overlay;
   private readonly control = idleInput();
   private readonly aim = new THREE.Vector3(0, 0, 3);
@@ -63,12 +81,11 @@ export class Game {
   private slow = { left: 0, scale: 1 };
   private fadeTarget = 1;
   private deadTime = 0;
-  private bannerId = 0;
   private fpsTime = 0;
   private fpsFrames = 0;
   private busy = false;
   private screenBefore: Screen = 'title';
-  private showZoom = TITLE_ZOOM;
+  private showZoom = 1;
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement) {
     this.canvas = canvas;
@@ -79,30 +96,46 @@ export class Game {
       if (!this.manual && useUi.getState().screen === 'playing') this.pause();
     };
     this.overlay = new Overlay(ui);
-    this.world = this.freshWorld();
-    document.addEventListener('visibilitychange', () => this.audio.setHidden(document.hidden));
+    document.addEventListener('visibilitychange', () => {
+      this.audio.setHidden(document.hidden);
+      if (document.hidden) this.save();
+    });
+    window.addEventListener('pagehide', () => this.save());
     window.addEventListener('resize', () => this.view?.stage.resize());
     useUi.subscribe((now, before) => {
       if (now.settings !== before.settings) this.apply(now.settings, before.settings);
     });
   }
 
+  get travelling(): boolean {
+    return this.passage !== null;
+  }
+
   // ---- Loading
 
   async load(): Promise<void> {
     const ui = useUi.getState();
+    const breathe = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
     ui.set({ step: TEXT.loading.models, progress: 0.02 });
     const sounds = this.audio.prepare();
     await this.library.load((share) => ui.set({ progress: 0.02 + share * 0.33 }));
-    await this.build(ui.settings.quality);
-    ui.set({ step: TEXT.loading.sound, progress: 0.9 });
-    // The collision maps of all rooms, so no room change has to wait for one.
+    ui.set({ step: TEXT.loading.map, progress: 0.38 });
+    await breathe();
+    const { map, field } = openOldMine();
+    if (!map.realm) throw new Error('The open world is empty');
+    this.mine = { map, field, realm: map.realm };
+    await breathe();
+    this.painter = new MapPainter(map, map.realm, field);
+    // The collision maps of all practice rooms, so no room change has to wait for one.
     for (const room of ROOM_LIST) {
       this.field(room);
-      await new Promise((done) => setTimeout(done, 0));
+      await breathe();
     }
+    this.world = this.titleWorld();
+    await this.build(ui.settings.quality);
+    ui.set({ step: TEXT.loading.sound, progress: 0.9 });
     await sounds;
-    ui.set({ step: TEXT.loading.ready, progress: 1, screen: 'title' });
+    ui.set({ step: TEXT.loading.ready, progress: 1 });
     this.apply(ui.settings);
     this.showTitle();
     this.view.fade = 0;
@@ -111,18 +144,24 @@ export class Game {
   }
 
   private async build(quality: QualityLevel): Promise<void> {
-    useUi.getState().set({ step: TEXT.loading.room, progress: 0.4 });
+    useUi.getState().set({ step: TEXT.loading.room, progress: 0.45 });
     // Let the browser show the text before the heavy work begins.
     await new Promise((done) => setTimeout(done, 30));
-    const { canvas } = this;
+    const { canvas, world } = this;
     canvas.addEventListener('webglcontextlost', () => {
       // Our own cleanup also ends in a lost context. Only the canvas on screen matters.
       if (canvas === this.canvas && this.view && !this.busy) void this.recover();
     });
     const view = new GameView(canvas, this.library, QUALITY[quality]);
-    await view.load(this.room, this.field(this.room), Math.min(1, QUALITY[quality].particles));
+    view.stage.onError = (e) => {
+      if (!view.stage.renderer.getContext().isContextLost()) this.fail(e);
+    };
+    const { x, z } = world.player;
+    await view.load(world.map, world.field, Math.min(1, QUALITY[quality].particles), x, z);
+    this.mineMesh = world.realm ? view.stage.world : null;
     this.view = view;
     view.reset();
+    view.jump(x, z);
   }
 
   /** A new quality level needs a new graphics context, so the canvas is replaced. */
@@ -132,20 +171,24 @@ export class Game {
     const { screen, set } = useUi.getState();
     if (screen !== 'loading') this.screenBefore = screen;
     set({ screen: 'loading', progress: 0.3 });
-    // A room that was being built belongs to the old graphics context.
-    const goal = this.trip?.template;
-    this.trip = null;
     const canvas = document.createElement('canvas');
     canvas.id = this.canvas.id;
+    const { focus } = this.view.camera;
     this.view.dispose();
     this.canvas.replaceWith(canvas);
     this.canvas = canvas;
     await this.build(quality);
+    this.view.camera.focus = focus;
+    this.view.hero.resting = this.screenBefore === 'camp';
     this.apply(useUi.getState().settings);
+    this.view.jump(this.world.player.x, this.world.player.z);
     this.view.update(this.world, 1, 0, this.aim.x, this.aim.z);
     set({ screen: this.screenBefore });
     this.busy = false;
-    if (goal) this.travel(goal, 0.3);
+    // Whoever was on the way arrives now: the old destination was built for the old graphics context.
+    const { world } = this;
+    if (this.passage && !world.realm) this.travelPractice(world.waves.goal, 0.3);
+    else if (this.passage) this.arrive(this.world.player.x, this.world.player.z, this.passage.go);
   }
 
   /** The driver restarted or the computer slept. Everything on the graphics card is gone, so build it again. */
@@ -165,6 +208,7 @@ export class Game {
   private apply(s: Settings, before?: Settings): void {
     this.input.keys = s.keys;
     this.overlay.numbersOn = s.damageNumbers;
+    this.overlay.useKey = s.keys.interact;
     this.audio.setVolumes(s.master, s.effects, s.ambience);
     if (!this.view) return;
     this.view.camera.shakeScale = s.shake;
@@ -172,16 +216,7 @@ export class Game {
     if (before && before.quality !== s.quality) void this.rebuild(s.quality).catch((e) => this.fail(e));
   }
 
-  // ---- Moving between screens
-
-  private freshWorld(seed = Math.floor(Math.random() * 1e9)): World {
-    const world = new World(seed, this.room, this.field(this.room));
-    world.waves.route = ROOM_LIST.map((r) => r.id);
-    world.waves.startAt(this.room.id);
-    return world;
-  }
-
-  private field(room: RoomTemplate): RoomField {
+  private field(room: GameMap): RoomField {
     const known = this.fields.get(room.id);
     if (known) return known;
     const field = new RoomField(room);
@@ -189,151 +224,365 @@ export class Game {
     return field;
   }
 
-  /** Goes to another room right away (developer menu). */
-  visit(id: string): void {
-    const room = ROOMS.get(id);
-    if (!room || this.trip) return;
-    this.world.waves.startAt(id);
-    this.world.waves.phase = 'travel';
-    this.travel(room, 0);
-  }
+  // ---- On the way to somewhere else
 
-  private travel(template: RoomTemplate, wait: number): void {
-    const trip: Trip = { template, room: null, wait };
-    this.trip = trip;
-    this.view.prepare(template, this.field(template)).then(
-      (room) => {
-        if (this.trip === trip) trip.room = room;
-        else disposeRoom(room);
+  private pass(ready: Promise<unknown>, go: () => void, wait = 0): void {
+    const passage: Passage = { wait, ready: false, go };
+    this.passage = passage;
+    ready.then(
+      () => {
+        passage.ready = true;
       },
       (e) => {
-        // A lost graphics card is handled elsewhere: the picture is built again and the trip starts over.
-        if (this.trip === trip && !this.view.stage.renderer.getContext().isContextLost()) this.fail(e);
+        // A lost graphics card is handled elsewhere: the picture is built again.
+        if (this.passage === passage && !this.view.stage.renderer.getContext().isContextLost()) this.fail(e);
       },
     );
   }
 
-  private cancelTrip(): void {
-    if (this.trip?.room) disposeRoom(this.trip.room);
-    this.trip = null;
-  }
-
-  private stepTrip(dt: number): void {
-    const { trip } = this;
-    if (!trip) return;
-    trip.wait -= dt;
-    if (trip.wait > 0 || !trip.room) return;
+  private stepPassage(dt: number): void {
+    const { passage } = this;
+    if (!passage) return;
+    passage.wait -= dt;
+    if (passage.wait > 0) return;
     this.fadeTarget = 0;
-    if (this.view.fade > 0.001) return;
-    this.trip = null;
-    this.room = trip.template;
-    this.view.enter(trip.template, trip.room);
-    this.world.enterRoom(trip.template, this.field(trip.template));
-    this.world.drainEvents();
+    if (this.view.fade > 0.001 || !passage.ready) return;
+    this.passage = null;
+    passage.go();
     this.overlay.clear();
-    this.view.camera.snap(this.world.player.x, this.world.player.z);
     this.fadeTarget = 1;
-    this.banner(TEXT.room[trip.template.id] ?? '', 'room');
   }
 
-  private key(code: string): boolean {
-    const { screen, set, settingsOpen, devOpen } = useUi.getState();
-    if (__DEV_TOOLS__ && code === 'F1' && screen !== 'loading' && screen !== 'title') {
-      set({ devOpen: !devOpen });
-      return true;
-    }
-    if (screen === 'title' && !settingsOpen) {
-      if (code.startsWith('F') && code.length <= 3) return false;
-      this.start();
-      return true;
-    }
-    if (screen === 'dead' && (code === 'KeyR' || code === 'Enter' || code === 'Space')) {
-      if (this.deadTime > 0.9) this.start();
-      return true;
-    }
-    if (code === this.input.keys.pause || code === 'Escape') {
-      if (settingsOpen) set({ settingsOpen: false });
-      else if (screen === 'playing') this.pause();
-      else if (screen === 'paused') this.resume();
-      else return false;
-      return true;
-    }
-    return false;
+  /** Goes to a point of the open world. `go` runs in the dark, as soon as the surroundings are there. */
+  private arrive(x: number, z: number, go: () => void): void {
+    this.input.enabled = false;
+    this.input.release();
+    const { mine, view } = this;
+    const mesh = this.mineMesh;
+    const ready = mesh ? mesh.ready(x, z).then(() => mesh) : view.prepare(mine.map, mine.field, x, z);
+    this.pass(
+      ready.then((m) => {
+        this.mineMesh = m;
+      }),
+      () => {
+        if (this.mineMesh && view.stage.world !== this.mineMesh)
+          view.enter(mine.map, mine.field, this.mineMesh);
+        go();
+      },
+    );
   }
 
-  /** Begins a new fight. From death to swinging again takes well under a second. */
-  start(seed?: number): void {
-    this.audio.unlock();
-    const ui = useUi.getState();
-    if (ui.screen === 'loading') return;
-    const fromTitle = ui.screen === 'title';
-    this.cancelTrip();
-    this.world = this.freshWorld(seed);
+  /** Everything a new fight or a new place needs, once the world has been chosen. */
+  private begin(): void {
+    const { x, z } = this.world.player;
+    this.world.drainEvents();
+    this.view.camera.focus = null;
+    this.view.hero.resting = false;
     this.view.reset();
+    this.view.jump(x, z);
     this.overlay.clear();
     this.input.release();
     this.input.enabled = true;
     this.accumulator = 0;
     this.slow.left = 0;
     this.deadTime = 0;
-    this.fadeTarget = 1;
-    this.view.camera.focus = null;
-    if (!fromTitle) {
-      this.view.fade = 0;
-      this.view.camera.snap(this.world.player.x, this.world.player.z);
-    }
+    this.audio.setPaused(false);
     this.audio.setMood('fight');
-    ui.set({ screen: 'playing', summary: null, banner: null, settingsOpen: false });
+    useUi.getState().set({
+      screen: 'playing',
+      summary: null,
+      banner: null,
+      toast: null,
+      settingsOpen: false,
+    });
     this.publish();
+  }
+
+  // ---- The open world
+
+  private startWorld(run: RunState, arrival: () => void): void {
+    this.audio.unlock();
+    const { mine } = this;
+    useUi.getState().set({ screen: 'passage', settingsOpen: false });
+    this.arrive(run.x, run.z, () => {
+      this.world = new World(run.seed, mine.map, mine.field, run);
+      this.begin();
+      arrival();
+    });
+  }
+
+  newGame(hard: boolean, seed = Math.floor(Math.random() * 1e9)): void {
+    const { map, realm } = this.mine;
+    this.saver.erase();
+    const run = newRun(seed, hard, realm.camps[0].id, map.start[0], map.start[1]);
+    this.startWorld(run, () => this.save());
+  }
+
+  continueGame(): void {
+    const run = this.saver.load();
+    if (!run) return;
+    this.startWorld(run, () => {
+      const place = this.world.realm?.place.id ?? '';
+      announce(TEXT.places[place] ?? '', 'place');
+    });
+  }
+
+  /** The player opens their eyes at the last fire. */
+  wake(): void {
+    const { world } = this;
+    const { realm } = world;
+    if (!realm || realm.hard) return;
+    const camp = realm.camps.find((c) => c.spot.id === realm.camp) ?? realm.camps[0];
+    useUi.getState().set({ screen: 'passage' });
+    this.arrive(camp.spot.x, camp.spot.z, () => {
+      realm.wakeUp(world);
+      this.begin();
+      announce(TEXT.camps[realm.camp] ?? '', 'place', TEXT.places[realm.place.id] ?? '');
+      this.save();
+    });
+  }
+
+  private openCamp(): void {
+    this.input.enabled = false;
+    this.input.release();
+    this.view.hero.resting = true;
+    const fire = this.world.realm?.camps.find((c) => c.spot.id === this.world.realm?.camp)?.spot;
+    // The fire moves to the left half of the picture, the right half belongs to the panel.
+    if (fire) this.view.camera.focus = { x: fire.x + CAMP_VIEW, z: fire.z + 0.4 };
+    this.save();
+    this.publish();
+    useUi.getState().set({ screen: 'camp' });
+  }
+
+  buy(upgrade: Upgrade): void {
+    if (!this.world.realm?.buy(this.world, upgrade)) return;
+    this.react();
+    this.publish();
+  }
+
+  travel(camp: string): void {
+    const { realm } = this.world;
+    const goal = realm?.camps.find((c) => c.spot.id === camp && c.done);
+    if (!realm || !goal || realm.camp === camp) return;
+    this.view.hero.resting = false;
+    useUi.getState().set({ screen: 'passage' });
+    this.arrive(goal.spot.x, goal.spot.z, () => {
+      realm.travel(this.world, camp);
+      const events = this.world.drainEvents();
+      this.begin();
+      for (const e of events) this.handle(e);
+    });
+  }
+
+  /** Where the map can be opened, and what closes again with the same key. */
+  toggleMap(): boolean {
+    const { screen, set } = useUi.getState();
+    if (screen === 'map') this.resume();
+    else if (screen === 'playing' && this.world.realm && this.world.player.state !== 'dead') {
+      this.input.enabled = false;
+      this.input.release();
+      this.audio.setPaused(true);
+      set({ screen: 'map' });
+    } else return false;
+    return true;
+  }
+
+  save(): void {
+    const { screen } = useUi.getState();
+    if (!this.world?.realm || screen === 'title' || screen === 'loading' || screen === 'dead') return;
+    if (this.passage && screen === 'passage') return;
+    this.saver.now(this.world);
+  }
+
+  /** Jumps to a point of the open world (developer menu and tests). */
+  teleport(x: number, z: number): void {
+    if (!this.world.realm) return;
+    const { screen, set } = useUi.getState();
+    if (screen !== 'passage') set({ screen: 'passage' });
+    this.arrive(x, z, () => {
+      const at = { x, z };
+      this.world.field.resolve(at, 0.45);
+      this.world.dismiss(() => true);
+      for (const p of this.world.realm?.packs ?? []) p.awake = false;
+      this.world.player.place(at.x, at.z);
+      this.begin();
+    });
+  }
+
+  // ---- Practice
+
+  /** Endless waves in small rooms. Trying again after a death takes well under a second. */
+  practice(seed = Math.floor(Math.random() * 1e9)): void {
+    this.audio.unlock();
+    const here = this.world.realm ? null : this.world.map;
+    const room = here ?? RAIL_HUB;
+    const go = (): void => {
+      const world = new World(seed, room, this.field(room));
+      world.waves.route = ROOM_LIST.map((r) => r.id);
+      world.waves.startAt(room.id);
+      this.world = world;
+      this.begin();
+    };
+    if (here && this.view.stage.world && !this.passage) {
+      go();
+      this.view.fade = 0;
+      this.fadeTarget = 1;
+      return;
+    }
+    useUi.getState().set({ screen: 'passage' });
+    this.enterRoom(room, go, 0);
+  }
+
+  private enterRoom(room: GameMap, go: () => void, wait: number): void {
+    const field = this.field(room);
+    let mesh: WorldMesh | null = null;
+    this.pass(
+      this.view.prepare(room, field).then((m) => {
+        mesh = m;
+      }),
+      () => {
+        if (mesh) this.view.enter(room, field, mesh);
+        go();
+      },
+      wait,
+    );
+  }
+
+  private travelPractice(id: string, wait: number): void {
+    const room = ROOMS.get(id);
+    if (!room) return;
+    this.enterRoom(
+      room,
+      () => {
+        this.world.enterRoom(room, this.field(room));
+        this.world.drainEvents();
+        this.view.jump(this.world.player.x, this.world.player.z);
+        announce(TEXT.room[room.id] ?? '', 'room');
+      },
+      wait,
+    );
+  }
+
+  /** Goes to another practice room right away (developer menu). */
+  visit(id: string): void {
+    if (!ROOMS.has(id) || this.passage || this.world.realm) return;
+    this.world.waves.startAt(id);
+    this.world.waves.phase = 'travel';
+    this.travelPractice(id, 0);
+  }
+
+  // ---- Moving between screens
+
+  private key(code: string): boolean {
+    const { screen, set, settingsOpen, devOpen } = useUi.getState();
+    const { keys } = this.input;
+    if (__DEV_TOOLS__ && code === 'F1' && screen !== 'loading' && screen !== 'title') {
+      set({ devOpen: !devOpen });
+      return true;
+    }
+    if (screen === 'dead' && (code === 'KeyR' || code === 'Enter' || code === 'Space')) {
+      if (this.deadTime > 0.9) this.again();
+      return true;
+    }
+    if (code === keys.map && !settingsOpen && this.toggleMap()) return true;
+    if (screen === 'found' && (code === keys.interact || code === 'Enter' || code === 'Space')) {
+      this.resume();
+      return true;
+    }
+    if (screen === 'camp' && code === keys.interact) {
+      this.resume();
+      return true;
+    }
+    if (code === keys.pause || code === 'Escape') {
+      if (settingsOpen) set({ settingsOpen: false });
+      else if (screen === 'playing') this.pause();
+      else if (['paused', 'camp', 'map', 'found', 'ending'].includes(screen)) this.resume();
+      else return false;
+      return true;
+    }
+    return false;
+  }
+
+  /** The button on the death screen. */
+  again(): void {
+    const { realm } = this.world;
+    if (!realm) this.practice();
+    else if (realm.hard) this.toTitle();
+    else this.wake();
   }
 
   pause(): void {
     this.input.enabled = false;
     this.input.release();
     this.audio.setPaused(true);
+    this.save();
     useUi.getState().set({ screen: 'paused' });
   }
 
-  restart(): void {
-    this.audio.setPaused(false);
-    this.start();
-  }
-
+  /** Back to the game from any screen that has stopped it. */
   resume(): void {
+    this.input.release();
     this.input.enabled = true;
     this.audio.setPaused(false);
+    this.view.hero.resting = false;
+    this.view.camera.focus = null;
     useUi.getState().set({ screen: 'playing', settingsOpen: false });
   }
 
   toTitle(): void {
-    this.cancelTrip();
-    this.showTitle();
-    this.overlay.clear();
-    this.input.enabled = false;
-    this.view.fade = 0;
-    this.fadeTarget = 1;
+    this.save();
     this.audio.setPaused(false);
-    this.audio.setMood('title');
-    useUi
-      .getState()
-      .set({ screen: 'title', settingsOpen: false, devOpen: false, summary: null, banner: null });
+    useUi.getState().set({ screen: 'passage', settingsOpen: false, devOpen: false });
+    const { x, z } = this.titleSpot();
+    this.arrive(x, z, () => this.showTitle());
+  }
+
+  /** Before the last gate, which the player has yet to find. */
+  private titleSpot(): { x: number; z: number; gateZ: number } {
+    const { gates } = this.mine.realm;
+    const gate = gates.find((g) => g.seals) ?? gates[0];
+    return { x: gate.x, z: gate.z + TITLE_HERO, gateZ: gate.z };
+  }
+
+  private titleWorld(): World {
+    const { map, field, realm } = this.mine;
+    const { x, z } = this.titleSpot();
+    return new World(1, map, field, newRun(1, false, realm.camps[0].id, x, z));
   }
 
   private showTitle(): void {
-    this.world = this.freshWorld();
-    const p = this.world.player;
-    const gate = this.room.props.find((g) => g.kind === 'gate') ?? { x: 0, z: -6.75 };
-    p.x = p.px = gate.x;
-    p.z = p.pz = gate.z + TITLE_HERO;
-    this.view.camera.focus = { x: gate.x, z: gate.z + TITLE_VIEW };
+    const { x, gateZ } = this.titleSpot();
+    this.world = this.titleWorld();
+    this.world.drainEvents();
+    this.view.hero.resting = false;
+    this.view.camera.focus = { x, z: gateZ + TITLE_VIEW };
     this.view.reset();
+    this.showZoom = ZOOM.title ?? 1;
+    this.overlay.clear();
+    this.input.enabled = false;
+    this.fadeTarget = 1;
+    this.audio.setMood('title');
+    useUi.getState().set({
+      screen: 'title',
+      saved: this.savedGame(),
+      settingsOpen: false,
+      devOpen: false,
+      summary: null,
+      banner: null,
+      toast: null,
+    });
+  }
+
+  private savedGame(): Saved | null {
+    const run = this.saver.load();
+    return run && { place: placeOf(this.mine.realm, run.x, run.z).id, time: run.time, hard: run.hard };
   }
 
   fail(error: unknown): void {
     this.manual = true;
     const text = error instanceof Error ? `${error.message}\n${error.stack ?? ''}` : String(error);
     console.error(error);
-    useUi.getState().set({ screen: 'error', error: `${text}\nseed ${this.world.seed}` });
+    useUi.getState().set({ screen: 'error', error: `${text}\nseed ${this.world?.seed ?? 0}` });
   }
 
   // ---- The clock
@@ -367,6 +616,7 @@ export class Game {
   tick(dt: number): void {
     const { screen } = useUi.getState();
     const playing = screen === 'playing' || screen === 'dead';
+    const calm = CALM.has(screen);
     let time = dt * this.timeScale;
     if (this.slow.left > 0) {
       this.slow.left -= dt;
@@ -380,62 +630,83 @@ export class Game {
         this.input.read(this.control, this.aim.x, this.aim.z);
         this.world.step(this.control);
         this.react();
+        // An event may have opened another screen.
+        if (useUi.getState().screen !== screen) this.accumulator = 0;
       }
-    } else if (screen === 'title') time = dt;
-    else time = 0;
+    } else time = calm ? dt : 0;
 
     const { view } = this;
-    this.showZoom += ((screen === 'title' ? TITLE_ZOOM : FIGHT_ZOOM) - this.showZoom) * damp(3.2, dt);
+    const zoom = ZOOM[screen] ?? (this.world.realm ? WORLD_ZOOM : FIGHT_ZOOM);
+    this.showZoom += (zoom - this.showZoom) * damp(3.2, dt);
     view.camera.zoom = this.showZoom;
     const speed = dt / FADE_TIME;
     view.fade += Math.max(-speed, Math.min(speed, this.fadeTarget - view.fade));
-    const calm = screen === 'title';
+    const { player } = this.world;
     view.update(
       this.world,
       this.accumulator / STEP,
       time,
-      calm ? this.world.player.x : this.aim.x,
-      calm ? this.world.player.z : this.aim.z,
+      calm ? player.x : this.aim.x,
+      calm ? player.z : this.aim.z,
     );
     if (playing) this.audio.follow(this.world, view.hero.animator.footfalls);
     this.overlay.visible = playing || screen === 'paused';
     this.overlay.update(this.world, view, time);
     if (screen === 'playing') {
-      this.stepTrip(time);
+      this.saver.tick(this.world, time);
       this.publish();
     }
+    if (screen !== 'paused' && screen !== 'map') this.stepPassage(time);
     if (this.world.player.state === 'dead') this.afterDeath(dt);
   }
 
   /** Passes everything that just happened to picture, sound and interface. */
   private react(): void {
-    for (const e of this.world.drainEvents()) {
-      this.view.handle(e, this.world);
-      this.audio.handle(e, this.world);
-      this.overlay.handle(e, this.world);
-      if (e.type === 'waveStart') this.banner(TEXT.wave(e.wave), 'wave');
-      else if (e.type === 'waveCleared') {
-        this.banner(TEXT.waveCleared, 'cleared');
-        this.slow = { left: 0.42, scale: 0.3 };
-      } else if (e.type === 'roomDone') {
-        const next = ROOMS.get(e.next);
-        this.banner(TEXT.roomCleared, 'cleared');
-        if (next) this.travel(next, LEAVE_AFTER);
-      } else if (e.type === 'noPotion') {
-        const { set, emptyPotion } = useUi.getState();
-        set({ emptyPotion: emptyPotion + 1 });
-      } else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
-      else if (e.type === 'gameOver') {
-        this.slow = { left: 0.9, scale: 0.28 };
-        // Whoever falls in the last explosion stays here.
-        this.cancelTrip();
-        this.fadeTarget = 1;
-      }
-    }
+    for (const e of this.world.drainEvents()) this.handle(e);
   }
 
-  private banner(text: string, kind: 'wave' | 'cleared' | 'room'): void {
-    useUi.getState().set({ banner: { id: ++this.bannerId, text, kind } });
+  private handle(e: ReturnType<World['drainEvents']>[number]): void {
+    this.view.handle(e, this.world);
+    this.audio.handle(e, this.world);
+    this.overlay.handle(e, this.world);
+    switch (tell(e, this.world)) {
+      case 'camp':
+        this.openCamp();
+        break;
+      case 'found':
+      case 'ending':
+        this.input.enabled = false;
+        this.input.release();
+        this.save();
+        useUi.getState().set({ screen: e.type === 'descend' ? 'ending' : 'found' });
+        break;
+      case 'victory':
+        this.slow = { left: 0.42, scale: 0.3 };
+        this.saver.soon();
+        break;
+      case 'save':
+        this.saver.soon();
+        break;
+      default:
+        break;
+    }
+    if (e.type === 'waveStart') announce(TEXT.wave(e.wave), 'wave');
+    else if (e.type === 'waveCleared') {
+      announce(TEXT.waveCleared, 'cleared');
+      this.slow = { left: 0.42, scale: 0.3 };
+    } else if (e.type === 'roomDone') {
+      announce(TEXT.roomCleared, 'cleared');
+      this.travelPractice(e.next, LEAVE_AFTER);
+    } else if (e.type === 'noPotion') {
+      const { set, emptyPotion } = useUi.getState();
+      set({ emptyPotion: emptyPotion + 1 });
+    } else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
+    else if (e.type === 'gameOver') {
+      this.slow = { left: 0.9, scale: 0.28 };
+      // Whoever falls in the last explosion stays here.
+      this.passage = null;
+      this.fadeTarget = 1;
+    }
   }
 
   private afterDeath(dt: number): void {
@@ -444,15 +715,29 @@ export class Game {
     const at = 1.35;
     if (before >= at || this.deadTime < at) return;
     const { world } = this;
-    const run = { wave: world.waves.wave, kills: world.kills, time: world.time };
+    const { realm, kills, time } = world;
     const { set, records } = useUi.getState();
-    const result = world.cheats.used ? { records, best: false } : addRun(storage, run);
     this.fadeTarget = 0.42;
     this.audio.setMood('death');
+    if (realm) {
+      if (realm.hard) this.saver.erase();
+      else this.saver.fallen(world);
+      const lost = lostGold(world.player.gold);
+      const { hard, deaths, place } = realm;
+      set({
+        screen: 'dead',
+        summary: { mode: 'world', place: place.id, kills, time, deaths: deaths + 1, lost, hard },
+        banner: null,
+        toast: null,
+      });
+      return;
+    }
+    const run = { wave: world.waves.wave, kills, time };
+    const result = world.cheats.used ? { records, best: false } : addRun(storage, run);
     set({
       screen: 'dead',
       records: result.records,
-      summary: { ...run, best: result.best && run.kills > 0 },
+      summary: { mode: 'practice', ...run, best: result.best && run.kills > 0 },
       banner: null,
     });
   }
@@ -462,7 +747,7 @@ export class Game {
     const { world } = this;
     const p = world.player;
     const { hud, set } = useUi.getState();
-    const next = {
+    const next: Hud = {
       health: Math.max(0, Math.ceil(p.health)),
       maxHealth: p.maxHealth,
       dash: Math.round((1 - p.dashCooldown / DASH.cooldown) * 40) / 40,
@@ -470,16 +755,13 @@ export class Game {
       drinking: p.state === 'drink' ? Math.round((p.t / POTION.time) * 30) / 30 : -1,
       wave: world.waves.wave,
       kills: world.kills,
+      gold: p.gold,
+      place: world.realm?.place.id ?? '',
     };
-    if (
-      hud.health !== next.health ||
-      hud.maxHealth !== next.maxHealth ||
-      hud.dash !== next.dash ||
-      hud.potions !== next.potions ||
-      hud.drinking !== next.drinking ||
-      hud.wave !== next.wave ||
-      hud.kills !== next.kills
-    )
-      set({ hud: next });
+    for (const k of Object.keys(next) as (keyof Hud)[])
+      if (hud[k] !== next[k]) {
+        set({ hud: next });
+        return;
+      }
   }
 }

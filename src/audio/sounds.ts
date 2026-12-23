@@ -17,11 +17,13 @@ import {
   whiteNoise,
 } from './dsp.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
+import { WORLD_SOUNDS } from './worldSounds.ts';
 
 export type { SoundDef };
 
 export const SOUNDS = {
   ...DANGER_SOUNDS,
+  ...WORLD_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

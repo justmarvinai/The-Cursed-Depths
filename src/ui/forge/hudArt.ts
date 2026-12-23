@@ -1,4 +1,4 @@
-import { AMBER, BONE, COAL, DARK_IRON, IRON, Piece, type V2 } from './metal.ts';
+import { AMBER, BONE, COAL, DARK_IRON, GOLD, IRON, Piece, type V2 } from './metal.ts';
 import { skull } from './skull.ts';
 import { diamond, gem, inset, ngon, plate, rim, rod, thorn } from './solids.ts';
 
@@ -11,6 +11,29 @@ export function medallion(): string {
   const hole = rim(p, ngon(0, 0, 43, 16), 3.4, 2, 3, IRON, 4);
   rim(p, hole, 1.4, 0, 1.4, DARK_IRON, 1.6);
   return p.svg(1.8);
+}
+
+/** Thin iron ring around the small map. */
+export function mapRing(): string {
+  const p = new Piece(-100, -100, 200, 200);
+  for (const [x, y] of [
+    [0, -94],
+    [0, 94],
+    [-94, 0],
+    [94, 0],
+  ])
+    gem(p, x, y, 5, AMBER);
+  const hole = rim(p, ngon(0, 0, 94, 32), 3, 1.6, 2.4, IRON, 3);
+  rim(p, hole, 1.2, 0, 1.2, DARK_IRON, 1.4);
+  return p.svg(1.6);
+}
+
+/** A worn gold coin with a small pick on it. */
+export function coin(): string {
+  const p = new Piece(-20, -20, 40, 40);
+  plate(p, ngon(0, 0, 17, 14), 3, GOLD);
+  p.path('M-9-4C-5-9 5-9 9-4 4-6 2-6 1-5.6V10H-1V-5.6C-2-6-4-6-9-4Z', '#6e4412');
+  return p.svg(1.2);
 }
 
 /** Long iron frame of the health bar. Three parts: 30 units left, 44 units right. */

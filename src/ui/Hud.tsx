@@ -1,11 +1,14 @@
 import { type CSSProperties, useEffect, useState } from 'react';
+import type { Game } from '../app/game.ts';
 import { POTION } from '../content/hazards.ts';
 import { TEXT } from '../content/text/en.ts';
 import { Art } from './art.tsx';
 import css from './hud.module.css';
+import { Minimap } from './Minimap.tsx';
 import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
 import { useUi } from './store.ts';
+import world from './world.module.css';
 
 /** Passes a level to the styles: 0 is empty, 1 is full. */
 const level = (share: number): CSSProperties => ({ '--share': share }) as CSSProperties;
@@ -91,7 +94,8 @@ function Potions() {
 /** The keys as a list, only during the first runs. */
 function Hints() {
   const keys = useUi((s) => s.settings.keys);
-  const learned = useUi((s) => s.records.runs > 2);
+  const open = useUi((s) => s.hud.place !== '');
+  const learned = useUi((s) => s.records.runs > 2) && !open;
   const kills = useUi((s) => s.hud.kills);
   const name = TEXT.keyName;
   if (learned) return null;
@@ -102,6 +106,7 @@ function Hints() {
     [[name(keys.heavy)], TEXT.action.heavy],
     [[name(keys.dash)], TEXT.action.dash],
   ];
+  if (open) items.push([[name(keys.map)], TEXT.action.map]);
   return (
     <section className={css.hints} style={{ opacity: kills > 7 ? 0 : 1 }}>
       <h3>{TEXT.controls}</h3>
@@ -131,10 +136,26 @@ function Banner() {
   }, [banner]);
   if (!banner || gone === banner.id) return null;
   return (
-    <div key={banner.id} className={css.banner} role="status">
+    <div
+      key={banner.id}
+      className={`${css.banner} ${banner.kind === 'danger' ? css.danger : ''}`}
+      role="status"
+    >
       <h2>{banner.text}</h2>
       <Twig />
+      {banner.sub && <small>{banner.sub}</small>}
     </div>
+  );
+}
+
+function Toast() {
+  const toast = useUi((s) => s.toast);
+  return (
+    toast && (
+      <p key={toast.id} className={world.toast} role="status">
+        {toast.text}
+      </p>
+    )
   );
 }
 
@@ -150,7 +171,8 @@ function WaveCount() {
   );
 }
 
-export function Hud() {
+export function Hud({ game }: { game: Game }) {
+  const open = useUi((s) => s.hud.place !== '');
   const showFps = useUi((s) => s.settings.showFps);
   const fps = useUi((s) => s.fps);
   return (
@@ -160,9 +182,10 @@ export function Hud() {
         <Health />
         <Potions />
       </div>
-      <WaveCount />
+      {open ? <Minimap game={game} /> : <WaveCount />}
       {showFps && <div className={css.fps}>{fps} fps</div>}
       <Banner />
+      <Toast />
       <Hints />
     </div>
   );

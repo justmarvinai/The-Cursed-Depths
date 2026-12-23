@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { CameraRig } from '../cameraRig.ts';
 import type { ModelLibrary } from '../models/library.ts';
-import type { RoomLights } from '../scene/lights.ts';
+import type { WorldLights } from '../scene/lights.ts';
 import { Debris } from './debris.ts';
 import { GroundMarks } from './groundMarks.ts';
 import { type ParticleSpec, Particles, SHAPE } from './particles.ts';
@@ -26,7 +26,7 @@ export const r = (a: number, b: number): number => a + Math.random() * (b - a);
 export class Emitter {
   readonly group = new THREE.Group();
   readonly marks = new GroundMarks();
-  readonly lights: RoomLights;
+  readonly lights: WorldLights;
   readonly camera: CameraRig;
   readonly debris: Debris;
   readonly shards: Debris;
@@ -57,7 +57,7 @@ export class Emitter {
     library: ModelLibrary,
     material: THREE.Material,
     crystal: THREE.Material,
-    lights: RoomLights,
+    lights: WorldLights,
     camera: CameraRig,
     amount: number,
   ) {

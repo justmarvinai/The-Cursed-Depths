@@ -1,12 +1,16 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
-import { Art } from './art.tsx';
+import { CampPanel } from './CampPanel.tsx';
+import { Death } from './Death.tsx';
 import { Hud } from './Hud.tsx';
-import { Embers, Panel, Twig } from './Ornaments.tsx';
-import shared from './ornaments.module.css';
+import { MapScreen } from './MapScreen.tsx';
+import { useMenuKeys } from './menuKeys.ts';
+import { Embers, Panel } from './Ornaments.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
+import { Ending, Found } from './Story.tsx';
 import { useUi } from './store.ts';
+import { TitleMenu } from './TitleMenu.tsx';
 import css from './ui.module.css';
 
 const DevMenu = __DEV_TOOLS__
@@ -35,94 +39,32 @@ function Loading() {
   );
 }
 
-function Title({ game }: { game: Game }) {
-  const best = useUi((s) => s.records.bestWave);
-  const set = useUi((s) => s.set);
-  return (
-    <div className={`${css.screen} ${css.title}`}>
-      <button type="button" className={css.startArea} aria-label={TEXT.start} onClick={() => game.start()} />
-      <header>
-        <h1>{TEXT.title}</h1>
-        <Twig />
-        <p className={css.tagline}>{TEXT.tagline}</p>
-      </header>
-      <footer>
-        <p className={css.prompt}>{TEXT.start}</p>
-        <p className={css.titleRow}>
-          <span>{TEXT.practice}</span>
-          {best > 0 && <span className={css.gold}>{TEXT.bestWave(best)}</span>}
-        </p>
-        <button type="button" className={css.button} onClick={() => set({ settingsOpen: true })}>
-          {TEXT.settings}
-        </button>
-      </footer>
-    </div>
-  );
-}
-
 function Pause({ game }: { game: Game }) {
   const set = useUi((s) => s.set);
+  const practice = useUi((s) => s.hud.place === '');
+  const ref = useMenuKeys<HTMLElement>();
   return (
     <div className={`${css.screen} ${css.dusk}`}>
       <Embers />
       <Panel title={TEXT.paused} className={css.pause}>
-        <nav className={css.menu}>
-          {/* biome-ignore lint/a11y/noAutofocus: the menu must work with the keyboard right away */}
-          <button type="button" autoFocus className={css.button} onClick={() => game.resume()}>
+        <nav className={css.menu} ref={ref}>
+          <button type="button" className={css.button} onClick={() => game.resume()}>
             {TEXT.resume}
           </button>
           <button type="button" className={css.button} onClick={() => set({ settingsOpen: true })}>
             {TEXT.settings}
           </button>
-          <button type="button" className={css.button} onClick={() => game.restart()}>
-            {TEXT.restart}
-          </button>
+          {practice && (
+            <button type="button" className={css.button} onClick={() => game.practice()}>
+              {TEXT.restart}
+            </button>
+          )}
           <button type="button" className={css.button} onClick={() => game.toTitle()}>
             {TEXT.toTitle}
           </button>
         </nav>
+        {!practice && <p className={css.savedNote}>{TEXT.saved}</p>}
       </Panel>
-    </div>
-  );
-}
-
-const clock = (seconds: number): string =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-
-function Result({ value, label }: { value: string | number; label: string }) {
-  return (
-    <div>
-      <b>{value}</b>
-      <span>{label}</span>
-    </div>
-  );
-}
-
-function Death({ game }: { game: Game }) {
-  const summary = useUi((s) => s.summary);
-  const line = useMemo(() => TEXT.death.lines[Math.floor(Math.random() * TEXT.death.lines.length)], []);
-  if (!summary) return null;
-  return (
-    <div className={`${css.screen} ${css.dusk} ${css.death}`}>
-      <Embers />
-      <Art name="crest" className={css.deathCrest} />
-      <h2>{TEXT.death.title}</h2>
-      <Twig />
-      <p>{line}</p>
-      <div className={css.results}>
-        <Result value={summary.wave} label={TEXT.death.wave} />
-        <Result value={summary.kills} label={TEXT.death.kills} />
-        <Result value={clock(summary.time)} label={TEXT.death.time} />
-      </div>
-      <div className={css.record}>{summary.best ? TEXT.death.best : ''}</div>
-      <div className={css.deathButtons}>
-        <button type="button" className={`${css.button} ${css.hot}`} onClick={() => game.start()}>
-          {TEXT.death.again} <kbd className={shared.key}>{TEXT.death.againHint}</kbd>
-        </button>
-        <button type="button" className={css.button} onClick={() => game.toTitle()}>
-          {TEXT.toTitle}
-        </button>
-      </div>
     </div>
   );
 }
@@ -151,10 +93,15 @@ export function App({ game }: { game: Game }) {
   }, [screen]);
   return (
     <>
-      {(screen === 'playing' || screen === 'paused') && <Hud />}
+      {(screen === 'playing' || screen === 'paused') && <Hud game={game} />}
       {screen === 'loading' && <Loading />}
-      {screen === 'title' && !settingsOpen && <Title game={game} />}
+      {screen === 'title' && !settingsOpen && <TitleMenu game={game} />}
+      {screen === 'passage' && <div className={css.passage}>{TEXT.loading.room}</div>}
       {screen === 'paused' && !settingsOpen && <Pause game={game} />}
+      {screen === 'camp' && <CampPanel game={game} />}
+      {screen === 'map' && <MapScreen game={game} />}
+      {screen === 'found' && <Found game={game} />}
+      {screen === 'ending' && <Ending game={game} />}
       {screen === 'dead' && <Death game={game} />}
       {screen === 'error' && <Failure />}
       {settingsOpen && screen !== 'loading' && <SettingsPanel />}

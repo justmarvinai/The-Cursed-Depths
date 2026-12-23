@@ -7,7 +7,7 @@ import { HeroActor } from '../render/characters/heroActor.ts';
 import { createReflections } from '../render/environment.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
 import { ModelLibrary } from '../render/models/library.ts';
-import { groundHeight } from '../render/scene/roomMesh.ts';
+import { groundHeight } from '../render/scene/ground.ts';
 import { CORPSE_TIME } from '../sim/entities/enemy.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';

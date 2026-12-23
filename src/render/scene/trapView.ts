@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { CART, KEG, ROCKFALL, SPIKES } from '../../content/hazards.ts';
-import type { RoomTemplate } from '../../content/rooms.ts';
 import { clamp, damp, lerp, smoothstep } from '../../shared/math.ts';
-import type { Hazards } from '../../sim/room/hazards.ts';
+import { AWAY, type Cart, type Hazards, type RailTrack } from '../../sim/room/hazards.ts';
 import type { World } from '../../sim/world.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
-import { groundHeight } from './roomMesh.ts';
+import { groundHeight } from './ground.ts';
 
-const COUNT = { spikes: 8, kegs: 8, bombs: 9, rocks: 6, potions: 6 } as const;
+/** Spikes, kegs and carts grow with the map. The rest is limited by the rules. */
+const COUNT = { bombs: 9, rocks: 6, potions: 6, fuses: 17 } as const;
+/** Metres from the end of a track to its bars. */
+const BARS_AT = 3;
 /** How far the bars of a tunnel rise for a cart, and how fast. */
 const BARS = { rise: 2.35, up: 5.5, down: 9 } as const;
 const FALL_TIME = 0.34;
@@ -26,6 +28,14 @@ interface KegPart extends Part {
   tip: number;
 }
 
+/** A track with a runaway cart: the cart, the bars at both ends and a band of light on the rails. */
+interface Line {
+  cart: THREE.Mesh;
+  bars: readonly [THREE.Mesh, THREE.Mesh];
+  height: number;
+  band: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+}
+
 const q = new THREE.Quaternion();
 const lay = new THREE.Quaternion();
 const v = new THREE.Vector3();
@@ -34,10 +44,7 @@ const v = new THREE.Vector3();
 export class TrapView {
   readonly group = new THREE.Group();
   /** Places where a fuse burns right now. Only the first `fuses` entries count. */
-  readonly sparks: THREE.Vector3[] = Array.from(
-    { length: COUNT.kegs + COUNT.bombs },
-    () => new THREE.Vector3(),
-  );
+  readonly sparks: THREE.Vector3[] = Array.from({ length: COUNT.fuses }, () => new THREE.Vector3());
   fuses = 0;
   private readonly library: ModelLibrary;
   private readonly plates: THREE.Mesh[] = [];
@@ -49,59 +56,67 @@ export class TrapView {
   private readonly charges: Part[] = [];
   private readonly rocks: THREE.Mesh[] = [];
   private readonly potions: Part[] = [];
-  private readonly cart: THREE.Mesh;
-  private readonly bars: THREE.Mesh[] = [];
-  private barsHeight = 0;
-  private readonly track: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private readonly lines: Line[] = [];
+  private readonly shared: SculptMaterial;
+  private readonly detail: THREE.Texture;
+  private readonly square = new THREE.PlaneGeometry(1.86, 1.86).rotateX(-Math.PI / 2);
   private hazards: Hazards | null = null;
   private time = 0;
 
   constructor(library: ModelLibrary, detail: THREE.Texture) {
     this.library = library;
-    const shared = createSculptMaterial(detail, 0.35);
-    const plain = (name: string): THREE.Mesh => this.add(name, shared);
-    const own = (name: string): Part => {
-      const material = createSculptMaterial(detail, 0.6);
-      return { mesh: this.add(name, material), material };
-    };
-    const square = new THREE.PlaneGeometry(1.86, 1.86).rotateX(-Math.PI / 2);
-    for (let i = 0; i < COUNT.spikes; i++) {
-      this.plates.push(plain('spikePlate'));
-      this.spikes.push(plain('spikes'));
-      const alarm = new THREE.Mesh(
-        square,
-        new THREE.ShaderMaterial({
-          uniforms: { uT: { value: 0 } },
-          vertexShader:
-            'varying vec2 vUv; void main(){ vUv=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-          fragmentShader: /* glsl */ `
-            varying vec2 vUv; uniform float uT;
-            void main(){
-              float d=max(abs(vUv.x),abs(vUv.y));
-              float fill=smoothstep(uT+.03,uT-.03,d);
-              gl_FragColor=vec4(vec3(1.,.042,.006)*(.12+fill*.38+smoothstep(.9,.96,d)*1.1),1.);
-            }`,
-          depthWrite: false,
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-        }),
-      );
-      this.group.add(alarm);
-      this.alarms.push(alarm);
-    }
-    for (let i = 0; i < COUNT.kegs; i++)
-      this.kegs.push({ ...own('powderKeg'), axis: new THREE.Vector3(1, 0, 0), tip: 0 });
+    this.detail = detail;
+    this.shared = createSculptMaterial(detail, 0.35);
+    // One of each from the start, so their shaders are prepared while loading.
+    this.addSpikes();
+    this.addKeg();
+    this.addLine();
     for (let i = 0; i < COUNT.bombs; i++) {
-      this.dynamite.push(own('dynamite'));
-      this.charges.push(own('charge'));
+      this.dynamite.push(this.own('dynamite'));
+      this.charges.push(this.own('charge'));
     }
-    for (let i = 0; i < COUNT.rocks; i++) this.rocks.push(plain('boulder'));
-    for (let i = 0; i < COUNT.potions; i++) this.potions.push(own('potion'));
-    this.cart = plain('mineCart');
-    this.bars.push(plain('bars'), plain('bars'));
+    for (let i = 0; i < COUNT.rocks; i++) this.rocks.push(this.add('boulder', this.shared));
+    for (let i = 0; i < COUNT.potions; i++) this.potions.push(this.own('potion'));
+    this.hideAll();
+  }
 
+  private own(name: string): Part {
+    const material = createSculptMaterial(this.detail, 0.6);
+    return { mesh: this.add(name, material), material };
+  }
+
+  private addKeg(): void {
+    this.kegs.push({ ...this.own('powderKeg'), axis: new THREE.Vector3(1, 0, 0), tip: 0 });
+  }
+
+  private addSpikes(): void {
+    this.plates.push(this.add('spikePlate', this.shared));
+    this.spikes.push(this.add('spikes', this.shared));
+    const alarm = new THREE.Mesh(
+      this.square,
+      new THREE.ShaderMaterial({
+        uniforms: { uT: { value: 0 } },
+        vertexShader:
+          'varying vec2 vUv; void main(){ vUv=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: /* glsl */ `
+          varying vec2 vUv; uniform float uT;
+          void main(){
+            float d=max(abs(vUv.x),abs(vUv.y));
+            float fill=smoothstep(uT+.03,uT-.03,d);
+            gl_FragColor=vec4(vec3(1.,.042,.006)*(.12+fill*.38+smoothstep(.9,.96,d)*1.1),1.);
+          }`,
+        depthWrite: false,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.group.add(alarm);
+    this.alarms.push(alarm);
+  }
+
+  private addLine(): void {
     // A band of light on the track while a cart is on its way.
-    this.track = new THREE.Mesh(
+    const band = new THREE.Mesh(
       new THREE.BufferGeometry(),
       new THREE.ShaderMaterial({
         uniforms: { uT: { value: 0 }, uPower: { value: 0 }, uDir: { value: 1 }, uTime: { value: 0 } },
@@ -121,12 +136,18 @@ export class TrapView {
         blending: THREE.CustomBlending,
         blendSrc: THREE.OneFactor,
         blendDst: THREE.OneFactor,
+        side: THREE.DoubleSide,
       }),
     );
-    this.track.renderOrder = -8;
-    this.track.frustumCulled = false;
-    this.group.add(this.track);
-    this.hideAll();
+    band.renderOrder = -8;
+    band.frustumCulled = false;
+    this.group.add(band);
+    this.lines.push({
+      cart: this.add('mineCart', this.shared),
+      bars: [this.add('bars', this.shared), this.add('bars', this.shared)],
+      height: 0,
+      band,
+    });
   }
 
   private add(name: string, material: THREE.Material): THREE.Mesh {
@@ -141,34 +162,38 @@ export class TrapView {
     for (const o of this.group.children) o.visible = false;
   }
 
-  /** Prepares the traps of another room. */
-  place(template: RoomTemplate, hazards: Hazards): void {
+  /** Prepares the traps of another map. */
+  place(hazards: Hazards): void {
     this.hazards = hazards;
+    const lines = hazards.tracks.filter((t) => t.cart);
+    while (this.plates.length < hazards.spikes.length) this.addSpikes();
+    while (this.kegs.length < hazards.kegs.length) this.addKeg();
+    while (this.lines.length < lines.length) this.addLine();
     this.hideAll();
-    this.barsHeight = 0;
     for (const k of this.kegs) k.tip = 0;
     hazards.spikes.forEach((s, i) => {
       for (const mesh of [this.plates[i], this.spikes[i], this.alarms[i]]) {
-        if (!mesh) continue;
         mesh.position.set(s.x, groundHeight(s.x, s.z), s.z);
         mesh.scale.set(s.w / 0.9, 1, s.d / 0.9);
       }
-      if (this.plates[i]) this.plates[i].visible = true;
+      this.plates[i].visible = true;
     });
-    if (!hazards.cart || !hazards.rail) return;
-    let i = 0;
-    for (const p of template.props) {
-      const mesh = p.kind === 'bars' ? this.bars[i++] : undefined;
-      if (!mesh) continue;
-      mesh.visible = true;
-      mesh.position.set(p.x, 0, p.z);
-      mesh.rotation.y = ((p.turn ?? 0) * Math.PI) / 180;
-    }
-    this.layTrack(hazards);
+    const spot = { x: 0, z: 0, angle: 0 };
+    lines.forEach((track, i) => {
+      const line = this.lines[i];
+      line.height = 0;
+      line.bars.forEach((mesh, end) => {
+        track.rail.at(end === 0 ? BARS_AT : track.rail.length - BARS_AT, spot);
+        mesh.visible = true;
+        mesh.position.set(spot.x, 0, spot.z);
+        mesh.rotation.y = spot.angle;
+      });
+      this.layBand(line, track);
+    });
   }
 
-  private layTrack(hazards: Hazards): void {
-    const points = hazards.rail?.points ?? [];
+  private layBand(line: Line, track: RailTrack): void {
+    const { points } = track.rail;
     const position = new Float32Array(points.length * 6);
     const uv = new Float32Array(points.length * 4);
     const index: number[] = [];
@@ -185,23 +210,23 @@ export class TrapView {
       uv.set([-1, run, 1, run], i * 4);
       if (i > 0) index.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1);
     });
-    this.track.geometry.dispose();
+    line.band.geometry.dispose();
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(position, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(index);
-    this.track.geometry = g;
-    this.track.material.side = THREE.DoubleSide;
+    line.band.geometry = g;
   }
 
   update(world: World, alpha: number, dt: number): void {
     const h = world.hazards;
-    if (h !== this.hazards) this.place(world.template, h);
+    if (h !== this.hazards) this.place(h);
     this.time += dt;
     this.fuses = 0;
     this.updateSpikes(h);
     this.updateKegs(h, alpha);
-    this.updateCart(h, alpha, dt);
+    let line = 0;
+    for (const t of h.tracks) if (t.cart) this.updateCart(this.lines[line++], t.cart, alpha, dt);
     this.updateRocks(h);
     this.updateBombs(world, alpha);
     this.potions.forEach((part, i) => {
@@ -220,7 +245,6 @@ export class TrapView {
   private updateSpikes(h: Hazards): void {
     h.spikes.forEach((s, i) => {
       const mesh = this.spikes[i];
-      if (!mesh) return;
       const alarm = this.alarms[i];
       alarm.visible = s.state === 'warn' || (s.state === 'up' && s.t < SPIKES.active);
       alarm.position.y = groundHeight(s.x, s.z) + 0.11;
@@ -277,20 +301,16 @@ export class TrapView {
     if (this.fuses < this.sparks.length) this.sparks[this.fuses++].copy(at);
   }
 
-  private updateCart(h: Hazards, alpha: number, dt: number): void {
-    const c = h.cart;
-    const { uniforms } = this.track.material;
-    this.cart.visible = c?.state === 'moving' && Math.abs(c.px) < 50;
-    if (!c) {
-      this.track.visible = false;
-      return;
-    }
+  private updateCart(line: Line, c: Cart, alpha: number, dt: number): void {
+    const { cart, bars, band } = line;
+    const { uniforms } = band.material;
+    cart.visible = c.state === 'moving' && c.px > AWAY;
     const open = c.state === 'warn' || c.state === 'moving';
     const goal = open ? BARS.rise : 0;
-    this.barsHeight += clamp(goal - this.barsHeight, -BARS.down * dt, BARS.up * dt);
-    for (const b of this.bars) {
-      const shake = open && this.barsHeight < goal ? Math.sin(this.time * 60) * 0.02 : 0;
-      b.position.y = groundHeight(b.position.x, b.position.z) + this.barsHeight + shake;
+    line.height += clamp(goal - line.height, -BARS.down * dt, BARS.up * dt);
+    for (const b of bars) {
+      const shake = open && line.height < goal ? Math.sin(this.time * 60) * 0.02 : 0;
+      b.position.y = groundHeight(b.position.x, b.position.z) + line.height + shake;
     }
     uniforms.uTime.value = this.time;
     uniforms.uDir.value = c.dir;
@@ -298,13 +318,13 @@ export class TrapView {
     uniforms.uT.value = warn;
     const power = open ? 0.35 + warn * 0.65 : 0;
     uniforms.uPower.value += (power - uniforms.uPower.value) * damp(open ? 9 : 5, dt);
-    this.track.visible = uniforms.uPower.value > 0.01;
-    if (!this.cart.visible) return;
+    band.visible = uniforms.uPower.value > 0.01;
+    if (!cart.visible) return;
     const x = lerp(c.px, c.x, alpha);
     const z = lerp(c.pz, c.z, alpha);
     const rattle = Math.sin(this.time * 48) * 0.012;
-    this.cart.position.set(x, groundHeight(x, z) + 0.02 + Math.abs(rattle), z);
-    this.cart.rotation.set(rattle * 1.6, c.angle - Math.PI / 2, Math.sin(this.time * 31) * 0.02, 'YXZ');
+    cart.position.set(x, groundHeight(x, z) + 0.02 + Math.abs(rattle), z);
+    cart.rotation.set(rattle * 1.6, c.angle - Math.PI / 2, Math.sin(this.time * 31) * 0.02, 'YXZ');
   }
 
   private updateRocks(h: Hazards): void {

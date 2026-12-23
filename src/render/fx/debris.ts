@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { groundHeight } from '../scene/roomMesh.ts';
+import { groundHeight } from '../scene/ground.ts';
 
 const CAPACITY = 90;
 

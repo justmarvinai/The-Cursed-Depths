@@ -1,4 +1,4 @@
-import { clamp } from '../shared/math.ts';
+import { clamp, smoothstep } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import { RATE } from './dsp.ts';
@@ -7,6 +7,10 @@ import { SOUNDS, type SoundDef, type SoundName } from './sounds.ts';
 import type { SynthMessage } from './synth.worker.ts';
 
 const MAX_VOICES = 28;
+/** Metres. */
+const HEARING = 21;
+const FIRE_HEARD = 11;
+const HEARD_EVERYWHERE: ReadonlySet<SimEvent['type']> = new Set(['gate', 'ambush']);
 
 /** Plays our own synthesised sounds: effects placed left and right, cave echo, ambience and ducking. */
 export class AudioEngine {
@@ -25,6 +29,9 @@ export class AudioEngine {
   private volumes = { master: 0.8, effects: 1, ambience: 0.7 };
   private voices = 0;
   private listenerX = 0;
+  /** How loud the event is that is being played, by its distance. */
+  private nearness = 1;
+  private nextCrackle = 0;
   private steps = 0;
   private mood: 'title' | 'fight' | 'death' = 'title';
   private paused = false;
@@ -171,7 +178,8 @@ export class AudioEngine {
     source.playbackRate.value = (options.pitch ?? 1) * (0.95 + Math.random() * 0.1);
     const gain = c.createGain();
     const distance = options.x === undefined ? 0 : options.x - this.listenerX;
-    gain.gain.value = def.gain * (options.gain ?? 1) * (1 - Math.min(0.45, Math.abs(distance) * 0.035));
+    gain.gain.value =
+      def.gain * this.nearness * (options.gain ?? 1) * (1 - Math.min(0.45, Math.abs(distance) * 0.035));
     const pan = c.createStereoPanner();
     pan.pan.value = clamp(distance / 11, -0.75, 0.75);
     source.connect(gain).connect(pan).connect(this.effects);
@@ -198,14 +206,35 @@ export class AudioEngine {
   }
 
   follow(world: World, footfalls: number): void {
-    this.listenerX = world.player.x * 0.75;
+    // Practice rooms do not scroll all the way, so the ears stay a little behind.
+    this.listenerX = world.player.x * (world.realm ? 1 : 0.75);
+    this.crackle(world);
     if (footfalls !== this.steps) {
       this.steps = footfalls;
       if (world.player.state !== 'dash') this.play('step', { x: world.player.x });
     }
   }
 
+  /** Things far away are quiet, and beyond hearing they are not played at all. */
   handle(e: SimEvent, world: World): void {
+    if ('x' in e && 'z' in e && !HEARD_EVERYWHERE.has(e.type)) {
+      const d = Math.hypot(e.x - world.player.x, e.z - world.player.z);
+      if (d > HEARING) return;
+      this.nearness = 1 - smoothstep(HEARING * 0.35, HEARING, d) * 0.92;
+    }
     react(this, e, world);
+    this.nearness = 1;
+  }
+
+  /** Burning camps nearby. */
+  private crackle(world: World): void {
+    const c = this.context;
+    if (!c || !world.realm || c.currentTime < this.nextCrackle) return;
+    this.nextCrackle = c.currentTime + 0.12 + Math.random() * 0.35;
+    const { x, z } = world.player;
+    for (const { spot, done } of world.realm.camps) {
+      const d = Math.hypot(spot.x - x, spot.z - z);
+      if (done && d < FIRE_HEARD) this.play('crackle', { x: spot.x, gain: (1 - d / FIRE_HEARD) * 1.4 });
+    }
   }
 }

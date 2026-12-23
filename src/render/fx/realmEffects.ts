@@ -1,0 +1,168 @@
+import { CRACK, GATE } from '../../content/realm.ts';
+import { dirX, dirZ } from '../../shared/math.ts';
+import type { SimEvent } from '../../sim/core/events.ts';
+import type { World } from '../../sim/world.ts';
+import { FIRE_HEIGHT, HEART_HEIGHT } from '../scene/realmView.ts';
+import { CURSE, DUST, type Emitter, PALE, type Rgb, r, STEEL } from './emitter.ts';
+import { MARK } from './groundMarks.ts';
+
+const GOLD: Rgb = [4.6, 3.1, 1.1];
+const FIRE: Rgb = [1.35, 0.36, 0.06];
+const EMBER: Rgb = [1.7, 0.72, 0.17];
+const SPARK: Rgb = [5, 2.2, 0.5];
+/** Farther away than this nothing can be seen. */
+const FAR = 21;
+
+/** Fires, dust and light of the open world. */
+export class RealmEffects {
+  private readonly fx: Emitter;
+  private timer = 0;
+  private beat = 0;
+
+  constructor(fx: Emitter) {
+    this.fx = fx;
+  }
+
+  handle(e: SimEvent, world: World): void {
+    const { fx } = this;
+    const { marks, lights, camera } = fx;
+    switch (e.type) {
+      case 'notice':
+        if (e.first) fx.flare(e.x, 2.3, e.z, 0.35, [3, 1.1, 0.35], 0.2, 0.9);
+        break;
+      case 'camp':
+        fx.fireball(e.x, FIRE_HEIGHT, e.z, 0.7, 26);
+        fx.motes(e.x, 0.6, e.z, 60, 0.6, 3, SPARK, 1.6, 0.05);
+        marks.add(MARK.ring, e.x, e.z, 5, 0.9, 0xffa050, { power: 1.3 });
+        lights.flash(e.x, 1.6, e.z, 0xffa050, 40, 0.8);
+        camera.shake(0.15);
+        break;
+      case 'rest':
+        fx.motes(world.player.x, 0.3, world.player.z, 26, 0.5, 1.7, SPARK, 1.2, 0.045);
+        break;
+      case 'travel':
+        fx.motes(world.player.x, 0.2, world.player.z, 40, 0.6, 2.2, SPARK, 1.4, 0.05);
+        break;
+      case 'chest':
+        fx.motes(e.x, 0.45, e.z, e.rich ? 60 : 30, 0.4, 2.3, GOLD, 1.1, 0.045);
+        fx.dust(e.x, 0.4, e.z, 8, 0.5, 1, 0.36, DUST, 0.45, 1);
+        lights.flash(e.x, 1.2, e.z, 0xffc060, e.rich ? 26 : 16, 0.9);
+        break;
+      case 'coins':
+        fx.sparks(e.x, 0.5, e.z, r(0, 6), 3.1, 8, 3, GOLD);
+        break;
+      case 'gold':
+        fx.motes(e.x, 0.5, e.z, 7, 0.25, 1.4, GOLD, 0.5, 0.04);
+        break;
+      case 'lever':
+        fx.sparks(e.x, 0.5, e.z, 0, 3.1, 12, 4, STEEL);
+        fx.dust(e.x, 0.1, e.z, 6, 0.3, 1.2, 0.3);
+        camera.shake(0.12);
+        break;
+      case 'gate':
+        this.door(e.x, e.z, 26);
+        camera.shake(0.3);
+        break;
+      case 'crack':
+        this.crack(e.x, e.z, e.angle, e.broken);
+        break;
+      case 'keepsake':
+        fx.motes(e.x, 0.4, e.z, 50, 0.4, 1.8, PALE, 1.8, 0.05);
+        marks.add(MARK.ring, e.x, e.z, 2, 0.8, 0xbfd4ff, { power: 1 });
+        lights.flash(e.x, 1.2, e.z, 0xbfd4ff, 18, 1);
+        break;
+      case 'ambush':
+        this.ambush(e, world);
+        break;
+      default:
+        break;
+    }
+  }
+
+  private door(x: number, z: number, count: number): void {
+    const { fx } = this;
+    fx.dust(x, 0.05, z, count, GATE.w, 0.9, 0.5, DUST, 0.5, 1.4);
+    fx.chunks(fx.debris, x, 0.2, z, r(0, 6), 8, 2.2, 0.5);
+  }
+
+  private crack(x: number, z: number, angle: number, broken: boolean): void {
+    const { fx } = this;
+    if (!broken) {
+      fx.sparks(x - dirX(angle) * 0.6, 1, z - dirZ(angle) * 0.6, angle + Math.PI, 1, 14, 6, STEEL);
+      fx.dust(x, 1, z, 8, CRACK.w * 0.6, 0.8, 0.36, DUST, 0.5, 1);
+      return;
+    }
+    for (let i = 0; i < 4; i++) {
+      const [ox, oz] = [r(-1.3, 1.3), r(-0.4, 0.4)];
+      fx.dust(x + ox, r(0.2, 1.4), z + oz, 14, 0.8, 2.4, 0.75, DUST, 0.6, 1.7);
+      fx.chunks(fx.debris, x + ox, r(0.4, 1.6), z + oz, angle, 11, 4.4, 1.5);
+    }
+    fx.motes(x, 0.8, z, 24, 1.2, 1.2, CURSE, 1.2, 0.05);
+    fx.lights.flash(x, 1.4, z, 0xffc890, 20, 0.35);
+    fx.camera.shake(0.65);
+    fx.camera.hit(0.03);
+  }
+
+  private ambush(e: Extract<SimEvent, { type: 'ambush' }>, world: World): void {
+    const { fx } = this;
+    const { marks, lights, camera } = fx;
+    const spot = world.realm?.ambushes.find((a) => a.spot.id === e.ambush)?.spot;
+    for (const [x, z] of spot?.bars ?? []) this.door(x, z, 18);
+    if (e.phase === 'start') {
+      camera.shake(0.5);
+      marks.add(MARK.ring, e.x, e.z, 7, 0.9, 0x9a50ff, { power: 1.4 });
+      lights.flash(e.x, 1.6, e.z, 0x8a3cff, 30, 0.7);
+    } else if (e.phase === 'won' && spot?.seal) {
+      fx.chunks(fx.shards, e.x, HEART_HEIGHT, e.z, r(0, 6), 34, 6.5, 1.5);
+      fx.motes(e.x, 1, e.z, 90, 0.7, 2.6, CURSE, 2, 0.08);
+      fx.sparks(e.x, HEART_HEIGHT, e.z, 0, 3.1, 50, 10, CURSE);
+      marks.add(MARK.burst, e.x, e.z, 4, 0.8, 0x8030ff, { power: 1.6 });
+      marks.add(MARK.ring, e.x, e.z, 8, 1, 0xc090ff, { power: 1.6 });
+      lights.flash(e.x, 1.8, e.z, 0xa060ff, 60, 1);
+      camera.shake(0.8);
+    }
+  }
+
+  /** Small things that never stop. They run at a fixed beat, whatever the frame rate. */
+  update(world: World, dt: number): void {
+    const { realm, player: p } = world;
+    if (!realm) return;
+    this.timer += dt;
+    const step = 1 / 30;
+    let n = Math.min(3, Math.floor(this.timer / step));
+    this.timer %= step;
+    const near = (x: number, z: number): boolean => Math.abs(x - p.x) < FAR && Math.abs(z - p.z) < FAR * 0.7;
+    for (; n > 0; n--) {
+      this.beat++;
+      for (const { spot, done } of realm.camps) if (done && near(spot.x, spot.z)) this.fire(spot.x, spot.z);
+      if (this.beat % 3 !== 0) continue;
+      for (const a of realm.ambushes)
+        if (a.spot.seal && a.phase !== 'won' && near(a.spot.x, a.spot.z))
+          this.fx.motes(a.spot.x, HEART_HEIGHT - 0.5, a.spot.z, 1.4, 0.4, 0.7, CURSE, 1.1, 0.045);
+      if (this.beat % 24 !== 0) continue;
+      const { chests, keepsakes, coins } = realm;
+      for (const c of chests)
+        if (!c.done && near(c.spot.x, c.spot.z) && Math.random() < 0.7)
+          this.glint(c.spot.x + r(-0.45, 0.45), 0.55 + r(0, 0.2), c.spot.z + 0.3);
+      for (const k of keepsakes)
+        if (!k.done && near(k.spot.x, k.spot.z))
+          this.fx.motes(k.spot.x, 0.4, k.spot.z, 2, 0.3, 0.6, PALE, 1.6, 0.035);
+      for (const c of coins)
+        if (near(c.x, c.z) && Math.random() < 0.6) this.glint(c.x + r(-0.1, 0.1), 0.14, c.z);
+      const [ex, ez] = realm.data.exit;
+      if (near(ex, ez)) this.fx.motes(ex, 0.1, ez, 5, 1.2, 1.1, CURSE, 1.8, 0.05);
+    }
+  }
+
+  private glint(x: number, y: number, z: number): void {
+    this.fx.flare(x, y, z, 0.11, [5, 3.8, 1.8], 0.22, 0.9);
+  }
+
+  private fire(x: number, z: number): void {
+    const { fx } = this;
+    // Red tongues outside, a bright core inside. Too many of them would only make a white ball.
+    fx.flame(x + r(-0.26, 0.26), FIRE_HEIGHT + r(-0.12, 0.05), z + r(-0.26, 0.26), 0.36, FIRE, 2.1);
+    if (this.beat % 2 === 0) fx.flame(x + r(-0.1, 0.1), FIRE_HEIGHT, z + r(-0.1, 0.1), 0.22, EMBER, 2.7);
+    if (this.beat % 8 === 0) fx.motes(x, 0.7, z, 1, 0.25, 2.6, SPARK, 1.5, 0.035);
+  }
+}

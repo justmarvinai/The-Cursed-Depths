@@ -69,10 +69,10 @@ export class Bot {
         }
       }
     }
-    const cart = w.hazards.cart;
-    if (cart && cart.state !== 'away' && w.hazards.rail && this.sees(`c${Math.round(w.time / 4)}`)) {
+    for (const { cart, rail, id } of w.hazards.tracks) {
+      if (!cart || cart.state === 'away' || !this.sees(`c${id}/${Math.round(w.time / 4)}`)) continue;
       // Step off the rails.
-      for (const q of w.hazards.rail.points) {
+      for (const q of rail.points) {
         const d = Math.hypot(p.x - q.x, p.z - q.z);
         if (d > 1.7) continue;
         input.moveX = (p.x - q.x) / (d || 1);

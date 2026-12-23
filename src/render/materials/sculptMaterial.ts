@@ -72,7 +72,14 @@ export function createSculptMaterial(
       VERTEX_HEAD +
       s.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvTint=aColor; vSurf=aSurface; vDet=aDetail;',
+        `#include <begin_vertex>
+        vTint=aColor; vSurf=aSurface; vDet=aDetail;
+        #ifdef USE_INSTANCING
+          vDet*=length(instanceMatrix[1].xyz);
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+          vTint.rgb*=instanceColor;
+        #endif`,
       );
     s.fragmentShader =
       FRAGMENT_HEAD +

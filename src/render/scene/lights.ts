@@ -1,10 +1,15 @@
 import * as THREE from 'three';
-import type { RoomTemplate } from '../../content/rooms.ts';
+import type { GameMap, Mood } from '../../content/map.ts';
+import { clamp, damp } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
+import type { RoomField } from '../../sim/room/field.ts';
 import type { Quality } from '../quality.ts';
 
 const FLAME = new THREE.Color(1, 0.53, 0.2);
+const FIRE = new THREE.Color(1, 0.45, 0.13);
 const CURSE = new THREE.Color(0.52, 0.16, 1);
+
+export type LightKind = 'lantern' | 'crystal' | 'fire';
 
 export interface LightSource {
   position: THREE.Vector3;
@@ -12,18 +17,32 @@ export interface LightSource {
   /** Rough reach in metres, used by dust and mist. */
   reach: number;
   strength: number;
-  flicker: number;
-  kind: 'lantern' | 'crystal';
+  kind: LightKind;
+  shadow: boolean;
+  /** Direction away from the wall it hangs on. */
+  awayX: number;
+  awayZ: number;
+  /** A cold fire gives no light. */
+  lit: boolean;
 }
 
-/** Most lamps and crystals in one room. Every room uses the same slots. */
-export const MAX_LIGHTS = 9;
-
-interface Slot {
-  light: THREE.PointLight | THREE.SpotLight;
-  base: number;
+/** One of the lights that really exist. It moves to wherever a lamp is needed. */
+export interface LightSlot {
   source: LightSource | null;
+  /** 0 to 1: lamps never pop in or out. */
+  fade: number;
+  flicker: number;
+}
+
+interface PointSlot extends LightSlot {
+  light: THREE.PointLight;
   seed: number;
+}
+
+interface SpotSlot {
+  light: THREE.SpotLight;
+  source: LightSource | null;
+  fade: number;
 }
 
 interface EffectLight {
@@ -33,34 +52,68 @@ interface EffectLight {
   power: number;
 }
 
+const POWER: Record<LightKind, { alone: number; far: number; withSpot: number; near: number }> = {
+  lantern: { alone: 24, far: 14, withSpot: 9, near: 5 },
+  fire: { alone: 40, far: 15, withSpot: 22, near: 9 },
+  crystal: { alone: 15, far: 8, withSpot: 15, near: 8 },
+};
+
+const FADE_TIME = 0.45;
+/** The look of the mine without a special mood. */
+export const PLAIN_MOOD: Mood = { sky: 0x5f74ad, ground: 0x2a1c14, light: 1, mist: 1 };
+/** Half of the area that the light from above covers. */
+const SUN = { w: 15, d: 11 } as const;
+const SUN_FROM = new THREE.Vector3(-6, 17, 6.5);
+
 /**
- * All lights of a room. Their number never changes during play: adding or removing one would
- * force the graphics card to rebuild every material and freeze the game for a moment.
+ * All lights of the world. Their number never changes: adding or removing one would force the graphics card
+ * to rebuild every material and freeze the game for a moment. Instead a few lights wander to the lamps
+ * that are closest to the camera.
  */
-export class RoomLights {
+export class WorldLights {
   readonly group = new THREE.Group();
   sources: LightSource[] = [];
+  readonly points: PointSlot[] = [];
   readonly hero = new THREE.PointLight(0xffc896, 15, 9, 1.7);
   /** Belongs to a lantern bearer. Dark while there is none. */
   readonly cursed = new THREE.PointLight(0x9440ff, 0, 7, 1.6);
-  private readonly spots: Slot[] = [];
-  private readonly points: Slot[] = [];
+  private readonly spots: SpotSlot[] = [];
   private readonly effects: EffectLight[] = [];
-  private readonly lampShadows: THREE.SpotLight[] = [];
+  private readonly sky = new THREE.HemisphereLight(PLAIN_MOOD.sky, PLAIN_MOOD.ground, 0.85);
+  private readonly sun = new THREE.DirectionalLight(0x8fa8e6, 0.95);
+  private readonly sunX = new THREE.Vector3();
+  private readonly sunY = new THREE.Vector3();
+  private readonly sunZ = SUN_FROM.clone().normalize();
+  private readonly texel: number;
+  private readonly skyGoal = new THREE.Color(PLAIN_MOOD.sky);
+  private readonly groundGoal = new THREE.Color(PLAIN_MOOD.ground);
+  private lightGoal = 1;
+  private lightNow = 1;
+  private readonly order: { source: LightSource; d: number }[] = [];
   private turn = 0;
+  private x = 0;
+  private z = 0;
 
   constructor(quality: Quality) {
-    this.group.add(new THREE.HemisphereLight(0x5f74ad, 0x2a1c14, 0.85));
-    const key = new THREE.DirectionalLight(0x8fa8e6, 0.95);
-    key.position.set(-6, 17, 6.5);
-    key.target.position.set(0, 0, 0);
-    key.castShadow = true;
-    key.shadow.mapSize.setScalar(quality.sunShadow);
-    Object.assign(key.shadow.camera, { left: -15, right: 15, top: 11, bottom: -11, near: 2, far: 34 });
-    key.shadow.bias = -0.0005;
-    key.shadow.normalBias = 0.035;
-    key.shadow.radius = 3;
-    this.group.add(key, key.target);
+    const { sun } = this;
+    sun.castShadow = true;
+    sun.shadow.mapSize.setScalar(quality.sunShadow);
+    Object.assign(sun.shadow.camera, {
+      left: -SUN.w,
+      right: SUN.w,
+      top: SUN.d,
+      bottom: -SUN.d,
+      near: 2,
+      far: 34,
+    });
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.035;
+    sun.shadow.radius = 3;
+    this.texel = (SUN.w * 2) / quality.sunShadow;
+    // The same axes that the shadow camera uses.
+    this.sunX.set(0, 1, 0).cross(this.sunZ).normalize();
+    this.sunY.copy(this.sunZ).cross(this.sunX);
+    this.group.add(this.sky, sun, sun.target);
 
     for (let i = 0; i < quality.shadowLamps; i++) {
       const spot = new THREE.SpotLight(FLAME, 0, 17, 1.32, 0.9, 1.65);
@@ -72,14 +125,15 @@ export class RoomLights {
       spot.shadow.normalBias = 0.04;
       spot.shadow.radius = 4;
       spot.shadow.autoUpdate = false;
-      this.lampShadows.push(spot);
+      spot.position.set(0, -50, 0);
       this.group.add(spot, spot.target);
-      this.spots.push({ light: spot, base: 0, source: null, seed: 0 });
+      this.spots.push({ light: spot, source: null, fade: 0 });
     }
-    for (let i = 0; i < MAX_LIGHTS; i++) {
+    for (let i = 0; i < quality.lamps; i++) {
       const light = new THREE.PointLight(FLAME, 0, 8, 1.7);
+      light.position.set(0, -50, 0);
       this.group.add(light);
-      this.points.push({ light, base: 0, source: null, seed: i * 17.3 });
+      this.points.push({ light, source: null, fade: 0, flicker: 1, seed: i * 17.3 });
     }
     this.cursed.position.set(0, -50, 0);
     this.group.add(this.hero, this.cursed);
@@ -91,49 +145,81 @@ export class RoomLights {
     }
   }
 
-  /** Hangs the lamps of a room. */
-  place(template: RoomTemplate): void {
-    for (const s of [...this.spots, ...this.points]) {
+  /** Learns where the lamps of a map hang. Campfires come last, in the order of the camps. */
+  place(map: GameMap, field: RoomField): void {
+    const away = { x: 0, z: 1 };
+    const make = (
+      kind: LightKind,
+      x: number,
+      y: number,
+      z: number,
+      strength: number,
+      shadow: boolean,
+    ): LightSource => {
+      field.away(x, z, away);
+      return {
+        position: new THREE.Vector3(x, y, z),
+        color: kind === 'crystal' ? CURSE : kind === 'fire' ? FIRE : FLAME,
+        reach: kind === 'crystal' ? 4 : kind === 'fire' ? 8 : 6.5,
+        strength,
+        kind,
+        shadow,
+        awayX: away.x,
+        awayZ: away.z,
+        lit: true,
+      };
+    };
+    this.sources = map.lights.map((l) => make(l.kind, l.x, l.y, l.z, l.strength, l.shadow ?? false));
+    for (const c of map.realm?.camps ?? []) {
+      const fire = make('fire', c.x, 1.35, c.z, 1, false);
+      fire.lit = false;
+      this.sources.push(fire);
+    }
+    for (const s of [...this.points, ...this.spots]) {
       s.source = null;
-      s.base = s.light.intensity = 0;
+      s.fade = 0;
+      s.light.intensity = 0;
       s.light.position.set(0, -50, 0);
     }
-    let shadows = 0;
-    this.sources = template.lights.slice(0, MAX_LIGHTS).map((l, i) => {
-      const lantern = l.kind === 'lantern';
-      const source: LightSource = {
-        position: new THREE.Vector3(l.x, l.y, l.z),
-        color: lantern ? FLAME : CURSE,
-        reach: lantern ? 6.5 : 4,
-        strength: l.strength,
-        flicker: 1,
-        kind: l.kind,
-      };
-      const point = this.points[i];
-      const light = point.light;
-      point.source = source;
-      light.color.copy(source.color);
-      const spot = lantern && l.shadow ? this.spots[shadows] : undefined;
-      if (spot) {
-        shadows++;
-        spot.source = source;
-        spot.base = 36 * l.strength;
-        spot.seed = point.seed;
-        spot.light.position.set(l.x * 0.985, l.y + 0.1, l.z + 0.12);
-        // Lanterns hang on walls: aim into the room.
-        if (spot.light instanceof THREE.SpotLight)
-          spot.light.target.position.set(l.x * 0.6, 0, l.z < -4 ? l.z + 4.5 : l.z * 0.55);
-        light.distance = 5;
-        point.base = 9 * l.strength;
-        light.position.copy(source.position);
-      } else {
-        light.distance = lantern ? 14 : 8;
-        point.base = (lantern ? 24 : 15) * l.strength;
-        light.position.set(l.x, l.y + (lantern ? 0 : 0.2), l.z + (lantern ? 0.25 : 0));
-      }
-      return source;
-    });
-    for (const s of this.lampShadows) s.shadow.needsUpdate = true;
+  }
+
+  /** The fire of a camp, by its number. */
+  setFire(camp: number, count: number, lit: boolean): void {
+    const fire = this.sources[this.sources.length - count + camp];
+    if (fire) fire.lit = lit;
+  }
+
+  setMood(mood: Mood, now = false): void {
+    this.skyGoal.setHex(mood.sky);
+    this.groundGoal.setHex(mood.ground);
+    this.lightGoal = mood.light;
+    if (!now) return;
+    this.sky.color.copy(this.skyGoal);
+    this.sky.groundColor.copy(this.groundGoal);
+    this.lightNow = this.lightGoal;
+  }
+
+  /** Follows the camera. After a jump all lamps are there at once. */
+  follow(x: number, z: number, jump = false): void {
+    this.x = x;
+    this.z = z;
+    // The shadow map moves in whole pixels, or the edges of all shadows would crawl.
+    const u = Math.round((x * this.sunX.x + z * this.sunX.z) / this.texel) * this.texel;
+    const v = Math.round((x * this.sunY.x + z * this.sunY.z) / this.texel) * this.texel;
+    const w = x * this.sunZ.x + z * this.sunZ.z;
+    const { target } = this.sun;
+    target.position
+      .copy(this.sunX)
+      .multiplyScalar(u)
+      .addScaledVector(this.sunY, v)
+      .addScaledVector(this.sunZ, w);
+    this.sun.position.copy(target.position).add(SUN_FROM);
+    if (!jump) return;
+    // Lamps of the old surroundings let go at once instead of fading out.
+    for (const s of [...this.points, ...this.spots]) s.source = null;
+    this.assign();
+    for (const s of [...this.points, ...this.spots]) s.fade = s.source ? 1 : 0;
+    for (const s of this.spots) s.light.shadow.needsUpdate = true;
   }
 
   /** A short burst of light, for example when steel hits steel. */
@@ -150,24 +236,98 @@ export class RoomLights {
     for (const e of this.effects) e.left = 0;
   }
 
+  /** Gives the lights to the lamps closest to the camera. Lamps that already shine have an advantage. */
+  private assign(): void {
+    const { order } = this;
+    order.length = 0;
+    for (const source of this.sources) {
+      if (!source.lit) continue;
+      const { x, z } = source.position;
+      const reach = source.kind === 'crystal' ? 1 : 1.15;
+      const d = Math.hypot(x - this.x, (z - this.z) * 1.35) / reach;
+      if (d > 24) continue;
+      order.push({ source, d: this.points.some((p) => p.source === source) ? d - 1.5 : d });
+    }
+    order.sort((a, b) => a.d - b.d);
+    this.hand(this.points, order, (s, at) => {
+      s.source = at;
+      s.light.color.copy(at.color);
+      if (at.kind === 'lantern')
+        s.light.position.set(at.position.x + at.awayX * 0.25, at.position.y, at.position.z + at.awayZ * 0.25);
+      else s.light.position.set(at.position.x, at.position.y + 0.2, at.position.z);
+    });
+    this.hand(
+      this.spots,
+      order.filter((o) => o.source.shadow || o.source.kind === 'fire'),
+      (s, at) => {
+        s.source = at;
+        const { x, y, z } = at.position;
+        s.light.color.copy(at.color);
+        s.light.position.set(x + at.awayX * 0.14, y + 0.1, z + at.awayZ * 0.14);
+        // Lanterns hang on walls: aim into the open.
+        s.light.target.position.set(x + at.awayX * 4.5, 0, z + at.awayZ * 4.5);
+        s.light.shadow.needsUpdate = true;
+      },
+    );
+  }
+
+  private hand<T extends { source: LightSource | null; fade: number }>(
+    slots: readonly T[],
+    order: readonly { source: LightSource }[],
+    take: (slot: T, source: LightSource) => void,
+  ): void {
+    const wanted = order.slice(0, slots.length).map((o) => o.source);
+    for (const s of slots) if (s.source && s.fade <= 0 && !wanted.includes(s.source)) s.source = null;
+    for (const w of wanted) {
+      if (slots.some((s) => s.source === w)) continue;
+      const free = slots.find((s) => s.source === null);
+      if (free) take(free, w);
+    }
+    for (const s of slots) this.keep.set(s, s.source !== null && wanted.includes(s.source));
+  }
+
+  private readonly keep = new Map<object, boolean>();
+
   update(time: number, dt: number): void {
+    if (this.turn % 6 === 0) this.assign();
+    this.turn++;
+    const k = damp(1.4, dt);
+    this.sky.color.lerp(this.skyGoal, k);
+    this.sky.groundColor.lerp(this.groundGoal, k);
+    this.lightNow += (this.lightGoal - this.lightNow) * k;
+    this.sky.intensity = 0.85 * this.lightNow;
+    this.sun.intensity = 0.95 * this.lightNow;
+
     // The lamps take turns: each frame redraws the shadows of only one of them.
-    if (this.lampShadows.length > 0)
-      this.lampShadows[this.turn++ % this.lampShadows.length].shadow.needsUpdate = true;
-    for (const list of [this.spots, this.points])
-      for (const l of list) {
-        if (!l.source) continue;
-        const lantern = l.source.kind === 'lantern';
-        const f = lantern
-          ? 0.93 + noise3(time * 3.1, l.seed, 0) * 0.16 + noise3(time * 11, l.seed, 4) * 0.09
-          : 0.88 + Math.sin(time * 1.6 + l.seed) * 0.16;
-        l.source.flicker = f;
-        l.light.intensity = l.base * f;
+    if (this.spots.length > 0) this.spots[this.turn % this.spots.length].light.shadow.needsUpdate = true;
+    const step = dt / FADE_TIME;
+    for (const s of this.spots) s.fade = clamp(s.fade + (this.keep.get(s) ? step : -step), 0, 1);
+    for (const s of this.points) {
+      s.fade = clamp(s.fade + (this.keep.get(s) ? step : -step), 0, 1);
+      const { source } = s;
+      if (!source) {
+        s.light.intensity = 0;
+        continue;
       }
+      const { kind, strength } = source;
+      s.flicker =
+        kind === 'crystal'
+          ? 0.88 + Math.sin(time * 1.6 + s.seed) * 0.16
+          : 0.93 +
+            noise3(time * 3.1, s.seed, 0) * (kind === 'fire' ? 0.3 : 0.16) +
+            noise3(time * 11, s.seed, 4) * (kind === 'fire' ? 0.16 : 0.09);
+      const spot = this.spots.find((o) => o.source === source);
+      const shared = spot?.fade ?? 0;
+      const p = POWER[kind];
+      s.light.distance = p.far + (p.near - p.far) * shared;
+      s.light.intensity = (p.alone + (p.withSpot - p.alone) * shared) * strength * s.flicker * s.fade;
+      if (spot) spot.light.intensity = 36 * strength * s.flicker * spot.fade;
+    }
+    for (const s of this.spots) if (!s.source || s.fade <= 0) s.light.intensity = 0;
     for (const e of this.effects) {
       e.left = Math.max(0, e.left - dt);
-      const k = e.left / e.time;
-      e.light.intensity = e.power * k * k;
+      const p = e.left / e.time;
+      e.light.intensity = e.power * p * p;
     }
   }
 }

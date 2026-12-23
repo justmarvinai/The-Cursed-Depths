@@ -1,0 +1,102 @@
+import type { Game } from '../app/game.ts';
+import { UPGRADES, type Upgrade } from '../content/realm.ts';
+import { TEXT } from '../content/text/en.ts';
+import { Art } from './art.tsx';
+import { useMenuKeys } from './menuKeys.ts';
+import { Panel } from './Ornaments.tsx';
+import shared from './ornaments.module.css';
+import { useUi } from './store.ts';
+import ui from './ui.module.css';
+import css from './world.module.css';
+
+function Craft({ game, upgrade, name, gain }: { game: Game; upgrade: Upgrade; name: string; gain: string }) {
+  const { realm, player } = game.world;
+  if (!realm) return null;
+  const step = realm.upgrades[upgrade];
+  const price = realm.price(upgrade);
+  return (
+    <button
+      type="button"
+      className={css.craft}
+      disabled={price === null || player.gold < price}
+      onClick={() => game.buy(upgrade)}
+    >
+      <b>{name}</b>
+      <span className={css.steps}>
+        {UPGRADES[upgrade].price.map((p, i) => (
+          <i key={p} className={i < step ? css.taken : ''} />
+        ))}
+      </span>
+      <small>{gain}</small>
+      <span className={css.price}>
+        {price === null ? (
+          TEXT.camp.done
+        ) : (
+          <>
+            <Art name="coin" />
+            {price}
+          </>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** At the fire: better gear for gold, and the way to other fires. */
+export function CampPanel({ game }: { game: Game }) {
+  // Buying changes the world, not the store. This number says that it is time to look again.
+  useUi((s) => s.trades);
+  const gold = useUi((s) => s.hud.gold);
+  const key = useUi((s) => s.settings.keys.interact);
+  const ref = useMenuKeys<HTMLDivElement>(false);
+  const { realm } = game.world;
+  if (!realm) return null;
+  const fires = realm.camps.filter((c) => c.done);
+  const percent = (upgrade: Upgrade): number => Math.round(UPGRADES[upgrade].step * 100);
+  return (
+    <div className={`${ui.screen} ${css.camp}`} ref={ref}>
+      <Panel title={TEXT.camps[realm.camp] ?? ''} className={css.campPanel}>
+        <p className={css.rested}>{TEXT.camp.rested}</p>
+        <h3>
+          {TEXT.camp.upgrades}
+          <span className={css.purse}>
+            <Art name="coin" />
+            {gold}
+          </span>
+        </h3>
+        <Craft
+          game={game}
+          upgrade="blade"
+          name={TEXT.camp.blade}
+          gain={TEXT.camp.bladeStep(percent('blade'))}
+        />
+        <Craft
+          game={game}
+          upgrade="armour"
+          name={TEXT.camp.armour}
+          gain={TEXT.camp.armourStep(percent('armour'))}
+        />
+        <h3>{TEXT.camp.travel}</h3>
+        {fires.length < 2 && <p className={css.rested}>{TEXT.camp.alone}</p>}
+        <nav className={css.fires}>
+          {fires.length > 1 &&
+            fires.map(({ spot }) => (
+              <button
+                key={spot.id}
+                type="button"
+                className={ui.button}
+                disabled={spot.id === realm.camp}
+                onClick={() => game.travel(spot.id)}
+              >
+                {TEXT.camps[spot.id]}
+                {spot.id === realm.camp && <small>{TEXT.camp.here}</small>}
+              </button>
+            ))}
+        </nav>
+        <button type="button" className={`${ui.button} ${ui.hot} ${css.leave}`} onClick={() => game.resume()}>
+          {TEXT.camp.leave} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
+        </button>
+      </Panel>
+    </div>
+  );
+}

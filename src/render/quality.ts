@@ -8,6 +8,8 @@ export interface Quality {
   sunShadow: number;
   lampShadow: number;
   shadowLamps: number;
+  /** Lamps and crystals that shine at the same time. */
+  lamps: number;
   occlusion: 'off' | 'half' | 'full';
   textures: number;
   particles: number;
@@ -21,6 +23,7 @@ export const QUALITY: Record<QualityLevel, Quality> = {
     sunShadow: 1024,
     lampShadow: 0,
     shadowLamps: 0,
+    lamps: 8,
     occlusion: 'off',
     textures: 512,
     particles: 0.4,
@@ -32,6 +35,7 @@ export const QUALITY: Record<QualityLevel, Quality> = {
     sunShadow: 2048,
     lampShadow: 512,
     shadowLamps: 1,
+    lamps: 10,
     occlusion: 'half',
     textures: 1024,
     particles: 0.7,
@@ -43,6 +47,7 @@ export const QUALITY: Record<QualityLevel, Quality> = {
     sunShadow: 2048,
     lampShadow: 1024,
     shadowLamps: 3,
+    lamps: 12,
     occlusion: 'half',
     textures: 1024,
     particles: 1,
@@ -54,6 +59,7 @@ export const QUALITY: Record<QualityLevel, Quality> = {
     sunShadow: 4096,
     lampShadow: 2048,
     shadowLamps: 3,
+    lamps: 12,
     occlusion: 'full',
     textures: 2048,
     particles: 1.4,

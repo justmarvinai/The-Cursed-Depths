@@ -8,13 +8,14 @@ import { BODY } from '../characters/enemyActors.ts';
 import type { HeroActor } from '../characters/heroActor.ts';
 import type { WeaponSample } from '../characters/placement.ts';
 import type { ModelLibrary } from '../models/library.ts';
-import type { RoomLights } from '../scene/lights.ts';
+import type { WorldLights } from '../scene/lights.ts';
 import type { TrapView } from '../scene/trapView.ts';
 import { Bubbles } from './bubbles.ts';
 import { CURSE, DANGER, DUST, Emitter, HEAL, PALE, r, SOOT, STEEL } from './emitter.ts';
 import { Ghosts } from './ghosts.ts';
 import { MARK } from './groundMarks.ts';
 import { HazardEffects } from './hazardEffects.ts';
+import { RealmEffects } from './realmEffects.ts';
 import { SwordTrail } from './swordTrail.ts';
 
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
@@ -24,6 +25,7 @@ export class Effects {
   readonly group = new THREE.Group();
   readonly fx: Emitter;
   private readonly hazards: HazardEffects;
+  private readonly realm: RealmEffects;
   private readonly bubbles = new Bubbles();
   private readonly trail = new SwordTrail();
   private readonly enemyTrails = [new SwordTrail(), new SwordTrail(), new SwordTrail()];
@@ -37,12 +39,13 @@ export class Effects {
     library: ModelLibrary,
     material: THREE.Material,
     crystal: THREE.Material,
-    lights: RoomLights,
+    lights: WorldLights,
     camera: CameraRig,
     amount: number,
   ) {
     this.fx = new Emitter(library, material, crystal, lights, camera, amount);
     this.hazards = new HazardEffects(this.fx);
+    this.realm = new RealmEffects(this.fx);
     this.ghosts = new Ghosts(library.get('hero'));
     this.group.add(this.fx.group, this.trail.mesh, this.ghosts.group, this.bubbles.group);
     for (const t of this.enemyTrails) this.group.add(t.mesh);
@@ -149,6 +152,7 @@ export class Effects {
       }
       default:
         this.hazards.handle(e);
+        this.realm.handle(e, world);
     }
   }
 
@@ -379,6 +383,7 @@ export class Effects {
     }
     for (let i = 0; i < traps.fuses; i++) this.fuse(traps.sparks[i], dt);
     this.hazards.update(world, dt);
+    this.realm.update(world, dt);
     this.bubbles.update(world, alpha, dt);
     this.fx.update(dt);
     this.trail.update(dt);

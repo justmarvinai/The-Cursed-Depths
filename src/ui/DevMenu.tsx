@@ -42,6 +42,24 @@ export function DevMenu({ game }: { game: Game }) {
         world.spawn(kind, at.x, at.z, elite ? { elite } : {});
       }
     });
+  const { realm } = world;
+  const spots: [string, string][] = realm
+    ? [
+        ...realm.camps.map((c): [string, string] => [c.spot.id, TEXT.camps[c.spot.id]]),
+        ...realm.gates.map((g): [string, string] => [g.spot.id, g.spot.id]),
+        ...realm.ambushes.map((a): [string, string] => [a.spot.id, a.spot.id]),
+        ...realm.data.places.map((p): [string, string] => [p.id, TEXT.places[p.id]]),
+      ]
+    : [];
+  const goTo = (id: string): void => {
+    if (!realm) return;
+    const all = [...realm.camps, ...realm.gates, ...realm.ambushes].map((t) => t.spot);
+    const place = realm.data.places.find((p) => p.id === id);
+    const at =
+      all.find((t) => t.id === id) ??
+      (place && { x: (place.area[0] + place.area[2]) / 2, z: (place.area[1] + place.area[3]) / 2 });
+    if (at) game.teleport(at.x, at.z + 3);
+  };
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: only keeps clicks away from the game
     <div className={css.dev} onMouseDown={(e) => e.stopPropagation()}>
@@ -101,16 +119,50 @@ export function DevMenu({ game }: { game: Game }) {
           ))}
         </select>
       </label>
-      <label className={css.row}>
-        Room
-        <select value={world.template.id} onChange={(e) => cheat(() => game.visit(e.target.value))()}>
-          {ROOM_LIST.map((r) => (
-            <option key={r.id} value={r.id}>
-              {TEXT.room[r.id]}
-            </option>
-          ))}
-        </select>
-      </label>
+      {realm ? (
+        <>
+          <label className={css.row}>
+            Go to
+            <select value="" onChange={(e) => cheat(() => goTo(e.target.value))()}>
+              <option value="">choose…</option>
+              {spots.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className={css.row}>
+            {button(
+              'Whole map',
+              cheat(() => realm.fog.revealAll()),
+            )}
+            {button(
+              '+100 gold',
+              cheat(() => {
+                world.player.gold += 100;
+              }),
+            )}
+            {button(
+              'Break seals',
+              cheat(() => {
+                for (const a of realm.ambushes) if (a.spot.seal) a.phase = 'won';
+              }),
+            )}
+          </div>
+        </>
+      ) : (
+        <label className={css.row}>
+          Room
+          <select value={world.map.id} onChange={(e) => cheat(() => game.visit(e.target.value))()}>
+            {ROOM_LIST.map((r) => (
+              <option key={r.id} value={r.id}>
+                {TEXT.room[r.id]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className={css.row}>
         {ELEMENTS.map((el) =>
           button(
@@ -169,7 +221,7 @@ export function DevMenu({ game }: { game: Game }) {
           aria-label="Seed"
           onChange={(e) => setSeed(e.target.value)}
         />
-        {button('Start seed', () => game.start(Number(seed) || 1))}
+        {button('Start seed', () => game.practice(Number(seed) || 1))}
       </div>
       <div className={css.row}>
         {[0.1, 0.25, 0.5, 1].map((t) =>

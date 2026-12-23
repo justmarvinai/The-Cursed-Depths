@@ -84,22 +84,38 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   document.title = 'ready';
 }
 
-/** `?room=mine-powder-store`: an empty room from the game camera. Optional: x, z, zoom, quality. */
+/**
+ * `?room=mine-powder-store`: an empty room from the game camera. `?room=world`: the open world.
+ * Optional: x, z, zoom, quality.
+ */
 export async function startRoomViewer(params: URLSearchParams): Promise<void> {
-  const [{ Stage }, { QUALITY }, { RoomField }, { RAIL_HUB, ROOMS }] = await Promise.all([
+  const [{ Stage }, { QUALITY }, { RoomField }, { RAIL_HUB, ROOMS }, { openOldMine }] = await Promise.all([
     import('../render/stage.ts'),
     import('../render/quality.ts'),
     import('../sim/room/field.ts'),
     import('../content/rooms.ts'),
+    import('../sim/realm/oldMine.ts'),
   ]);
   const library = new ModelLibrary();
   await library.load();
   const quality = QUALITY[(params.get('quality') ?? 'high') as keyof typeof QUALITY];
   const stage = new Stage(document.getElementById('game') as HTMLCanvasElement, library, quality);
-  const template = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;
-  await stage.load(template, new RoomField(template));
-  stage.look(Number(params.get('x') ?? 0), Number(params.get('z') ?? 0), Number(params.get('zoom') ?? 1));
-  stage.lights.hero.position.set(template.start[0], 3.7, template.start[1] + 1.9);
+  const room = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;
+  const { map, field } =
+    params.get('room') === 'world' ? openOldMine() : { map: room, field: new RoomField(room) };
+  const x = Number(params.get('x') ?? 0);
+  const z = Number(params.get('z') ?? 0);
+  await stage.load(map, field, x, z);
+  stage.aim(x, z, Number(params.get('zoom') ?? 1.1));
+  const [hx, hz] = map.realm ? [x, z] : map.start;
+  stage.lights.hero.position.set(hx, 3.7, hz + 1.9);
+  const mood = map.realm?.places.find(
+    (p) => x >= p.area[0] && x < p.area[2] && z >= p.area[1] && z < p.area[3],
+  );
+  if (mood) {
+    stage.lights.setMood(mood.mood, true);
+    stage.atmosphere.setMist(mood.mood.mist, true);
+  }
   stage.time.value = Number(params.get('t') ?? 1);
   stage.render(0.02);
   const info = stage.renderer.info.render;

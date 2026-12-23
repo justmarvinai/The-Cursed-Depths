@@ -6,6 +6,8 @@ import * as hud from './hudArt.ts';
 export const DRAWINGS = {
   medallion: hud.medallion,
   healthFrame: hud.healthFrame,
+  mapRing: hud.mapRing,
+  coin: hud.coin,
   flask: () => flask(true),
   flaskEmpty: () => flask(false),
   twigEnd: hud.twigEnd,

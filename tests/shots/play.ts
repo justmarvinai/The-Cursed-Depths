@@ -23,7 +23,11 @@ console.log('loaded', Date.now() - start, 'ms', await page.evaluate(() => window
 for (const job of jobs) {
   const cut = job.indexOf('=');
   const t = Date.now();
-  const result = await page.evaluate((code) => new Function('cd', code)(window.__cd), job.slice(cut + 1));
+  // Scripts may wait for things: `await cd.go(20, 30)`.
+  const result = await page.evaluate(
+    (code) => new Function('cd', `return (async () => { ${code} })()`)(window.__cd),
+    job.slice(cut + 1),
+  );
   await page.waitForTimeout(400);
   await page.screenshot({ path: job.slice(0, cut), timeout: 90_000 });
   console.log(job.slice(0, cut), Date.now() - t, 'ms', result ?? '');

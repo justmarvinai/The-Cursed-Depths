@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { dirX, dirZ } from '../../shared/math.ts';
-import { groundHeight } from '../scene/roomMesh.ts';
+import { groundHeight } from '../scene/ground.ts';
 
 export const MARK = {
   /** Danger: a slice of a circle, or a whole one when no arc is given. */

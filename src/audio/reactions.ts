@@ -168,6 +168,69 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('mire', { x: e.x });
       break;
 
+    case 'notice':
+      if (e.first && e.kind !== 'rat' && e.kind !== 'bat')
+        out.play('notice', { x: e.x, pitch: e.kind === 'guard' ? 0.65 : e.kind === 'lantern' ? 1.3 : 1 });
+      break;
+    case 'place':
+      if (e.first) out.play('newPlace');
+      break;
+    case 'camp':
+      out.play('campLit', { x: e.x });
+      break;
+    case 'rest':
+      out.play('rest', { delay: 0.1 });
+      break;
+    case 'travel':
+      out.play('campLit', { pitch: 1.25, gain: 0.6 });
+      break;
+    case 'chest':
+      out.play('chest', { x: e.x, pitch: e.rich ? 0.86 : 1, gain: e.rich ? 1.2 : 1 });
+      break;
+    case 'coins':
+      out.play('coins', { x: e.x, delay: 0.12 });
+      break;
+    case 'gold':
+      out.play('gold', { x: e.x });
+      break;
+    case 'lever':
+      out.play('lever', { x: e.x });
+      break;
+    case 'gate':
+      // Heard wherever it stands: the player should know that the lever did something.
+      out.play('gate', { x: e.x, delay: 0.35 });
+      break;
+    case 'sealed':
+      out.play('sealed', { x: e.x });
+      break;
+    case 'locked':
+      out.play('sealed', { x: e.x, pitch: 1.3, gain: 0.6 });
+      break;
+    case 'crack':
+      out.play(e.broken ? 'crackOpen' : 'crackHit', { x: e.x });
+      if (e.broken) out.push(0.6, 0.6);
+      break;
+    case 'keepsake':
+      out.play('keepsake', { x: e.x });
+      break;
+    case 'ambush':
+      if (e.phase === 'start') {
+        out.play('ambush');
+        out.push(0.8, 1.5);
+      }
+      out.play(e.phase === 'start' ? 'barsUp' : 'gate', { gain: 0.9, delay: e.phase === 'won' ? 0.7 : 0 });
+      if (e.phase === 'won')
+        out.play(
+          world.realm?.ambushes.find((a) => a.spot.id === e.ambush)?.spot.seal ? 'sealBreak' : 'waveCleared',
+        );
+      break;
+    case 'upgrade':
+      out.play('upgrade');
+      break;
+    case 'descend':
+      out.play('descend');
+      break;
+
     case 'waveStart':
       out.play('waveStart');
       break;

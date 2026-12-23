@@ -30,6 +30,8 @@ export class HeroActor {
     tip: new THREE.Vector3(),
   }));
   trailCount = 0;
+  /** Kneels, for example at a fire. */
+  resting = false;
   private readonly body: THREE.SkinnedMesh;
   private readonly sword: THREE.Mesh;
   private readonly bottle: THREE.Mesh;
@@ -167,10 +169,11 @@ export class HeroActor {
         i.fade = 0.08;
         break;
       default:
-        i.clip = null;
+        i.clip = this.resting ? 'rest' : null;
         i.phase = 0;
+        if (this.resting) i.fade = 0.5;
     }
-    i.key = `${p.state}${p.attack?.id ?? ''}${this.action}`;
+    i.key = `${p.state}${p.attack?.id ?? ''}${this.action}${i.clip === 'rest' ? 'rest' : ''}`;
     this.animator.update(i, dt);
     const pose = this.animator.current;
     this.sampleTrail(i, p);

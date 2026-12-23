@@ -36,6 +36,7 @@ body {
 }
 #game,
 #ui {
+  font-variant-numeric: lining-nums;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -87,6 +88,39 @@ body {
 }
 .number.heal {
   color: #86e88f;
+}
+.number.alert {
+  font-size: 2.6rem;
+  color: #ffb648;
+}
+.number.gold {
+  color: #ffd37c;
+}
+/* What a key does here. It hangs in the world, above the thing it belongs to. */
+.use-prompt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.14s;
+  font: 700 1.3rem / 1 var(--caps);
+  color: #fff2da;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 10px #000;
+}
+.use-prompt kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2em;
+  height: 1.9em;
+  padding: 0 0.5em;
+  border-image: var(--art-tag) 14 fill / 0.75em;
+  font: 700 0.95em / 1 var(--caps);
 }
 /* Lasting effects in their own colours */
 .number.fire {

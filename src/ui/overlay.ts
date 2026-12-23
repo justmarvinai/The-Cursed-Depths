@@ -3,6 +3,7 @@ import { TEXT } from '../content/text/en.ts';
 import type { GameView } from '../render/gameView.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Enemy } from '../sim/entities/enemy.ts';
+import type { Target, Use } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
 
 interface NumberSlot {
@@ -38,10 +39,25 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
 };
 
 const ELITE_BAR = 9;
+/** Height of the words above the things that can be used, in metres. */
+const PROMPT: Record<Use, number> = {
+  camp: 1.7,
+  chest: 1.45,
+  lever: 1.75,
+  gate: 2.6,
+  keepsake: 1.15,
+  exit: 1.2,
+};
 
 /** Damage numbers, health bars and names that follow things in the room. Plain elements, reused all the time. */
 export class Overlay {
   numbersOn = true;
+  /** The key that uses things, as the player knows it. */
+  useKey = '';
+  private readonly prompt = document.createElement('div');
+  private readonly promptKey = document.createElement('kbd');
+  private readonly promptText = document.createElement('span');
+  private target: Target | null = null;
   private readonly numbers: NumberSlot[] = [];
   private readonly bars: BarSlot[] = [];
   private next = 0;
@@ -52,6 +68,9 @@ export class Overlay {
     this.root.className = 'overlay';
     this.root.setAttribute('aria-hidden', 'true');
     parent.prepend(this.root);
+    this.prompt.className = 'use-prompt';
+    this.prompt.append(this.promptKey, this.promptText);
+    this.root.append(this.prompt);
     for (let i = 0; i < 14; i++) {
       const el = document.createElement('div');
       const [name, lag, fill, shield] = ['span', 'i', 'b', 'u'].map((tag) => document.createElement(tag));
@@ -156,13 +175,36 @@ export class Overlay {
       case 'status':
         if (e.frozen) words(TEXT.frozen, 'frost', e.x, e.z);
         break;
+      case 'notice':
+        this.number('!', 'alert', e.x, LABEL[e.kind].bar + 0.3, e.z, 1, 0.8);
+        break;
+      case 'gold':
+        this.number(`+${e.amount}`, 'gold', e.x, 1.6, e.z, 1.05, 1);
+        break;
       case 'noPotion':
         words(TEXT.noPotion, 'dull', world.player.x, world.player.z);
         break;
     }
   }
 
+  /** Says what the key does here. */
+  private showPrompt(world: World, view: GameView): void {
+    const near = world.realm?.near ?? null;
+    const shown = near !== null && world.player.state !== 'dead';
+    if (near && near !== this.target) {
+      const cold = near.use === 'camp' && !world.realm?.camps.find((c) => c.spot.id === near.id)?.done;
+      this.promptText.textContent = cold ? TEXT.use.light : TEXT.use[near.use];
+      this.promptKey.textContent = TEXT.keyName(this.useKey);
+      this.target = near;
+    }
+    this.prompt.style.opacity = shown ? '1' : '0';
+    if (!this.target) return;
+    const p = view.project(this.target.x, PROMPT[this.target.use], this.target.z);
+    this.prompt.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -100%)`;
+  }
+
   update(world: World, view: GameView, dt: number): void {
+    this.showPrompt(world, view);
     for (const n of this.numbers) {
       if (n.age >= n.life) continue;
       n.age += dt;

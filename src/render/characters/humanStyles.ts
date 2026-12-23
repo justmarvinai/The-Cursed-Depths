@@ -478,6 +478,32 @@ export const HERO_STYLE: HumanStyle = {
       { at: 0.76, chestPitch: -9, headPitch: -24, leftH: 1.6 },
       { at: 1, chestPitch: 9, headPitch: 6, leftA: 52, leftR: 0.34, leftH: 1.05 },
     ]),
+    // On one knee before a fire. The sword stands on its point.
+    rest: makeClip(heroStance, [
+      {
+        at: 0,
+        hipY: -0.44,
+        hipZ: -0.02,
+        hipYaw: 0,
+        hipPitch: 6,
+        chestYaw: 0,
+        chestPitch: 14,
+        headPitch: 16,
+        handA: -26,
+        handR: 0.36,
+        handH: 0.92,
+        bladeA: 0,
+        bladeE: -84,
+        bladeRoll: 90,
+        leftA: 30,
+        leftR: 0.4,
+        leftH: 0.68,
+        footRX: -0.15,
+        footRZ: -0.42,
+        footLX: 0.14,
+        footLZ: 0.3,
+      },
+    ]),
     stagger: makeClip(heroStance, [
       {
         at: 0,
