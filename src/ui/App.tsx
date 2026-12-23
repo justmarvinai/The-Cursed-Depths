@@ -2,9 +2,8 @@ import { lazy, Suspense, useEffect, useMemo } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
 import { Art } from './art.tsx';
-import type { ArtName } from './forge/drawings.ts';
 import { Hud } from './Hud.tsx';
-import { Embers, Panel, Spear, Twig } from './Ornaments.tsx';
+import { Embers, Panel, Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
 import { SettingsPanel } from './SettingsPanel.tsx';
 import { useUi } from './store.ts';
@@ -20,7 +19,6 @@ function Loading() {
   return (
     <div className={`${css.screen} ${css.dusk} ${css.loading}`}>
       <Embers />
-      <Art name="crest" className={css.loadingCrest} />
       <h1>{TEXT.title}</h1>
       <div
         className={css.progress}
@@ -44,24 +42,15 @@ function Title({ game }: { game: Game }) {
     <div className={`${css.screen} ${css.title}`}>
       <button type="button" className={css.startArea} aria-label={TEXT.start} onClick={() => game.start()} />
       <header>
-        <Spear />
         <h1>{TEXT.title}</h1>
         <Twig />
         <p className={css.tagline}>{TEXT.tagline}</p>
       </header>
       <footer>
-        <p className={css.prompt}>
-          <Art name="sign" />
-          <span>{TEXT.start}</span>
-        </p>
+        <p className={css.prompt}>{TEXT.start}</p>
         <p className={css.titleRow}>
           <span>{TEXT.practice}</span>
-          {best > 0 && (
-            <span className={css.gold}>
-              <Art name="skullGold" />
-              {TEXT.bestWave(best)}
-            </span>
-          )}
+          {best > 0 && <span className={css.gold}>{TEXT.bestWave(best)}</span>}
         </p>
         <button type="button" className={css.button} onClick={() => set({ settingsOpen: true })}>
           {TEXT.settings}
@@ -100,10 +89,9 @@ function Pause({ game }: { game: Game }) {
 const clock = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-function Result({ icon, value, label }: { icon: ArtName; value: string | number; label: string }) {
+function Result({ value, label }: { value: string | number; label: string }) {
   return (
     <div>
-      <Art name={icon} />
       <b>{value}</b>
       <span>{label}</span>
     </div>
@@ -122,9 +110,9 @@ function Death({ game }: { game: Game }) {
       <Twig />
       <p>{line}</p>
       <div className={css.results}>
-        <Result icon="waveGold" value={summary.wave} label={TEXT.death.wave} />
-        <Result icon="skullGold" value={summary.kills} label={TEXT.death.kills} />
-        <Result icon="timeGold" value={clock(summary.time)} label={TEXT.death.time} />
+        <Result value={summary.wave} label={TEXT.death.wave} />
+        <Result value={summary.kills} label={TEXT.death.kills} />
+        <Result value={clock(summary.time)} label={TEXT.death.time} />
       </div>
       <div className={css.record}>{summary.best ? TEXT.death.best : ''}</div>
       <div className={css.deathButtons}>

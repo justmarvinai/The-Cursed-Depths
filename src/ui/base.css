@@ -1,15 +1,17 @@
-@import "@fontsource/pirata-one/latin-400.css";
-@import "@fontsource/manuale/latin-500.css";
-@import "@fontsource/manuale/latin-700.css";
-@import "@fontsource/manuale/latin-500-italic.css";
+@import "@fontsource/grenze-gotisch/latin-600.css";
+@import "@fontsource/alegreya/latin-500.css";
+@import "@fontsource/alegreya/latin-700.css";
+@import "@fontsource/alegreya/latin-500-italic.css";
+@import "@fontsource/alegreya-sc/latin-700.css";
 
 :root {
-  --bone: #e4ded2;
-  --bone-dim: #a39a94;
-  --gold: #e6b765;
-  --blood: #c4282e;
-  --title: "Pirata One", "Manuale", serif;
-  --text: "Manuale", Georgia, serif;
+  --bone: #dccfb7;
+  --bone-dim: #a4967f;
+  --gold: #e3a45c;
+  --blood: #b3261e;
+  --title: "Grenze Gotisch", "Alegreya", serif;
+  --text: "Alegreya", Georgia, serif;
+  --caps: "Alegreya SC", "Alegreya", Georgia, serif;
 }
 
 * {
@@ -27,7 +29,7 @@ body {
   background: #050304;
   overflow: hidden;
   color: var(--bone);
-  font: 500 max(min(15px, 1.154rem), 1.1rem) / 1.4 var(--text);
+  font: 500 max(min(16px, 1.231rem), 1.16rem) / 1.4 var(--text);
   font-variant-numeric: lining-nums;
   user-select: none;
   -webkit-user-select: none;
@@ -124,8 +126,7 @@ body {
   background: #0b0506;
   box-shadow:
     0 0 0 1px rgba(8, 4, 5, 0.9),
-    0 -2px 0 0 rgba(150, 141, 146, 0.85),
-    0 2px 0 0 rgba(112, 24, 28, 0.9);
+    0 -2px 0 0 rgba(132, 121, 110, 0.75);
   will-change: transform;
 }
 .enemy-bar > * {
@@ -140,7 +141,7 @@ body {
   background: #f0d3a4;
 }
 .enemy-bar b {
-  background: linear-gradient(#e03a34, #a5161b);
+  background: linear-gradient(#cc3227, #8c1816);
 }
 .enemy-bar u {
   height: 45%;

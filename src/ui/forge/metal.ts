@@ -1,6 +1,6 @@
 /**
  * The forge draws every ornament of the interface. Pieces are real low-poly solids: each face gets one flat
- * colour from two lights, a pale one from above and a red one from below. The result is a vector picture.
+ * colour from two lights, a pale one from above and a candle from below. The result is a vector picture.
  *
  * x points right, y points down, z points at the player.
  */
@@ -12,20 +12,20 @@ export interface Stuff {
   color: V3;
   /** Brightness in full shadow, 0 to 1. */
   dark: number;
-  /** How strongly the red light from below shows. */
+  /** How strongly the candle light from below shows. */
   under: number;
   gloss: number;
 }
 
-export const IRON: Stuff = { color: [150, 141, 146], dark: 0.2, under: 1, gloss: 0.25 };
-export const DARK_IRON: Stuff = { color: [84, 78, 84], dark: 0.22, under: 0.9, gloss: 0.12 };
-export const BONE: Stuff = { color: [198, 189, 180], dark: 0.2, under: 0.55, gloss: 0.12 };
-export const HORN: Stuff = { color: [104, 94, 94], dark: 0.24, under: 0.85, gloss: 0.1 };
+export const IRON: Stuff = { color: [132, 121, 110], dark: 0.2, under: 0.62, gloss: 0.2 };
+export const DARK_IRON: Stuff = { color: [80, 72, 66], dark: 0.22, under: 0.5, gloss: 0.1 };
+export const BONE: Stuff = { color: [204, 190, 166], dark: 0.22, under: 0.4, gloss: 0.1 };
+export const HORN: Stuff = { color: [104, 90, 78], dark: 0.24, under: 0.6, gloss: 0.1 };
 export const GOLD: Stuff = { color: [222, 172, 88], dark: 0.3, under: 0.55, gloss: 0.4 };
-export const RUBY: Stuff = { color: [214, 38, 36], dark: 0.36, under: 0.5, gloss: 0.5 };
-export const COAL: Stuff = { color: [44, 38, 42], dark: 0.3, under: 0.5, gloss: 0.05 };
+export const AMBER: Stuff = { color: [226, 146, 58], dark: 0.4, under: 0.6, gloss: 0.5 };
+export const COAL: Stuff = { color: [44, 38, 36], dark: 0.3, under: 0.4, gloss: 0.05 };
 
-const RED: V3 = [166, 24, 28];
+const CANDLE: V3 = [158, 92, 34];
 
 export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -59,7 +59,7 @@ function shade(n: V3, s: Stuff, tone: number): string {
   const hot = Math.max(0, dot(n, UNDER)) ** 2 * s.under;
   const light = (s.dark + key * (1 - s.dark) * 1.08) * tone;
   const shine = 255 * s.gloss * key ** 14;
-  return color([0, 1, 2].map((i) => s.color[i] * light + RED[i] * hot + shine) as unknown as V3);
+  return color([0, 1, 2].map((i) => s.color[i] * light + CANDLE[i] * hot + shine) as unknown as V3);
 }
 
 const r1 = (n: number): number => Math.round(n * 10) / 10;

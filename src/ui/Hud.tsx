@@ -2,24 +2,22 @@ import { type CSSProperties, useEffect, useState } from 'react';
 import { POTION } from '../content/hazards.ts';
 import { TEXT } from '../content/text/en.ts';
 import { Art } from './art.tsx';
-import type { ArtName } from './forge/drawings.ts';
 import css from './hud.module.css';
-import { Spear, Twig } from './Ornaments.tsx';
+import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
 import { useUi } from './store.ts';
 
-/** Passes the level of an orb to the styles: 0 is empty, 1 is full. */
+/** Passes a level to the styles: 0 is empty, 1 is full. */
 const level = (share: number): CSSProperties => ({ '--share': share }) as CSSProperties;
 
-function HealthOrb() {
+function Health() {
   const health = useUi((s) => s.hud.health);
   const most = useUi((s) => s.hud.maxHealth);
   const share = health / most;
-  const low = share < 0.35;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this orb
+    // biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this bar
     <div
-      className={`${css.orb} ${low ? css.low : ''}`}
+      className={`${css.health} ${share < 0.35 ? css.low : ''}`}
       role="meter"
       aria-label={TEXT.health}
       aria-valuenow={health}
@@ -27,73 +25,65 @@ function HealthOrb() {
       aria-valuemax={most}
       style={level(share)}
     >
-      <Art name="orbBack" />
-      <Art name="orbLost" className={`${css.liquid} ${css.lag}`} />
-      <Art name="orbHealth" className={`${css.liquid} ${css.blood}`} />
-      <Art name="orbRing" />
-      <Art name={low ? 'orbSkullAngry' : 'orbSkull'} className={css.orbSkull} />
+      <div className={css.trough}>
+        <i className={css.lag} />
+        <i className={css.blood} />
+        <i className={css.ticks} />
+      </div>
       <span className={css.amount}>
-        <b>{health}</b> / {most}
+        {health} / {most}
       </span>
     </div>
   );
 }
 
-function DashOrb() {
+function Dash() {
   const share = useUi((s) => s.hud.dash);
   const key = useUi((s) => s.settings.keys.dash);
   const ready = share >= 1;
   return (
     <div
-      className={`${css.orb} ${ready ? css.ready : ''}`}
+      className={`${css.dash} ${ready ? css.ready : ''}`}
       role="img"
       aria-label={TEXT.dash}
       data-ready={ready}
       style={level(share)}
     >
-      <Art name="orbBack" />
-      <Art name="orbDash" className={css.liquid} />
-      <Art name="orbRing" />
+      <Art name="medallion" />
       <Art name={ready ? 'wingReady' : 'wingSpent'} className={css.wing} />
-      <Art name="orbSkull" className={css.orbSkull} />
-      <kbd className={`${css.tag} ${css.orbKey}`}>{TEXT.keyName(key)}</kbd>
+      <kbd className={`${shared.key} ${css.dashKey}`}>{TEXT.keyName(key)}</kbd>
     </div>
   );
 }
 
 const SLOTS = Array.from({ length: POTION.most }, (_, i) => i);
 
-/** One slot for each flask on the belt. The key hangs below the middle one. */
+/** One flask for each potion on the belt. */
 function Potions() {
   const potions = useUi((s) => s.hud.potions);
   const drinking = useUi((s) => s.hud.drinking);
   const empty = useUi((s) => s.emptyPotion);
   const key = useUi((s) => s.settings.keys.potion);
   return (
-    <div className={css.plate} role="img" aria-label={TEXT.potions(potions)}>
-      <Art name="barPlate" className={css.plateBack} />
-      <div key={empty} className={`${css.slots} ${empty > 0 ? css.refuse : ''}`}>
+    <div className={css.potions} role="img" aria-label={TEXT.potions(potions)}>
+      <div key={empty} className={empty > 0 ? css.refuse : ''}>
         {SLOTS.map((i) => {
           // While drinking, the flask that was just taken is still shown and runs empty.
           const now = i === potions && drinking >= 0;
           const fill = i < potions ? 1 : now ? 1 - drinking : 0;
           return (
-            <div key={i} className={`${css.slot} ${now ? css.used : ''}`}>
-              <Art name="slot" />
-              <Art name="flaskEmpty" className={css.flask} />
+            <span key={i} className={`${css.flask} ${now ? css.used : ''}`}>
+              <Art name="flaskEmpty" />
               {fill > 0 && (
-                <span
-                  className={css.flask}
-                  style={{ clipPath: `inset(${(1 - fill) * 58 + (now ? 27 : 0)}% 0 0)` }}
-                >
+                <span style={{ clipPath: `inset(${(1 - fill) * 58 + (now ? 27 : 0)}% 0 0)` }}>
                   <Art name="flask" />
                 </span>
               )}
-            </div>
+            </span>
           );
         })}
       </div>
-      <kbd className={`${css.tag} ${css.plateKey}`}>{TEXT.keyName(key)}</kbd>
+      <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
     </div>
   );
 }
@@ -115,7 +105,6 @@ function Hints() {
   return (
     <section className={css.hints} style={{ opacity: kills > 7 ? 0 : 1 }}>
       <h3>{TEXT.controls}</h3>
-      <Twig />
       <ul>
         {items.map(([list, label]) => (
           <li key={label}>
@@ -143,35 +132,21 @@ function Banner() {
   if (!banner || gone === banner.id) return null;
   return (
     <div key={banner.id} className={css.banner} role="status">
-      <Spear />
       <h2>{banner.text}</h2>
       <Twig />
     </div>
   );
 }
 
-function WaveEmblem() {
+function WaveCount() {
   const wave = useUi((s) => s.hud.wave);
   const kills = useUi((s) => s.hud.kills);
   if (wave === 0) return null;
   return (
-    <div className={css.emblem}>
-      <Art name="emblem" />
-      <strong aria-hidden="true" className={wave > 99 ? css.long : undefined}>
-        {wave}
-      </strong>
-      <span className={css.spoken}>{TEXT.wave(wave)}</span>
-      <Counter icon="skullGold">{TEXT.kills(kills)}</Counter>
+    <div className={css.count}>
+      <strong>{TEXT.wave(wave)}</strong>
+      <span>{TEXT.kills(kills)}</span>
     </div>
-  );
-}
-
-function Counter({ icon, children }: { icon: ArtName; children: string }) {
-  return (
-    <p className={css.counter}>
-      <Art name={icon} />
-      {children}
-    </p>
   );
 }
 
@@ -180,12 +155,12 @@ export function Hud() {
   const fps = useUi((s) => s.fps);
   return (
     <div className={css.hud}>
-      <div className={css.bar}>
-        <HealthOrb />
+      <div className={css.vitals}>
+        <Dash />
+        <Health />
         <Potions />
-        <DashOrb />
       </div>
-      <WaveEmblem />
+      <WaveCount />
       {showFps && <div className={css.fps}>{fps} fps</div>}
       <Banner />
       <Hints />
