@@ -185,14 +185,24 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 
 ## Weapon classes
 
-| Class        | Speed     | Reach      | Damage per hit | Signature                                      |
-| ------------ | --------- | ---------- | -------------- | ---------------------------------------------- |
-| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a quick lunge.        |
-| Longsword    | medium    | medium     | 10             | The standard GDD combo.                        |
-| Greatsword   | slow      | long       | 19             | Two-hit combo, wide arcs, breaks poise.        |
-| Twin Daggers | very fast | very short | 5              | Five-hit combo, +10 % crit. Heavy throws both. |
-| War Hammer   | slow      | short      | 22             | Ground shockwave, strongest guard break.       |
-| Spear        | medium    | very long  | 10             | Narrow thrusts. Heavy sweeps in a circle.      |
+| Class        | Speed     | Reach      | Damage per hit | Signature                                                        |
+| ------------ | --------- | ---------- | -------------- | ---------------------------------------------------------------- |
+| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.        |
+| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                           |
+| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.             |
+| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return.  |
+| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle.  |
+| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.             |
+
+## Armour and accessories
+
+| Family  | Armour                        | Comes with                                      |
+| ------- | ----------------------------- | ----------------------------------------------- |
+| Leather | 60 %                          | +1.5 % movement speed, +2 % critical chance     |
+| Chain   | 100 % (4, 7, 3, 5, 3 by slot) | +3 health                                       |
+| Plate   | 200 %                         | the dash returns 3 % later                      |
+
+The numbers count for each piece. Accessories: ring +8 % critical damage, amulet +10 health, charm +8 % gold found.
 
 ## Affixes
 
@@ -218,9 +228,11 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 |         | Health on critical hit                   | +1 to +5              |
 |         | Health on kill                           | +1 to +6              |
 
+A piece of level 1 has the lower number, one of level 50 the upper one, and the first levels bring the biggest steps. Rare, Epic and Legendary pieces roll 8, 18 and 25 % stronger bonuses. Resistance to frost appears from layer 2 on, to poison from layer 4 on. Two words of the name come from the bonuses: "Sharp Longsword of the Hare" has damage and movement speed.
+
 ## Unique items
 
-Uniques are Legendary, with one fixed effect plus three random affixes. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
 | Layer | Item                       | Slot         | Effect                                                           |
 | ----: | -------------------------- | ------------ | ---------------------------------------------------------------- |
@@ -228,10 +240,10 @@ Uniques are Legendary, with one fixed effect plus three random affixes. **G** ma
 |     1 | Ring of Blood **G**        | accessory    | Critical hits heal 2, doubled below half health.                 |
 |     1 | Gloves of Rage **G**       | gloves       | +15 % attack speed, rising to +30 % during an unbroken combo.    |
 |     1 | Helm of the Guardian **G** | helmet       | 10 % less damage taken. Blocks one hit completely every 20 s.    |
-|     1 | Foreman's Maul **B**       | war hammer   | Heavy attacks send out a second shockwave.                       |
-|     1 | Canary's Cage              | accessory    | A last-moment dash slows time for 0.6 s.                         |
-|     1 | Miner's Last Lamp          | accessory    | Shows secret rooms and chests on the map.                        |
-|     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers drop a small charge.       |
+|     1 | Foreman's Maul **B**       | war hammer   | +20 % heavy damage. The ground shakes a second time.             |
+|     1 | Canary's Cage              | accessory    | A last-moment dash slows everything else for 0.6 s.              |
+|     1 | Miner's Last Lamp          | accessory    | +25 % gold. The map shows secrets and chests within 40 m.        |
+|     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers leave a small charge.      |
 |     2 | Frost Amulet **G**         | accessory    | Attacks chill enemies.                                           |
 |     2 | Blade of the Gale **G**    | longsword    | Lower base damage. Every third attack sends out a wind blade.    |
 |     2 | Warden's Spear **B**       | spear        | Thrusts leave ice spikes behind the target.                      |

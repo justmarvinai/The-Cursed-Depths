@@ -72,7 +72,7 @@ export const ITEM_TEXT = {
     critChance: ['Keen', 'Precision'],
     critDamage: ['Cruel', 'Wounds'],
     heavyDamage: ['Crushing', 'Ruin'],
-    finisherDamage: ['Final', 'Endings'],
+    finisherDamage: ['Fateful', 'Endings'],
     eliteDamage: ['Defiant', 'Giants’ Bane'],
     frost: ['Frozen', 'Frost'],
     fire: ['Burning', 'Embers'],

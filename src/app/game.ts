@@ -788,7 +788,8 @@ export class Game {
     else if (e.type === 'levelUp') {
       const { points } = this.world.player.growth;
       announce(TEXT.item.charLevel(e.charLevel), 'place', TEXT.item.levelUp);
-      hint(TEXT.item.levelUpHint(points, TEXT.keyName(this.input.keys.inventory)));
+      // Later the mark beside the health bar is enough.
+      if (e.charLevel === 2) hint(TEXT.item.levelUpHint(points, TEXT.keyName(this.input.keys.inventory)));
     } else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
     else if (e.type === 'gameOver') {
       this.slow = { left: 0.9, scale: 0.28 };

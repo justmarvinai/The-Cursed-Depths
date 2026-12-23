@@ -12,9 +12,11 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 - Every enemy attack and every trap has its own warning sound. A player should be able to dodge by ear. A test checks that no two attacks share a warning.
 - Important sounds win: player hit, danger warning and boss cues lower everything else for a moment.
 
-**In the code:** `parts.ts` has the building blocks, `sounds.ts`, `dangerSounds.ts` and `worldSounds.ts` the recipes, `reactions.ts` decides which event makes which sound. They are made in about 3 seconds in the background.
+**In the code:** `parts.ts` has the building blocks, `sounds.ts`, `dangerSounds.ts`, `worldSounds.ts` and `lootSounds.ts` the recipes, `reactions.ts` decides which event makes which sound. They are made in about 3 seconds in the background.
 
 **The open world:** sounds get quieter with distance and are silent after 21 m. Only gates and special fights are heard everywhere. Camps crackle, so they can be found by ear.
+
+**Loot:** every rarity has its own sound when a piece falls. The better it is, the longer and brighter, so a legendary piece can be heard with closed eyes. Each weapon class has its own swing. Putting on metal sounds different from leather.
 
 ## Music
 

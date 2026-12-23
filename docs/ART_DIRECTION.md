@@ -72,7 +72,7 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 5. **Compress** and write one file per model.
 6. **Review:** an automatic turntable image from the front, side, back and game camera.
 
-Vertex budgets: hero 14,000 including equipment, enemies 6,000 to 10,000, bosses 25,000, props 300 to 3,000.
+Vertex budgets: hero 13,000 plus 2,000 to 8,000 for each piece of equipment (hidden parts of the body are not drawn), enemies 6,000 to 10,000, bosses 25,000, props 300 to 3,000, the trader with cart and mole 48,000 because there is only one.
 
 ### Animation
 
@@ -84,7 +84,13 @@ Vertex budgets: hero 14,000 including equipment, enemies 6,000 to 10,000, bosses
 
 ### Equipment on the body
 
-Three armour families (leather, chain, heavy) are sculpted for each of the five body slots. Each has five looks, one per layer, through different parts, materials and trim. Unique items get their own parts. The hero's red cloth is always visible, so the player never loses sight of the character.
+Three armour families (leather, chain, plate) are sculpted for each of the five body slots. That is 15 parts, all on the same skeleton, so every mix fits. Each family will get a new look in each layer, through different parts, materials and trim. Unique items have their own parts. The hero's red cloth is always visible, so the player never loses sight of the character: a helmet pushes the hood back, but the cape stays.
+
+Each weapon class has its own stance and its own attack clips (`heroStyles.ts`). The pictures of the pieces in the bag are taken from the same models while the game runs (`portraits.ts`), so they always match.
+
+### Loot
+
+A piece lies on the ground as it is, with a ring, a beam and its name. Common pieces have no beam. The beam grows from uncommon to legendary, and the shape of the frame in the bag changes as well: plain, cut corners, small gems, thorns, golden thorns. So rarity never depends on colour alone.
 
 ## Surfaces
 
@@ -118,5 +124,6 @@ All ornaments come from the forge in `src/ui/forge`. It builds small low-poly so
 | Panel, crest, line         | Pause, settings, camp, map, stories   |
 | Bar                        | Health, loading, elites, later bosses |
 | Flask, coin, key, map sign | HUD, camp, merchant                   |
+| Slots                      | A frame for each rarity, empty slots  |
 | Map ring                   | Minimap                               |
 | Pointer                    | The golden mouse pointer              |

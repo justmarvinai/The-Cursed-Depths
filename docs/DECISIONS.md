@@ -98,3 +98,18 @@ Feedback: "a little bit more like before again, but still looking good. The gold
 
 _Accepted, 2026-12-23._
 The waves of 0.1 and 0.2 are now "Practice" in the title menu. They use the same `World`, only without a realm. That keeps the approved rooms alive, gives bots and tests a small place, and lets the owner compare the feeling of combat between versions.
+
+## D20. The first find is a weapon, and unknown weapons come more often
+
+_Accepted, 2026-12-23._
+With pure chance, a player can go through half of the mine without finding a second kind of weapon. But the goal of 0.4 is that finds change how you play. So the first chest always holds a weapon, and classes that were never found are 2.5 times as likely.
+
+## D21. Points can be taken back for free at a campfire
+
+_Accepted, 2026-12-23._
+The GDD does not mention it. Without it, a player who finds a great spear at level 8 would be punished for the points spent before. There are no classes in this game, so nothing is lost by it.
+
+## D22. Own format for models
+
+_Accepted, 2026-12-23._
+36 new models made the download 12.7 MB. meshoptimizer has a good format, but players would have to download its decoder as well. Our own format stores the difference of each number to a guess from its neighbours. It has less than 200 lines, needs no new dependency, and the models are 43 % smaller than before.

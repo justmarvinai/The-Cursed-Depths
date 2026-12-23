@@ -4,6 +4,36 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+Milestone 4 "Loot and Power". What you find changes how you fight and how you look.
+
+### Added
+
+- Equipment: eight slots, five rarities, 25 kinds of random bonuses. Every piece can be seen on the hero, in any mix of leather, chain and plate
+- Five new weapon classes beside the longsword: shortsword, greatsword, twin daggers, war hammer and spear. Each has its own stance, combo, heavy attack and sounds. Daggers fly and come back, the hammer shakes the ground
+- Eight unique pieces with their own models and effects, for example a hammer that shakes the ground twice and a helmet that stops one blow completely
+- Loot lies on the ground with a beam, a ring, its name and its own sound. Chests, elites and the special fights drop it, other enemies sometimes
+- Equipment screen (I): the hero turns in the middle, bag for 24 pieces, tooltips that compare with what you wear, a green arrow on pieces that are probably better, sorting, breaking down for gold
+- Experience and levels. Each level gives one point for strength, vitality, agility, dexterity or resistance. Points can be taken back at a fire for free
+- The trader: a hooded figure with a cart and a mole in front of it. Five goods, one of them special, and two potions. Buys what you do not need. Moves on after three rests
+- 21 new sounds, and marks for the trader on the map
+- Practice: choose one of the six weapons before you start
+- Developer menu: drop any piece, one more level, go to the trader
+- Six automatic travellers with different weapons, armour and attributes test the whole mine
+
+### Changed
+
+- The key for using things (E) still counts when pressed at the end of a swing
+- Practice waves get stronger more slowly
+- Models are packed much tighter. The download is 7.6 MB, although there are 36 new models
+- Old saves continue with the first equipment
+
+### Fixed
+
+- Enemies could get stuck in narrow gaps, so a practice wave never ended. They avoid such gaps now, and whoever finds no way digs in and comes up near you
+- Enemies stood still when the hero was in a very tight corner
+
 ## [0.3.0] - 2026-12-23
 
 Milestone 3 "Into the Deep". On request of the owner's friend, the game is no longer a roguelike with random rooms, but an action RPG with an open world.

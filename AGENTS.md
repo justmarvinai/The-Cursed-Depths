@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 and 2 are merged. Milestone 3 (0.3, open world) is finished and waits for the owner's test. The owner asked for milestone 4 right after it, without a stop in between. Do not start milestone 5 before the owner approves it.** Update this section when that changes.
+**Milestones 1 and 2 are merged. Milestones 3 (0.3, open world) and 4 (0.4, loot and power) are finished, are in one pull request and wait for the owner's test. Do not start milestone 5 before the owner approves it.** Update this section when that changes.
 
 ## What we are building
 
@@ -37,7 +37,8 @@ npm run check        # types, lint, unit tests: run before every commit
 npm run test:browser # Playwright against dist, so build first
 npm run shots        # screenshots of models and the room
 node tests/shots/sheet.ts out.png  # all ornaments of the interface
-node tests/tools/balance.ts 0.55 3 # plays the whole mine: skill 0 to 1, seed
+node tests/tools/balance.ts 0.55 3 lancer # plays the whole mine: skill 0 to 1, seed, style
+node tests/tools/weapons.ts        # compares the six weapon classes
 node tests/tools/load.ts           # triangles in every place, needs the dev server on 5199
 npm run format       # fix formatting
 npm run build        # production build, same as Vercel

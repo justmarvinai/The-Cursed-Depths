@@ -28,10 +28,13 @@ Packs with an elite spend the budget on one elite (normal cost times 3) plus an 
 ```
 item base value = base * (1 + 0.075 * (itemLevel - 1))      itemLevel = depth, 1 to 50
 XP to next level = round(30 * charLevel ^ 1.28)
-XP per kill      = 3 * cost * layerXP * (1 + 0.05 * (f - 1))   layerXP = [1, 1.5, 2.1, 2.8, 3.6]
+XP per kill      = 3 * cost * layerXP * (1 + 0.05 * (depth - 1)), elites 3 times   layerXP = [1, 1.5, 2.1, 2.8, 3.6]
+XP for finding   = new place 12, keepsake 15, secret chamber 15, seal 60
 armour reduction = armour / (armour + 60 + 3 * depth)
 total reduction  = capped at 60 %
 critical hit     = 160 % damage
+affix value      = from + (to - from) * ((itemLevel - 1) / 49) ^ 0.6, +-15 %, times 1.08 / 1.18 / 1.25 from Rare on
+price            = 22 / 48 / 115 / 270 / 560 by rarity, +7 % per item level. Selling 25 %, breaking down 10 %
 ```
 
 ## Check of the curve
@@ -100,7 +103,22 @@ All numbers are in `src/content/realm.ts`.
 | Blade and armour  | 40, 80, 140, 220, 320 gold for the five steps. +6 % damage, -5 % damage taken for each  |
 | Keepsake          | +5 health                                                                               |
 
-**Automatic traveller, version 0.3** (`node tests/tools/balance.ts [skill] [seed]`): it walks to 33 goals from the first fire to the shaft. It knows every way, so it needs only 7 to 8 minutes. It finds about 1200 gold, enough for 9 of the 10 steps. A careless one falls below 30 % health at every seal, but it never died, because it drinks in time. People will die more often.
+**Automatic travellers, version 0.4** (`node tests/tools/balance.ts [skill] [seed] [style] [short]`): six styles with their own weapon, armour and attributes put on what they find and walk to 33 goals from the first fire to the shaft.
+
+| Style       | Weapon     | Armour  | Attributes                      |
+| ----------- | ---------- | ------- | ------------------------------- |
+| sword       | longsword  | chain   | strength, vitality              |
+| juggernaut  | hammer     | plate   | vitality, resistance, strength  |
+| shadow      | daggers    | leather | dexterity, agility, vitality    |
+| lancer      | spear      | chain   | strength, agility               |
+| duelist     | shortsword | leather | strength, dexterity, vitality   |
+| executioner | greatsword | plate   | strength, vitality              |
+
+All six reach the shaft at every skill from 0 to 0.8. They need about 7 to 8 minutes, because they know every way, and arrive at level 8 with 22 to 28 pieces found: about 12 common, 7 uncommon, 3 rare, 3 epic and 0 to 2 legendary. In 24 of the latest journeys there was one death, but the lowest health was mostly between 20 and 40 %. This may be too gentle for people who are used to action games, so the playtest decides.
+
+**Weapons compared** (`node tests/tools/weapons.ts`, practice waves without other equipment): all classes deal 39 to 44 damage per second on paper. The bot gets furthest with greatsword and spear (wave 17 to 22) and least far with hammer and daggers (wave 12 to 16), because it does not use a second of stillness or a thrown blade as well as a person can.
+
+**Automatic traveller, version 0.3** (the longsword without any equipment): it walks to 33 goals from the first fire to the shaft. It knows every way, so it needs only 7 to 8 minutes. It finds about 1200 gold, enough for 9 of the 10 steps. A careless one falls below 30 % health at every seal, but it never died, because it drinks in time. People will die more often.
 
 ## Practice waves
 
@@ -109,6 +127,7 @@ Small rooms with endless waves, in the title menu.
 - Budget `3.5 + 2 * wave`, at most 10 enemies at once. Waves 3, 4, 6 and 7 introduce bat, Powder Man, guard and Lantern Bearer.
 - From wave 5 every second wave brings an elite, unless a new enemy is introduced.
 - Limits in one wave: 4 bats, 3 Powder Men, 2 guards, 1 Lantern Bearer.
+- The strength of enemies rises by one depth every four waves.
 - 10 % health after each wave. After every fourth wave one potion and the next room.
 
 ## Loot
@@ -116,14 +135,16 @@ Small rooms with endless waves, in the title menu.
 | Source        |      Equipment | Common / Uncommon / Rare / Epic / Legendary | Also                          |
 | ------------- | -------------: | ------------------------------------------- | ----------------------------- |
 | Normal enemy  |            5 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold 45 %, potion 3 %         |
-| Normal chest  |           70 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 25 %      |
+| Normal chest  |           70 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 35 %      |
 | Elite enemy   |          100 % | 25 / 38 / 25 / 10 / 2                       | gold always, potion 20 %      |
 | Special chest | 100 %, 2 items | 0 / 35 / 40 / 20 / 5                        | gold always, potion 40 %      |
 | Boss          | 100 %, 3 items | 0 / 0 / 35 / 45 / 20                        | one from the boss reward pool |
-| Merchant      |   4 to 6 goods | 10 / 35 / 35 / 17 / 3                       | up to 2 potions               |
+| Merchant      |        5 goods | 10 / 35 / 35 / 17 / 3, one at least Epic    | up to 2 potions, 25 gold each |
 
 - About one fifth of rolls on Rare and better favour the current layer's element.
 - Bad-luck protection: after 12 pieces without a Rare or better, the next one is at least Rare.
+- The first chest always holds a weapon. Weapon classes that were never found are 2.5 times as likely, so everybody can try them all.
+- Weapons are found 1.7 times and accessories 1.3 times as often as a piece of armour for one slot.
 - Prices are set so that a full layer of gold buys one Epic, or two Rares and a potion.
 
 ## Contradictions found in the GDD
@@ -148,5 +169,8 @@ Small rooms with endless waves, in the title menu.
 | 0.3     | Enemy health per depth 16 to 25 %, damage 9 to 20 %                                           | Blade, armour and full healing at camps make the hero stronger        |
 | 0.3     | Potions are filled at camps, three instead of one at the start                                | Distances between camps are longer than one room                      |
 | 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19       |
+| 0.4     | Leather 60 % armour with speed and critical chance, plate 200 % with a slower dash            | Chain was the best choice for everybody                               |
+| 0.4     | Practice: enemies grow by one depth per room of four waves, before every second wave          | A better player no longer got further than a careless one             |
+| 0.4     | An enemy without a way to the hero digs itself in and comes up near them                      | Some got stuck in narrow gaps, and a wave never ended                 |
 
 **Test bots, version 0.2** (5 runs each through all rooms): a careless bot reaches wave 13 on average, a middling one 19, an attentive one 22. In 0.1 the numbers were 12 and 19. Bots do not feel stress and do not enjoy anything, so this only shows that skill pays off and that no single danger dominates.

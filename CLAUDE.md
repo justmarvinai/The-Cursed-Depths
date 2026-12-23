@@ -40,6 +40,10 @@
 - After a jump, lamps must let go of their old source first, or they stay dark (`lights.ts`).
 - Triangles do not depend on the picture size. Measure the load with a window of 480 x 270, that is ten times faster.
 
+- The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
+- The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
+- Models are stored as differences (`modelFormat.ts`). Vertices must be stored in the order in which the triangles use them.
+
 **Interface facts learned so far:**
 
 - `z-index: -1` children cover the `border-image` of their parent. Put the background on the parent itself.
@@ -48,5 +52,14 @@
 - Setting `ui` and reading styles in the same script shows the old screen. Wait a moment first.
 - Biome treats class methods called `use...` as React hooks. Choose another name.
 - Banners disappear after 2.3 seconds of real time. Photograph them in a step of their own.
+
+- Screens that must be visible as a whole carry `data-whole`. The size of all text then follows the window (`base.css`).
+- The equipment screen repaints when `changes` in the store grows. Always change pieces through `game.act`.
+
+**Test facts learned so far:**
+
+- Vitest hides `console.log` of passing tests. Write results to a file in the scratchpad.
+- The hero starts with 106 health, because the first equipment adds some. Tests compare with `maxHealth`.
+- A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
 
 Add to these lists when you learn something that would cost the next session time.

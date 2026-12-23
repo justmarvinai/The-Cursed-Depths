@@ -184,11 +184,13 @@ Enemies take roughly twice the damage the player takes from the same trap.
 ## 8. Equipment and inventory
 
 - Slots: weapon, helmet, chest, gloves, trousers, boots, accessory 1, accessory 2.
-- Worn equipment is visible on the character.
-- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear. Each has its own combo.
-- Armour weights: leather (speed, crit), chain (balanced), heavy (armour, slower dash recovery).
+- Worn equipment is visible on the character. The red hood and cape always stay, so nobody loses sight of the hero.
+- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear. Each has its own stance, combo and heavy attack.
+- Armour weights: leather (speed, critical chance), chain (health), plate (twice the armour, but every piece slows the dash by 3 %).
 - Affixes by rarity: Common 0, Uncommon 1, Rare 2, Epic 3, Legendary 3 plus a unique effect.
-- The bag holds 24 items. Potions, gold and keys do not use space.
+- The bag holds 24 items. Potions, gold and keys do not use space. With a full bag, finds stay on the ground.
+- Loot lies on the ground with a beam, a sound and its name in the colour of its rarity. Walking over it picks it up. The better the piece, the higher the beam and the longer the sound. Weapons and armour lying around stay there, also after saving.
+- `I` opens equipment, attributes and bag on one screen and pauses the game. A click puts a piece on, Shift and click breaks it down, dragging works too. A green arrow marks pieces that are probably better.
 - Tooltips compare with the equipped item and show the change in damage and survivability.
 - Unwanted items can be broken down for a little gold anywhere, or sold to a merchant for more.
 - Rarity is shown by colour **and** by border shape and name, so it works for colour-blind players.
@@ -196,6 +198,7 @@ Enemies take roughly twice the damage the player takes from the same trap.
 ## 9. Progression
 
 - XP comes from enemies, bosses, seals, secrets and new places. Levelling up gives 1 stat point and heals 15 %.
+- At a campfire all points can be taken back for free, so nobody is punished for trying things.
 - A complete game ends around character level 29.
 
 | Attribute  | Per point               | Soft limit                    |
@@ -212,11 +215,13 @@ There are no classes and no skill tree. Abilities come from equipment.
 
 A rare, memorable encounter: a hooded trader with a mole-drawn cart. Nobody knows how they got in. They sell equipment, accessories, one special item and up to 2 potions, and buy items for gold. Prices make the player choose one good thing, not everything.
 
+The first meeting is always near the entrance, in the Rail Hub or on the way into the Powder Store. After three rests the trader is somewhere else with new goods. A teal cart on the map shows the place, once the hero has been there. Enemies do not follow the hero to the cart, as at a burning fire.
+
 ## 11. Death, gold and saving
 
 - **Wanderer** is the normal game **[Q21]**: whoever falls wakes at the last campfire. Level, equipment, map, chests and broken seals stay. The mine keeps a quarter of the gold, and the enemies return.
 - **One life** is the hard mode for players who want the original rule of the GDD: a death ends the game and deletes the save.
-- Gold is spent at campfires: five steps for the blade (+6 % damage each) and five for the armour (-5 % damage taken each). The merchant joins in 0.4.
+- Gold is spent at campfires: five steps for the blade (+6 % damage each) and five for the armour (-5 % damage taken each). The merchant is the third way to spend it.
 - There is one game at a time, and "Continue" in the title menu. The game saves every 20 seconds, after everything important and when the page closes. Nobody has to think about it. Enemies that were beaten stay beaten.
 - Closing the page on the death screen does not avoid the loss.
 
@@ -238,7 +243,7 @@ The spirit is evil. There is no twist that excuses it.
 
 ## 13. Interface
 
-- HUD: health, dash and potions in the lower left corner, minimap with the name of the place and gold in the upper right corner. Elites and bosses have a bar at the top.
+- HUD: health, dash and potions in the lower left corner, minimap with the name of the place and gold in the upper right corner. A thin line under the health shows the way to the next level. Elites and bosses have a bar at the top.
 - Minimap and map show only what the hero has seen.
 - Screens: title, settings, camp, map, inventory and character, merchant, pause, credits.
 - Style: dark, calm and warm, see ART_DIRECTION.md. Every text is readable at 1280 x 720.

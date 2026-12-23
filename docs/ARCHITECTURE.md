@@ -32,7 +32,7 @@ src/
     room/       distance map, traps
     ai/         behaviours, attack tokens, steering, boss scripts
     realm/      the open world: packs, ambushes, camps, chests, gates, fog, state of a game
-    items/      item rolls, affixes, inventory, loot tables (0.4)
+    items/      rolling pieces, bag and equipment, the numbers of the hero, loot on the ground
     run/        encounter budget, practice waves
   content/    Data only: enemies, bosses, items, balance, texts
     mine/       the Old Mine: nine places, written by hand
@@ -92,6 +92,18 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 - **Lights.** The pool moves to the lamps closest to the camera. Lights are never added.
 - **Places** differ through data only: mood (light, fog, colours), a small texture with rock colour and curse for each place, and water. No new shader.
 
+### Items and the numbers of the hero
+
+- A piece is small and plain: base, rarity, level, bonuses, maybe a unique effect. `items/roll.ts` makes it from its own random stream.
+- `items/stats.ts` adds up everything that is worn plus attributes, camp upgrades and keepsakes into one `Stats` object. Combat only reads that object.
+- `items/actions.ts` has everything a player can do with pieces: put on, take off, break down, buy, sell, spend points. The interface calls these rules through `game.act`, never changes anything itself, and the tests use the same functions.
+- Uniques: numbers in `content/items/uniques.ts` (`POWERS`), effects where they happen in `sim`.
+- `render/characters/outfit.ts` dresses the hero: all parts share one skeleton. `render/portraits.ts` is a small second scene for the hero in the equipment screen and for the pictures of the pieces.
+
+### Finding a way
+
+Enemies follow one field of directions around the hero (`sim/ai/flow.ts`, 42 x 36 m, 0.65 ms, six times a second). Narrow gaps cost extra, so nobody squeezes through where they could get stuck. Whoever finds no way for 4 seconds digs in and comes up near the hero.
+
 ### Passages
 
 Fast travel, waking up, practice rooms and "Continue" all use one way: fade out, exchange or move, wait until the surroundings are built, fade in. See `pass` in `app/game.ts`. A browser test walks through all places.
@@ -107,10 +119,12 @@ The look test (images in [concepts/](concepts/)) proved the method and gave real
 | Asset                                      | When                              | How                                                                                       |
 | ------------------------------------------ | --------------------------------- | ----------------------------------------------------------------------------------------- |
 | Characters, bosses, weapons, armour, props | **Build time** (`npm run bake`)   | Sculpted as signed distance fields, meshed, given bones and ambient occlusion, compressed |
-| Item icons                                 | Build time                        | Rendered from the same models, so icons always match                                      |
+| Item icons                                 | In the background after the start | Photographed from the same models (`portraits.ts`), so icons always match                 |
 | Rock walls and floors                      | **While playing**, in Web Workers | From the map data, so whole worlds need no download                                       |
 | Surface textures                           | At start, on the GPU              | Shaders write colour, normal and roughness maps                                           |
 | Sounds and music                           | At start, in the background       | Synthesised into memory                                                                   |
+
+A model file stores only the difference of every number to a guess from its neighbours, and gzip packs the rest (`shared/modelFormat.ts`). That made the models 43 % smaller without any loss.
 
 Baked files are not committed. The build creates them and caches by content hash, so unchanged models are skipped. Vercel Hobby builds allow 45 minutes on 2 CPU cores; our target is under 5.
 
@@ -120,7 +134,7 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-**Measured in milestone 3** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): 1.04 to 1.57 million triangles on average, 1.75 million at most in the Drowned Quarters with 16 enemies, and 195 to 277 draw calls. No shader is compiled after loading. The download is 6.9 MB. Frame rates could not be measured, because the development container has no graphics card.
+**Measured in milestone 4** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): 1.12 to 1.52 million triangles on average, 1.6 million at most in the Drowned Quarters, and 213 to 285 draw calls. No shader is compiled after loading, not even for the equipment screen. The download is 7.6 MB, 6.8 of them models. Frame rates could not be measured, because the development container has no graphics card.
 
 | Measure            | Budget                                                       |
 | ------------------ | ------------------------------------------------------------ |
@@ -150,7 +164,7 @@ Rules that keep it there:
 - The game (`save/run.ts`) is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
 - `app/saver.ts` saves every 20 seconds, soon after important things, and when the page is hidden or closed. A death is written before the death screen appears.
 - Every save has a version, and each format change ships with a migration and a test.
-- Size: 1 to 2 KB in 0.3. The explored ground is stored as bits.
+- Size: 2 to 3 KB for the world, about 7 KB with a full bag. The explored ground is stored as bits.
 - The browser is asked to keep the data permanently. Clearing browser data still deletes it, so settings offer export and import as a file.
 
 **Saves belong to one web address.** A Vercel preview address and the production address have separate saves. Save tests should use the same address each time, not the one-off address of a single deployment.
