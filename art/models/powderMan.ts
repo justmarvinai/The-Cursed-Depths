@@ -252,7 +252,7 @@ function powderMan(): Sculpt {
     min: [-0.68, -0.02, -0.58],
     max: [0.68, 1.69, 0.36],
     cell: 0.0088,
-    vertices: 9500,
+    vertices: 8400,
     crowd: 0.4,
     rig: RIGS.powderMan,
   };

@@ -4,23 +4,28 @@ Start values and formulas. All of them live in `src/content`, never scattered th
 
 ## Difficulty
 
-The GDD gives a factor `f` for each of ten floors and asks for a rising base per layer. In the open world, a place has a depth from 1 to 10 instead of a floor: Old Adit 1, Rail Hub 2, Powder Store 3, Spike Gallery 4, Cart Crossing 5, Fallen Hall 6, Drowned Quarters 7, Deep Shaft 8, Crystal Vein 9, boss 10.
+The GDD gives a factor `f` for each of ten floors and asks for a rising base per layer. In the open world, a place has a depth from 1 to 10 instead of a floor: the entrance is 1, the last place before the boss is 9, the boss himself is 10. All places with their depth are in [CONTENT.md](CONTENT.md).
 
 | Floor |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |
 | ----- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | `f`   | 1.0 | 1.2 | 1.4 | 1.6 | 1.8 | 2.0 | 2.2 | 2.4 | 2.7 | 3.2 |
 
-**Problem:** using `f` directly on health and damage would make floor 10 enemies more than three times as strong as floor 1 enemies, then drop back at the next layer. **Solution:** `f` mainly controls _how many and which_ enemies appear. At first health and damage rose only gently. Since 0.6 they rise clearly, because players with a few good pieces walked through everything **[feedback after 0.5]**. The layers below start lower again and get their final numbers with their own milestones.
+**Problem:** using `f` directly on health and damage would make floor 10 enemies more than three times as strong as floor 1 enemies, then drop back at the next layer. **Solution:** `f` mainly controls _how many and which_ enemies appear. At first health and damage rose only gently. Since 0.6 they rise clearly, because players with a few good pieces walked through everything **[feedback after 0.5]**. Every layer begins a little below the end of the one before, so the first steps in a new world feel lighter, and rises beyond it.
 
 ```
-health(layer, floor)  = layerHealth[layer] * (1 + 1.25 * (f - 1))
-damage(layer, floor)  = layerDamage[layer] * (1 + 1.60 * (f - 1))
+health(layer, floor)  = base * (1 + rise * (f - 1))       STRENGTH in content/balance.ts
+damage(layer, floor)  = base * (1 + rise * (f - 1))
 budget                = written at each pack, 3 at the entrance to 15 in the Crystal Vein,
                         times 1.4 + 0.07 * depth in the open, 1.15 + 0.035 * depth in special fights
 
-layerHealth = [1.00, 1.85, 3.00, 4.40, 6.20]
-layerDamage = [1.15, 1.35, 1.75, 2.20, 2.70]
 ```
+
+| Layer | Health: base, rise | from depth 1 to 10 | Damage: base, rise | from depth 1 to 10 |
+| ----: | ------------------ | ------------------ | ------------------ | ------------------ |
+|     1 | 1.00, 1.25         | 1.00 to 3.75       | 1.15, 1.60         | 1.15 to 5.20       |
+|     2 | 2.70, 0.92         | 2.70 to 8.16       | 3.70, 0.46         | 3.70 to 7.44       |
+
+Layers 3 to 5 get their numbers with their own milestones, measured with heroes who really walked through everything before.
 
 Packs with an elite spend the budget on one elite (normal cost times 3) plus an escort. In a special fight at most 11 enemies are active at once, the rest arrives in later waves.
 
@@ -88,7 +93,8 @@ All numbers are in `src/content/realm.ts`.
 | Gold from enemies | 40 % carry any: rat 1, bat 2, miner 4, Powder Man 5, guard and bearer 8. Elites 6 times |
 | Gold from chests  | 22 to 34, strongboxes 70 to 95. Each depth adds 12 %                                    |
 | Lost with a death | 25 %                                                                                    |
-| Blade and armour  | 40, 80, 140, 220, 320 gold for the five steps. +6 % damage, -5 % damage taken for each  |
+| Blade and armour  | Five steps in each layer: 40, 80, 140, 220, 320, then 420, 560, 720, 900, 1100 gold     |
+| Each step         | +6 % damage. -5 % damage taken in layer 1, -2.5 % in layer 2                            |
 | Keepsake          | +5 health                                                                               |
 
 **Automatic travellers, version 0.4** (`node tests/tools/balance.ts [skill] [seed] [style] [short]`): six styles with their own weapon, armour and attributes put on what they find and walk to 33 goals from the first fire to the shaft.
@@ -102,14 +108,19 @@ All numbers are in `src/content/realm.ts`.
 | duelist     | shortsword | leather | strength, dexterity, vitality  |
 | executioner | greatsword | plate   | strength, vitality             |
 
-**Version 0.6, after the wish for hordes.** Four journeys as examples. In 0.5 there was one death in 24 journeys, and the way took 7 to 8 minutes.
+**Version 0.6, after the wish for hordes.** Nine journeys. In 0.5 there was one death in 24 journeys, and the way took 7 to 8 minutes. A traveller knows every way and never looks around, so a person needs several times as long.
 
-| Style       | Skill | Time     | Deaths on the way | Tries for the Foreman |
-| ----------- | ----: | -------- | ----------------: | --------------------: |
-| lancer      |  0.55 | 13.1 min |                 0 |                     1 |
-| executioner |  0.65 | 12.6 min |                 0 |                     1 |
-| shadow      |  0.65 | 32.1 min |                 3 |                     9 |
-| sword       |   0.8 | 22.5 min |                 0 |                     5 |
+| Style       | Skill | Time     | Deaths on the way | Tries for the Foreman          |
+| ----------- | ----: | -------- | ----------------: | ------------------------------ |
+| lancer      |   0.4 | 12.3 min |                 0 | 1                              |
+| sword       |   0.4 | 18.3 min |                 3 | 3                              |
+| juggernaut  |   0.4 | -        |                 - | gave up after 25 minutes there |
+| executioner |  0.65 | 12.7 min |                 0 | 1                              |
+| juggernaut  |  0.65 | 15.3 min |                 0 | 1                              |
+| shadow      |  0.65 | 27.8 min |                 0 | 10                             |
+| sword       |  0.65 | 32.6 min |                 0 | 10                             |
+| duelist     |  0.65 | -        |                 - | gave up after 25 minutes there |
+| lancer      |  0.65 | -        |                 - | gave up after 25 minutes there |
 
 **The Foreman** (`node tests/tools/boss.ts`): nine heroes who collected their equipment in the mine on their own fight him three times each. Skill is the chance to notice a danger in time.
 
@@ -126,6 +137,45 @@ Most attempts end in the last phase. A person learns between two attempts and a 
 **Weapons compared** (`node tests/tools/weapons.ts`, practice waves without other equipment): all classes deal 39 to 44 damage per second on paper. The bot gets furthest with greatsword and spear (wave 17 to 22) and least far with hammer and daggers (wave 12 to 16), because it does not use a second of stillness or a thrown blade as well as a person can.
 
 **Automatic traveller, version 0.3** (the longsword without any equipment): it walks to 33 goals from the first fire to the shaft. It knows every way, so it needs only 7 to 8 minutes. It finds about 1200 gold, enough for 9 of the 10 steps. A careless one falls below 30 % health at every seal, but it never died, because it drinks in time. People will die more often.
+
+## The Frost Caverns
+
+Ice and cold are in `src/content/frost.ts`, the enemies in `frostEnemies.ts`.
+
+| Thing           | Value                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| Ice             | The hero needs 5 times as long to reach full speed and 9 times as long to stop. Whoever is thrown slides far |
+| Cold            | Each blow adds 12 to 50 %. Up to 38 % slower. Begins to fade after 2.2 s                                     |
+| Frozen          | At 100 % the hero stands still for 1.1 s. Every key press breaks off 0.16 s. Then 4.5 s safe from it         |
+| Armour of ice   | Two plates. A heavy blow takes one, the end of a combo half of one, fire melts them. 30 % still gets through |
+| Ice of a wraith | Holds everything off for 11 s. One hit on the wraith or one heavy blow breaks it                             |
+| Frost vent      | Warns 0.95 s, blows 1.5 s over 5.4 m. Pushes with 3.4 m/s and freezes in a little over a second              |
+
+**Who arrives here:** eight travellers who cleared the Old Mine came with level 10 to 11, 205 to 289 health, armour that holds off 36 to 51 %, and 116 to 186 damage per second. They left with level 16 to 19, 305 to 458 health and 254 to 457 damage per second.
+
+| Style       | Skill | Time     | Deaths on the way | Tries for the Warden           |
+| ----------- | ----: | -------- | ----------------: | ------------------------------ |
+| sword       |   0.4 | 23.7 min |                 2 | 1                              |
+| juggernaut  |   0.4 | 20.2 min |                 0 | 1                              |
+| lancer      |   0.4 | -        |                 - | gave up after 25 minutes there |
+| executioner |  0.65 | 16.7 min |                 0 | 1                              |
+| sword       |  0.65 | 19.9 min |                 1 | 1                              |
+| shadow      |  0.65 | 24.0 min |                 3 | 1                              |
+| duelist     |  0.65 | 28.0 min |                 5 | 1                              |
+| lancer      |  0.65 | 21.7 min |                 2 | 2                              |
+| juggernaut  |  0.65 | -        |                 - | gave up after 25 minutes there |
+
+These journeys were made with 9 damage for the Warden. She was easier than the Foreman, so she has 11.5 now.
+
+**The Frost Warden** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 2`): eight heroes with what they found on their own, four fights each.
+
+| Skill | Won      | Time of a victory |
+| ----: | -------- | ----------------- |
+|   0.3 | 1 of 32  | 1:53              |
+|   0.6 | 11 of 32 | 2:32              |
+|   0.9 | 21 of 32 | 2:57              |
+
+Nearly everybody who loses falls in the last phase. Her strongest blow takes 16 % of the health on average and 21 % at most.
 
 ## Practice waves
 
@@ -188,3 +238,5 @@ Small rooms with endless waves, in the title menu.
 | 0.6     | The Foreman: 12750 health instead of 6600, five new moves, strings, phases at 70 and 38 %     | Feedback: beaten at the first try within two minutes                  |
 
 **Test bots, version 0.2** (5 runs each through all rooms): a careless bot reaches wave 13 on average, a middling one 19, an attentive one 22. In 0.1 the numbers were 12 and 19. Bots do not feel stress and do not enjoy anything, so this only shows that skill pays off and that no single danger dominates.
+| 0.6 | Champions call only small helpers, and those leave when the champion is left alone | The Colossus called ice golems. 44 deaths of one traveller in one corner |
+| 0.6 | The Frost Warden: damage 9 to 11.5 | Travellers beat her three times as often as the Foreman |

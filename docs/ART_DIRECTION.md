@@ -84,7 +84,7 @@ Vertex budgets: hero 13,000 plus 2,000 to 8,000 for each piece of equipment (hid
 
 ### Equipment on the body
 
-Three armour families (leather, chain, plate) are sculpted for each of the five body slots. That is 15 parts, all on the same skeleton, so every mix fits. Each family will get a new look in each layer, through different parts, materials and trim. Unique items have their own parts. The hero's red cloth is always visible, so the player never loses sight of the character: a helmet pushes the hood back, but the cape stays.
+Three armour families (leather, chain, plate) are sculpted for each of the five body slots. That is 15 parts, all on the same skeleton, so every mix fits. Each family gets a new look in each layer. In the Frost Caverns (pieces from level 11 on) five extra parts of fur and ice lie on top of all three families (`art/models/frostWear.ts`), and the material itself freezes over: rime in the hollows, colder metal. The names change as well, for example Sealskin, Rimed or Icebound. Unique items have their own parts. The hero's red cloth is always visible, so the player never loses sight of the character: a helmet pushes the hood back, but the cape stays.
 
 Each weapon class has its own stance and its own attack clips (`heroStyles.ts`). The pictures of the pieces in the bag are taken from the same models while the game runs (`portraits.ts`), so they always match.
 

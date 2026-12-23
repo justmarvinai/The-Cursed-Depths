@@ -176,7 +176,7 @@ function driller(): Sculpt {
     min: [-0.78, -0.02, -0.44],
     max: [0.78, 1.84, 0.46],
     cell: 0.0094,
-    vertices: 9000,
+    vertices: 8000,
     crowd: 0.4,
     rig: RIGS.driller,
   };

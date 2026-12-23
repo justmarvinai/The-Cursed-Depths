@@ -10,7 +10,7 @@ import type { WeaponClass } from '../content/weapons.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
 import { GameView } from '../render/gameView.ts';
-import { ModelLibrary } from '../render/models/library.ts';
+import { ModelLibrary, TREASURES } from '../render/models/library.ts';
 import { QUALITY, type QualityLevel } from '../render/quality.ts';
 import type { WorldMesh } from '../render/scene/worldMesh.ts';
 import { TILT } from '../render/stage.ts';
@@ -185,6 +185,7 @@ export class Game {
     const sounds = this.audio.prepare(layer > 1);
     await this.library.need(1, (share) => ui.set({ progress: 0.02 + share * 0.33 }));
     // Whoever has been further down may carry things from there.
+    if (saved) await this.library.need(TREASURES);
     const deepest = Math.max(layer, ...Object.keys(saved?.fogs ?? {}).map(Number));
     for (let next = 2; next <= deepest; next++) await this.library.need(next);
     ui.set({ step: TEXT.loading.map, progress: 0.38 });
@@ -207,7 +208,12 @@ export class Game {
     this.view.fade = 0;
     this.last = performance.now();
     requestAnimationFrame(this.frame);
-    // Quietly, so the way down does not have to wait for the network later.
+    // Quietly, so neither a rare find nor the way down has to wait for the network later.
+    const learn = (): void => this.view?.learn();
+    void this.library
+      .need(TREASURES)
+      .then(learn)
+      .catch(() => undefined);
     for (let next = 2; next <= LAYERS; next++) void this.library.need(next).catch(() => undefined);
   }
 

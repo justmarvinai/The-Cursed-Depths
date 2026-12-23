@@ -184,7 +184,7 @@ function trader(): Sculpt {
     min: [-0.66, -0.02, -0.45],
     max: [0.66, 1.82, 0.42],
     cell: 0.009,
-    vertices: 14000,
+    vertices: 12200,
     rig: RIGS.trader,
   };
 }
@@ -422,7 +422,7 @@ function cart(): Sculpt {
     min: [-1.02, -0.01, -0.72],
     max: [1.82, 2.16, 0.72],
     cell: 0.0125,
-    vertices: 17000,
+    vertices: 14500,
   };
 }
 

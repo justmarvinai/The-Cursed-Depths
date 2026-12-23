@@ -247,7 +247,7 @@ function timberGuard(): Sculpt {
     min: [-0.9, -0.02, -0.5],
     max: [0.9, 2.02, 0.42],
     cell: 0.0105,
-    vertices: 10000,
+    vertices: 8800,
     crowd: 0.4,
     rig: RIGS.timberGuard,
   };

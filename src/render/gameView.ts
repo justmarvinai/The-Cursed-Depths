@@ -150,10 +150,15 @@ export class GameView {
           Array.from({ length: poolSize(kind) }, () => this.createActor(kind)),
         );
     if (isFrozen(map)) this.effects.frost.build(this.stage.library, this.stage.detail);
-    this.hero.wardrobe.learn();
-    this.portraits?.learn();
+    this.learn();
     this.boss.freeze(isFrozen(map));
     this.effects.fx.enter(isFrozen(map));
+  }
+
+  /** More models have arrived: the hero and the pictures of the bag may use them from now on. */
+  learn(): void {
+    this.hero.wardrobe.learn();
+    this.portraits?.learn();
   }
 
   /** Builds another map in the background. */

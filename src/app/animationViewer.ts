@@ -10,7 +10,7 @@ import { HeroActor } from '../render/characters/heroActor.ts';
 import { WardenActor } from '../render/characters/wardenActor.ts';
 import { createReflections } from '../render/environment.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
-import { ModelLibrary } from '../render/models/library.ts';
+import { ModelLibrary, TREASURES } from '../render/models/library.ts';
 import { groundHeight } from '../render/scene/ground.ts';
 import { CORPSE_TIME } from '../sim/entities/enemy.ts';
 import { RoomField } from '../sim/room/field.ts';
@@ -30,6 +30,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   renderer.toneMappingExposure = 1.3;
   const library = new ModelLibrary();
   await library.need(1);
+  await library.need(TREASURES);
   await library.need(2);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();

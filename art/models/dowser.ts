@@ -231,7 +231,7 @@ function dowser(): Sculpt {
     min: [-0.56, -0.02, -0.38],
     max: [0.56, 1.68, 0.42],
     cell: 0.0088,
-    vertices: 9000,
+    vertices: 8000,
     crowd: 0.4,
     rig: RIGS.dowser,
   };

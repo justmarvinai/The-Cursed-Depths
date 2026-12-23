@@ -432,7 +432,7 @@ function foreman(): Sculpt {
     min: [-1.05, -0.02, -0.72],
     max: [1.05, 2.52, 0.5],
     cell: 0.0115,
-    vertices: 17500,
+    vertices: 15500,
     rig: RIGS.foreman,
   };
 }

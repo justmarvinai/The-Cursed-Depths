@@ -13,16 +13,23 @@ export interface LoadedModel {
   bones: string[];
 }
 
-/** The first download holds only what the first layer needs. The rest follows while somebody plays. */
-const layerOf = (name: string): number =>
-  UNIQUES.find((u) => u.id === name)?.layer ?? (/^frost/.test(name) ? 2 : 1);
+/** The unique pieces of the first layer. Nobody owns one in the first minutes, except the Foreman. */
+export const TREASURES = 0;
+
+/** The first download holds only what the first minutes need. The rest follows while somebody plays. */
+const groupOf = (name: string): number => {
+  if (name === 'foremans-maul') return 1;
+  const layer = UNIQUES.find((u) => u.id === name)?.layer;
+  if (layer) return layer === 1 ? TREASURES : layer;
+  return /^frost/.test(name) ? 2 : 1;
+};
 
 /** Loads the baked models once and hands out their geometry. */
 export class ModelLibrary {
   private readonly models = new Map<string, LoadedModel>();
   private readonly groups = new Map<number, Promise<void>>();
 
-  /** Models of one layer. Everything that is not special to a deeper layer belongs to the first. */
+  /** Models of one layer, or the treasures. What is not special to a deeper layer belongs to the first. */
   need(layer: number, onProgress?: (share: number) => void): Promise<void> {
     let group = this.groups.get(layer);
     if (!group) {
@@ -37,7 +44,7 @@ export class ModelLibrary {
   private async load(layer: number, onProgress?: (share: number) => void): Promise<void> {
     const entries = Object.entries(urls)
       .map(([path, url]) => ({ name: path.replace(/^.*\/(.*)\.bin$/, '$1'), url }))
-      .filter(({ name }) => layerOf(name) === layer);
+      .filter(({ name }) => groupOf(name) === layer);
     let done = 0;
     await Promise.all(
       entries.map(async ({ name, url }) => {
