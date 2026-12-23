@@ -73,7 +73,7 @@ export const JUNGLE_SOUNDS = {
   },
   warnRootStomp: {
     variants: 2,
-    gain: 0.7,
+    gain: 0.95,
     echo: 0.3,
     make: (r) =>
       blend(
@@ -86,8 +86,8 @@ export const JUNGLE_SOUNDS = {
           ),
           1.1,
         ],
-        [creak(r, 0.6, 500, 1300), 0.7, 0.04],
-        [knock(r, 210, 0.12), 0.7, 0.05],
+        [creak(r, 0.66, 500, 1300), 1.6, 0.04],
+        [knock(r, 330, 0.12), 0.7, 0.05],
       ),
   },
   warnSpitGlobs: {
@@ -167,7 +167,7 @@ export const JUNGLE_SOUNDS = {
   },
   warnNip: {
     variants: 2,
-    gain: 0.6,
+    gain: 0.95,
     echo: 0.2,
     make: (r) =>
       blend(
@@ -322,7 +322,8 @@ export const JUNGLE_SOUNDS = {
           0.7,
           [thud(0.5, 170, 48, 0.4), 1.4],
           [knock(r, 120, 0.22), 1],
-          [rubble(r, 0.6, 30, 260, 1500), 0.9, 0.03],
+          [knock(r, 370, 0.12), 1.3],
+          [rubble(r, 0.6, 34, 400, 2200), 2, 0.02],
           [tear(r, 0.34, 700, 300), 0.5, 0.04],
         ),
         1.4,
@@ -444,10 +445,10 @@ export const JUNGLE_SOUNDS = {
       // A hollow shell on stone, and legs in the air
       const out = blend(
         1.2,
-        [knock(r, 105, 0.34), 1.6],
-        [thud(0.3, 160, 62, 0.24), 1.1],
-        [knock(r, 128, 0.22), 0.8, 0.26],
-        [knock(r, 150, 0.16), 0.5, 0.44],
+        [knock(r, 245, 0.34), 1.6],
+        [thud(0.3, 160, 72, 0.2), 0.8],
+        [knock(r, 300, 0.22), 0.9, 0.26],
+        [knock(r, 350, 0.16), 0.6, 0.44],
       );
       return mix(
         out,
@@ -699,7 +700,7 @@ export const JUNGLE_SOUNDS = {
     gain: 0.45,
     echo: 0.1,
     make: (r) =>
-      blend(0.32, [pluck(squelch(r, 0.28, 240, 520), 0.008, 0.24), 1.3], [thud(0.12, 130, 70, 0.09), 0.6]),
+      blend(0.32, [pluck(squelch(r, 0.28, 380, 760), 0.008, 0.24), 1.3], [thud(0.12, 150, 90, 0.08), 0.35]),
   },
   fenceGrows: {
     variants: 2,
@@ -710,7 +711,7 @@ export const JUNGLE_SOUNDS = {
         0.9,
         [swell(tear(r, 0.8, 300, 1200), 0.6, 0.9), 1.3],
         [rubble(r, 0.8, 34, 260, 1500), 0.9],
-        [thud(0.4, 110, 52, 0.34), 1, 0.02],
+        [thud(0.4, 130, 62, 0.3), 0.6, 0.02],
       ),
   },
 

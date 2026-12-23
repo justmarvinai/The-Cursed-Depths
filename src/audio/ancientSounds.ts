@@ -307,7 +307,8 @@ export const ANCIENT_SOUNDS = {
           1,
           [thud(0.7, 210, 42, 0.55), 1.7],
           [knock(r, 92, 0.34), 1.3],
-          [rubble(r, 0.9, 50, 220, 1700), 1.2, 0.03],
+          [knock(r, 310, 0.16), 1.5],
+          [rubble(r, 0.9, 60, 350, 2400), 2.4, 0.02],
           [tear(r, 0.4, 700, 260), 0.6, 0.04],
         ),
         1.7,
@@ -333,7 +334,7 @@ export const ANCIENT_SOUNDS = {
   },
   petalCut: {
     variants: 4,
-    gain: 0.55,
+    gain: 0.85,
     echo: 0.25,
     make: (r) =>
       blend(
@@ -361,7 +362,7 @@ export const ANCIENT_SOUNDS = {
     make: (r) => {
       // Six shutters of bark fall shut
       const out = silence(1);
-      for (let i = 0; i < 6; i++) mix(out, knock(r, 150 - i * 9, 0.2), 1, 0.1 + i * 0.07);
+      for (let i = 0; i < 6; i++) mix(out, knock(r, 330 - i * 22, 0.18), 1.1, 0.1 + i * 0.07);
       mix(
         out,
         swell(
@@ -371,7 +372,7 @@ export const ANCIENT_SOUNDS = {
         ),
         1,
       );
-      return mix(out, beats(1, [0.6, 0.78], 62), 0.9);
+      return mix(out, beats(1, [0.6, 0.78], 70), 0.6);
     },
   },
   heartOpens: {
