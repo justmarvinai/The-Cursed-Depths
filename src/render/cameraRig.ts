@@ -13,6 +13,10 @@ export class CameraRig {
   focus: { x: number; z: number } | null = null;
   /** Something so important that the camera looks at it as well. */
   drawn: { x: number; z: number } | null = null;
+  /** A boss in the middle of a fight. The camera keeps it in the picture. */
+  foe: { x: number; z: number } | null = null;
+  private lean = 0;
+  private lastFoe = { x: 0, z: 0 };
   private pull = 0;
   private last = { x: 0, z: 0 };
   /** Small practice rooms keep the camera near their middle. */
@@ -28,7 +32,7 @@ export class CameraRig {
   snap(x: number, z: number): void {
     this.x = this.focus?.x ?? this.clampX(x);
     this.z = this.focus?.z ?? this.clampZ(z);
-    this.trauma = this.kickX = this.kickZ = this.punch = this.pull = 0;
+    this.trauma = this.kickX = this.kickZ = this.punch = this.pull = this.lean = 0;
   }
 
   shake(amount: number): void {
@@ -61,6 +65,15 @@ export class CameraRig {
     const share = this.roomy ? 1 : 0.72;
     this.pull += ((this.drawn ? 0.55 : 0) - this.pull) * damp(2.2, dt);
     if (this.drawn) this.last = this.drawn;
+    this.lean += ((this.foe ? 1 : 0) - this.lean) * damp(1.6, dt);
+    if (this.foe) this.lastFoe = this.foe;
+    if (this.lean > 0.001) {
+      // Most of all upwards, where the bar of the boss covers the picture.
+      const dx = clamp((this.lastFoe.x - x) * 0.3, -3, 3);
+      const dz = this.lastFoe.z - z;
+      x += dx * this.lean;
+      z += clamp(dz * (dz < 0 ? 0.46 : 0.3), -3.4, 2) * this.lean;
+    }
     const { last, pull } = this;
     x += (last.x - x) * pull;
     z += (last.z - z) * pull;

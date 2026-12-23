@@ -283,15 +283,16 @@ export const TEXT = {
   ending: {
     title: 'The Way Down',
     lines: [
-      'Behind you the hammers have stopped. For the first time since spring, the Old Mine is quiet.',
-      'Below, the cold begins. Three seals are still missing, and something down there is awake.',
+      'Behind you the lake is still. Nobody keeps watch any more, and nobody has to.',
+      'Warm air climbs out of the shaft. A little further down it is hot, and something glows there that is not a lamp. Two seals are still missing.',
     ],
-    explore: 'Stay in the mine',
-    more: 'The Frost Caverns open in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
+    explore: 'Stay in the caverns',
+    more: 'The Lava Chambers open in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
     charLevel: 'Level',
   },
   records: {
     title: 'Records',
+    all: 'All games',
     played: 'Time below',
     games: 'Games begun',
     slain: 'Slain',

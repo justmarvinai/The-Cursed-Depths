@@ -15,7 +15,7 @@ import { MARK } from './groundMarks.ts';
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
 const OWNER = { web: 5e6, nova: 6e6, vent: 7e6 } as const;
-const COUNT = { bolts: 8, globs: 4, wards: 4, novas: 5 } as const;
+const COUNT = { bolts: 34, globs: 4, wards: 4, novas: 5 } as const;
 /** Powder snow that a step or a blow throws up. */
 export const POWDER: Rgb = [0.34, 0.42, 0.5];
 const WHITE: Rgb = [0.62, 0.72, 0.82];
@@ -28,7 +28,10 @@ const v = new THREE.Vector3();
 export class FrostEffects {
   readonly group = new THREE.Group();
   private readonly fx: Emitter;
-  private readonly bolts: THREE.Mesh[] = [];
+  private bolts: THREE.InstancedMesh | null = null;
+  private readonly place = new THREE.Matrix4();
+  private readonly turn = new THREE.Quaternion();
+  private readonly size = new THREE.Vector3(1.35, 1.35, 1.35);
   private readonly globs: THREE.Mesh[] = [];
   private readonly wards: { mesh: THREE.Mesh; look: GlassMaterial }[] = [];
   private readonly novas: { mesh: THREE.Mesh; look: GlassMaterial }[] = [];
@@ -76,7 +79,10 @@ export class FrostEffects {
     const { geometry } = library.get('frostBolt');
     const look = createSculptMaterial(detail, 0.8);
     look.u.uAura.value.setRGB(0.12, 0.36, 0.7);
-    for (let i = 0; i < COUNT.bolts; i++) this.bolts.push(this.add(new THREE.Mesh(geometry, look)));
+    this.bolts = new THREE.InstancedMesh(geometry, look, COUNT.bolts);
+    this.bolts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.bolts.count = 0;
+    this.add(this.bolts);
   }
 
   clear(): void {
@@ -171,17 +177,17 @@ export class FrostEffects {
     return false;
   }
 
-  private powder(x: number, z: number, count: number, radius: number, angle: number): void {
+  powder(x: number, z: number, count: number, radius: number, angle: number): void {
     this.fx.dust(x, 0.05, z, count, radius, 1.8, 0.32, POWDER, 0.5, 0.8);
     this.fx.sparks(x, 0.08, z, angle, 0.7, count, 4, ICE);
   }
 
-  private puff(x: number, y: number, z: number, count: number, radius: number): void {
+  puff(x: number, y: number, z: number, count: number, radius: number): void {
     this.fx.dust(x, y, z, count, radius, 1.4, 0.42, WHITE, 0.34, 1);
   }
 
   /** Something heavy meets the ice. */
-  private crash(x: number, z: number, size: number, angle: number): void {
+  crash(x: number, z: number, size: number, angle: number): void {
     const { fx } = this;
     fx.marks.add(MARK.crack, x, z, 1.1 * size, 9, 0x18303e);
     fx.marks.add(MARK.ring, x, z, 1.6 * size, 0.35, 0x9fdcff, { power: 0.9 });
@@ -242,6 +248,7 @@ export class FrostEffects {
         marks.add(MARK.sector, e.x, e.z, e.radius, e.duration, DANGER, { owner: OWNER.nova + e.nova });
         break;
       case 'iceBurst':
+        if (e.spikes) return false;
         marks.add(MARK.ring, e.x, e.z, e.radius * 1.2, 0.38, 0x9fdcff, { power: 2 });
         marks.add(MARK.burst, e.x, e.z, e.radius * 1.1, 0.45, 0x3090ff, { power: 1.5 });
         marks.add(MARK.crack, e.x, e.z, e.radius * 0.7, 10, 0x18303e);
@@ -352,18 +359,24 @@ export class FrostEffects {
   }
 
   private showShots(world: World, alpha: number): void {
+    const { bolts } = this;
+    if (!bolts) return;
     const { list } = world.shots;
-    this.bolts.forEach((mesh, i) => {
+    const n = Math.min(list.length, COUNT.bolts);
+    for (let i = 0; i < n; i++) {
       const s = list[i];
-      mesh.visible = s !== undefined;
-      if (!s) return;
       const x = lerp(s.px, s.x, alpha);
       const z = lerp(s.pz, s.z, alpha);
-      mesh.position.set(x, groundHeight(x, z) + FLIGHT, z);
-      mesh.quaternion.setFromUnitVectors(UP, v.set(dirX(s.angle), 0, dirZ(s.angle)));
-      mesh.scale.setScalar(1.35);
+      this.turn.setFromUnitVectors(UP, v.set(dirX(s.angle), 0, dirZ(s.angle)));
+      bolts.setMatrixAt(
+        i,
+        this.place.compose(v.set(x, groundHeight(x, z) + FLIGHT, z), this.turn, this.size),
+      );
       this.fx.flare(x, FLIGHT, z, 0.34, [0.5, 1.4, 2.6], 0.12, 0.6);
-    });
+    }
+    bolts.count = n;
+    bolts.visible = n > 0;
+    if (n > 0) bolts.instanceMatrix.needsUpdate = true;
   }
 
   private showWebs(world: World): void {
@@ -406,8 +419,9 @@ export class FrostEffects {
 
   /** The body swells with ice until it bursts. */
   private showNovas(world: World): void {
+    const swelling = world.cold.novas.filter((n) => n.damage === null);
     this.novas.forEach(({ mesh, look }, i) => {
-      const n = world.cold.novas[i];
+      const n = swelling[i];
       mesh.visible = n !== undefined;
       if (!n) return;
       const t = 1 - n.wait / NOVA.wait;

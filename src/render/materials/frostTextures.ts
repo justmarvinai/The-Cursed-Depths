@@ -40,11 +40,12 @@ void surface(vec2 uv, out vec3 c, out float h, out float r){
 export const LAKE_GLSL = /* glsl */ `
 void surface(vec2 uv, out vec3 c, out float h, out float r){
   vec2 warp=vec2(fbm(uv*3.,3.,3.,4),fbm(uv*3.,3.,9.,4));
-  vec3 k=cells(uv*3.+warp*1.1,3.,.95,1.), k2=cells(uv*8.+warp*1.6,8.,.95,2.);
+  // Long cracks that are nearly straight, and broken off here and there. Bent ones would look like water.
+  vec3 k=cells(uv*2.+warp*.24,2.,1.,1.), k2=cells(uv*7.+warp*.5,7.,1.,2.);
   float f=fbm(uv*26.,26.,5.,3);
-  float some=smoothstep(-.05,.22,fbm(uv*3.,3.,31.,3));
-  float line=smoothstep(.022,.0,k.y+f*.02), fan=smoothstep(.16,.0,k.y)*smoothstep(.1,.45,fbm(uv*vec2(46.,46.),46.,12.,3)+.2);
-  float thin=smoothstep(.02,.0,k2.y+f*.02)*some;
+  float some=smoothstep(.06,.3,fbm(uv*3.,3.,31.,3)), most=smoothstep(-.16,.06,fbm(uv*4.,4.,37.,3));
+  float line=smoothstep(.014,.0,k.y+f*.012)*most, fan=smoothstep(.1,.0,k.y)*smoothstep(.1,.45,fbm(uv*vec2(46.,46.),46.,12.,3)+.2)*most;
+  float thin=smoothstep(.016,.0,k2.y+f*.02)*some;
   float cloud=smoothstep(-.1,.5,fbm(uv*5.+warp,5.,15.,5));
   vec3 b=cells(uv*30.+warp*3.,30.,.9,6.);
   float bubbles=step(.78,fract(b.z*7.3))*smoothstep(.2,.12,b.x)*smoothstep(.05,.35,fbm(uv*6.,6.,51.,3));

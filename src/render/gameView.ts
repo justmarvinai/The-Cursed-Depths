@@ -3,6 +3,7 @@ import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import { FrostWarden } from '../sim/entities/warden.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
 import { CameraRig } from './cameraRig.ts';
@@ -12,6 +13,7 @@ import { GolemActor, HunterActor, WraithActor } from './characters/frostEnemy.ts
 import { HeroActor } from './characters/heroActor.ts';
 import { DrillerActor, ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { RatActor } from './characters/ratActor.ts';
+import { WardenActor } from './characters/wardenActor.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
@@ -233,6 +235,10 @@ export class GameView {
       this.hero.hurt(event.angle, world.player.facing, event.heavy);
       this.hurt = Math.min(1, this.hurt + (event.heavy ? 0.9 : 0.55));
     }
+    if (event.type === 'block') {
+      const actor = this.active.get(event.enemy)?.actor;
+      if (actor instanceof WardenActor) actor.knock();
+    }
     if (event.type === 'trader') this.trader.greet();
     else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
     this.effects.handle(event, world);
@@ -302,6 +308,17 @@ export class GameView {
         }
         cursed.position.set(e.x, 2.9, e.z + 0.9);
         cursed.intensity = actor.glow;
+      } else if (actor instanceof WardenActor) {
+        const { warden } = this.effects.boss;
+        warden.follow(world, e, actor, alpha, dt);
+        cursed.color.setHex(0x68bcff);
+        if (e instanceof FrostWarden && e.beam.on) {
+          cursed.position.copy(warden.touch);
+          cursed.intensity = 34;
+        } else {
+          cursed.position.set(actor.heart.x, 2.5, actor.heart.z + 1);
+          cursed.intensity = actor.glow + actor.charge * 16;
+        }
       }
       if (trail)
         this.effects.enemyTrail(e.id, e.state === 'attack' || (e.state === 'recover' && e.t < 0.05), trail);
@@ -323,6 +340,7 @@ export class GameView {
     if (this.debug.mesh.visible) this.debug.update(world);
     this.camera.drawn =
       world.realm?.bosses.find((b) => b.phase === 'intro')?.spot ?? world.prologue?.speaker ?? null;
+    this.camera.foe = world.realm?.bosses.find((b) => b.active && b.phase !== 'intro')?.body ?? null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;

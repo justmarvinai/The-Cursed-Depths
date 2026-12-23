@@ -61,6 +61,10 @@ export class FrostWarden extends Boss<Special> {
     return this.state === 'approach' || (this.state === 'windup' && this.attack?.kind !== 'roar');
   }
 
+  override get open(): boolean {
+    return super.open || (this.aside > 0 && this.state !== 'dead');
+  }
+
   protected override anywhere(a: EnemyAttack): boolean {
     return super.anywhere(a) || a === MOVES.gale || a === MOVES.spikes;
   }

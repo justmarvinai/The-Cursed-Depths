@@ -100,6 +100,11 @@ export abstract class Boss<Special extends string = string> extends Enemy {
     return this.series.length > 0 && this.state !== 'approach';
   }
 
+  /** Nothing protects it right now: strike. */
+  get open(): boolean {
+    return this.state === 'stagger';
+  }
+
   /** Wants to begin the next phase as soon as its hands are free. */
   protected get roused(): boolean {
     const { phases } = this.plan;

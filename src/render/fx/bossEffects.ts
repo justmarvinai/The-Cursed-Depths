@@ -4,14 +4,17 @@ import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
 import type { BossView } from '../scene/bossView.ts';
-import { CURSE, DANGER, DUST, type Emitter, PALE, type Rgb, r, STEEL } from './emitter.ts';
+import { CURSE, DANGER, DUST, type Emitter, ICE, PALE, type Rgb, r, STEEL } from './emitter.ts';
+import type { FrostEffects } from './frostEffects.ts';
 import { MARK } from './groundMarks.ts';
+import { WardenEffects } from './wardenEffects.ts';
 
 const GOLD: Rgb = [4.6, 3.1, 1.1];
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
-/** Everything the Foreman does to the hall, and what happens to him. */
+/** Everything a boss does to the hall, and what happens to it. The moves of the Foreman are painted here as well. */
 export class BossEffects {
+  readonly warden: WardenEffects;
   private readonly fx: Emitter;
   private readonly view: BossView;
   /** How far each line of breaking ground has been drawn. */
@@ -26,20 +29,31 @@ export class BossEffects {
   private fallen = false;
   private shaken = 0;
 
-  constructor(fx: Emitter, view: BossView) {
+  constructor(fx: Emitter, view: BossView, frost: FrostEffects) {
     this.fx = fx;
     this.view = view;
+    this.warden = new WardenEffects(fx, view, frost);
+  }
+
+  /** What stone and steel throw up here. */
+  private get spark(): Rgb {
+    return this.fx.frozen ? ICE : STEEL;
   }
 
   clear(): void {
     this.drawn.clear();
     this.waves.clear();
     this.view.clear();
+    this.warden.clear();
     this.fallen = false;
   }
 
   /** The warnings on the floor. */
   windup(e: EventOf<'windup'>, world: World): void {
+    if (e.kind === 'frostWarden') {
+      this.warden.windup(e, world);
+      return;
+    }
     const { marks } = this.fx;
     const body = world.enemies.find((n) => n.id === e.enemy);
     const a = ENEMIES[e.kind].attacks.find((n) => n.id === e.attack);
@@ -76,6 +90,10 @@ export class BossEffects {
   }
 
   strike(e: EventOf<'strike'>): void {
+    if (e.kind === 'frostWarden') {
+      this.warden.strike(e);
+      return;
+    }
     const { fx } = this;
     const { marks, lights, camera } = fx;
     const ahead = (d: number): [number, number] => [e.x + dirX(e.facing) * d, e.z + dirZ(e.facing) * d];
@@ -194,6 +212,7 @@ export class BossEffects {
         });
         break;
       case 'land':
+        if (e.kind === 'frostWarden') this.warden.handle(e);
         if (e.kind !== 'foreman') break;
         this.crash(e.x + dirX(e.facing) * 1.2, e.z + dirZ(e.facing) * 1.2, 2.3, e.facing);
         break;
@@ -202,12 +221,19 @@ export class BossEffects {
           fx.dust(e.x, y, e.z, 14, 0.6, 2.8, 0.7, DUST, 0.65, 1.7);
           fx.chunks(fx.debris, e.x, y, e.z, e.angle, 6, 5, 1);
         }
-        fx.sparks(e.x, 1.2, e.z, e.angle, 1.2, 40, 11, STEEL);
-        marks.add(MARK.crack, e.x, e.z, 1.7, 30, 0x0c090b);
-        lights.flash(e.x, 1.6, e.z, 0xffc890, 34, 0.45);
+        fx.sparks(e.x, 1.2, e.z, e.angle, 1.2, 40, 11, this.spark);
+        if (fx.frozen) this.warden.handle(e);
+        marks.add(MARK.crack, e.x, e.z, 1.7, 30, fx.frozen ? 0x18303e : 0x0c090b);
+        lights.flash(e.x, 1.6, e.z, fx.frozen ? 0xa0dcff : 0xffc890, 34, 0.45);
         camera.shake(1);
         camera.hit(0.05);
         this.shaken = 1.6;
+        break;
+      case 'iceBurst':
+      case 'bareIce':
+      case 'gale':
+      case 'pillarWorn':
+        this.warden.handle(e);
         break;
       case 'graveSeal':
         fx.motes(e.x, 0.8, e.z, 90, 0.6, 2.4, CURSE, 2, 0.07);
@@ -259,9 +285,9 @@ export class BossEffects {
         const z = s.z + dirZ(s.angle) * far - dirX(s.angle) * side;
         view.burst(x, z, s.angle, r(0.6, 1.05) * size ** 1.6);
         fx.dust(x, 0.05, z, 3, 0.4, 1.4, 0.42, DUST, 0.55, 0.9);
-        fx.sparks(x, 0.2, z, s.angle, 1.6, 3, 6, STEEL);
+        fx.sparks(x, 0.2, z, s.angle, 1.6, 3, 6, this.spark);
         if (Math.floor(far / 0.52) % 3 === 0) {
-          fx.marks.add(MARK.crack, x, z, 0.95, 9, 0x0c090b);
+          fx.marks.add(MARK.crack, x, z, 0.95, 9, fx.frozen ? 0x18303e : 0x0c090b);
           fx.chunks(fx.debris, x, 0.2, z, s.angle, 2, 4, 0.8);
         }
       }
@@ -269,12 +295,14 @@ export class BossEffects {
       fx.camera.shake(dt * 1.4 * size ** 3);
     }
     this.runRings(world);
+    this.warden.storm(world, dt);
     this.shaken = Math.max(0, this.shaken - dt);
     if (this.shaken > 0) fx.camera.shake(dt * 1.6);
 
     const fight = world.realm?.bosses.find((b) => b.body !== null);
     const body = fight?.body;
     if (!fight || !body) return;
+    const giant = body.def.kind === 'foreman';
     if (footfalls !== this.steps) {
       this.steps = footfalls;
       const run = body.attack?.kind === 'charge' && body.state === 'attack';
@@ -282,9 +310,9 @@ export class BossEffects {
       const near = Math.hypot(body.x - world.player.x, body.z - world.player.z) < 14;
       if (near && fight.active) fx.camera.shake(run ? 0.22 : 0.1);
     }
-    if (body.state === 'attack' && body.attack?.kind === 'spin') this.whirl(body);
+    if (giant && body.state === 'attack' && body.attack?.kind === 'spin') this.whirl(body);
     // Rings of sound around the bell
-    if (body.state === 'attack' && body.attack?.kind === 'call') {
+    if (giant && body.state === 'attack' && body.attack?.kind === 'call') {
       const n = Math.floor(body.t / 0.1) + 1;
       if (n > this.rung && n < 6) {
         this.rung = n;
@@ -300,7 +328,7 @@ export class BossEffects {
         );
       }
     }
-    if (body.state === 'dead') {
+    if (giant && body.state === 'dead') {
       if (!this.fallen && body.t > 2.2) {
         this.fallen = true;
         const x = body.x + dirX(body.facing) * 1.6;
@@ -314,7 +342,7 @@ export class BossEffects {
     if (this.timer < 0.05) return;
     this.timer = 0;
     if (body.state === 'dead') {
-      if (body.t > 2.2 && body.t < 6.2) {
+      if (giant && body.t > 2.2 && body.t < 6.2) {
         const along = r(0, 2.8);
         fx.motes(
           body.x + dirX(body.facing) * along,
@@ -346,6 +374,7 @@ export class BossEffects {
           0.09,
         );
     }
+    if (!giant) return;
     if (body.phase > 0 && Math.random() < 0.3 + body.phase * 0.25)
       fx.motes(
         body.x,

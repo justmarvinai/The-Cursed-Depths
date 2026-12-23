@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isBoss } from '../../content/bosses.ts';
 import { ENEMIES } from '../../content/enemies.ts';
 import { CRACK_LINE } from '../../content/hazards.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
@@ -61,8 +62,8 @@ export class Effects {
     this.hazards = new HazardEffects(this.fx);
     this.realm = new RealmEffects(this.fx);
     this.loot = new LootEffects(this.fx, this.beams);
-    this.boss = new BossEffects(this.fx, bossView);
     this.frost = new FrostEffects(this.fx);
+    this.boss = new BossEffects(this.fx, bossView, this.frost);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
     this.group.add(
@@ -74,6 +75,7 @@ export class Effects {
       this.beams.group,
       this.blades.group,
       this.frost.group,
+      this.boss.warden.beam.group,
     );
     for (const t of this.enemyTrails) this.group.add(t.mesh);
   }
@@ -179,7 +181,7 @@ export class Effects {
         break;
       }
       case 'land':
-        if (e.kind === 'foreman') this.boss.handle(e, world);
+        if (isBoss(e.kind)) this.boss.handle(e, world);
         else this.land(e.x, e.z, e.radius);
         break;
       case 'wallSlam': {
@@ -317,7 +319,8 @@ export class Effects {
     const enemy = world.enemies.find((n) => n.id === e.enemy);
     const attack = ENEMIES[e.kind].attacks.find((a) => a.id === e.attack);
     if (!enemy || !attack) return;
-    if (e.kind === 'foreman') this.boss.windup(e, world);
+    const boss = isBoss(e.kind);
+    if (boss) this.boss.windup(e, world);
     const painted = this.frost.windup(e, enemy, world);
     const reach = attack.reach * enemy.size;
     if (painted) {
@@ -344,7 +347,7 @@ export class Effects {
         owner: e.enemy,
         power: 1,
       });
-    } else if (attack.kind === 'swing' && e.heavy && e.kind !== 'foreman')
+    } else if (attack.kind === 'swing' && e.heavy && !boss)
       fx.marks.add(MARK.sector, e.x, e.z, reach + attack.lunge, e.duration, DANGER, {
         angle: enemy.facing,
         arc: attack.arc,
@@ -366,9 +369,10 @@ export class Effects {
     const { fx } = this;
     const { marks, lights, camera } = fx;
     const ahead = (d: number): [number, number] => [e.x + dirX(e.facing) * d, e.z + dirZ(e.facing) * d];
-    if (e.kind === 'foreman') {
+    if (isBoss(e.kind)) {
       this.boss.strike(e);
-      if (/^hammer|^ground|Leap$|^whirl$/.test(e.attack)) this.redTrail(e.enemy, 1.5);
+      if (/^hammer|^ground|Leap$|^whirl$|Thrust|Sweep$|Lunge$|LeapAgain$|Dance$/.test(e.attack))
+        this.redTrail(e.enemy, 1.5);
       return;
     }
     if (this.frost.strike(e)) return;

@@ -307,6 +307,30 @@ export class Emitter {
     }
   }
 
+  /** A line of snow or splinters that the wind drives along. */
+  gust(x: number, y: number, z: number, dx: number, dz: number, speed: number, color: Rgb): void {
+    this.glow.emit(
+      Object.assign(this.spec, {
+        x,
+        y,
+        z,
+        vx: dx * speed,
+        vy: r(-0.6, 0.4),
+        vz: dz * speed,
+        life: r(0.35, 0.6),
+        size: r(0.014, 0.03),
+        grow: 0.6,
+        color,
+        alpha: r(0.25, 0.6),
+        gravity: 0.4,
+        drag: 0.2,
+        shape: SHAPE.spark,
+        streak: 0.05,
+        bounce: 0.3,
+      }),
+    );
+  }
+
   /** One small flame that rises. */
   flame(x: number, y: number, z: number, size: number, color: Rgb, rise = 1.5): void {
     this.glow.emit(

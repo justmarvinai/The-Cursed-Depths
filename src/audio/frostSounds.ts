@@ -4,7 +4,7 @@ import { click, creak, GLASS, rubble, type SoundDef, thud, voice, whoosh } from 
 type Random = () => number;
 
 /** Ice that breaks: many small hard splinters, each with its own note. */
-function shatter(r: Random, length: number, pieces: number, low: number, high: number): Signal {
+export function shatter(r: Random, length: number, pieces: number, low: number, high: number): Signal {
   const out = silence(length);
   for (let i = 0; i < pieces; i++) {
     const at = r() ** 2.2 * (length - 0.12);
@@ -29,7 +29,7 @@ export function strain(length: number, from: number, to: number, fall = 9): Sign
 }
 
 /** Cold air. `u` runs from 0 to 1. */
-const air = (r: Random, length: number, band: (u: number) => number, q = 1.4): Signal =>
+export const air = (r: Random, length: number, band: (u: number) => number, q = 1.4): Signal =>
   filter(whiteNoise(length, r), 'band', (t) => band(t / length), q);
 
 const chitter = (r: Random, count: number, gap: number, from: number, to: number): Signal => {

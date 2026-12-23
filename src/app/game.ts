@@ -1206,7 +1206,7 @@ export class Game {
       points: p.growth.points,
       boss: boss ? boss.spot.id : (champion?.elite?.champion ?? ''),
       bossHealth: foe ? Math.ceil(Math.max(0, foe.health / foe.maxHealth) * 400) / 400 : 1,
-      bossOpen: boss?.body?.state === 'stagger',
+      bossOpen: boss?.body?.open ?? false,
     };
     for (const k of Object.keys(next) as (keyof Hud)[])
       if (hud[k] !== next[k]) {

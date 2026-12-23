@@ -341,13 +341,15 @@ describe('everybody in the frost', () => {
       for (const a of def.attacks) expect(a.windup).toBeGreaterThanOrEqual(a.heavy ? 0.7 : 0.4);
   });
 
-  it('never takes more than a third of a fresh hero at the start of the layer', () => {
+  it('never takes more than a third of the weakest hero who comes down from the mine', () => {
+    // Measured with travellers (tests/tools/heroes.ts): 205 health, and armour that holds 36 %.
+    const arriving = { health: 200, holds: 0.3 };
     for (const kind of Object.keys(ENEMIES) as EnemyKind[]) {
       if (!ENEMIES[kind].cold) continue;
       const w = lake();
       const e = put(w, kind, STONE + 3, 0);
       const most = Math.max(...e.def.attacks.map((a) => a.damage * e.damage));
-      expect(most).toBeLessThan(PLAYER.maxHealth * 0.35);
+      expect(most * (1 - arriving.holds), kind).toBeLessThan(arriving.health * 0.35);
     }
   });
 });

@@ -13,7 +13,7 @@ export interface Note {
 }
 
 export type Layer = 'bed' | 'melody' | 'choir' | 'calm' | 'combat' | 'first' | 'second' | 'third';
-export type TrackName = 'title' | 'mine' | 'foreman';
+export type TrackName = 'title' | 'mine' | 'foreman' | 'frost' | 'warden';
 
 export interface Track {
   /** Beats in a minute. Every bar has four. */
@@ -70,6 +70,11 @@ const CHORDS = {
   Bb: ['Bb2', 'F3', 'Bb3', 'D4', 'F4'],
   C: ['C3', 'G3', 'C4', 'E4', 'G4'],
   Eb: ['Eb2', 'Bb2', 'Eb3', 'G3', 'Bb3'],
+  Am: ['A2', 'E3', 'A3', 'C4', 'E4'],
+  // Neither glad nor sad: the chords of the ice have a hole where the third should be.
+  Do: ['D2', 'A2', 'D3', 'E3', 'A3'],
+  Bo: ['Bb2', 'F3', 'Bb3', 'C4', 'F4'],
+  Go: ['G2', 'D3', 'G3', 'A3', 'D4'],
 } as const;
 type Chord = keyof typeof CHORDS;
 
@@ -247,4 +252,138 @@ const FOREMAN: Track = {
   },
 };
 
-export const TRACKS: Readonly<Record<TrackName, Track>> = { title: TITLE, mine: MINE, foreman: FOREMAN };
+// ---- The Frost Caverns: glasses that sing, drops that fall, and a floor that must not be woken.
+
+const ICE = chords(
+  'Do Do Do Do Bo Bo Do Do Go Go Am Am Bo Bo Do Do ' + 'Do Do F F Bo Bo Am Am Go Go Do Do Eb Eb Am Am',
+);
+/** The melody of the four seals, frozen: every note waits until the one before has faded. */
+const THAW = tune(
+  '-:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 |' +
+    'D5:4 | A4:4 | Bb4:2 A4:2 | F4:4 | -:4 | -:4 | -:4 | -:4 |' +
+    '-:4 | -:4 | D5:4 | A4:4 | C5:2 A4:2 | Bb4:4 | G4:4 | F4:4 |' +
+    'G4:2 Bb4:2 | A4:4 | E4:4 | D4:4 | -:4 | -:4 | -:4 | -:4',
+  'glass',
+  0.95,
+  -0.2,
+);
+/** Which tones of the chord fall, one sixteenth after the other. */
+const FALL = ['4..3..2.....4...', '..4...3.....2...', '4.....3..2......', '......4..3....2.'];
+/** Three and three and two: the ground is never where the foot expects it. */
+const SLIP = ['X..x..x...X.x...', 'X..x..x...X.x.xo', 'X..x..x...X.x...', 'X..x..X..x.xX.xx'];
+const GLIDE = ['0..2..0.1..2.3..', '0..2..0.1..2.32.', '0..3..2.1..2.0..', '0..2..0.3..2.10.'];
+
+/** Drops that fall over the tones of a chord, two octaves up. */
+const drip = (chord: Chord, steps: string, gain: number): Note[] =>
+  [...steps].flatMap((c, i) =>
+    c === '.'
+      ? []
+      : [
+          {
+            at: i / 4,
+            play: 'drops' as const,
+            pitch: pitch(CHORDS[chord][Number(c)]) + 24,
+            length: 0.25,
+            gain: gain * (i === 0 ? 1.1 : 0.8),
+            pan: 0.5 - (i / 15) * 0.9,
+          },
+        ],
+  );
+
+const FROST: Track = {
+  tempo: 66,
+  gain: 1.5,
+  bars: 32,
+  layers: {
+    calm: (bar, round) => {
+      const r = dice(bar, round, 5);
+      const out: Note[] = [];
+      if (bar % 8 === 0) out.push(note(0, 'drone', 'D1', 32, 0.75));
+      out.push(...hold(ICE, bar, 'glass', [4], 0.62, 12));
+      if (bar % 16 >= 6) out.push(...hold(ICE, bar, 'strings', [0, 1], 0.42));
+      if (bar % 16 >= 10) out.push(...hold(ICE, bar, 'choir', [3], 0.32));
+      out.push(...THAW[bar]);
+      if (bar % 8 < 6) out.push(...drip(ICE[bar], FALL[bar % 4], 0.62));
+      if (r() < 0.35)
+        out.push({ ...note(1 + Math.floor(r() * 10) / 4, 'crack', 'D6', 0.25, 0.3), pan: r() - 0.5 });
+      return out;
+    },
+    combat: (bar) => {
+      const out = [
+        ...beat(SLIP[bar % 4], 'bigDrum', 38, 0.6),
+        ...beat('..x..x..x..x..xo', 'skin', 50, 0.75, 0.3),
+        ...beat('x.o.x.o.x.o.x.oo', 'chain', 86, 0.6, -0.4),
+        ...beat('....X.......X...', 'crack', 86, 0.95, 0.1),
+        ...run(ICE[bar], GLIDE[bar % 4], 'bows', 1),
+        ...hold(ICE, bar, 'strings', [2, 3], 0.6),
+        ...drip(ICE[bar], bar % 2 ? '4.3.2.4.3.2.4.3.' : '2.3.4.2.3.4.2.3.', 0.4),
+      ];
+      if (bar % 8 === 0) out.push(note(0, 'boom', 'D1', 4, 0.55));
+      if (bar % 8 === 3) out.push(note(0, 'horn', 'D3', 2, 0.55), note(2, 'horn', 'E3', 2, 0.55));
+      if (bar % 8 === 7) out.push(note(0, 'horn', 'F3', 1.5, 0.6), note(1.5, 'horn', 'A2', 2.5, 0.65));
+      return out;
+    },
+  },
+};
+
+// ---- The Frost Warden: a slow dance that turns into a storm, and at last nothing but the melody.
+
+const WATCH = chords('Dm Dm C C Bb Bb Am Am Gm Gm Dm Dm Eb Eb A A');
+/** Her own song. The horns play it like a signal on a wall that nobody attacks any more. */
+const POST = tune(
+  'A3:3 D3:1 | F3:2 E3:2 | E3:3 C3:1 | G3:4 | D3:3 Bb2:1 | F3:2 D3:2 | E3:4 | -:4 |' +
+    'Bb3:3 G3:1 | D3:2 G3:2 | A3:3 F3:1 | D3:4 | Eb3:3 G3:1 | Bb3:2 G3:2 | A3:4 | C#3:4',
+  'horn',
+  0.85,
+  -0.1,
+);
+const SOLACE = tune(SEALS, 'glass', 1.5, 0);
+const VIGIL = tune(SEALS, 'choir', 1, 0, 0);
+const DUEL = ['X.....x.X..x..x.', 'X.....x.X..x.xxo', 'X.....x.X..x..x.', 'X..x..x.X.xxX.xX'];
+const CUT = ['0.12.012.0.21.0.', '0.12.012.3.21.3.', '0.12.012.0.21.0.', '01230.3.21.3210-'];
+const WHITE_OUT = ['4343434343434343', '3232323232323232'];
+
+const WARDEN: Track = {
+  tempo: 100,
+  gain: 1.05,
+  bars: 16,
+  layers: {
+    first: (bar) => [
+      ...(bar % 8 === 0 ? [note(0, 'drone', 'D1', 32, 0.6), note(0, 'boom', 'D1', 4, 0.65)] : []),
+      ...beat(DUEL[bar % 4], 'bigDrum', 38, 0.66),
+      // Spear on shield
+      ...beat('....X.......X.x.', 'crack', 86, 1.05, 0.15),
+      ...run(WATCH[bar], CUT[bar % 4], 'bows', 1),
+      ...POST[bar],
+      ...drip(WATCH[bar], '4.....3.....2...', 0.55),
+    ],
+    second: (bar) => [
+      ...beat('xoxxoxxoxoxxoxxo', 'skin', 50, 0.7, 0.35),
+      ...beat('..x...x...x...x.', 'chain', 86, 0.8, -0.4),
+      ...hold(WATCH, bar, 'strings', [1, 2, 3], 0.7),
+      ...hold(WATCH, bar, 'choir', [2, 4], 0.62),
+      // Snow that drives across the picture
+      ...run(WATCH[bar], WHITE_OUT[bar % 2], 'bows', 0.42).map((n) => ({
+        ...n,
+        pan: 0.45,
+      })),
+      ...(bar % 8 === 7 ? [note(0, 'rise', 'D4', 4, 0.8)] : []),
+    ],
+    third: (bar) => [
+      ...SOLACE[bar],
+      ...VIGIL[bar],
+      ...beat('..x..x..X..x..xX', 'bigDrum', 38, 0.5),
+      ...beat('x.x.x.x.x.x.x.xx', 'crack', 86, 0.42, -0.3),
+      ...hold(WATCH, bar, 'strings', [2, 3], 0.6, 12),
+      ...(bar % 4 === 0 ? [note(0, 'boom', 'D1', 4, 0.55)] : []),
+    ],
+  },
+};
+
+export const TRACKS: Readonly<Record<TrackName, Track>> = {
+  title: TITLE,
+  mine: MINE,
+  foreman: FOREMAN,
+  frost: FROST,
+  warden: WARDEN,
+};

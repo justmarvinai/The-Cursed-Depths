@@ -236,6 +236,12 @@ function Toast() {
   );
 }
 
+/** Where each boss changes, as a share of its life. */
+const TURNS: Readonly<Record<string, readonly number[]>> = {
+  foreman: BOSS_PLANS.foreman.phases,
+  warden: BOSS_PLANS.frostWarden.phases,
+};
+
 /** The life of a boss, at the top of the screen. The marks show where he changes. */
 function BossBar() {
   const boss = useUi((s) => s.hud.boss);
@@ -263,12 +269,7 @@ function BossBar() {
           <i className={css.lag} />
           <i className={css.blood} />
         </span>
-        {(champion
-          ? CHAMPION.calls
-          : boss === 'warden'
-            ? BOSS_PLANS.frostWarden.phases
-            : BOSS_PLANS.foreman.phases
-        ).map((at) => (
+        {(champion ? CHAMPION.calls : (TURNS[boss] ?? [])).map((at) => (
           <b key={at} className={share <= at ? css.past : ''} style={{ left: `${at * 100}%` }} />
         ))}
       </div>

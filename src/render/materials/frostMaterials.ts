@@ -10,6 +10,13 @@ const SPARKLE = /* glsl */ `
     return step(.9,h.y)*smoothstep(.93,1.,turn)*smoothstep(.36,.0,length(f+(h.xz-.5)*.6));
   }`;
 
+/** Loose snow that lies on the ice of a hall until a storm takes it: middle, half size, and how far it is gone. */
+export const LOOSE_SNOW = {
+  uLoose: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** Where the storm began, and how many metres are clear around it. */
+  uCleared: { value: new THREE.Vector3(0, 0, 0) },
+};
+
 /**
  * The floor of the Frost Caverns. Its corners know where snow lies and where the ground is ice.
  * Ice is drawn in layers: cracks deep below move slower than those at the top, and light comes from beneath.
@@ -33,6 +40,7 @@ export function createFrostFloorMaterial(
       uTime: time,
       uStone: stone.map,
       uStoneArea: stone.area,
+      ...LOOSE_SNOW,
     });
     s.vertexShader = `attribute vec4 aZone; varying vec3 vWorld; varying vec4 vZone;\n${s.vertexShader.replace(
       '#include <begin_vertex>',
@@ -40,7 +48,7 @@ export function createFrostFloorMaterial(
     )}`;
     s.fragmentShader =
       /* glsl */ `
-      varying vec3 vWorld; varying vec4 vZone; uniform sampler2D uSlabC,uSlabN,uSnowC,uSnowN,uIce; uniform float uTime;
+      varying vec3 vWorld; varying vec4 vZone; uniform sampler2D uSlabC,uSlabN,uSnowC,uSnowN,uIce; uniform float uTime; uniform vec4 uLoose; uniform vec3 uCleared;
       ${STONE_GLSL}
       ${SPARKLE}
       vec3 gN; float gR; float gAO; vec3 gGlow;
@@ -64,6 +72,11 @@ export function createFrostFloorMaterial(
           float k=clamp(z.g*1.7-.42+(b.a-a.a)*.8+(macro-.5)*.5,0.,1.);
           k=smoothstep(.26,.6,k)*(1.-ice*.82);
           k=max(k,hem*.75*smoothstep(.3,.6,b.a+.12));
+          if(uLoose.z>0.){
+            float in_=smoothstep(1.03,.96,length((w-uLoose.xy)/uLoose.zw)+(b.a-.5)*.04);
+            float front=length(w-uCleared.xy)-uCleared.z+(macro-.5)*5.+(b.a-.5)*1.6;
+            k=max(k,in_*smoothstep(-.4,.9,front)*(.9+.1*b.a));
+          }
           vec3 col=mix(a.rgb*a.rgb,b.rgb*b.rgb,k);
           vec3 n=normalize(mix(unpackN(an,1.),unpackN(bn,.85),k));
           gR=mix(an.b,bn.b,k); gAO=mix(an.a,mix(bn.a,1.,.4),k);
@@ -74,13 +87,13 @@ export function createFrostFloorMaterial(
           vec4 i0=texture2D(uIce,w/6.6), i1=texture2D(uIce,(w+down*.42)/5.1+.31), i2=texture2D(uIce,(w+down*1.5)/9.3+.63);
           i0.rgb*=i0.rgb; i1.rgb*=i1.rgb; i2.rgb*=i2.rgb;
           float deep=i2.r*.6+i1.r*.4;
-          vec3 body=mix(vec3(.006,.03,.055),vec3(.03,.125,.185),deep)+vec3(.12,.24,.3)*i1.a*.45+vec3(.05,.12,.17)*i2.a*.5;
-          body+=vec3(.2,.3,.36)*(i0.a*.75+i0.r*.12);
+          vec3 body=mix(vec3(.006,.03,.055),vec3(.03,.125,.185),deep)+vec3(.12,.24,.3)*i1.a*.3+vec3(.05,.12,.17)*i2.a*.36;
+          body+=vec3(.2,.3,.36)*(i0.a*.8+i0.r*.1);
           float shown=ice*(1.-k);
           col=mix(col,body,shown);
           float pulse=.82+.18*sin(uTime*.5+w.x*.21+w.y*.17);
-          gGlow=vec3(.012,.115,.215)*shown*(.2+i2.r*.85)*pulse*(.5+stone.a*1.4);
-          gGlow+=vec3(.05,.24,.38)*shown*(i2.a*.28+i1.a*.12)*pulse*(.4+stone.a*1.6);
+          gGlow=vec3(.01,.095,.185)*shown*(.12+i2.r*.8)*pulse*(.5+stone.a*1.4);
+          gGlow+=vec3(.05,.24,.38)*shown*(i2.a*.14+i1.a*.06)*pulse*(.4+stone.a*1.6);
           n=normalize(mix(n,vec3((i0.a-.2)*.05,(i0.b-.25)*.05,1.),shown));
           gR=mix(gR,.09+i0.a*.35+i0.r*.12,shown); gAO=mix(gAO,1.,shown);
 
