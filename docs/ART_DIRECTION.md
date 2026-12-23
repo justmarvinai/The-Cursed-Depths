@@ -102,24 +102,21 @@ Textures are written by shaders at start: cracked stone, wet rock, wood grain, r
 
 ## Interface
 
-Chosen by the owner from pictures of a commercial interface pack (Synty "Dark Fantasy HUD"). We follow its style, but every shape is our own drawing. Never copy, trace or embed files of that pack.
+Dark, calm and warm **(D18)**. The interface must never look louder than the world behind it.
 
-- **Material:** carved iron and bone with hard edges. Pale light from above, **red light from below**, almost black inside, sometimes dark teal.
-- **Ornaments:** horned skulls, thorns, bone teeth, spears, red diamonds, thorn branches, torn cloth below keys.
-- **Backgrounds:** black above, deep red below, a few glowing embers.
-- **Text:** Pirata One for titles only. Manuale for everything that must be read quickly, numbers included. Bone white, gold for rewards and records.
-- **States:** black = idle, dark red = mouse or keyboard is on it, bright red = chosen.
+- **Material:** nearly black panels with a fine double line in old gold, small ornaments only in the corners and at titles.
+- **HUD:** a slim red health bar with a dash sign at its left end, potions beside it. Round minimap with a metal ring. Nothing else during play.
+- **Text:** Grenze Gotisch for titles only. Alegreya for everything that must be read quickly, Alegreya SC for names and buttons. Bone white, gold for rewards and records.
+- **States:** quiet = idle, brighter edge and gold text = mouse or keyboard is on it, filled = chosen.
+- **The golden mouse pointer stays** (wish of the owner and the friend).
 - **Only what the game needs.** No bar, slot or frame without a use.
 
 All ornaments come from the forge in `src/ui/forge`. It builds small low-poly solids (rods, thorns, horns, rims, gems, skulls), lights them and writes vector pictures. `drawings.ts` lists them all. Styles use them as `var(--art-name)`, components as `<Art name="..." />`. Frames are cut into nine parts (`border-image`), so they fit any size.
 
-| Part                        | Used now               | Later                              |
-| --------------------------- | ---------------------- | ---------------------------------- |
-| Panel, crest, plaque        | Pause, settings, error | Inventory, merchant, map, records  |
-| Slot, flask, torn tag       | Potions                | Equipment, abilities               |
-| Orb                         | Health, dash           | Class resource, if a class has one |
-| Long bar with points        | Loading, elites        | Boss health, XP                    |
-| Spears                      | Title, banners         | Layer names, boss names            |
-| Emblem with diamond         | Wave number            | Depth and character level          |
-| Buttons, tabs, slider, list | All menus              | All menus                          |
-| Red strip with round sign   | "Press any key"        | "Press E to open"                  |
+| Part                       | Used for                              |
+| -------------------------- | ------------------------------------- |
+| Panel, crest, line         | Pause, settings, camp, map, stories   |
+| Bar                        | Health, loading, elites, later bosses |
+| Flask, coin, key, map sign | HUD, camp, merchant                   |
+| Map ring                   | Minimap                               |
+| Pointer                    | The golden mouse pointer              |

@@ -4,7 +4,7 @@ Start values and formulas. All of them live in `src/content`, never scattered th
 
 ## Difficulty
 
-The GDD gives a factor `f` for each floor and asks for a rising base per layer.
+The GDD gives a factor `f` for each of ten floors and asks for a rising base per layer. In the open world, a place has a depth from 1 to 10 instead of a floor: Old Adit 1, Rail Hub 2, Powder Store 3, Spike Gallery 4, Cart Crossing 5, Fallen Hall 6, Drowned Quarters 7, Deep Shaft 8, Crystal Vein 9, boss 10.
 
 | Floor |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |
 | ----- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
@@ -13,15 +13,15 @@ The GDD gives a factor `f` for each floor and asks for a rising base per layer.
 **Problem:** using `f` directly on health and damage would make floor 10 enemies more than three times as strong as floor 1 enemies, then drop back at the next layer. **Solution:** `f` mainly controls _how many and which_ enemies appear. Health and damage rise more gently.
 
 ```
-health(layer, floor)  = layerHealth[layer] * (1 + 0.16 * (f - 1))
-damage(layer, floor)  = layerDamage[layer] * (1 + 0.09 * (f - 1))
-budget(layer, floor)  = (8 + 1.5 * (layer - 1)) * (0.7 + 0.3 * f)     per combat room
+health(layer, floor)  = layerHealth[layer] * (1 + 0.25 * (f - 1))
+damage(layer, floor)  = layerDamage[layer] * (1 + 0.20 * (f - 1))
+budget                = written at each pack, 3 at the entrance to 15 in the Crystal Vein
 
 layerHealth = [1.00, 1.85, 3.00, 4.40, 6.20]
 layerDamage = [1.00, 1.35, 1.75, 2.20, 2.70]
 ```
 
-Elite rooms spend the budget on one elite (normal cost times 3) plus an escort. No more than 10 enemies are active at once. Anything beyond that arrives in a second or third wave.
+Packs with an elite spend the budget on one elite (normal cost times 3) plus an escort. In a special fight at most 9 enemies are active at once, the rest arrives in later waves.
 
 ## Player power
 
@@ -85,9 +85,26 @@ Before layer scaling. Warning is the time from the first sign to the damage.
 
 Explosions do 60 % of their damage at the rim. A lit keg that touches another lights it after 0.14 s.
 
+## The Old Mine
+
+All numbers are in `src/content/realm.ts`.
+
+| Thing             | Value                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| Packs             | 28 spots with about 125 enemies, and 20 to 25 more in each special fight                |
+| Sight             | 9 m to the front, 4.2 m behind. A call reaches 8 m. 0.45 s until they run               |
+| Giving up         | 26 m from home, or 5 s without a way to the hero                                        |
+| Gold from enemies | 55 % carry any: rat 1, bat 2, miner 4, Powder Man 5, guard and bearer 8. Elites 6 times |
+| Gold from chests  | 22 to 34, strongboxes 70 to 95. Each depth adds 12 %                                    |
+| Lost with a death | 25 %                                                                                    |
+| Blade and armour  | 40, 80, 140, 220, 320 gold for the five steps. +6 % damage, -5 % damage taken for each  |
+| Keepsake          | +5 health                                                                               |
+
+**Automatic traveller, version 0.3** (`node tests/tools/balance.ts [skill] [seed]`): it walks to 33 goals from the first fire to the shaft. It knows every way, so it needs only 7 to 8 minutes. It finds about 1200 gold, enough for 9 of the 10 steps. A careless one falls below 30 % health at every seal, but it never died, because it drinks in time. People will die more often.
+
 ## Practice waves
 
-Used until milestone 3 brings real floors.
+Small rooms with endless waves, in the title menu.
 
 - Budget `3.5 + 2 * wave`, at most 10 enemies at once. Waves 3, 4, 6 and 7 introduce bat, Powder Man, guard and Lantern Bearer.
 - From wave 5 every second wave brings an elite, unless a new enemy is introduced.
@@ -128,6 +145,8 @@ Used until milestone 3 brings real floors.
 | 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                  | Dash and attack at once did nothing                                   |
 | 0.2     | Attacks keep 55 to 80 % of the running speed. Before, the hero almost stopped                 | Feedback: fighting should flow while walking                          |
 | 0.2     | Bat damage 8 to 7, at most 4 bats per wave instead of 6                                       | Bats caused 31 to 39 % of all damage to the test bots, now 22 to 27 % |
+| 0.3     | Enemy health per depth 16 to 25 %, damage 9 to 20 %                                           | Blade, armour and full healing at camps make the hero stronger        |
+| 0.3     | Potions are filled at camps, three instead of one at the start                                | Distances between camps are longer than one room                      |
 | 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19       |
 
 **Test bots, version 0.2** (5 runs each through all rooms): a careless bot reaches wave 13 on average, a middling one 19, an attentive one 22. In 0.1 the numbers were 12 and 19. Bots do not feel stress and do not enjoy anything, so this only shows that skill pays off and that no single danger dominates.

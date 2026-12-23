@@ -1,15 +1,15 @@
 # Roadmap to 1.0
 
-**Status: milestone 2 is finished, now with the new interface look, and waits for your test. Milestone 3 starts after your approval.**
+**Status: milestone 3 is finished and waits for your test. You asked for milestone 4 right after it, so work continues there. Milestone 5 starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
 |     # | Milestone           | Version | What you get                                      | Status        |
 | ----: | ------------------- | ------- | ------------------------------------------------- | ------------- |
 |     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | done          |
-|     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | ready to test |
-|     3 | Into the Deep       | 0.3     | Random floors, doors, map, saving                 | planned       |
-|     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | planned       |
+|     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | done          |
+|     3 | Into the Deep       | 0.3     | A large open mine: camps, map, secrets, saving    | ready to test |
+|     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | in progress   |
 |     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | planned       |
 |     6 | Frost Caverns       | 0.6     | Layer 2 complete                                  | planned       |
 |     7 | Lava Chambers       | 0.7     | Layer 3 complete                                  | planned       |
@@ -57,19 +57,22 @@ The first five milestones build the systems and finish layer 1 to final quality.
 
 ## Milestone 3: Into the Deep (0.3)
 
-**Goal:** a real run through nine random floors.
+**Goal:** a mine that you want to explore.
 
-- Floor generator with all 27 room templates of layer 1. This makes a level something to explore: 5 to 9 connected rooms with branches and secrets
-- Doors, room transitions, exit shaft
-- Normal, trap, elite, treasure and secret rooms, Cursed Altars, healing spring
-- Minimap and map screen
-- Floor plan and rising difficulty
-- Automatic saving and resuming, permadeath, run summary
-- Loading between floors in under 2 seconds
+Changed on request of your friend: no random floors with locked rooms and no lost progress after every death, but one large world that can be explored freely.
 
-**Please test:** play several runs. Do floors feel different? Is the pace right? Close the browser in the middle of a run and come back.
+- The Old Mine as one connected world with nine places, each with its own mood
+- Enemy packs that live there, notice you, call each other and give up when you run away
+- Campfires: rest, save, travel, spend gold. You wake there after a death
+- Chests, secret chambers behind loose stones, nine keepsakes of missing workers with short stories
+- Shortcuts with levers, three seals with special fights, the last gate and the way down
+- Minimap and map that show what you have seen
+- Automatic saving, "Continue", and "One life" as an optional hard mode
+- The interface goes back towards its first, calm look. The golden mouse pointer stays
 
-**Done when:** 10,000 generated floors pass every check, and saving survives closing at any moment.
+**Please test:** do you want to know what is behind the next corner? Do you find your way? Is losing a quarter of your gold fair? Close the browser in the middle of a fight and come back.
+
+**Done when:** the whole mine can be played from the first fire to the shaft, and saving survives closing at any moment.
 
 ## Milestone 4: Loot and Power (0.4)
 
@@ -84,7 +87,7 @@ The first five milestones build the systems and finish layer 1 to final quality.
 
 **Please test:** is finding loot exciting? Which weapon is your favourite, which one is bad? Is the inventory quick to use?
 
-**Done when:** at least four clearly different playing styles can reach floor 9.
+**Done when:** at least four clearly different playing styles can reach the shaft.
 
 ## Milestone 5: The Foreman (0.5)
 
@@ -92,7 +95,7 @@ The first five milestones build the systems and finish layer 1 to final quality.
 
 - The Cursed Foreman with arena, three phases, music and rewards
 - Opening scene, mine entrance with villagers, first-run hints
-- Title screen, settings, rebinding, records, pause, credits
+- Records and credits
 - Complete sound: music with calm and combat versions, ambience, mixer
 
 **Please test:** play from the start like a new player. Better still, let someone play who knows nothing about the game, and watch.
@@ -104,21 +107,21 @@ The first five milestones build the systems and finish layer 1 to final quality.
 **Goal for each:** a new world with its own way of fighting.
 
 - Six enemies, three to four traps, one boss with arena and theme
-- 27 room templates, own materials, light, effects and music
+- An open world with about nine places, own materials, light, effects and music
 - Eight uniques and the layer's look for all armour
 - Layer mechanics: ice and cover (6), lava and safe zones (7), roots and poison (8)
 - Fixes and wishes from the previous milestone
 
 **Please test:** does the layer feel new, or like the old one in other colours? Is the boss fair? Is the step up in difficulty right?
 
-**Done when:** the whole game up to this point can be played in one run.
+**Done when:** the whole game up to this point can be played without a break.
 
 ## Milestone 9: Origin of the Curse (0.9)
 
 **Goal:** the game is complete from start to finish.
 
-- Layer 5 with enemies, traps, rooms, six uniques and corrupted enemies from earlier layers
-- The Unquiet One with three phases, the ritual that puts it to rest, the ending, the final summary
+- Layer 5 with enemies, traps, places, six uniques and corrupted enemies from earlier layers
+- The Unquiet One with three phases, the ritual that puts it to rest, the ending
 - Story notes and villager lines for the whole game
 
 **Please test:** does the finale feel earned? Does the ending satisfy you?
@@ -147,7 +150,7 @@ The first five milestones build the systems and finish layer 1 to final quality.
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Combat does not feel good                 | It is built and approved first                                                                           |
 | Generated characters look stiff or simple | The look test proved the base. Milestone 1 brings the hero to final quality before 35 more models follow |
-| Rooms repeat over 50 floors               | Template history, mirroring, random contents, more templates where testing shows repetition              |
+| Building five worlds by hand takes long   | One place is about 70 lines of data. Lamps, crystals and debris in between are placed by rules           |
 | Rich graphics stutter on some PCs         | Budgets checked in every milestone, lower quality levels available                                       |
 | Generated music disappoints               | First full tracks in milestone 5. Files can be swapped at any time                                       |
-| Late deaths frustrate                     | Run length and mercy rules are tuned with your feedback                                                  |
+| Players get lost or miss the way          | Map, minimap, lights and names lead. Tuned with your feedback                                            |

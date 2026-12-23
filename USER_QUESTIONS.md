@@ -236,17 +236,21 @@ Which graphics card and processor do you have, which screen resolution, and whic
 
 ## Part D: New since version 0.1
 
-### 21. How big should the levels be?
+### 21. How free should the world be?
 
-The GDD says a level has several connected rooms and each room fits on one screen, with a camera that stays with the room. Milestone 3 builds exactly that: every level gets 5 to 9 rooms with branches, treasure, traps and secret rooms, a map, and doors between them. The brief says nothing about single rooms that are larger than the screen.
+Your friend found the plan "too much roguelike" and wants a world that can be explored more freely. I asked three questions before milestone 3:
 
-- **A)** Keep the plan: many rooms, each fits the screen. Exploring means finding rooms.
-- **B)** Like A, but more rooms per level (about 9 to 14). Runs take longer.
-- **C)** Also some rooms that are up to twice as wide as the screen, with a camera that follows the hero. More freedom to roam, but danger can come from outside the picture.
+| Question                 | Answer                                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| How is the world built?  | **Big open areas.** Each layer is one connected map that can be explored in any order, instead of random floors with small rooms          |
+| What happens at a death? | **Wake at the last camp.** Level, equipment and map stay, a part of the gold is lost, enemies return. Permadeath is an optional hard mode |
+| When do doors close?     | **Only in special fights**, for example at the seals. You can run away from everything else                                               |
 
-**Recommended: A**, then decide after playing milestone 3. B is a small change at any time. C is best decided before milestone 3 starts.
+This replaces the answers to question 4 about runs. The length of the whole game stays the same.
 
-**Your answer:** _open_
+### 22. The look of the interface
+
+**Your answer:** a little more like before again, but still looking good. The golden mouse pointer is great and stays. See D18 in [DECISIONS.md](docs/DECISIONS.md).
 
 ---
 
@@ -260,13 +264,12 @@ These are smaller gaps in the GDD. Nobody objected, so they are part of the plan
 | Combo                   | A click is one attack, holding the button plays the whole combo (your feedback after 0.1)        |
 | Inventory               | 24 spaces. The game pauses while it is open                                                      |
 | Unwanted items          | Can be broken down for a little gold, or sold to a merchant for more                             |
-| Going back              | Possible within a level, never up to an earlier level                                            |
-| Quitting during a fight | You resume at the room's entrance with the same health, and the fight restarts                   |
-| Potions                 | You start with one                                                                               |
-| Secret rooms            | Behind cracked walls that a heavy attack breaks                                                  |
-| Challenges              | Optional altars that make the next fight harder for a better reward                              |
+| Going back              | Always possible, everywhere in the mine                                                          |
+| Quitting during a fight | You continue where you stood, with the same health. Beaten enemies stay beaten                   |
+| Potions                 | Three, filled up at every camp                                                                   |
+| Secret rooms            | Behind loose stones that a heavy attack breaks                                                   |
 | Status effects          | Frost slows and freezes, fire burns, poison stacks, shadow marks                                 |
 | Camera shake            | Short and light, can be switched off                                                             |
 | Too strong GDD values   | Two random item bonuses were stronger than the special items, so I lowered them (see BALANCE.md) |
 | Online features         | None: no accounts, no leaderboards. Everything is stored on the player's PC                      |
-| After winning           | Ending, summary and record. No New Game Plus in 1.0                                              |
+| After winning           | Ending and credits. No New Game Plus in 1.0                                                      |

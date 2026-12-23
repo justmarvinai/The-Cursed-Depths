@@ -4,28 +4,50 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+Milestone 3 "Into the Deep". On request of the owner's friend, the game is no longer a roguelike with random rooms, but an action RPG with an open world.
+
+### Added
+
+- The Old Mine: one connected world of 180 x 132 m with nine places. Everything can be reached on foot without loading. Each place has its own colours, fog, lamps, water and amount of curse
+- Enemies live in packs. They notice you when you come into their sight, call each other, and give up when you run far enough
+- Five campfires: rest, save, refill potions, sharpen the blade, mend the armour, travel to other camps
+- After a death you wake at the last fire. You keep everything except a quarter of your gold. "One life" is an optional hard mode without a second chance
+- Twenty chests, gold, secret chambers behind loose stones, nine keepsakes of missing workers with short stories and 5 health each
+- Two gates with levers that open shortcuts, three seals with special fights, the Foreman's Gate and the way down
+- Minimap and map (M). Both show only what you have seen
+- Automatic saving, also when the page closes in the middle of a fight. "Continue" in the title menu
+- Title menu with Continue, New game, Practice and Settings. The waves of the earlier versions are now "Practice"
+- Keys for using things (E) and for the map (M). Both can be changed
+- 18 new sounds, sounds that get quieter with distance, crackling fires
+- 14 new models: campfire, chests, strongbox, gates, levers, rubble, seals, cairn, keepsakes, the deep shaft and more
+- An automatic traveller plays the whole mine as a test
+
 ### Changed
 
-The whole interface has a new look, following pictures chosen by the owner: carved iron and bone, red light from below, skulls, thorns and spears.
+- The interface is calm and dark again, close to the first version: a slim health bar instead of glass orbs, quiet panels, fine gold lines, the old fonts. The golden mouse pointer stays
+- The camera follows the hero
+- Three potions instead of one, filled up at camps
+- Enemies grow more with depth: 25 % more health and 20 % more damage per step of the GDD factor
+- The rock casts its shadow with fewer triangles, which saves a quarter of the drawing work
 
-- Health and dash are two glass orbs in the middle of the bottom edge. The skull below the health orb opens red eyes when health is low
-- Each potion on the belt has its own slot with a golden flask, which runs empty while drinking
-- The wave number sits in a red diamond with a horned skull, the slain enemies stand below
-- Banners hang between two spears. Elites have an iron bar with a skull mark
-- Title, loading, pause, settings, death, error and developer screens are rebuilt in the same style
-- New fonts: Pirata One for titles, Manuale for text
+### Fixed
+
+- After a jump to another place, some lamps stayed dark
+- The pictures in the README were missing on GitHub, because the folder was ignored by git
+
+## [0.2.1] - 2026-12-23
+
+### Changed
+
+- New interface in the style of pictures chosen by the owner: carved iron and bone, red light from below. Replaced by a calmer look in 0.3
 - The interface grows with the window, also above Full HD, and shrinks in very small windows so that every button stays in reach
-- The camera goes a little further down, so the bar never hides the hero
 - The mouse pointer in a fight is a golden mark
 
 ### Added
 
-- The forge (`src/ui/forge`): draws all ornaments as low-poly vector art when the page opens. `node tests/shots/sheet.ts` shows them on one sheet
-- A round button closes the settings
-
-### Fixed
-
-- The pictures in the README were missing on GitHub, because the folder was ignored by git
+- The forge (`src/ui/forge`): draws all ornaments as vector art when the page opens. `node tests/shots/sheet.ts` shows them on one sheet
 
 ## [0.2.0] - 2026-12-23
 
