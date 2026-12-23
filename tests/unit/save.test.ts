@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Saver } from '../../src/app/saver.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
 import { eraseRun, loadRun, saveRun } from '../../src/save/run.ts';
+import { deepestLayer, PLANS } from '../../src/sim/realm/layers.ts';
 import { openOldMine } from '../../src/sim/realm/oldMine.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
@@ -140,6 +141,20 @@ describe('older and strange saves', () => {
     expect(saved).toMatchObject({ gold: 25, packs: {}, champions: [], chests: ['chest-hub-yard'] });
     // Until then there was only one layer.
     expect(saved).toMatchObject({ layer: 1, fogs: { 'old-mine': 'AAAA' } });
+  });
+
+  it('knows how deep a game has been, so all models from there are loaded', () => {
+    // The names of the maps once counted as numbers, and every game below the mine crashed when it was opened.
+    for (const { id, layer } of PLANS) {
+      saveRun(storage, { ...state(1), layer, fogs: { 'old-mine': 'AAAA', [id]: 'AAAA' } });
+      const saved = loadRun(storage);
+      if (!saved) throw new Error('nothing loaded');
+      expect(deepestLayer(saved)).toBe(layer);
+      // Back at the top, with pieces from below in the bag.
+      expect(deepestLayer({ ...saved, layer: 1 })).toBe(layer);
+    }
+    expect(deepestLayer({ layer: 1, fogs: {} })).toBe(1);
+    expect(deepestLayer({ layer: 2, fogs: {} })).toBe(2);
   });
 
   it('a game from version 0.4 keeps its map, although the mine has become wider', () => {

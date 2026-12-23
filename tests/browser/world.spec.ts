@@ -1,4 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
+import { saveRun } from '../../src/save/run.ts';
+import { PLANS, startOf } from '../../src/sim/realm/layers.ts';
+import { newRun } from '../../src/sim/realm/state.ts';
 import { FEW_PICTURES, mine, open, player, playing, use } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
@@ -59,6 +62,38 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
   expect(Math.abs((after.x ?? 0) - 10.6)).toBeLessThan(1);
   expect(problems).toEqual([]);
 });
+
+for (const { layer, name } of [
+  { layer: 2, name: 'Frost Caverns' },
+  { layer: 3, name: 'Lava Chambers' },
+])
+  test(`a saved game in the ${name} goes on after the page was closed`, async ({ page }) => {
+    // Written down beforehand, so the page opens in the depths and nowhere else.
+    const slots: [string, string][] = [];
+    const { camp, x, z } = startOf(layer);
+    const run = {
+      ...newRun(7, false, camp, x, z),
+      layer,
+      entered: true,
+      fogs: { [PLANS[layer - 1].id]: 'AAAA' },
+    };
+    saveRun(
+      { read: () => null, write: (k, v) => slots.push([`cursed-depths:${k}`, v]), remove: () => {} },
+      run,
+    );
+    await page.addInitScript((all) => {
+      for (const [k, v] of all) if (!localStorage.getItem(k)) localStorage.setItem(k, v);
+    }, slots);
+    const problems = await open(page, FEW_PICTURES);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await playing(page);
+    const at = await page.evaluate(() => {
+      const world = window.__cd?.game.world;
+      return { layer: world?.layer, x: world?.player.x, seed: world?.seed };
+    });
+    expect(at).toEqual({ layer, x, seed: 7 });
+    expect(problems).toEqual([]);
+  });
 
 test('death: a wanderer wakes at the last fire, one life is really over', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);

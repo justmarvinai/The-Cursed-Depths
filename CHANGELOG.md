@@ -4,6 +4,13 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-23
+
+### Fixed
+
+- The game opens again for everybody whose saved game stands in the Frost Caverns or in the Lava Chambers. It stopped with `Unknown model "frostSled"` (or `"lavaAltar"`) before the title appeared. The saved games themselves are not damaged and go on where they stopped
+- Whoever went back up to a higher layer sees the unique pieces from below on the hero from the first picture on
+
 ## [0.7.0] - 2026-12-23
 
 Milestone 7 "Lava Chambers". The third of five layers is complete, and four wishes from the last playtest are in.
