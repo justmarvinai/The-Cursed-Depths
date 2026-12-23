@@ -159,6 +159,8 @@ export class BossFight {
     if (this.seal.t >= 0) this.seal.t += dt;
     const p = world.player;
     this.timer -= dt;
+    // The deadly blow comes out of the middle of a loop over enemies, bombs or fires. Cleaning up waits until here.
+    if (this.active && this.body?.state === 'dead') this.win(world);
     switch (this.phase) {
       case 'wait': {
         if (this.body && !world.enemies.includes(this.body)) this.body = null;
@@ -244,7 +246,7 @@ export class BossFight {
   }
 
   /** He falls. What he guarded belongs to the player. */
-  win(world: World): void {
+  private win(world: World): void {
     const { spot, record } = this;
     const body = this.body;
     if (!body || this.phase === 'won') return;

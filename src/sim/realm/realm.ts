@@ -712,7 +712,6 @@ export class Realm {
   // ---- Gold
 
   onKill(world: World, e: Enemy): void {
-    for (const b of this.bosses) if (b.body === e) b.win(world);
     if (e.def.role === 'boss') return;
     const champion = e.elite?.champion;
     if (champion) this.beat(world, champion, e);

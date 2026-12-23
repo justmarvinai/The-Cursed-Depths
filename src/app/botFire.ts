@@ -52,6 +52,18 @@ export function fireStep(sees: Sees, w: World, input: PlayerInput): boolean {
     return true;
   }
   if (boss(sees, w, input)) return true;
+  // The wind of a dash puts out burning clothes.
+  if (p.blaze.left > 1.2 && p.dashCooldown <= 0 && sees(`fo${Math.round(w.time)}`)) {
+    for (let i = 0; i < 12; i++) {
+      const a = p.facing + Math.PI / 2 + (i * Math.PI) / 6;
+      const [x, z] = [p.x + Math.sin(a) * LEAP, p.z + Math.cos(a) * LEAP];
+      if (!safe(w, x, z) || heat.burning(x, z, 0.4)) continue;
+      input.moveX = Math.sin(a);
+      input.moveZ = Math.cos(a);
+      input.dash = true;
+      return true;
+    }
+  }
   // Off the burning ground, away from the middle of the flames.
   for (const f of heat.fires) {
     const d = Math.hypot(p.x - f.x, p.z - f.z);

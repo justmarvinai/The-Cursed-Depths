@@ -23,14 +23,14 @@ const slam = attack({
   windup: 1,
   active: 0.18,
   recovery: 0.5,
-  damage: 1.6,
-  reach: 2,
-  trackUntil: 0.74,
+  damage: 1.5,
+  reach: 1.95,
+  trackUntil: 0.68,
   heavy: true,
   burn: true,
 });
 /** The other hand follows before the first one is free. */
-const slamAgain = attack({ ...slam, id: 'colossusSlamAgain', windup: 0.72, recovery: 0.3 });
+const slamAgain = attack({ ...slam, id: 'colossusSlamAgain', windup: 0.74, recovery: 0.3, trackUntil: 0.62 });
 /** One hand wipes over the whole platform. */
 const swipe = attack({
   id: 'colossusSwipe',
@@ -161,8 +161,8 @@ const BODY: Omit<EnemyDef, 'kind' | 'health' | 'damage' | 'radius' | 'attacks'> 
 export const FLAME_COLOSSUS: EnemyDef = {
   ...BODY,
   kind: 'flameColossus',
-  health: 3300,
-  damage: 7.7,
+  health: 2700,
+  damage: 6.6,
   radius: 2.1,
   attacks: Object.values(COLOSSUS_MOVES),
 };
@@ -268,13 +268,13 @@ export const COLOSSUS = {
     bears: [0.085, 0.095, 0.11],
     forgets: 0.0035,
     /** Lava in the print of a hand. */
-    print: { radius: 1.45, lasts: 2.6 },
+    print: { radius: 1.3, lasts: 1.6 },
     /** Metres beyond the edge of the platform where a hand waits. */
     beyond: 1.6,
     /** Metres between the hero and each hand before a clap. */
     apart: 4.4,
     /** Burning ground behind a hand that wipes over the platform. */
-    trail: { gap: 2.1, radius: 0.75, lasts: 2.4 },
+    trail: { gap: 2.1, radius: 0.75, lasts: 1.8 },
   },
   /** Seconds on the ground after its hands gave way. */
   fallen: [4.2, 3.8, 3.4],

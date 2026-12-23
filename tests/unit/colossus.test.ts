@@ -309,6 +309,38 @@ describe('the Flame Colossus', () => {
       expect(seen.filter((e) => e.type === 'coreOut')).toHaveLength(3);
     });
 
+    it('can fall to a blade, which hits the hands and the body at once', () => {
+      const l = lake();
+      const b = l.begin();
+      rouse(l, b, 2);
+      l.w.player.place(b.x, l.fight.spot.hall[3] - 0.8);
+      order(l, b, MOVES.nova);
+      l.steps(MOVES.nova.windup + 1.6);
+      expect(b.open).toBe(true);
+      l.w.player.place(b.x, l.fight.spot.hall[1] + 1.2);
+      b.health = 1;
+      l.w.step({ ...idleInput(), attack: true, aimX: b.x, aimZ: b.z });
+      l.steps(0.6);
+      expect(b.state).toBe('dead');
+      expect(l.w.enemies.some((e) => e.def.kind === 'colossusHand')).toBe(false);
+    });
+
+    it('can fall while the whole platform burns', () => {
+      const l = lake();
+      const b = l.begin();
+      rouse(l, b, 2);
+      l.w.player.place(b.x, l.fight.spot.hall[3] - 0.8);
+      order(l, b, MOVES.nova);
+      l.steps(MOVES.nova.windup + 1.6);
+      // Fires of the hero, like those of the Ashwalkers. The list of them is emptied when a boss falls.
+      for (let i = 0; i < 6; i++)
+        l.w.heat.kindle(l.w, b.x + i - 3, b.z, { radius: 4, lasts: 9 }, { own: 50 });
+      b.health = 1;
+      l.steps(1.5);
+      expect(b.state).toBe('dead');
+      expect(l.fight.phase).toBe('won');
+    });
+
     it('turns the lake into stone, and leaves its seal on the platform', () => {
       const l = lake();
       const b = l.begin();

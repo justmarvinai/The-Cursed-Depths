@@ -418,6 +418,7 @@ describe('the Cursed Foreman', () => {
     expect(w.fighting).toBe(false);
     // And the fight can be won afterwards.
     begin().takeHit(w, 1e6, true, { ...HIT }, 0);
+    w.step(idleInput());
     expect(fight.phase).toBe('won');
   });
 

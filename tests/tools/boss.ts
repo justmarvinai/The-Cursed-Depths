@@ -51,6 +51,11 @@ function fight(name: string, run: RunState, skill: number, seed: number): Result
         out.hits[last] ??= [];
         out.hits[last].push(Math.round((100 * e.amount) / p.maxHealth));
       }
+      if (e.type === 'scorch') {
+        const from = `scorched by ${e.from}`;
+        out.hits[from] ??= [];
+        out.hits[from].push(Math.round((1000 * e.amount) / p.maxHealth) / 10);
+      }
       if (e.type === 'boss' && e.event === 'cart') out.carts++;
       if (e.type === 'pillar') out.pillars++;
       if (e.type === 'boss' && e.event === 'phase') out.phase = e.phase;
