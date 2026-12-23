@@ -3,7 +3,7 @@ import { clamp, damp, lerp, smoothstep } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
 import { type Rig, SPIDER_LEGS, type SpiderProportions } from '../../shared/rigs.ts';
 
-export type SpiderMode = 'move' | 'spawn' | 'crouch' | 'jump' | 'stuck' | 'stab' | 'stagger' | 'dead';
+export type SpiderMode = 'move' | 'spawn' | 'crouch' | 'jump' | 'stuck' | 'stab' | 'web' | 'stagger' | 'dead';
 
 export interface SpiderInput {
   /** Place of the body in the world. */
@@ -13,7 +13,7 @@ export interface SpiderInput {
   vx: number;
   vz: number;
   mode: SpiderMode;
-  /** 0 to 1 inside the mode. For the stab 0 to 3, like all blows. */
+  /** 0 to 1 inside the mode. For stab and web 0 to 3, like all blows. */
   phase: number;
 }
 
@@ -203,6 +203,19 @@ export class SpiderAnimator {
         this.jaws = 50 * wind + 20;
         break;
       }
+      case 'web': {
+        // The belly comes up over the back like the tail of a scorpion and snaps forward.
+        const wind = smoothstep(0, 0.75, phase) * (1 - smoothstep(1, 1.4, phase));
+        const hit = smoothstep(0.98, 1.5, phase) * (1 - smoothstep(2.1, 3, phase));
+        height += -0.12 * wind - 0.05 * hit;
+        forward = -0.12 * wind + 0.08 * hit;
+        body.set(16 * wind - 12 * hit + noise3(t * 22, 1, 3) * 4 * wind, 0, 0);
+        belly.set(66 * wind + 96 * hit, Math.sin(t * 30) * 6 * wind, 0);
+        head.set(-16 * wind, 0, 0);
+        spread = 1 + 0.06 * wind;
+        this.jaws = 40 * wind + 12;
+        break;
+      }
       case 'spawn':
         this.lift = lerp(-0.85, 0, smoothstep(0, 0.65, phase));
         this.tip = lerp(-38, 0, smoothstep(0.3, 0.9, phase));
@@ -235,7 +248,7 @@ export class SpiderAnimator {
     body.x += this.react * 55;
     height -= Math.abs(this.react) * 0.12;
 
-    const ease = this.fresh ? 1 : damp(mode === 'stab' || mode === 'stuck' ? 34 : 18, dt);
+    const ease = this.fresh ? 1 : damp(mode === 'stab' || mode === 'web' || mode === 'stuck' ? 34 : 18, dt);
     this.shown.body.lerp(body, ease);
     this.shown.belly.lerp(belly, ease);
     this.shown.head.lerp(head, ease);

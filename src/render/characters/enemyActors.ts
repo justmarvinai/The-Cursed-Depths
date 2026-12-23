@@ -3,6 +3,7 @@ import { ENEMIES, type EnemyKind } from '../../content/enemies.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { BatActor } from './batActor.ts';
 import type { EnemyActor } from './enemyLook.ts';
+import { GolemActor, HunterActor, WraithActor } from './frostEnemy.ts';
 import {
   DrillerActor,
   ForemanActor,
@@ -40,7 +41,14 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
     case 'fuseRat':
       return new RatActor(library, detail, kind);
     case 'crawler':
+    case 'frostSpider':
       return new SpiderActor(kind, library, detail);
+    case 'iceHunter':
+      return new HunterActor(library, detail);
+    case 'iceGolem':
+      return new GolemActor(library, detail);
+    case 'frostWraith':
+      return new WraithActor(library, detail);
     case 'driller':
       return new DrillerActor(library, detail);
     case 'bat':

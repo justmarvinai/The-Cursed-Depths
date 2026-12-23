@@ -225,6 +225,67 @@ export function spiderRig(name: string, p: SpiderProportions): Rig {
 
 export const CRAWLER: SpiderProportions = { body: 0.3, hip: 0.13, knee: [0.4, 0.5], foot: 0.68 };
 
+// ---- The Frost Caverns
+
+/** A handful of snow with teeth. */
+export const FROSTLING: HumanProportions = {
+  hips: [0, 0.37, 0],
+  spine: [0, 0.43, 0],
+  chest: [0, 0.52, 0.005],
+  head: [0, 0.64, 0.03],
+  arm: [0.135, 0.58, 0],
+  elbow: [0.225, 0.45, -0.01],
+  hand: [0.29, 0.33, 0.04],
+  leg: [0.075, 0.35, 0],
+  knee: [0.092, 0.2, 0.02],
+  foot: [0.1, 0.07, -0.01],
+};
+
+/** A patient man in furs. */
+export const HUNTER: HumanProportions = {
+  hips: [0, 0.97, 0],
+  spine: [0, 1.09, 0.01],
+  chest: [0, 1.28, 0.02],
+  head: [0, 1.56, 0.06],
+  arm: [0.225, 1.46, 0.01],
+  elbow: [0.4, 1.2, -0.01],
+  hand: [0.52, 0.95, 0.06],
+  leg: [0.11, 0.94, 0],
+  knee: [0.13, 0.52, 0.02],
+  foot: [0.14, 0.1, -0.02],
+};
+
+/** More glacier than man: no neck, shoulders like a gate, hands that nearly reach the ground. */
+export const GOLEM: HumanProportions = {
+  hips: [0, 0.8, 0],
+  spine: [0, 0.95, 0.02],
+  chest: [0, 1.2, 0.04],
+  head: [0, 1.44, 0.24],
+  arm: [0.46, 1.42, 0.02],
+  elbow: [0.66, 1.02, 0],
+  hand: [0.76, 0.62, 0.1],
+  leg: [0.21, 0.76, 0],
+  knee: [0.25, 0.42, 0.03],
+  foot: [0.27, 0.12, -0.02],
+};
+
+/** A thin woman without feet. */
+export const WRAITH: HumanProportions = {
+  hips: [0, 0.98, 0],
+  spine: [0, 1.1, 0],
+  chest: [0, 1.29, 0.01],
+  head: [0, 1.57, 0.04],
+  arm: [0.17, 1.47, 0],
+  elbow: [0.33, 1.2, -0.02],
+  hand: [0.47, 0.96, 0.05],
+  leg: [0.08, 0.95, 0],
+  knee: [0.09, 0.53, 0.02],
+  foot: [0.1, 0.1, -0.02],
+};
+
+/** Long thin legs, the body high above the ice. */
+export const WEAVER: SpiderProportions = { body: 0.44, hip: 0.12, knee: [0.47, 0.78], foot: 0.84 };
+
 /** An old miner. Most of the time he sits. */
 export const ODO: HumanProportions = {
   hips: [0, 0.9, 0],
@@ -277,6 +338,11 @@ export const RIGS = {
   driller: humanRig('driller', DRILLER),
   dowser: humanRig('dowser', DOWSER),
   crawler: spiderRig('crawler', CRAWLER),
+  frostling: humanRig('frostling', FROSTLING),
+  frostHunter: humanRig('frostHunter', HUNTER),
+  frostGolem: humanRig('frostGolem', GOLEM),
+  frostWraith: humanRig('frostWraith', WRAITH),
+  frostSpider: spiderRig('frostSpider', WEAVER),
   trader: humanRig('trader', TRADER),
   odo: humanRig('odo', ODO),
   karin: humanRig('karin', KARIN),

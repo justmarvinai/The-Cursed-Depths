@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, lerpAngle } from '../../shared/math.ts';
-import { CRAWLER, RIGS } from '../../shared/rigs.ts';
+import { CRAWLER, RIGS, WEAVER } from '../../shared/rigs.ts';
 import type { Enemy } from '../../sim/entities/enemy.ts';
 import type { SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
@@ -12,6 +12,7 @@ import { SpiderAnimator, type SpiderInput } from './spiderAnimator.ts';
 
 const SPECS = {
   crawler: { model: 'crawler', rig: RIGS.crawler, proportions: CRAWLER, scale: 1.12 },
+  frostSpider: { model: 'frostSpider', rig: RIGS.frostSpider, proportions: WEAVER, scale: 1.16 },
 } as const;
 export type SpiderKind = keyof typeof SPECS;
 
@@ -67,7 +68,16 @@ export class SpiderActor implements EnemyActor {
       case 'attack':
       case 'recover': {
         const phase = e.attackPhase(t);
-        i.mode = !jumps ? 'stab' : phase < 1 ? 'crouch' : phase < 2 ? 'jump' : 'stuck';
+        i.mode =
+          e.attack?.kind === 'web'
+            ? 'web'
+            : !jumps
+              ? 'stab'
+              : phase < 1
+                ? 'crouch'
+                : phase < 2
+                  ? 'jump'
+                  : 'stuck';
         i.phase = jumps ? phase % 1 : phase;
         break;
       }

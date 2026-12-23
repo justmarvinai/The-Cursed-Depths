@@ -9,6 +9,13 @@ import { castSimpleShadow, drawSimplyInCrowds } from '../models/shadowRange.ts';
 import { type EnemyActor, EnemyLook } from './enemyLook.ts';
 import { GUARD_STYLE, LANTERN_STYLE, POWDER_STYLE } from './enemyStyles.ts';
 import { FOREMAN_STYLE } from './foremanStyle.ts';
+import {
+  FROSTLING_STYLE,
+  FROZEN_MINER_STYLE,
+  GOLEM_STYLE,
+  HUNTER_STYLE,
+  WRAITH_STYLE,
+} from './frostStyles.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
 import { type HumanStyle, MINER_STYLE } from './humanStyles.ts';
 import { DOWSER_STYLE, DRILLER_STYLE } from './mineStyles.ts';
@@ -19,7 +26,8 @@ import { createSkinned } from './skinnedModel.ts';
 interface HumanSpec {
   style: HumanStyle;
   model: string;
-  weapon: string;
+  /** Some have nothing but their hands. */
+  weapon?: string;
   /** Part of the weapon that leaves an arc, in metres along it. */
   edge?: readonly [number, number];
   /** Larger than the model of the weapon. */
@@ -33,6 +41,11 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
   driller: { style: DRILLER_STYLE, model: 'driller', weapon: 'handDrill' },
   dowser: { style: DOWSER_STYLE, model: 'dowser', weapon: 'dowsingRod' },
   lantern: { style: LANTERN_STYLE, model: 'lanternBearer', weapon: 'crook' },
+  frostling: { style: FROSTLING_STYLE, model: 'frostling' },
+  frozenMiner: { style: FROZEN_MINER_STYLE, model: 'frostMiner', weapon: 'frostPick', edge: [0.3, 0.98] },
+  iceHunter: { style: HUNTER_STYLE, model: 'frostHunter', weapon: 'frostCrossbow' },
+  iceGolem: { style: GOLEM_STYLE, model: 'frostGolem', edge: [-0.2, 0.22] },
+  frostWraith: { style: WRAITH_STYLE, model: 'frostWraith' },
   foreman: {
     style: FOREMAN_STYLE,
     model: 'foreman',
@@ -82,7 +95,7 @@ export class HumanEnemyActor implements EnemyActor {
     this.body = createSkinned(library.get(spec.model), this.look.material, this.animator.solver.matrices);
     drawSimplyInCrowds(this.body, () => this.look.simple);
     this.body.matrixAutoUpdate = false;
-    this.weapon = this.attach(library, spec.weapon, detail);
+    this.weapon = spec.weapon ? this.attach(library, spec.weapon, detail) : new THREE.Mesh();
     if (spec.edge) this.trail = { base: new THREE.Vector3(), tip: new THREE.Vector3() };
     this.group.add(this.body);
   }
