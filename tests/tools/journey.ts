@@ -136,6 +136,7 @@ export const LAVA_ROUTE = [
   'chest-chapel-crypt',
   'crack-chapel',
   'chest-chapel-secret',
+  'camp-toll',
   'chest-causeway-east',
   'camp-slag',
   'keep-key',

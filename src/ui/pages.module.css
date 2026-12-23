@@ -21,13 +21,18 @@
 }
 .columns {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0 3.2rem;
+  /* The whole game on the left, one boss in every other field. */
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 1fr 1fr;
+  gap: 1.8rem 3.2rem;
 }
-.columns section + section {
+.columns section:last-child {
+  grid-area: 2 / 1;
+}
+.columns .boss {
   position: relative;
 }
-.columns section + section::before {
+.columns .boss::before {
   content: "";
   position: absolute;
   left: -1.6rem;

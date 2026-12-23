@@ -301,7 +301,7 @@ export const COLOSSUS = {
   },
   tide: { warn: 2.2, stays: 5.2, ebbs: 0.7, patterns: TIDES },
   /** Three cores in its chest. A heavy blow puts one out when it lies on the platform. */
-  core: { count: 3, costs: 0.07, apart: 1.5 },
+  core: { count: 3, costs: 0.07, apart: 1.8 },
   /** Damage to its chest while it clings to the platform, compared to a hand. */
   shell: 0.4,
 } as const;

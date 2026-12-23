@@ -8,7 +8,7 @@ import type { FlameField } from './flames.ts';
 /** Seconds in which a fire dies down before it is gone. */
 const DYING = 0.7;
 /** Flames for each metre of radius. */
-const FLAMES = 8;
+const FLAMES = 5;
 
 /** Ground that burns, and pools of lava. All of them are one draw call, and the flames stand on top. */
 export class BurningGround {
@@ -60,9 +60,10 @@ export class BurningGround {
             } else if(vLook.z>.5){
               /* Melted rock: crust drifts on it, and it goes dark at the end. */
               float crust=smoothstep(.42,.66,f3(vW*1.7+vec2(uTime*.13,-uTime*.09)+vLook.w)); float t=(1.-crust*.72)*(.7+n*.35)*heat;
-              t=max(t,rim*heat*.92); c=hot(t)*1.2+vec3(.02,.014,.013)*crust; a=in_*.97;
+              t=max(t,rim*heat*.92); c=hot(t)*.95+vec3(.02,.014,.013)*crust; a=in_*.97;
             } else {
-              float t=clamp(crack*.9+rim*.62+n*.22,0.,1.)*heat; c=hot(t)*.95+vec3(1.,.1,.008)*heat*.07; a=in_*(.45+.35*n);
+              /* Black ground with fire in its cracks. Where several fires overlap it must not turn white. */
+              float t=clamp(crack*.62+rim*.5+n*.2,0.,.8)*heat; c=hot(t)*.8+vec3(1.,.1,.008)*heat*.05; a=in_*(.62+.3*n);
             }
             gl_FragColor=vec4(c*in_,a);
           }`,
@@ -106,7 +107,7 @@ export class BurningGround {
           f.z + Math.cos(a) * r,
           size * (f.pool ? 0.7 : 1),
           seed,
-          0.8,
+          0.34,
           kind === 2 ? 1 : 0,
         );
       }

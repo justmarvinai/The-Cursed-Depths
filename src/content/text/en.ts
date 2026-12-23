@@ -96,6 +96,7 @@ export const TEXT = {
     'camp-foundry': 'Beside the Cold Oven',
     'camp-mouths': 'Above the Smoke',
     'camp-chapel': 'The Sacristy',
+    'camp-toll': 'The Toll Collector’s Fire',
     'camp-slag': 'The Quenching Room',
     'camp-hearth': 'Last Shade',
   } as Readonly<Record<string, string>>,

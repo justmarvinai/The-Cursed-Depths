@@ -134,7 +134,7 @@ const chapel: PlacePlan = {
       x: 1,
       z: -0.6,
       radius: 4,
-      budget: 12,
+      budget: 10,
       kinds: ['cinderPriest', 'salamander', 'ashHound', 'lavaGolem'],
     },
     {
@@ -142,7 +142,7 @@ const chapel: PlacePlan = {
       x: 17,
       z: 2.6,
       radius: 2.6,
-      budget: 11,
+      budget: 9,
       kinds: ['cinderPriest', 'fireDemon', 'magmaTick', 'lavaGolem'],
       elite: true,
     },
@@ -208,6 +208,7 @@ const causeway: PlacePlan = {
     { kind: 'signpost', x: -0.4, z: -10.4, turn: 10 },
     { kind: 'signpost', x: -7.4, z: 11, turn: -10 },
   ],
+  camps: [{ id: 'camp-toll', x: -10.6, z: -8.7 }],
   packs: [
     {
       id: 'causeway-north',
@@ -222,7 +223,7 @@ const causeway: PlacePlan = {
       x: -6,
       z: 10.6,
       radius: 2.6,
-      budget: 8,
+      budget: 6,
       kinds: ['salamander', 'lavaGolem', 'magmaTick'],
     },
     {
@@ -300,7 +301,7 @@ const slagWorks: PlacePlan = {
       x: 7,
       z: -1.6,
       radius: 3.4,
-      budget: 11,
+      budget: 8,
       kinds: ['lavaGolem', 'cinderPriest', 'fireDemon', 'salamander'],
       elite: true,
     },
@@ -309,8 +310,8 @@ const slagWorks: PlacePlan = {
       x: -6,
       z: 1.4,
       radius: 3,
-      budget: 9,
-      kinds: ['lavaGolem', 'ashHound', 'magmaTick'],
+      budget: 6,
+      kinds: ['ashHound', 'magmaTick', 'lavaGolem'],
     },
     {
       id: 'slag-east',

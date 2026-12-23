@@ -77,7 +77,7 @@ describe('the lava chambers', () => {
     expect(data.keepsakes).toHaveLength(9);
     expect(data.chests).toHaveLength(20);
     expect(data.places).toHaveLength(10);
-    expect(data.camps).toHaveLength(6);
+    expect(data.camps).toHaveLength(7);
     expect(data.packs.filter((p) => p.champion)).toHaveLength(8);
   });
 

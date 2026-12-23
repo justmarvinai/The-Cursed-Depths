@@ -20,6 +20,7 @@ t.onStep = (w) => {
   if (p.health > 0 && n) near = n;
   if (p.health <= 0 && was > 0) {
     by.set(near, (by.get(near) ?? 0) + 1);
+    console.log('  falls at', p.x.toFixed(0), p.z.toFixed(0), near);
   }
   was = p.health;
 };

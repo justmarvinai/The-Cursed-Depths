@@ -56,7 +56,7 @@ export const LAVA_ENEMIES: Record<LavaKind, EnemyDef> = {
     kind: 'salamander',
     role: 'melee',
     health: 40,
-    damage: 12,
+    damage: 10.6,
     cost: 2,
     packSize: 1,
     most: 7,

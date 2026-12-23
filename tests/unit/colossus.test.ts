@@ -300,6 +300,9 @@ describe('the Flame Colossus', () => {
         expect(b.cores.filter((c) => c)).toHaveLength(3 - i);
         b.takeHit(l.w, 20, false, HEAVY, 0);
         expect(b.cores.filter((c) => c)).toHaveLength(2 - i);
+        // A whirl of hammers touches many times, but every fall costs only one core.
+        if (i < 2) b.takeHit(l.w, 20, false, HEAVY, 0);
+        expect(b.cores.filter((c) => c)).toHaveLength(2 - i);
         seen.push(...l.steps(COLOSSUS.spent));
       }
       expect(b.state).toBe('dead');

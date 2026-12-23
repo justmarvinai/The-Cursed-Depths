@@ -42,6 +42,8 @@ export class Colossus extends Boss<Special> {
   plean = 0;
   /** Lies there after its own nova. */
   spentOut = false;
+  /** Each time it lies there, only one core can go out. */
+  private coreLost = false;
   /** Damage its hands have taken lately. */
   strain = 0;
   /** Lumps, fans, walls or flames of this move so far. */
@@ -271,7 +273,10 @@ export class Colossus extends Boss<Special> {
       this.aimHands(world);
     }
     if (a.kind === 'wall') this.holes = this.pickHoles(world, null);
-    if (a.kind === 'nova') this.spentOut = false;
+    if (a.kind === 'nova') {
+      this.spentOut = false;
+      this.coreLost = false;
+    }
   }
 
   /** The hands follow the hero until they have made up their mind. */
@@ -579,6 +584,7 @@ export class Colossus extends Boss<Special> {
   override daze(world: World, seconds: number): void {
     if (this.attack === this.cry || this.state === 'dead') return;
     this.spentOut = false;
+    this.coreLost = false;
     for (const h of this.hands) if (h.mode !== 'stuck') h.go('limp', seconds);
     super.daze(world, seconds);
     for (const h of this.hands) this.lay(h);
@@ -622,7 +628,7 @@ export class Colossus extends Boss<Special> {
     super.takeHit(world, 10, false, TICK, this.hitAngle, 'player');
   }
 
-  /** The core in front of the hero goes out. The last one ends the fight. */
+  /** The core in front of the hero goes out, one in every fall. The last one ends the fight. */
   private breakCore(world: World): void {
     const { apart, costs, count } = COLOSSUS.core;
     let best = -1;
@@ -634,6 +640,7 @@ export class Colossus extends Boss<Special> {
       best = i;
     });
     if (best < 0) return;
+    this.coreLost = true;
     this.cores[best] = false;
     const left = this.cores.filter((c) => c).length;
     const x = this.x + (best - (count - 1) / 2) * apart;
@@ -653,7 +660,14 @@ export class Colossus extends Boss<Special> {
     if (!this.targetable) return false;
     const share = this.open ? 1 : COLOSSUS.shell;
     const landed = super.takeHit(world, amount * share, crit, source, angle, by, element);
-    if (this.phase > 1 && this.open && by === 'player' && source.guardBreak && this.health > 0)
+    if (
+      this.phase > 1 &&
+      this.open &&
+      !this.coreLost &&
+      by === 'player' &&
+      source.guardBreak &&
+      this.health > 0
+    )
       this.breakCore(world);
     return landed;
   }

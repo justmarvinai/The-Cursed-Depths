@@ -61,7 +61,7 @@ export function Records({ back }: { back: () => void }) {
             </dl>
           </section>
           {BOSSES.map((id) => (
-            <section key={id}>
+            <section key={id} className={css.boss}>
               <h3>{r.bosses[id] ? TEXT.bosses[id].name : TEXT.map.boss}</h3>
               <Boss best={r.bosses[id]} />
             </section>

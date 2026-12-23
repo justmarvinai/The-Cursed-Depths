@@ -325,6 +325,18 @@ describe('things to find', () => {
     expect(field.isClosed(crack.id)).toBe(false);
   });
 
+  it('loose stones break under the whirl of the twin hammers as well', () => {
+    const w = open();
+    w.player.gear.worn.weapon = { id: 900, base: 'twinhammers', rarity: 'rare', level: 1, affixes: [] };
+    w.player.refresh();
+    const crack = data.cracks[0];
+    const a = (crack.turn * Math.PI) / 180;
+    goTo(w, crack.x - Math.sin(a) * 1.7, crack.z - Math.cos(a) * 1.7);
+    press(w, { heavy: true, aimX: crack.x, aimZ: crack.z });
+    run(w, 1.4);
+    expect(field.isClosed(crack.id)).toBe(false);
+  });
+
   it('levers open their gate for good', () => {
     const w = open();
     const gate = data.gates.find((g) => g.id === 'gate-adit');

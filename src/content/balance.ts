@@ -6,12 +6,12 @@ export const STRENGTH = {
   health: [
     { base: 1, rise: 1.25 },
     { base: 2.7, rise: 0.92 },
-    { base: 7.4, rise: 0.5 },
+    { base: 7.4, rise: 0.42 },
   ],
   damage: [
     { base: 1.15, rise: 1.6 },
     { base: 3.7, rise: 0.46 },
-    { base: 6.8, rise: 0.25 },
+    { base: 6.5, rise: 0.22 },
   ],
 } as const;
 

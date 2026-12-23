@@ -17,11 +17,11 @@ export const LAVA = {
 } as const;
 
 /** Fire on the clothes of the hero. A dash puts it out. */
-export const BLAZE = { lasts: 2.6, perSecond: 3.4, tick: 0.5 } as const;
+export const BLAZE = { lasts: 2.2, perSecond: 2.4, tick: 0.5 } as const;
 
 /** Ground that burns for a while. */
 export const FIRE = {
-  player: 6,
+  player: 4,
   every: 0.5,
   /** Seconds in which it grows and dies down. Until it has grown it does not hurt. */
   grows: 0.18,
@@ -89,13 +89,13 @@ export const LUMP = {
   flight: 0.95,
   radius: 1.5,
   height: 3.4,
-  pool: { radius: 1.35, lasts: 4 },
+  pool: { radius: 1.3, lasts: 3 },
 } as const;
 /** What the fists of a golem leave behind. */
-export const SLAM_POOL = { ahead: 1.9, radius: 1.65, lasts: 5 } as const;
+export const SLAM_POOL = { ahead: 1.9, radius: 1.55, lasts: 3.4 } as const;
 
 /** Fire that a salamander leaves behind when it darts. */
-export const TRAIL = { gap: 0.95, radius: 0.72, lasts: 2.8 } as const;
+export const TRAIL = { gap: 0.95, radius: 0.7, lasts: 2 } as const;
 
 /** A priest sets the weapon of a friend on fire. */
 export const KINDLE = { lasts: 10, damage: 1.25, reach: 10, again: [3.6, 5.4] } as const;
