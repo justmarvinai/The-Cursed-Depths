@@ -89,6 +89,7 @@ export class WorldLights {
   private readonly groundGoal = new THREE.Color(PLAIN_MOOD.ground);
   private lightGoal = 1;
   private lightNow = 1;
+  private peddler!: LightSource;
   private readonly order: { source: LightSource; d: number }[] = [];
   private turn = 0;
   private x = 0;
@@ -170,6 +171,11 @@ export class WorldLights {
       };
     };
     this.sources = map.lights.map((l) => make(l.kind, l.x, l.y, l.z, l.strength, l.shadow ?? false));
+    // He carries his light with him, so its place is not known yet.
+    this.peddler = make('lantern', 0, -50, 0, 0.85, false);
+    this.peddler.awayX = this.peddler.awayZ = 0;
+    this.peddler.lit = false;
+    this.sources.push(this.peddler);
     for (const c of map.realm?.camps ?? []) {
       const fire = make('fire', c.x, 1.35, c.z, 1, false);
       fire.lit = false;
@@ -181,6 +187,18 @@ export class WorldLights {
       s.light.intensity = 0;
       s.light.position.set(0, -50, 0);
     }
+  }
+
+  /** The trader hangs his lantern somewhere else. */
+  setTrader(x: number, y: number, z: number): void {
+    const { peddler } = this;
+    peddler.position.set(x, y, z);
+    peddler.lit = true;
+    for (const s of [...this.points, ...this.spots])
+      if (s.source === peddler) {
+        s.source = null;
+        s.fade = 0;
+      }
   }
 
   /** The fire of a camp, by its number. */

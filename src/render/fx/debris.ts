@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { RoomField } from '../../sim/room/field.ts';
 import { groundHeight } from '../scene/ground.ts';
 
 const CAPACITY = 90;
@@ -67,7 +68,8 @@ export class Debris {
     for (const c of this.chunks) c.life = 0;
   }
 
-  update(dt: number): void {
+  /** Chunks bounce off the walls, so nothing comes to rest inside the rock. */
+  update(dt: number, field: RoomField): void {
     let any = false;
     for (let i = 0; i < CAPACITY; i++) {
       const c = this.chunks[i];
@@ -83,6 +85,11 @@ export class Debris {
       c.life -= dt;
       c.velocity.y -= 16 * dt;
       c.position.addScaledVector(c.velocity, dt);
+      if (field.wallDistance(c.position.x, c.position.z) < 0.05) {
+        c.position.addScaledVector(c.velocity, -dt);
+        c.velocity.x *= -0.35;
+        c.velocity.z *= -0.35;
+      }
       c.angle += c.spin * dt;
       const floor = groundHeight(c.position.x, c.position.z) + c.size * 0.05;
       if (c.position.y < floor) {

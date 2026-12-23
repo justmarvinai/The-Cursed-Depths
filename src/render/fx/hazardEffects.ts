@@ -85,7 +85,11 @@ export class HazardEffects {
         marks.add(MARK.sector, e.toX, e.toZ, e.radius, e.duration, DANGER, { owner: OWNER.bomb + e.bomb });
         break;
       case 'chargeDropped':
-        marks.add(MARK.sector, e.x, e.z, e.radius, e.duration, DANGER, { owner: OWNER.bomb + e.bomb });
+        // The player's own charge is no danger for the player, so it must not look like one.
+        if (e.own) {
+          marks.add(MARK.aura, e.x, e.z, e.radius, e.duration, 0x7fc4ff, { owner: OWNER.bomb + e.bomb });
+          fx.dust(e.x, 0.1, e.z, 3, 0.2, 0.8, 0.2);
+        } else marks.add(MARK.sector, e.x, e.z, e.radius, e.duration, DANGER, { owner: OWNER.bomb + e.bomb });
         break;
       case 'bombReturned':
         marks.cancel(OWNER.bomb + e.bomb);

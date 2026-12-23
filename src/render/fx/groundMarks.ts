@@ -67,14 +67,15 @@ export class GroundMarks {
         };
         const material = new THREE.ShaderMaterial({
           uniforms,
-          depthTest: false,
+          // Passes only where the floor has been drawn: nothing shines on the void behind the walls.
+          depthFunc: THREE.GreaterDepth,
           depthWrite: false,
           transparent: false,
           blending: THREE.CustomBlending,
           blendSrc: stain ? THREE.ZeroFactor : THREE.OneFactor,
           blendDst: stain ? THREE.SrcColorFactor : THREE.OneFactor,
           vertexShader:
-            'varying vec2 vUv; void main(){ vUv=vec2(position.x,position.z); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+            'varying vec2 vUv; void main(){ vUv=vec2(position.x,position.z); vec4 p=modelMatrix*vec4(position,1.); gl_Position=projectionMatrix*viewMatrix*p; p.y-=.6; vec4 low=projectionMatrix*viewMatrix*p; gl_Position.z=low.z/low.w*gl_Position.w; }',
           fragmentShader: stain
             ? `${COMMON} void main(){
                 float d=length(vUv); vec2 p=vUv*2.6+uSeed; float a;

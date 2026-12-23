@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { dirX, dirZ } from '../../shared/math.ts';
+import type { RoomField } from '../../sim/room/field.ts';
 import type { CameraRig } from '../cameraRig.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import type { WorldLights } from '../scene/lights.ts';
@@ -78,12 +79,12 @@ export class Emitter {
     this.shards.clear();
   }
 
-  update(dt: number): void {
+  update(dt: number, field: RoomField): void {
     this.marks.update(dt);
     this.glow.update(dt);
     this.solid.update(dt);
-    this.debris.update(dt);
-    this.shards.update(dt);
+    this.debris.update(dt, field);
+    this.shards.update(dt, field);
   }
 
   sparks(

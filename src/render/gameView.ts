@@ -17,7 +17,9 @@ import type { ModelLibrary } from './models/library.ts';
 import type { Quality } from './quality.ts';
 import { groundHeight } from './scene/ground.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
+import { LootView } from './scene/lootView.ts';
 import { RealmView } from './scene/realmView.ts';
+import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import type { WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
@@ -34,6 +36,8 @@ export class GameView {
   effects!: Effects;
   traps!: TrapView;
   realm!: RealmView;
+  loot!: LootView;
+  trader!: TraderView;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
@@ -52,6 +56,7 @@ export class GameView {
   private readonly pointer = new THREE.Vector2();
   private readonly aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -AIM_HEIGHT);
   private hurt = 0;
+  private slow = 0;
   /** The place whose light and air are shown. */
   private place = '';
 
@@ -68,7 +73,16 @@ export class GameView {
     this.hero = new HeroActor(library, detail);
     this.traps = new TrapView(library, detail);
     this.realm = new RealmView(library, stage.look.sculpt, stage.lights);
-    stage.scene.add(this.hero.group, this.traps.group, this.realm.group, this.debug.mesh);
+    this.loot = new LootView(library, detail);
+    this.trader = new TraderView(library, detail, stage.lights);
+    stage.scene.add(
+      this.hero.group,
+      this.traps.group,
+      this.realm.group,
+      this.loot.group,
+      this.trader.group,
+      this.debug.mesh,
+    );
     for (const kind of ENEMY_KINDS)
       for (let i = 0; i < poolSize(kind); i++) this.free[kind].push(this.createActor(kind));
     const crystal = new THREE.MeshStandardMaterial({
@@ -144,6 +158,7 @@ export class GameView {
     for (const [id, a] of this.active) this.release(id, a);
     this.effects.clear();
     this.hero.reset();
+    this.trader.reset();
     this.hurt = 0;
     this.place = '';
     if (this.camera.focus) this.jump(0, 0);
@@ -165,6 +180,8 @@ export class GameView {
       this.hero.hurt(event.angle, world.player.facing, event.heavy);
       this.hurt = Math.min(1, this.hurt + (event.heavy ? 0.9 : 0.55));
     }
+    if (event.type === 'trader') this.trader.greet();
+    else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
     this.effects.handle(event, world);
   }
 
@@ -210,8 +227,12 @@ export class GameView {
 
     this.traps.update(world, alpha, dt);
     this.realm.update(world, dt);
+    this.trader.update(world, dt);
+    this.effects.beams.begin(dt);
+    this.loot.update(world, this.effects.beams, this.stage.time.value);
     this.breathe(world);
     this.effects.update(world, this.hero, this.traps, alpha, dt);
+    this.effects.beams.end();
     if (this.debug.mesh.visible) this.debug.update(world);
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
@@ -219,6 +240,8 @@ export class GameView {
     this.stage.post.set('uHurt', this.hurt * this.flashScale);
     this.stage.post.set('uLow', share < 0.35 ? (0.35 - share) / 0.35 : 0);
     this.stage.post.set('uFade', this.fade);
+    this.slow += ((world.slow > 0 ? 1 : 0) - this.slow) * Math.min(1, dt * 9);
+    this.stage.post.set('uSlow', this.slow);
   }
 
   /** Every place has its own light and air. They change slowly while walking. */

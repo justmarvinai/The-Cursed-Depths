@@ -10,11 +10,14 @@ import type { WeaponSample } from '../characters/placement.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import type { WorldLights } from '../scene/lights.ts';
 import type { TrapView } from '../scene/trapView.ts';
+import { Beams } from './beams.ts';
 import { Bubbles } from './bubbles.ts';
 import { CURSE, DANGER, DUST, Emitter, HEAL, PALE, r, SOOT, STEEL } from './emitter.ts';
+import { FlyingBlades } from './flyingBlades.ts';
 import { Ghosts } from './ghosts.ts';
 import { MARK } from './groundMarks.ts';
 import { HazardEffects } from './hazardEffects.ts';
+import { LootEffects } from './lootEffects.ts';
 import { RealmEffects } from './realmEffects.ts';
 import { SwordTrail } from './swordTrail.ts';
 
@@ -26,6 +29,9 @@ export class Effects {
   readonly fx: Emitter;
   private readonly hazards: HazardEffects;
   private readonly realm: RealmEffects;
+  private readonly loot: LootEffects;
+  readonly beams = new Beams();
+  readonly blades: FlyingBlades;
   private readonly bubbles = new Bubbles();
   private readonly trail = new SwordTrail();
   private readonly offTrail = new SwordTrail();
@@ -47,14 +53,26 @@ export class Effects {
     this.fx = new Emitter(library, material, crystal, lights, camera, amount);
     this.hazards = new HazardEffects(this.fx);
     this.realm = new RealmEffects(this.fx);
+    this.loot = new LootEffects(this.fx, this.beams);
+    this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
-    this.group.add(this.fx.group, this.trail.mesh, this.offTrail.mesh, this.ghosts.group, this.bubbles.group);
+    this.group.add(
+      this.fx.group,
+      this.trail.mesh,
+      this.offTrail.mesh,
+      this.ghosts.group,
+      this.bubbles.group,
+      this.beams.group,
+      this.blades.group,
+    );
     for (const t of this.enemyTrails) this.group.add(t.mesh);
   }
 
   clear(): void {
     this.fx.clear();
     this.hazards.clear();
+    this.loot.clear();
+    this.blades.clear();
     this.trail.clear();
     this.offTrail.clear();
     for (const t of this.enemyTrails) t.clear();
@@ -67,6 +85,8 @@ export class Effects {
     switch (e.type) {
       case 'swing': {
         this.freshSwing = true;
+        // Whoever strikes again has the blades back.
+        this.blades.clear();
         const heavy = e.weight === 'heavy';
         const color = heavy ? 0xffe2b0 : e.weight === 'finisher' ? 0xf4ecff : 0xcfe0ff;
         const power = heavy ? 1.7 : e.weight === 'finisher' ? 1.35 : 1;
@@ -152,7 +172,16 @@ export class Effects {
         camera.shake(0.35);
         break;
       }
+      case 'throwBlade':
+        this.blades.throwOut(e.blade, e.x, e.z);
+        fx.sparks(e.x, 1.05, e.z, e.angle, 0.3, 6, 7, PALE);
+        break;
+      case 'bladeGone':
+        this.blades.comeBack(e.blade, e.x, e.z);
+        fx.sparks(e.x, 1.05, e.z, r(0, 6), 1.5, 8, 5, STEEL);
+        break;
       default:
+        this.loot.handle(e, world);
         this.hazards.handle(e);
         this.realm.handle(e, world);
     }
@@ -387,8 +416,11 @@ export class Effects {
     for (let i = 0; i < traps.fuses; i++) this.fuse(traps.sparks[i], dt);
     this.hazards.update(world, dt);
     this.realm.update(world, dt);
+    this.loot.update(world, dt);
+    this.blades.update(world, hero, alpha, dt);
+    hero.emptyHands = this.blades.any;
     this.bubbles.update(world, alpha, dt);
-    this.fx.update(dt);
+    this.fx.update(dt, world.field);
     this.trail.update(dt);
     this.offTrail.update(dt);
     for (const t of this.enemyTrails) t.update(dt);

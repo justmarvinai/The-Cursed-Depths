@@ -1,0 +1,129 @@
+import * as THREE from 'three';
+import { baseOf } from '../../content/items/bases.ts';
+import { RARITY_BEAM, RARITY_COLOR } from '../../content/items/look.ts';
+import { LOOT } from '../../content/items/loot.ts';
+import { RARITIES, type Rarity } from '../../content/items/types.ts';
+import { clamp, smoothstep } from '../../shared/math.ts';
+import type { Fallen } from '../../sim/items/loot.ts';
+import type { World } from '../../sim/world.ts';
+import { modelOf, RARITY_TINT } from '../characters/outfit.ts';
+import type { Beams } from '../fx/beams.ts';
+import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
+import { displayMesh, displayOf } from '../models/display.ts';
+import type { ModelLibrary } from '../models/library.ts';
+import { groundHeight } from './ground.ts';
+
+/** Farther away than this nothing can be seen. */
+const FAR = 20;
+const FALL = 0.45;
+
+interface Shown {
+  mesh: THREE.Mesh;
+  /** The second dagger. */
+  twin: THREE.Mesh;
+  loot: Fallen | null;
+}
+
+/** Equipment on the ground: weapons stick in the floor, everything else stands on it, under a beam of light. */
+export class LootView {
+  readonly group = new THREE.Group();
+  private readonly library: ModelLibrary;
+  private readonly shown: Shown[] = [];
+  private readonly materials: Record<Rarity, SculptMaterial>;
+
+  constructor(library: ModelLibrary, detail: THREE.Texture) {
+    this.library = library;
+    this.group.name = 'loot';
+    this.materials = Object.fromEntries(
+      RARITIES.map((r) => {
+        const m = createSculptMaterial(detail, 0.5);
+        m.u.uTint.value.setRGB(...RARITY_TINT[r]);
+        // Enough light of its own to be found in dark corners
+        m.u.uAura.value.setHex(RARITY_COLOR[r]).multiplyScalar(r === 'common' ? 0.12 : 0.3);
+        return [r, m];
+      }),
+    ) as Record<Rarity, SculptMaterial>;
+    for (let i = 0; i < LOOT.most + 1; i++) {
+      const mesh = displayMesh(library, this.materials.common);
+      const twin = displayMesh(library, this.materials.common);
+      mesh.visible = twin.visible = false;
+      this.group.add(mesh, twin);
+      this.shown.push({ mesh, twin, loot: null });
+    }
+  }
+
+  private assign(slot: Shown, loot: Fallen): void {
+    slot.loot = loot;
+    const { geometry } = displayOf(this.library, modelOf(this.library, loot.item));
+    slot.mesh.geometry = slot.twin.geometry = geometry;
+    slot.mesh.material = slot.twin.material = this.materials[loot.item.rarity];
+  }
+
+  update(world: World, beams: Beams, time: number): void {
+    const { list } = world.loot;
+    const p = world.player;
+    this.shown.forEach((slot, i) => {
+      const loot = list[i];
+      const near = loot && Math.abs(loot.x - p.x) < FAR && Math.abs(loot.z - p.z) < FAR * 0.75;
+      slot.mesh.visible = !!near;
+      slot.twin.visible = false;
+      if (!loot || !near) return;
+      if (slot.loot !== loot) this.assign(slot, loot);
+      const { rarity } = loot.item;
+      this.put(slot, loot);
+      const landed = smoothstep(FALL * 0.8, FALL + 0.35, loot.t);
+      const pulse = 0.9 + 0.1 * Math.sin(time * 2.1 + loot.item.id);
+      const strength = rarity === 'common' ? 0.3 : rarity === 'legendary' ? 1.7 : 1.15;
+      beams.add(
+        loot.x,
+        loot.z,
+        RARITY_BEAM[rarity] * landed,
+        RARITY_COLOR[rarity],
+        strength * landed * pulse,
+      );
+    });
+  }
+
+  private put(slot: Shown, loot: Fallen): void {
+    const { mesh, twin } = slot;
+    const base = baseOf(loot.item.base);
+    const shape = displayOf(this.library, modelOf(this.library, loot.item));
+    const t = clamp(loot.t / FALL, 0, 1);
+    const jump =
+      Math.sin(t * Math.PI) * 1.15 +
+      (t >= 1 ? Math.max(0, Math.sin((loot.t - FALL) * 14)) * Math.max(0, 0.12 - (loot.t - FALL) * 0.5) : 0);
+    const turn = loot.item.id * 2.4;
+    const ground = groundHeight(loot.x, loot.z) + jump;
+    if (base.weapon) {
+      // Point first into the ground, leaning a little
+      const reach = shape.center.y + shape.size.y / 2;
+      const deep = base.weapon === 'hammer' ? 0.02 : 0.2 * Math.min(1, reach);
+      const lean = 0.3 + (1 - t) * 5;
+      mesh.rotation.set(Math.PI - lean, Math.sin(turn) * 0.9, 0, 'YXZ');
+      mesh.scale.setScalar(1);
+      mesh.position.set(
+        loot.x,
+        ground + (reach - deep) * Math.cos(0.3),
+        loot.z - Math.sin(0.3) * reach * 0.6,
+      );
+      if (base.weapon !== 'daggers') return;
+      mesh.scale.setScalar(1.7);
+      mesh.position.y += 0.12;
+      twin.visible = true;
+      twin.scale.copy(mesh.scale);
+      twin.rotation.set(Math.PI - lean, mesh.rotation.y + 1.3, 0, 'YXZ');
+      twin.position.copy(mesh.position);
+      twin.position.x += 0.16;
+      return;
+    }
+    const scale =
+      base.slot === 'accessory' ? 1.15 : base.slot === 'helmet' || base.slot === 'gloves' ? 1.4 : 1.1;
+    mesh.rotation.set(-0.12 + (1 - t) * 6, Math.sin(turn) * 0.7, 0, 'YXZ');
+    mesh.scale.setScalar(scale);
+    // The model keeps the place it has on the body, so it is moved down to the floor.
+    mesh.position.copy(shape.center).multiplyScalar(-scale).applyEuler(mesh.rotation);
+    mesh.position.x += loot.x;
+    mesh.position.y += ground + (shape.size.y / 2) * scale;
+    mesh.position.z += loot.z;
+  }
+}

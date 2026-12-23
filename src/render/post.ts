@@ -20,7 +20,7 @@ class GradeEffect extends Effect {
     super(
       'GradeEffect',
       /* glsl */ `
-      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime;
+      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow;
       void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
         vec3 c=inputColor.rgb;
         float l=dot(c,vec3(.2126,.7152,.0722));
@@ -28,6 +28,7 @@ class GradeEffect extends Effect {
         c+=vec3(-.006,-.001,.017)*(1.-smoothstep(0.,.35,l));
         c*=mix(vec3(1.),vec3(1.035,1.,.95),smoothstep(.25,.9,l));
         c=mix(c,c*c*(3.-2.*c),.22);
+        c=mix(c,vec3(l)*vec3(1.12,1.02,.72)+vec3(.012,.008,0.),uSlow*.62);
         vec2 q=(uv-.5)*vec2(1.,.92); float d=dot(q,q);
         c*=1.-smoothstep(.1,.52,d)*.72;
         float edge=smoothstep(.07,.42,d);
@@ -44,6 +45,7 @@ class GradeEffect extends Effect {
           ['uLow', new THREE.Uniform(0)],
           ['uFade', new THREE.Uniform(1)],
           ['uTime', new THREE.Uniform(0)],
+          ['uSlow', new THREE.Uniform(0)],
         ]),
       },
     );
@@ -114,7 +116,7 @@ export class PostStack {
     this.composer.addPass(new EffectPass(camera, new SMAAEffect()));
   }
 
-  set(name: 'uHurt' | 'uLow' | 'uFade' | 'uTime', value: number): void {
+  set(name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow', value: number): void {
     const u = this.grade.uniforms.get(name);
     if (u) u.value = value;
   }
