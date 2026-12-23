@@ -10,9 +10,10 @@ import { Director } from './ai/director.ts';
 import { FlowField } from './ai/flow.ts';
 import { Blows } from './combat/blows.ts';
 import { Bombs } from './combat/bombs.ts';
+import { Shocks } from './combat/shocks.ts';
 import type { SimEvent } from './core/events.ts';
 import type { PlayerInput } from './core/input.ts';
-import { CORPSE_TIME, Enemy, type SpawnOptions } from './entities/enemy.ts';
+import { Enemy, type SpawnOptions } from './entities/enemy.ts';
 import { Player } from './entities/player.ts';
 import { dressForStart, gainXp } from './items/actions.ts';
 import { Loot } from './items/loot.ts';
@@ -43,6 +44,7 @@ export class World {
   readonly pickups: Pickup[] = [];
   readonly bombs = new Bombs();
   readonly blows = new Blows();
+  readonly shocks = new Shocks();
   readonly loot = new Loot();
   readonly director = new Director();
   readonly waves = new WaveDirector();
@@ -104,6 +106,7 @@ export class World {
     for (const f of this.loot.list.splice(0)) this.player.gear.add(f.item);
     this.bombs.clear();
     this.blows.clear();
+    this.shocks.clear();
     this.player.place(map.start[0], map.start[1]);
     this.waves.arrive();
   }
@@ -147,6 +150,13 @@ export class World {
     return e;
   }
 
+  /** Somebody special appears, who is more than an ordinary enemy. */
+  summon<T extends Enemy>(make: (id: number) => T): T {
+    const e = make(this.nextId++);
+    this.enemies.push(e);
+    return e;
+  }
+
   onEnemyKilled(e: Enemy): void {
     this.kills++;
     e.status.spread(this, e);
@@ -155,6 +165,8 @@ export class World {
     const { stats } = this.player;
     if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
     // In practice rooms nobody grows and nothing is found: there only the fight counts.
+    // What a boss leaves behind is decided by his fight.
+    if (e.def.role === 'boss') return;
     if (this.realm) this.reward(e);
     if (this.lootRng.chance(e.elite ? DROPS.elite : DROPS.normal)) this.dropPotion(e.x, e.z);
   }
@@ -227,11 +239,12 @@ export class World {
     this.hazards.step(this, pace);
     this.bombs.step(this, pace);
     this.blows.step(this, STEP);
+    this.shocks.step(this, pace);
     this.stepPickups();
     this.loot.step(this, STEP);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
-      if (e.state === 'dead' && e.t > CORPSE_TIME) this.enemies.splice(i, 1);
+      if (e.state === 'dead' && e.t > e.corpseTime) this.enemies.splice(i, 1);
     }
     this.waves.step(this, STEP);
     this.realm?.step(this, input, STEP);

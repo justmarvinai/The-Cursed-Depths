@@ -3,7 +3,8 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { Carve, GameMap, Realm, Spot, Track } from '../map.ts';
 import type { PropPlacement, RoomLight, RoomTraps } from '../rooms/types.ts';
 import { dress } from './dress.ts';
-import { EXIT, LOWER } from './lower.ts';
+import { EXIT } from './foremanHall.ts';
+import { LOWER } from './lower.ts';
 import { MIDDLE } from './middle.ts';
 import { PLACE_HALF, type PlacePlan } from './plan.ts';
 import { UPPER } from './upper.ts';
@@ -76,7 +77,7 @@ function stamp(
   };
 }
 
-/** Puts the nine places together. Still without furniture. */
+/** Puts all places together. Still without furniture. */
 function compose(plans: readonly PlacePlan[]): { map: GameMap; realm: Realm } {
   const shapes: Carve[] = [];
   const props: PropPlacement[] = [];
@@ -136,11 +137,19 @@ function compose(plans: readonly PlacePlan[]): { map: GameMap; realm: Realm } {
         spawns: spots(a.spawns, p.x, p.z),
       })),
     ),
+    bosses: plans.flatMap((p) =>
+      move(p.bosses, p.x, p.z).map((b) => ({
+        ...b,
+        hall: [b.hall[0] + p.x, b.hall[1] + p.z, b.hall[2] + p.x, b.hall[3] + p.z] as const,
+        bars: b.bars.map(([x, z, turn]) => [x + p.x, z + p.z, turn] as const),
+        pillars: spots(b.pillars, p.x, p.z),
+      })),
+    ),
     exit: [EXIT.x, EXIT.z],
   };
   const map: GameMap = {
     id: 'old-mine',
-    bounds: [0, 0, 180, 132],
+    bounds: [0, 0, 240, 132],
     carve: shapes,
     props,
     lights,

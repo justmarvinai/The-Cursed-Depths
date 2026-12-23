@@ -39,6 +39,7 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   powder: { bar: 2.5, number: 2.2, width: 3.4 },
   guard: { bar: 2.75, number: 2.4, width: 4.8 },
   lantern: { bar: 2.6, number: 2.2, width: 3.6 },
+  foreman: { bar: 3.6, number: 3, width: 6 },
 };
 
 interface TagSlot {
@@ -60,6 +61,7 @@ const PROMPT: Record<Use, number> = {
   gate: 2.6,
   keepsake: 1.15,
   trader: 2.3,
+  seal: 1.5,
   exit: 1.2,
 };
 
@@ -161,7 +163,8 @@ export class Overlay {
     switch (e.type) {
       case 'hit': {
         const enemy = world.enemies.find((n) => n.id === e.enemy);
-        if (enemy && enemy.state !== 'dead') this.bar(enemy, 3.2);
+        // A boss has his own bar at the top.
+        if (enemy && enemy.state !== 'dead' && enemy.def.role !== 'boss') this.bar(enemy, 3.2);
         if (!this.numbersOn) break;
         const strong = e.weight !== 'light';
         const y = LABEL[e.kind].number;

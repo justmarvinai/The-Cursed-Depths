@@ -136,6 +136,21 @@ export type SimEvent =
   | { type: 'rockWarn'; rock: number; x: number; z: number; radius: number; duration: number }
   | { type: 'rockFall'; rock: number; x: number; z: number; radius: number }
   | { type: 'mire'; x: number; z: number; radius: number; duration: number }
+  // Bosses
+  | {
+      type: 'boss';
+      boss: string;
+      x: number;
+      z: number;
+      event: 'start' | 'phase' | 'cart' | 'won';
+      /** 0, 1 or 2. */
+      phase: number;
+    }
+  /** The ground breaks open in a line. */
+  | { type: 'shock'; shock: number; x: number; z: number; angle: number }
+  | { type: 'shockEnd'; shock: number; x: number; z: number }
+  | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
+  | { type: 'graveSeal'; boss: string; x: number; z: number }
   // The open world
   | { type: 'notice'; enemy: number; kind: EnemyKind; x: number; z: number; first: boolean }
   | { type: 'giveUp'; enemy: number; x: number; z: number }
@@ -148,8 +163,8 @@ export type SimEvent =
   | { type: 'gold'; x: number; z: number; amount: number }
   | { type: 'lever'; gate: string; x: number; z: number }
   | { type: 'gate'; gate: string; x: number; z: number; open: boolean }
-  /** The last gate is still shut: seals left. */
-  | { type: 'sealed'; gate: string; x: number; z: number; left: number }
+  /** A gate is still shut: seals left, or the grave seal of a boss is missing. */
+  | { type: 'sealed'; gate: string; x: number; z: number; left: number; boss?: string }
   /** The player looks down into the next layer. */
   | { type: 'descend' }
   | { type: 'locked'; x: number; z: number }

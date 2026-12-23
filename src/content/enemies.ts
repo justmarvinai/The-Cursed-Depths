@@ -1,14 +1,15 @@
+import { FOREMAN } from './foreman.ts';
 import type { Element } from './hazards.ts';
 
 const DEG = Math.PI / 180;
 
-export type EnemyKind = 'rat' | 'miner' | 'bat' | 'powder' | 'guard' | 'lantern';
-export type EnemyRole = 'swarm' | 'melee' | 'assassin' | 'ranged' | 'defender' | 'support';
+export type EnemyKind = 'rat' | 'miner' | 'bat' | 'powder' | 'guard' | 'lantern' | 'foreman';
+export type EnemyRole = 'swarm' | 'melee' | 'assassin' | 'ranged' | 'defender' | 'support' | 'boss';
 
 export interface EnemyAttack {
   id: string;
   /** How the attack reaches the player. */
-  kind: 'swing' | 'swoop' | 'throw' | 'burst';
+  kind: 'swing' | 'swoop' | 'throw' | 'burst' | 'line' | 'charge' | 'call' | 'roar';
   windup: number;
   active: number;
   recovery: number;
@@ -312,8 +313,10 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
       },
     ],
   },
+  foreman: FOREMAN,
 };
-export const ENEMY_KINDS = Object.keys(ENEMIES) as EnemyKind[];
+/** Everybody who lives in packs. Bosses stand alone. */
+export const ENEMY_KINDS = (Object.keys(ENEMIES) as EnemyKind[]).filter((k) => ENEMIES[k].role !== 'boss');
 
 /** No warning is ever shorter than this, whatever makes an enemy faster. */
 export const MIN_WARNING = { light: 0.35, heavy: 0.7 } as const;

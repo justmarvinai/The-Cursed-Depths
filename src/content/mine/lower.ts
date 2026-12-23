@@ -1,4 +1,5 @@
 import { deepShaft } from '../rooms/deepShaft.ts';
+import { foremanHall } from './foremanHall.ts';
 import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from './plan.ts';
 
 /** The pumps stopped long ago. Here the miners slept, ate and waited for the end of the shift. */
@@ -197,7 +198,7 @@ const crystalPlace: PlacePlan = {
     // A pocket full of crystals
     way(1.8, [-6, 11], [-9, 14]),
     oval(-12.5, 15.6, 5, 3.2),
-    // The last gate and what lies behind it
+    // The last gate, and the hall in front of the Foreman's stairs
     way(2, [18, 5], [20, 0], [20, -9]),
     oval(20, -13, 6.6, 5),
   ],
@@ -237,6 +238,7 @@ const crystalPlace: PlacePlan = {
   chests: [
     { id: 'chest-crystal-pocket', x: -15.2, z: 15.2, turn: 60, rich: true },
     { id: 'chest-crystal-east', x: 16.6, z: 11.4, turn: -65 },
+    { id: 'chest-foreman-door', x: 16.4, z: -15.4, turn: 40 },
   ],
   keepsakes: [{ id: 'keep-hammer', x: -10.6, z: 16.4 }],
   gates: [
@@ -244,5 +246,4 @@ const crystalPlace: PlacePlan = {
   ],
 };
 
-export const LOWER: readonly PlacePlan[] = [sumpPlace, shaftPlace, crystalPlace];
-export const EXIT = { x: 170, z: 96.2 } as const;
+export const LOWER: readonly PlacePlan[] = [sumpPlace, shaftPlace, crystalPlace, foremanHall];

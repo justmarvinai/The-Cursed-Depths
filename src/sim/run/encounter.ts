@@ -25,6 +25,7 @@ const WEIGHT: Record<EnemyKind, number> = {
   powder: 0.75,
   guard: 0.6,
   lantern: 0.4,
+  foreman: 0,
 };
 /** These hold the player's attention. Throwers and supports never come without them. */
 const FRONT: readonly EnemyKind[] = ['rat', 'miner', 'guard'];
@@ -40,7 +41,15 @@ export const groupCost = (g: Group): number => {
  */
 export function planEncounter(rng: Rng, order: EncounterOrder): Group[] {
   const groups: Group[] = [];
-  const count: Record<EnemyKind, number> = { rat: 0, miner: 0, bat: 0, powder: 0, guard: 0, lantern: 0 };
+  const count: Record<EnemyKind, number> = {
+    rat: 0,
+    miner: 0,
+    bat: 0,
+    powder: 0,
+    guard: 0,
+    lantern: 0,
+    foreman: 0,
+  };
   let left = order.budget;
   const add = (kind: EnemyKind, elite?: EliteModifier): void => {
     const g: Group = { kind, count: elite ? 1 : ENEMIES[kind].packSize, ...(elite ? { elite } : {}) };

@@ -94,14 +94,14 @@ export class Enemy {
   auraDamage = 1;
 
   private readonly baseDamage: number;
-  private readonly maxPoise: number;
-  private poise: number;
-  private poiseTimer = 0;
+  protected readonly maxPoise: number;
+  protected poise: number;
+  protected poiseTimer = 0;
   private knockX = 0;
   private knockZ = 0;
   private slammed = false;
-  private struck = false;
-  private followUp: EnemyAttack | null = null;
+  protected struck = false;
+  protected followUp: EnemyAttack | null = null;
 
   constructor(world: World, id: number, kind: EnemyKind, x: number, z: number, options: SpawnOptions = {}) {
     this.id = id;
@@ -127,7 +127,7 @@ export class Enemy {
     this.maxPoise = this.poise = this.def.poise * (elite ? ELITE.poise : 1);
     this.cooldown = world.aiRng.range(0.2, this.def.cooldown[1] * 0.7);
     this.orbit = world.aiRng.sign();
-    if (this.home) {
+    if (this.home || this.def.role === 'boss') {
       this.state = 'idle';
       return;
     }
@@ -170,7 +170,7 @@ export class Enemy {
   }
 
   /** How much faster than normal it attacks. */
-  private get pace(): number {
+  protected get pace(): number {
     return this.elite?.enraged ? ELITE.enraged.pace : 1;
   }
 
@@ -182,6 +182,11 @@ export class Enemy {
     if (this.state === 'attack') return 1 + Math.min(1, time / a.active);
     if (this.state === 'recover') return 2 + Math.min(1, time / a.recovery);
     return 0;
+  }
+
+  /** Seconds the dead body stays, so it can crumble. */
+  get corpseTime(): number {
+    return CORPSE_TIME;
   }
 
   /** Too far into the swing to be stopped by a light hit. Shown to the player by a glow. */
@@ -294,7 +299,7 @@ export class Enemy {
     }
   }
 
-  private stepApproach(world: World, dt: number): void {
+  protected stepApproach(world: World, dt: number): void {
     const p = world.player;
     const dx = p.x - this.x;
     const dz = p.z - this.z;
@@ -369,7 +374,7 @@ export class Enemy {
     return list.length > 1 && world.aiRng.chance(0.35) ? list[1] : list[0];
   }
 
-  private startWindup(world: World, attack: EnemyAttack): void {
+  protected startWindup(world: World, attack: EnemyAttack): void {
     this.enter('windup');
     this.attack = attack;
     this.windup = Math.max(
@@ -420,7 +425,7 @@ export class Enemy {
     }
   }
 
-  private stepAttack(world: World, dt: number): void {
+  protected stepAttack(world: World, dt: number): void {
     const a = this.attack;
     if (!a) {
       this.enter('approach');
@@ -467,7 +472,7 @@ export class Enemy {
     }
   }
 
-  private finishAttack(world: World): void {
+  protected finishAttack(world: World): void {
     if (this.followUp && world.player.state !== 'dead') {
       const next = this.followUp;
       this.followUp = null;
@@ -492,6 +497,14 @@ export class Enemy {
     const gained = Math.round(this.health - before);
     if (gained > 0) world.emit({ type: 'enemyHeal', enemy: this.id, x: this.x, z: this.z, amount: gained });
   }
+
+  /** Damage from a cart or a falling rock, for bodies that are not like the others. */
+  crushedFor(_by: 'cart' | 'rock'): number | null {
+    return null;
+  }
+
+  /** A cart or a falling rock has hit it. */
+  crushed(_world: World, _by: 'cart' | 'rock'): void {}
 
   /** Stops whatever it is doing for a while. */
   daze(world: World, seconds: number): void {

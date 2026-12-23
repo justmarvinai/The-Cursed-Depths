@@ -1,4 +1,5 @@
 import { PLAYER } from '../../content/balance.ts';
+import { BOSS } from '../../content/foreman.ts';
 import { POTION } from '../../content/hazards.ts';
 import { TRADER } from '../../content/items/loot.ts';
 import type { BaseId } from '../../content/items/types.ts';
@@ -20,6 +21,7 @@ import {
   EXIT_REACH,
   GATE,
   GOLD,
+  GRAVE_SEAL,
   KEEPSAKE,
   LEVER,
   PACK,
@@ -35,6 +37,7 @@ import { gainXp } from '../items/actions.ts';
 import type { RoomField } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { Ambush, barId } from './ambush.ts';
+import { addHall, BossFight, freshBoss } from './bossFight.ts';
 import { Fog } from './fog.ts';
 import { hash, Pack } from './packs.ts';
 import type { RunState } from './state.ts';
@@ -56,7 +59,7 @@ export interface Coin {
   t: number;
 }
 
-export type Use = 'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'trader' | 'exit';
+export type Use = 'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'trader' | 'seal' | 'exit';
 export interface Target {
   use: Use;
   id: string;
@@ -80,6 +83,7 @@ export function addBarriers(field: RoomField, data: RealmData): void {
     a.bars.forEach(([x, z, turn], i) => {
       field.addBarrier(barId(a.id, i), { x, z, turn, w: GATE.w, d: GATE.d });
     });
+  for (const b of data.bosses) addHall(field, b);
 }
 
 /** The place a point belongs to. */
@@ -96,10 +100,10 @@ export function placeOf({ places }: RealmData, x: number, z: number): Place {
   return best;
 }
 
-/** The explorable world: who lives where, what can be found, and what the player has already done. */
 /** Seconds in which a pressed key for using things is remembered. */
 const USE_WAITS = 0.4;
 
+/** The explorable world: who lives where, what can be found, and what the player has already done. */
 export class Realm {
   readonly data: RealmData;
   readonly fog: Fog;
@@ -110,6 +114,7 @@ export class Realm {
   readonly keepsakes: Thing<KeepsakeSpot>[];
   readonly packs: Pack[];
   readonly ambushes: Ambush[];
+  readonly bosses: BossFight[];
   readonly coins: Coin[] = [];
   readonly upgrades: Record<Upgrade, number>;
   readonly trader: Trader | null;
@@ -165,6 +170,13 @@ export class Realm {
     }
     this.ambushes = data.ambushes.map(
       (a) => new Ambush(a, this.placeAt(a.x, a.z).depth, run.seed, run.ambushes.includes(a.id)),
+    );
+    this.bosses = data.bosses.map(
+      (b) =>
+        new BossFight(world, b, this.placeAt(b.x, b.z).depth, run.seed, {
+          ...freshBoss(),
+          ...run.bosses[b.id],
+        }),
     );
     player.place(run.x, run.z);
     player.gold = run.gold;
@@ -236,6 +248,9 @@ export class Realm {
       keepsakes: done(this.keepsakes),
       ambushes: this.ambushes.filter((a) => a.phase === 'won').map((a) => a.spot.id),
       places: [...this.visited],
+      bosses: Object.fromEntries(this.bosses.map((b) => [b.spot.id, { ...b.record }])),
+      // Whoever stands in the mine has walked in.
+      entered: true,
       finished: this.finished,
       packs,
       fog: this.fog.save(),
@@ -290,7 +305,7 @@ export class Realm {
 
   /** Enemies after the player, or a locked fight. */
   threatened(world: World): boolean {
-    if (this.ambushes.some((a) => a.active)) return true;
+    if (this.ambushes.some((a) => a.active) || this.bosses.some((b) => b.active)) return true;
     const p = world.player;
     return world.enemies.some((e) => e.engaged && Math.hypot(e.x - p.x, e.z - p.z) < 18);
   }
@@ -301,6 +316,7 @@ export class Realm {
       for (const t of list) if (t.done) t.since += dt;
     for (const pack of this.packs) pack.step(world);
     for (const a of this.ambushes) a.step(world, dt);
+    for (const b of this.bosses) b.step(world, dt);
     this.stepCoins(world, dt);
     if (p.state === 'dead') {
       this.near = null;
@@ -357,6 +373,8 @@ export class Realm {
       // From behind, the lever says enough.
       offer('gate', id, x, z, GATE.reach);
     }
+    for (const b of this.bosses)
+      if (b.sealLies) offer('seal', b.spot.id, b.seal.x, b.seal.z, GRAVE_SEAL.reach);
     const cart = this.trader?.spot;
     if (cart) offer('trader', cart.id, cart.x, cart.z, TRADER.reach);
     offer('exit', 'exit', this.data.exit[0], this.data.exit[1], EXIT_REACH);
@@ -383,6 +401,9 @@ export class Realm {
         break;
       case 'trader':
         this.atTrader(world, x, z);
+        break;
+      case 'seal':
+        this.bosses.find((b) => b.spot.id === id)?.take(world);
         break;
       case 'exit':
         this.finished = true;
@@ -470,7 +491,9 @@ export class Realm {
     world.bombs.clear();
     world.blows.clear();
     world.hazards.clear();
+    world.shocks.clear();
     for (const a of this.ambushes) a.reset(world);
+    for (const b of this.bosses) b.reset(world);
     p.revive();
     p.place(at.x, at.z);
     this.rest(world);
@@ -533,11 +556,15 @@ export class Realm {
   private pushGate(world: World, id: string, x: number, z: number): void {
     const gate = this.gates.find((g) => g.spot.id === id);
     if (!gate) return;
-    const { seals } = gate.spot;
+    const { seals, boss } = gate.spot;
+    if (boss && !this.bosses.some((b) => b.spot.id === boss && b.record.taken)) {
+      world.emit({ type: 'sealed', gate: id, x, z, left: 0, boss });
+      return;
+    }
     const left = seals
       ? this.ambushes.filter((a) => seals.includes(a.spot.id) && a.phase !== 'won').length
       : 0;
-    if (!seals || left > 0) {
+    if (left > 0 || (!seals && !boss)) {
       world.emit({ type: 'sealed', gate: id, x, z, left });
       return;
     }
@@ -604,6 +631,11 @@ export class Realm {
   // ---- Gold
 
   onKill(world: World, e: Enemy): void {
+    for (const b of this.bosses) if (b.body === e) b.win(world);
+    if (e.def.role === 'boss') {
+      this.shower(world, e);
+      return;
+    }
     const rng = world.lootRng;
     if (!e.elite && !rng.chance(GOLD.chance)) return;
     const depth = 1 + (e.floor - 1) * GOLD.perDepth;
@@ -615,6 +647,19 @@ export class Realm {
       world.player.stats.goldFound;
     this.coins.push({ id: this.nextCoin++, x: e.x, z: e.z, amount: Math.max(1, Math.round(amount)), t: 0 });
     world.emit({ type: 'coins', x: e.x, z: e.z, amount: Math.round(amount) });
+  }
+
+  /** So much gold that it falls in several heaps. */
+  private shower(world: World, e: Enemy): void {
+    const heaps = 9;
+    for (let i = 0; i < heaps; i++) {
+      const a = (i / heaps) * Math.PI * 2;
+      const at = { x: e.x + Math.sin(a) * 2.3, z: e.z + Math.cos(a) * 2.3 };
+      world.field.resolve(at, 0.4);
+      const amount = Math.round((BOSS.gold / heaps) * world.player.stats.goldFound);
+      this.coins.push({ id: this.nextCoin++, x: at.x, z: at.z, amount, t: -0.3 });
+      world.emit({ type: 'coins', x: at.x, z: at.z, amount });
+    }
   }
 
   private stepCoins(world: World, dt: number): void {

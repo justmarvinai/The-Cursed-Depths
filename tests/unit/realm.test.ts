@@ -82,9 +82,12 @@ describe('the old mine', () => {
   it('lets the player walk to everything that is not behind a door', () => {
     doors(true);
     const can = reach(map.start);
+    // The Foreman's hall lies behind the gate with the three seals.
     for (const p of data.places)
-      expect(can([(p.area[0] + p.area[2]) / 2, (p.area[1] + p.area[3]) / 2], 14), p.id).toBe(true);
-    for (const c of data.camps) expect(can([c.x, c.z], CAMP.reach - 0.4), c.id).toBe(true);
+      expect(can([(p.area[0] + p.area[2]) / 2, (p.area[1] + p.area[3]) / 2], 14), p.id).toBe(
+        p.id !== 'foreman-hall',
+      );
+    for (const c of data.camps) expect(can([c.x, c.z], CAMP.reach - 0.4), c.id).toBe(c.id !== 'camp-foreman');
     for (const p of data.packs) expect(can([p.x, p.z], 1.5), p.id).toBe(true);
     for (const a of data.ambushes) expect(can([a.x, a.z], 1.5), a.id).toBe(true);
     for (const g of data.gates)
@@ -99,6 +102,7 @@ describe('the old mine', () => {
     expect(hidden.map((c) => c.id).sort()).toEqual([
       'chest-adit-secret',
       'chest-crossing-east',
+      'chest-foreman-door',
       'chest-powder-corner',
       'chest-sump-secret',
     ]);

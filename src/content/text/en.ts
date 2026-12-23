@@ -45,6 +45,7 @@ export const TEXT = {
     'drowned-quarters': 'Drowned Quarters',
     'deep-shaft': 'Deep Shaft',
     'crystal-vein': 'Crystal Vein',
+    'foreman-hall': 'Foreman’s Hall',
   } as Readonly<Record<string, string>>,
   mine: 'The Old Mine',
   newPlace: 'Discovered',
@@ -53,7 +54,8 @@ export const TEXT = {
     'camp-powder': 'Blasters’ Camp',
     'camp-crossing': 'Crossing Camp',
     'camp-sump': 'Dry Ledge',
-    'camp-crystal': 'Last Camp',
+    'camp-crystal': 'Crystal Camp',
+    'camp-foreman': 'Last Fire',
   } as Readonly<Record<string, string>>,
   /** One line about each of the nine miners who never came home. */
   keepsakes: {
@@ -104,6 +106,7 @@ export const TEXT = {
     gate: 'Open the gate',
     keepsake: 'Take',
     trader: 'Trade',
+    seal: 'Take the grave seal',
     exit: 'Look down',
   },
   campLit: 'Fire lit',
@@ -180,6 +183,7 @@ export const TEXT = {
     powder: 'Powder Man',
     guard: 'Timber Guard',
     lantern: 'Lantern Bearer',
+    foreman: 'The Cursed Foreman',
   } satisfies Record<EnemyKind, string>,
   elite: {
     enraged: 'Enraged',

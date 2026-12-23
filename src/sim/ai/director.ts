@@ -6,7 +6,7 @@ const POOLS = ['melee', 'ranged'] as const;
 type Pool = (typeof POOLS)[number];
 
 const poolOf = (e: Enemy): Pool | null =>
-  e.def.role === 'support' ? null : e.def.role === 'ranged' ? 'ranged' : 'melee';
+  e.def.role === 'support' || e.def.role === 'boss' ? null : e.def.role === 'ranged' ? 'ranged' : 'melee';
 
 /** Decides who may attack. Everyone else circles, so a crowd stays readable. */
 export class Director {

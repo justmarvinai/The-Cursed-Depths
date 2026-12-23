@@ -71,6 +71,8 @@ export interface RailTrack {
   id: number;
   rail: RailPath;
   cart: Cart | null;
+  /** Waits for somebody who rings the bell. */
+  called: boolean;
 }
 
 /** Traps further away than this from the player rest. */
@@ -132,6 +134,7 @@ export class Hazards {
               struck: new Set(),
             }
           : null,
+      called: t.carts === 'called',
     }));
   }
 
@@ -300,6 +303,24 @@ export class Hazards {
 
   // ---- Mine cart: the rails hum, then it comes
 
+  /** Somebody rings the bell: a cart comes along this track. Returns false if one is already on its way. */
+  callCart(world: World, id: number, dir: 1 | -1, wait = 0): boolean {
+    const track = this.tracks[id];
+    const c = track?.cart;
+    if (!c || c.state !== 'away') return false;
+    this.warn(world, track, c, dir, wait);
+    return true;
+  }
+
+  private warn(world: World, { rail }: RailTrack, c: Cart, dir: 1 | -1, wait: number): void {
+    const spot = this.nearest(rail, world.player.x, world.player.z);
+    c.state = 'warn';
+    c.t = CART.warn + wait;
+    c.dir = dir;
+    c.struck.clear();
+    world.emit({ type: 'cartWarn', duration: c.t, x: spot.x, z: spot.z });
+  }
+
   /** In practice carts run during fights. In the open world they run whenever somebody is near the track. */
   private stepCart(world: World, track: RailTrack, c: Cart, dt: number, fighting: boolean): void {
     const { rail } = track;
@@ -307,15 +328,10 @@ export class Hazards {
     c.pz = c.z;
     c.t -= dt;
     if (c.state === 'away') {
-      const spot = this.nearest(rail, world.player.x, world.player.z);
-      const awake = world.realm ? spot.far < HEARD : fighting;
+      if (track.called) return;
+      const awake = world.realm ? this.nearest(rail, world.player.x, world.player.z).far < HEARD : fighting;
       if (!awake) c.t = Math.max(c.t, 2);
-      if (c.t > 0) return;
-      c.state = 'warn';
-      c.t = CART.warn;
-      c.dir = world.trapRng.sign();
-      c.struck.clear();
-      world.emit({ type: 'cartWarn', duration: CART.warn, x: spot.x, z: spot.z });
+      if (c.t <= 0) this.warn(world, track, c, world.trapRng.sign(), 0);
       return;
     }
     if (c.state === 'warn') {
@@ -353,9 +369,10 @@ export class Hazards {
       if (e.def.flying || !e.targetable || c.struck.has(e.id)) continue;
       if (Math.hypot(e.x - c.x, e.z - c.z) > CART.radius + e.radius * 0.8) continue;
       c.struck.add(e.id);
-      const amount = CART.enemy * enemyHealthScale(world.layer, world.floor);
+      const amount = e.crushedFor('cart') ?? CART.enemy * enemyHealthScale(world.layer, world.floor);
       e.takeHit(world, Math.round(amount), false, hazardHit(CART.knockback), push(e.x, e.z), 'hazard');
       world.emit({ type: 'cartHit', x: e.x, z: e.z, angle: c.angle });
+      e.crushed(world, 'cart');
     }
     this.light(world, c.x, c.z, CART.radius);
   }
@@ -412,6 +429,12 @@ export class Hazards {
       spot.x = x + dirX(a) * d;
       spot.z = z + dirZ(a) * d;
     }
+    this.dropAt(world, spot.x, spot.z);
+  }
+
+  /** Part of the ceiling comes down here in a moment. */
+  dropAt(world: World, x: number, z: number): void {
+    const spot = { x, z };
     world.field.resolve(spot, 0.6);
     const rock: Rock = { id: this.nextRock++, x: spot.x, z: spot.z, t: 0 };
     this.rocks.push(rock);
@@ -434,9 +457,10 @@ export class Hazards {
     for (let i = 0; i < count; i++) {
       const e = world.enemies[i];
       if (!e.targetable || Math.hypot(e.x - r.x, e.z - r.z) > ROCKFALL.radius + e.radius * 0.4) continue;
-      const amount = ROCKFALL.enemy * enemyHealthScale(world.layer, world.floor);
+      const amount = e.crushedFor('rock') ?? ROCKFALL.enemy * enemyHealthScale(world.layer, world.floor);
       const angle = angleOf(e.x - r.x, e.z - r.z);
       e.takeHit(world, Math.round(amount), false, hazardHit(ROCKFALL.knockback), angle, 'hazard');
+      e.crushed(world, 'rock');
     }
     this.light(world, r.x, r.z, ROCKFALL.radius);
   }

@@ -2,6 +2,27 @@ import { FOG } from '../../content/realm.ts';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
+/** Squares of a saved map that has since become wider. Everything new is still dark. */
+export function widen(text: string, rows: number, from: number, to: number): string {
+  if (text.length !== Math.ceil((rows * from) / 6)) return '';
+  const seen = new Uint8Array(rows * to);
+  for (let i = 0; i < rows * from; i++)
+    if ((ALPHABET.indexOf(text[Math.floor(i / 6)]) >> (i % 6)) & 1)
+      seen[Math.floor(i / from) * to + (i % from)] = 1;
+  return pack(seen);
+}
+
+/** Six squares in one letter. */
+function pack(seen: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < seen.length; i += 6) {
+    let v = 0;
+    for (let b = 0; b < 6; b++) if (seen[i + b] === 1) v |= 1 << b;
+    out += ALPHABET[v];
+  }
+  return out;
+}
+
 /** Which squares of the map the player has already seen. */
 export class Fog {
   readonly cols: number;
@@ -46,15 +67,8 @@ export class Fog {
     this.version++;
   }
 
-  /** Six squares in one letter. */
   save(): string {
-    let out = '';
-    for (let i = 0; i < this.seen.length; i += 6) {
-      let v = 0;
-      for (let b = 0; b < 6; b++) if (this.seen[i + b] === 1) v |= 1 << b;
-      out += ALPHABET[v];
-    }
-    return out;
+    return pack(this.seen);
   }
 
   load(text: string): void {

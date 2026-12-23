@@ -133,6 +133,28 @@ describe('older and strange saves', () => {
     expect(world.player.growth.charLevel).toBe(saved.charLevel);
   });
 
+  it('a game from version 0.4 keeps its map, although the mine has become wider', () => {
+    // Every tenth square of the old map was known: 60 columns, 44 rows.
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const old = Array.from({ length: 60 * 44 }, (_, i) => i % 10 === 0);
+    let fog = '';
+    for (let i = 0; i < old.length; i += 6)
+      fog += LETTERS[old.slice(i, i + 6).reduce((v, on, b) => v + (on ? 1 << b : 0), 0)];
+    const { bosses, entered, ...rest } = state(12);
+    store(2, { ...rest, fog, finished: true });
+    const saved = loadRun(storage);
+    if (!saved) throw new Error('nothing loaded');
+    // Their story has begun long ago, and the way down has moved.
+    expect(saved).toMatchObject({ entered: true, finished: false, bosses: {} });
+    const { realm } = new World(3, map, field, saved);
+    if (!realm) throw new Error('no realm');
+    let same = 0;
+    for (let r = 0; r < 44; r++)
+      for (let c = 0; c < 60; c++) if (realm.fog.seen[r * 80 + c] === 1 && old[r * 60 + c]) same++;
+    expect(same).toBe(old.filter(Boolean).length);
+    expect(realm.fog.at(210, 110)).toBe(false);
+  });
+
   it('impossible equipment is thrown away or cut', () => {
     store(2, {
       ...state(1),

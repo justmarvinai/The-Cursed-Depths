@@ -41,6 +41,7 @@ export const XP = {
   keepsake: 15,
   secret: 15,
   seal: 60,
+  boss: 450,
 } as const;
 
 /** Upper limits, so nothing runs away. */

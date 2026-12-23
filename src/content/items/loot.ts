@@ -1,6 +1,6 @@
 import type { Rarity } from './types.ts';
 
-export type LootSource = 'enemy' | 'chest' | 'elite' | 'rich' | 'trader';
+export type LootSource = 'enemy' | 'chest' | 'elite' | 'rich' | 'boss' | 'trader';
 
 /** Out of 100: common, uncommon, rare, epic, legendary. */
 export const ODDS: Readonly<Record<LootSource, Readonly<Record<Rarity, number>>>> = {
@@ -8,6 +8,7 @@ export const ODDS: Readonly<Record<LootSource, Readonly<Record<Rarity, number>>>
   chest: { common: 60, uncommon: 25, rare: 10, epic: 4, legendary: 1 },
   elite: { common: 25, uncommon: 38, rare: 25, epic: 10, legendary: 2 },
   rich: { common: 0, uncommon: 35, rare: 40, epic: 20, legendary: 5 },
+  boss: { common: 0, uncommon: 0, rare: 35, epic: 45, legendary: 20 },
   trader: { common: 10, uncommon: 35, rare: 35, epic: 17, legendary: 3 },
 };
 /** Chance for a piece at all, and how many. */
@@ -16,6 +17,8 @@ export const EQUIPMENT: Readonly<Record<Exclude<LootSource, 'trader'>, { chance:
   chest: { chance: 0.7, count: 1 },
   elite: { chance: 1, count: 1 },
   rich: { chance: 1, count: 2 },
+  /** On top of the piece that only this boss has. */
+  boss: { chance: 1, count: 2 },
 };
 /** After this many pieces without a rare one, the next is at least rare. */
 export const PATIENCE = 12;

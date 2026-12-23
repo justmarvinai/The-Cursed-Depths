@@ -473,6 +473,14 @@ export class Player {
     this.knockZ *= f;
   }
 
+  /** Pushed away without being hurt. */
+  shove(angle: number, speed: number): void {
+    if (this.state === 'dead') return;
+    this.knockX = dirX(angle) * speed;
+    this.knockZ = dirZ(angle) * speed;
+    if (this.state !== 'dash') this.enter('stagger');
+  }
+
   /** Returns true if the attack connected. */
   takeHit(world: World, amount: number, angle: number, heavy: boolean, cause: Cause = PLAIN): boolean {
     if (this.state === 'dead') return false;

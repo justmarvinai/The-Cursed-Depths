@@ -50,6 +50,7 @@ export class GameView {
     powder: [],
     guard: [],
     lantern: [],
+    foreman: [],
   };
   private readonly active = new Map<number, { actor: EnemyActor; kind: EnemyKind }>();
   private readonly seen = new Set<number>();

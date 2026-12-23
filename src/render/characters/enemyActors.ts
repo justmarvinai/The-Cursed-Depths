@@ -14,6 +14,7 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   powder: { middle: 1.2, top: 1.9, size: 1 },
   guard: { middle: 1.4, top: 2.4, size: 1.35 },
   lantern: { middle: 1.4, top: 2.3, size: 1 },
+  foreman: { middle: 1.9, top: 3.2, size: 2 },
 };
 
 export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail: THREE.Texture): EnemyActor {
