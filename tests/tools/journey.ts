@@ -1,0 +1,238 @@
+import { Bot } from '../../src/app/bot.ts';
+import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
+import { STEP, type World } from '../../src/sim/world.ts';
+
+/** Size of one square of the walking map, in metres. */
+const CELL = 0.5;
+const CLEAR = 0.6;
+
+/** The way through the mine, roughly as a player would find it. */
+export const ROUTE = [
+  'chest-adit-south',
+  'crack-adit',
+  'chest-adit-secret',
+  'keep-lamp',
+  'chest-hub-south',
+  'keep-whistle',
+  'chest-hub-yard',
+  'camp-powder',
+  'seal-powder',
+  'chest-powder-seal',
+  'camp-powder',
+  'camp-crossing',
+  'chest-crossing-west',
+  'chest-spike-west',
+  'keep-boots',
+  'chest-spike-south',
+  'camp-crossing',
+  'chest-fallen-south',
+  'seal-fallen',
+  'chest-fallen-seal',
+  'gate-adit',
+  'camp-sump',
+  'chest-sump-west',
+  'chest-sump-quarters',
+  'keep-letter',
+  'chest-shaft-west',
+  'seal-shaft',
+  'chest-shaft-seal',
+  'chest-shaft-east',
+  'camp-crystal',
+  'chest-crystal-east',
+  'gate-foreman',
+  'exit',
+] as const;
+
+export interface Leg {
+  goal: string;
+  deaths: number;
+  /** Seconds. */
+  time: number;
+  gold: number;
+}
+
+/** Walks the whole mine without a screen: for tests and for balancing. */
+export class Traveller {
+  readonly legs: Leg[] = [];
+  private readonly bot: Bot;
+  private readonly world: World;
+  private readonly cols: number;
+  private readonly rows: number;
+  private readonly far: Float32Array;
+  private goalX = 0;
+  private goalZ = 0;
+  private breaking = false;
+  private stuck = 0;
+  private lastX = 0;
+  private lastZ = 0;
+  /** Called after every step, before the events are thrown away. */
+  onStep: (world: World) => void = () => {};
+
+  constructor(world: World, skill: number, seed = 7) {
+    this.world = world;
+    this.bot = new Bot(skill, seed);
+    this.cols = Math.ceil(world.map.bounds[2] / CELL);
+    this.rows = Math.ceil(world.map.bounds[3] / CELL);
+    this.far = new Float32Array(this.cols * this.rows);
+  }
+
+  private spot(id: string): { x: number; z: number } {
+    const { realm } = this.world;
+    if (!realm) throw new Error('no realm');
+    if (id === 'exit') return { x: realm.data.exit[0], z: realm.data.exit[1] + 2.6 };
+    const gate = realm.data.gates.find((g) => g.id === id);
+    if (gate) return gate.lever ? { x: gate.lever[0], z: gate.lever[1] } : { x: gate.x, z: gate.z + 1.6 };
+    const all = [...realm.camps, ...realm.chests, ...realm.keepsakes, ...realm.cracks, ...realm.ambushes];
+    const found = all.find((t) => t.spot.id === id)?.spot;
+    if (!found) throw new Error(`unknown goal ${id}`);
+    return found;
+  }
+
+  /** Is this goal reached for good? */
+  private done(id: string): boolean {
+    const { realm } = this.world;
+    if (!realm) return true;
+    if (id === 'exit') return realm.finished;
+    if (id.startsWith('camp'))
+      return realm.camp === id && this.world.player.health === this.world.player.maxHealth;
+    if (id.startsWith('seal')) return realm.ambushes.some((a) => a.spot.id === id && a.phase === 'won');
+    return [...realm.chests, ...realm.keepsakes, ...realm.cracks, ...realm.gates].some(
+      (t) => t.spot.id === id && t.done,
+    );
+  }
+
+  /** How far every square is from the goal. */
+  private chart(x: number, z: number): void {
+    const { far, cols, rows, world } = this;
+    this.goalX = x;
+    this.goalZ = z;
+    far.fill(1e9);
+    const queue: number[] = [];
+    // Goals may be solid, so the walk ends next to them.
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++)
+        if (
+          Math.hypot(c * CELL - x, r * CELL - z) < 1.7 &&
+          world.field.distance(c * CELL, r * CELL) > CLEAR * 0.7
+        ) {
+          far[r * cols + c] = 0;
+          queue.push(r * cols + c);
+        }
+    for (let i = 0; i < queue.length; i++) {
+      const q = queue[i];
+      for (const j of [q - 1, q + 1, q - cols, q + cols]) {
+        if (j < 0 || j >= far.length || far[j] < 1e9) continue;
+        if (world.field.distance((j % cols) * CELL, Math.floor(j / cols) * CELL) < CLEAR) continue;
+        far[j] = far[q] + 1;
+        queue.push(j);
+      }
+    }
+  }
+
+  private step(): void {
+    const { world } = this;
+    const p = world.player;
+    const input: PlayerInput = idleInput();
+    // The closest square of the walking map, then downhill from there.
+    const cx = Math.round(p.x / CELL);
+    const cz = Math.round(p.z / CELL);
+    let here = -1;
+    let near = 1e9;
+    for (let r = cz - 7; r <= cz + 7; r++)
+      for (let c = cx - 7; c <= cx + 7; c++) {
+        const i = r * this.cols + c;
+        const d = Math.hypot(c * CELL - p.x, r * CELL - p.z);
+        if (this.far[i] < 1e9 && d < near) {
+          near = d;
+          here = i;
+        }
+      }
+    if (here < 0) throw new Error(`no way from ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+    let best = this.far[here];
+    if (near < CELL)
+      for (const j of [here - 1, here + 1, here - this.cols, here + this.cols])
+        if (this.far[j] < best) {
+          best = this.far[j];
+          here = j;
+        }
+    input.moveX = (here % this.cols) * CELL - p.x;
+    input.moveZ = Math.floor(here / this.cols) * CELL - p.z;
+    const l = Math.hypot(input.moveX, input.moveZ);
+    if (l > 0.01) {
+      input.moveX /= l;
+      input.moveZ /= l;
+    }
+    input.aimX = p.x + input.moveX;
+    input.aimZ = p.z + input.moveZ;
+    if (best === 0) {
+      const d = Math.hypot(this.goalX - p.x, this.goalZ - p.z);
+      input.moveX = (this.goalX - p.x) / d;
+      input.moveZ = (this.goalZ - p.z) / d;
+      input.aimX = this.goalX;
+      input.aimZ = this.goalZ;
+      input.interact = true;
+      // Loose stones are not used but broken, and only a heavy blow does that.
+      input.heavy = this.breaking && Math.round(world.time * 60) % 100 === 0;
+    }
+    if (p.health < p.maxHealth * 0.5 && p.potions > 0) input.potion = true;
+    // Small things that block the straight way: step aside for a moment.
+    if (Math.hypot(p.x - this.lastX, p.z - this.lastZ) > 0.6) {
+      this.lastX = p.x;
+      this.lastZ = p.z;
+      this.stuck = 0;
+    } else if (best > 0) this.stuck += STEP;
+    if (this.stuck > 0.7) {
+      const side = Math.floor(world.time / 0.6) % 2 === 0 ? 1 : -1;
+      [input.moveX, input.moveZ] = [input.moveZ * side, -input.moveX * side];
+      if (this.stuck > 2.4) this.stuck = 0;
+    }
+    world.step(input);
+  }
+
+  private fighting(): boolean {
+    const { player: p, enemies } = this.world;
+    return enemies.some((e) => e.engaged && e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < 8.5);
+  }
+
+  /** Goes to one goal. Wakes up at the last fire after every death. */
+  visit(id: string, seconds = 400): Leg {
+    const { world } = this;
+    const { realm } = world;
+    if (!realm) throw new Error('no realm');
+    const start = world.time;
+    const died = realm.deaths;
+    const at = this.spot(id);
+    this.breaking = id.startsWith('crack');
+    this.chart(at.x, at.z);
+    let closed = realm.gates.map((g) => g.done).join();
+    let down = 0;
+    while (!this.done(id)) {
+      if (world.time - start > seconds)
+        throw new Error(
+          `${id} not reached: stands at ${world.player.x.toFixed(1)}, ${world.player.z.toFixed(1)} after ${realm.deaths - died} deaths, near ${world.enemies
+            .filter((e) => e.engaged)
+            .map((e) => `${e.def.kind} ${e.state} ${e.x.toFixed(1)} ${e.z.toFixed(1)}`)
+            .join(', ')}`,
+        );
+      if (world.player.state === 'dead') {
+        world.step(idleInput());
+        down += STEP;
+        if (down > 1) {
+          realm.wakeUp(world);
+          down = 0;
+        }
+      } else if (this.fighting()) world.step(this.bot.play(world));
+      else this.step();
+      this.onStep(world);
+      world.drainEvents();
+      const now = realm.gates.map((g) => g.done).join();
+      if (now !== closed) {
+        closed = now;
+        this.chart(at.x, at.z);
+      }
+    }
+    const leg = { goal: id, deaths: realm.deaths - died, time: world.time - start, gold: world.player.gold };
+    this.legs.push(leg);
+    return leg;
+  }
+}

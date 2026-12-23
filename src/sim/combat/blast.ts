@@ -38,5 +38,6 @@ export function explode(
     e.takeHit(world, Math.round(strength * share(d)), false, source, angle, 'hazard');
   }
   world.hazards.light(world, x, z, b.radius);
+  if (kind !== 'charge') world.realm?.blast(world, x, z, b.radius);
   world.bombs.shake(x, z, b.radius);
 }

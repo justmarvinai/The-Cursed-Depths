@@ -47,7 +47,7 @@ describe('camera', () => {
   it('goes far enough down that the bar at the bottom never hides the hero', () => {
     const rig = new CameraRig();
     let seen = 0;
-    const stage = { look: (_x: number, z: number) => (seen = z) } as unknown as Stage;
+    const stage = { aim: (_x: number, z: number) => (seen = z) } as unknown as Stage;
     const lowest = 6.7;
     // Even while the player aims up, away from the bar.
     for (let i = 0; i < 300; i++) rig.update(stage, 0, lowest, 0, -6, 1 / 60);

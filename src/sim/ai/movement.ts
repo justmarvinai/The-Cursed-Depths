@@ -42,7 +42,7 @@ function behindFriends(world: World, e: Enemy, dx: number, dz: number, dist: num
   let z = 0;
   let n = 0;
   for (const o of world.enemies) {
-    if (o === e || o.state === 'dead' || o.def.role === 'support') continue;
+    if (o === e || !o.engaged || o.def.role === 'support') continue;
     x += o.x;
     z += o.z;
     n++;

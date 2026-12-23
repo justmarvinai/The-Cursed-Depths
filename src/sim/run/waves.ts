@@ -26,6 +26,11 @@ export class WaveDirector {
     return this.pending.length;
   }
 
+  /** The room the player is in, or on the way to. */
+  get goal(): string {
+    return this.route[this.stop] ?? '';
+  }
+
   /** Starts a certain wave right away (developer menu). */
   jumpTo(wave: number): void {
     this.wave = Math.max(0, wave - 1);
@@ -117,7 +122,7 @@ export class WaveDirector {
 
   /** Never right next to the player, and not twice at the same place if avoidable. */
   private pickSpawn(world: World, used: Set<number>): readonly [number, number] {
-    const spots = world.template.spawns;
+    const spots = world.map.spawns;
     const free: number[] = [];
     let farthest = 0;
     let far = -1;

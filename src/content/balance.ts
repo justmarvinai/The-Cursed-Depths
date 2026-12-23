@@ -5,9 +5,9 @@ export const LAYER_HEALTH = [1, 1.85, 3, 4.4, 6.2] as const;
 export const LAYER_DAMAGE = [1, 1.35, 1.75, 2.2, 2.7] as const;
 
 export const enemyHealthScale = (layer: number, floor: number): number =>
-  LAYER_HEALTH[layer - 1] * (1 + 0.16 * (FLOOR_FACTOR[floor - 1] - 1));
+  LAYER_HEALTH[layer - 1] * (1 + 0.25 * (FLOOR_FACTOR[floor - 1] - 1));
 export const enemyDamageScale = (layer: number, floor: number): number =>
-  LAYER_DAMAGE[layer - 1] * (1 + 0.09 * (FLOOR_FACTOR[floor - 1] - 1));
+  LAYER_DAMAGE[layer - 1] * (1 + 0.2 * (FLOOR_FACTOR[floor - 1] - 1));
 
 export const PLAYER = {
   radius: 0.42,

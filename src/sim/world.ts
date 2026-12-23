@@ -2,7 +2,8 @@ import { DROPS, PLAYER } from '../content/balance.ts';
 import { ELITE } from '../content/elites.ts';
 import type { EnemyKind } from '../content/enemies.ts';
 import { POTION } from '../content/hazards.ts';
-import { RAIL_HUB, type RoomTemplate } from '../content/rooms.ts';
+import type { GameMap } from '../content/map.ts';
+import { RAIL_HUB } from '../content/rooms.ts';
 import { Rng } from '../shared/rng.ts';
 import { Director } from './ai/director.ts';
 import { FlowField } from './ai/flow.ts';
@@ -11,6 +12,8 @@ import type { SimEvent } from './core/events.ts';
 import type { PlayerInput } from './core/input.ts';
 import { CORPSE_TIME, Enemy, type SpawnOptions } from './entities/enemy.ts';
 import { Player } from './entities/player.ts';
+import { Realm } from './realm/realm.ts';
+import { newRun, type RunState } from './realm/state.ts';
 import { RoomField } from './room/field.ts';
 import { Hazards } from './room/hazards.ts';
 import { WaveDirector } from './run/waves.ts';
@@ -42,10 +45,12 @@ export class World {
   readonly trapRng: Rng;
   readonly lootRng: Rng;
   readonly cheats = { godMode: false, oneHitKills: false, endlessPotions: false, used: false };
-  template: RoomTemplate;
+  map: GameMap;
   field: RoomField;
   flow: FlowField;
   hazards: Hazards;
+  /** The open world. Practice rooms have none. */
+  readonly realm: Realm | null;
   layer = 1;
   floor = 1;
   time = 0;
@@ -55,32 +60,38 @@ export class World {
   private nextPickup = 1;
   private events: SimEvent[] = [];
 
-  constructor(seed: number, template: RoomTemplate = RAIL_HUB, field = new RoomField(template)) {
+  constructor(seed: number, map: GameMap = RAIL_HUB, field = new RoomField(map), run?: RunState) {
     this.seed = seed;
-    this.template = template;
+    this.map = map;
     this.field = field;
     this.flow = new FlowField(field);
-    this.hazards = new Hazards(template);
+    this.hazards = new Hazards(map);
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
     this.trapRng = new Rng(seed, STREAM.traps);
     this.lootRng = new Rng(seed, STREAM.loot);
-    this.player.place(template.start[0], template.start[1]);
+    const [x, z] = map.start;
+    this.player.place(x, z);
+    this.realm = map.realm
+      ? new Realm(this, map, map.realm, run ?? newRun(seed, false, map.realm.camps[0].id, x, z))
+      : null;
+    if (this.realm) this.waves.enabled = false;
+    this.flow.update(this.player.x, this.player.z);
   }
 
   /** Moves the player into another room. Everything left in the old one is gone. */
-  enterRoom(template: RoomTemplate, field: RoomField): void {
+  enterRoom(map: GameMap, field: RoomField): void {
     // Nothing the player has earned stays behind.
     for (const _ of this.pickups) this.player.addPotion();
-    this.template = template;
+    this.map = map;
     this.field = field;
     this.flow = new FlowField(field);
-    this.hazards = new Hazards(template);
+    this.hazards = new Hazards(map);
     this.enemies.length = 0;
     this.pickups.length = 0;
     this.bombs.clear();
-    this.player.place(template.start[0], template.start[1]);
+    this.player.place(map.start[0], map.start[1]);
     this.waves.arrive();
   }
 
@@ -90,8 +101,24 @@ export class World {
     return n;
   }
 
+  /** Is anybody after the player? */
+  get fighting(): boolean {
+    for (const e of this.enemies) if (e.engaged) return true;
+    return false;
+  }
+
+  /** Enemies leave without a trace. */
+  dismiss(who: (e: Enemy) => boolean): void {
+    for (let i = this.enemies.length - 1; i >= 0; i--) if (who(this.enemies[i])) this.enemies.splice(i, 1);
+  }
+
   emit(event: SimEvent): void {
     this.events.push(event);
+  }
+
+  /** Looks at the waiting events without taking them. */
+  peekEvents(): readonly SimEvent[] {
+    return this.events;
   }
 
   /** Hands over everything that happened since the last call. */
@@ -111,6 +138,7 @@ export class World {
     this.kills++;
     e.status.spread(this, e);
     if (e.elite?.modifier === 'splitting') this.split(e);
+    this.realm?.onKill(this, e);
     if (this.lootRng.chance(e.elite ? DROPS.elite : DROPS.normal)) this.dropPotion(e.x, e.z);
   }
 
@@ -121,7 +149,13 @@ export class World {
       const a = e.facing + Math.PI / 2 + (i / copies) * Math.PI * 2;
       const at = { x: e.x + Math.sin(a) * 0.8, z: e.z + Math.cos(a) * 0.8 };
       this.field.resolve(at, e.def.radius, e.def.flying);
-      this.spawn(e.def.kind, at.x, at.z, { size, health });
+      const copy = this.spawn(e.def.kind, at.x, at.z, {
+        size,
+        health,
+        floor: e.floor,
+        ...(e.home ? { home: e.home } : {}),
+      });
+      if (e.home) copy.enter('approach');
     }
   }
 
@@ -153,6 +187,7 @@ export class World {
       if (e.state === 'dead' && e.t > CORPSE_TIME) this.enemies.splice(i, 1);
     }
     this.waves.step(this, STEP);
+    this.realm?.step(this, input, STEP);
     if (wasAlive && this.player.state === 'dead')
       this.emit({ type: 'gameOver', wave: this.waves.wave, kills: this.kills, time: this.time });
   }

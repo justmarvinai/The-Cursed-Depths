@@ -100,11 +100,32 @@ export type SimEvent =
   | { type: 'kegLit'; keg: number; x: number; z: number; radius: number; duration: number }
   | { type: 'blast'; kind: BlastKind; x: number; z: number; radius: number }
   | { type: 'spikes'; trap: number; x: number; z: number; phase: 'click' | 'strike' | 'down' }
-  | { type: 'cartWarn'; duration: number }
+  | { type: 'cartWarn'; duration: number; x: number; z: number }
   | { type: 'cartHit'; x: number; z: number; angle: number }
   | { type: 'rockWarn'; rock: number; x: number; z: number; radius: number; duration: number }
   | { type: 'rockFall'; rock: number; x: number; z: number; radius: number }
   | { type: 'mire'; x: number; z: number; radius: number; duration: number }
+  // The open world
+  | { type: 'notice'; enemy: number; kind: EnemyKind; x: number; z: number; first: boolean }
+  | { type: 'giveUp'; enemy: number; x: number; z: number }
+  | { type: 'place'; place: string; first: boolean }
+  | { type: 'camp'; camp: string; x: number; z: number; lit: boolean }
+  | { type: 'rest'; camp: string; x: number; z: number }
+  | { type: 'travel'; camp: string }
+  | { type: 'chest'; chest: string; x: number; z: number; gold: number; rich: boolean }
+  | { type: 'coins'; x: number; z: number; amount: number }
+  | { type: 'gold'; x: number; z: number; amount: number }
+  | { type: 'lever'; gate: string; x: number; z: number }
+  | { type: 'gate'; gate: string; x: number; z: number; open: boolean }
+  /** The last gate is still shut: seals left. */
+  | { type: 'sealed'; gate: string; x: number; z: number; left: number }
+  /** The player looks down into the next layer. */
+  | { type: 'descend' }
+  | { type: 'locked'; x: number; z: number }
+  | { type: 'crack'; crack: string; x: number; z: number; angle: number; broken: boolean }
+  | { type: 'keepsake'; keepsake: string; x: number; z: number; found: number }
+  | { type: 'ambush'; ambush: string; x: number; z: number; phase: 'start' | 'won' | 'reset' }
+  | { type: 'upgrade'; upgrade: 'blade' | 'armour'; step: number }
   // The run
   | { type: 'drop'; pickup: number; x: number; z: number }
   | { type: 'pickup'; pickup: number; x: number; z: number }

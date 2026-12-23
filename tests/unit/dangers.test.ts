@@ -3,7 +3,7 @@ import { WAVES } from '../../src/content/balance.ts';
 import { ELITE, ELITE_MODIFIERS } from '../../src/content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind, MIN_WARNING } from '../../src/content/enemies.ts';
 import { BLAST, CART, DYNAMITE, KEG, POTION, ROCKFALL, SPIKES, STATUS } from '../../src/content/hazards.ts';
-import { RAIL_HUB, ROOMS, type RoomTemplate } from '../../src/content/rooms.ts';
+import { RAIL_HUB, ROOMS, type RoomTraps } from '../../src/content/rooms.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import { RailPath } from '../../src/shared/rail.ts';
 import { Rng } from '../../src/shared/rng.ts';
@@ -26,7 +26,7 @@ const stand = (w: World, kind: EnemyKind, dz: number, dx = 0, options?: SpawnOpt
   return e;
 };
 
-const trapRoom = (traps: RoomTemplate['traps']): World => {
+const trapRoom = (traps: RoomTraps): World => {
   const w = new World(3, { ...RAIL_HUB, traps }, field);
   w.waves.enabled = false;
   w.player.place(0, 1);
@@ -280,7 +280,7 @@ describe('traps', () => {
   it('mine carts hum long enough to leave the rails, and run over enemies', () => {
     const w = trapRoom({ carts: true });
     const e = stand(w, 'miner', 0);
-    const rail = new RailPath(RAIL_HUB.rails ?? []);
+    const rail = new RailPath(RAIL_HUB.tracks[0].points);
     const at = { x: 0, z: 0, angle: 0 };
     rail.at(rail.length / 2, at);
     w.player.place(0, 4);

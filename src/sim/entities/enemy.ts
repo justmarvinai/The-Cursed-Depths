@@ -16,8 +16,10 @@ import { StatusSet } from '../combat/status.ts';
 import type { HitBy } from '../core/events.ts';
 import type { World } from '../world.ts';
 import { EliteState } from './elite.ts';
+import { Mind } from './mind.ts';
 
-export type EnemyState = 'spawn' | 'approach' | 'windup' | 'attack' | 'recover' | 'stagger' | 'dead';
+export type EnemyState =
+  'spawn' | 'idle' | 'alert' | 'return' | 'approach' | 'windup' | 'attack' | 'recover' | 'stagger' | 'dead';
 
 /** Seconds a dead body stays in the world, so it can crumble. */
 export const CORPSE_TIME = 1.5;
@@ -27,6 +29,18 @@ export interface SpawnOptions {
   /** Size and health compared to a normal one of its kind. */
   size?: number;
   health?: number;
+  /** Depth of its home. Decides how strong it is. */
+  floor?: number;
+  /** Lives here and does not know about the player yet. */
+  home?: Home;
+}
+
+/** Where an enemy of the open world belongs. */
+export interface Home {
+  pack: string;
+  x: number;
+  z: number;
+  radius: number;
 }
 
 export class Enemy {
@@ -37,6 +51,9 @@ export class Enemy {
   readonly size: number;
   readonly radius: number;
   readonly mass: number;
+  readonly floor: number;
+  readonly home: Home | null;
+  readonly mind: Mind | null;
   x: number;
   z: number;
   px: number;
@@ -87,18 +104,27 @@ export class Enemy {
     this.size = (options.size ?? 1) * (elite ? ELITE.size : 1);
     this.radius = this.def.radius * this.size;
     this.mass = this.def.mass * (elite ? ELITE.mass : 1);
+    this.floor = options.floor ?? world.floor;
+    this.home = options.home ?? null;
+    this.mind = this.home ? new Mind() : null;
     this.x = this.px = x;
     this.z = this.pz = z;
-    this.facing = this.pfacing = angleOf(world.player.x - x, world.player.z - z);
+    this.facing = this.pfacing = this.home
+      ? world.aiRng.range(-3, 3)
+      : angleOf(world.player.x - x, world.player.z - z);
     const share = (options.health ?? 1) * (elite ? ELITE.health : 1);
-    this.maxHealth = Math.round(this.def.health * share * enemyHealthScale(world.layer, world.floor));
+    this.maxHealth = Math.round(this.def.health * share * enemyHealthScale(world.layer, this.floor));
     this.health = this.maxHealth;
     this.elite = elite ? new EliteState(elite, this.maxHealth) : null;
     this.baseDamage =
-      this.def.damage * (elite ? ELITE.damage : 1) * enemyDamageScale(world.layer, world.floor);
+      this.def.damage * (elite ? ELITE.damage : 1) * enemyDamageScale(world.layer, this.floor);
     this.maxPoise = this.poise = this.def.poise * (elite ? ELITE.poise : 1);
     this.cooldown = world.aiRng.range(0.2, this.def.cooldown[1] * 0.7);
     this.orbit = world.aiRng.sign();
+    if (this.home) {
+      this.state = 'idle';
+      return;
+    }
     world.emit({
       type: 'spawn',
       enemy: id,
@@ -108,6 +134,11 @@ export class Enemy {
       duration: this.def.spawnTime,
       elite: elite ?? null,
     });
+  }
+
+  /** Knows about the player and wants to fight. */
+  get engaged(): boolean {
+    return this.state !== 'dead' && this.state !== 'idle' && this.state !== 'return';
   }
 
   get targetable(): boolean {
@@ -154,7 +185,7 @@ export class Enemy {
     return this.def.guard !== undefined && (this.state === 'approach' || this.state === 'windup');
   }
 
-  private enter(state: EnemyState): void {
+  enter(state: EnemyState): void {
     this.state = state;
     this.t = this.pt = 0;
   }
@@ -180,6 +211,11 @@ export class Enemy {
     switch (this.state) {
       case 'spawn':
         if (this.t >= this.def.spawnTime) this.enter('approach');
+        break;
+      case 'idle':
+      case 'alert':
+      case 'return':
+        this.mind?.step(world, this, dt);
         break;
       case 'approach':
         this.stepApproach(world, dt);
@@ -213,7 +249,7 @@ export class Enemy {
     }
   }
 
-  private brake(dt: number): void {
+  brake(dt: number): void {
     const f = Math.exp(-14 * dt);
     this.vx *= f;
     this.vz *= f;
@@ -241,7 +277,7 @@ export class Enemy {
       const angle = angleOf(this.knockX, this.knockZ);
       this.knockX *= -0.2;
       this.knockZ *= -0.2;
-      const amount = Math.round(WALL_SLAM.damage * enemyHealthScale(world.layer, world.floor));
+      const amount = Math.round(WALL_SLAM.damage * enemyHealthScale(world.layer, this.floor));
       world.emit({ type: 'wallSlam', enemy: this.id, kind: this.def.kind, x: this.x, z: this.z, angle });
       this.takeHit(world, amount, false, TICK, angle, 'hazard');
       if (this.health > 0) this.daze(world, WALL_SLAM.dazed);
@@ -256,6 +292,7 @@ export class Enemy {
     const toPlayer = angleOf(dx, dz);
     this.facing = turnTowards(this.facing, toPlayer, this.def.turnRate * this.status.pace * dt);
     this.waited += dt;
+    if (this.mind?.givesUp(world, this, dt)) return;
     if (p.state === 'dead') {
       // Nothing left to fight: slow down and stare.
       this.brake(dt);
@@ -390,7 +427,7 @@ export class Enemy {
     this.enter('approach');
   }
 
-  private releaseToken(world: World): void {
+  releaseToken(world: World): void {
     this.hasToken = false;
     this.waited = 0;
     this.attack = null;
@@ -473,6 +510,7 @@ export class Enemy {
       element,
       shielded,
     });
+    this.mind?.wake(world, this);
     if (killed) {
       this.releaseToken(world);
       this.enter('dead');

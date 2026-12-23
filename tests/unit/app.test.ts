@@ -68,15 +68,22 @@ describe('settings', () => {
     expect(loadSettings(memory({ settings: odd }))).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('version 1 gets the potion key, without using a key twice', () => {
+  it('old versions get the new keys, without using a key twice', () => {
     const old = (keys: object): string => JSON.stringify({ version: 1, data: { shake: 0.5, keys } });
-    const { potion: _, ...before } = KEY_PRESETS.standard;
+    const { potion: _, interact: __, map: ___, ...before } = KEY_PRESETS.standard;
     const s = loadSettings(memory({ settings: old(before) }));
     expect(s.keys).toEqual(KEY_PRESETS.standard);
     expect(s.shake).toBe(0.5);
     const taken = loadSettings(memory({ settings: old({ ...before, dash: 'KeyQ' }) }));
     expect(taken.keys.dash).toBe('KeyQ');
     expect(taken.keys.potion).toBe('KeyE');
+    expect(taken.keys.interact).toBe('KeyF');
+    const second = JSON.stringify({ version: 2, data: { keys: { ...before, potion: 'KeyM' } } });
+    expect(loadSettings(memory({ settings: second })).keys).toMatchObject({
+      potion: 'KeyM',
+      interact: 'KeyE',
+      map: 'Tab',
+    });
   });
 
   it('every key preset covers every action without using a key twice', () => {

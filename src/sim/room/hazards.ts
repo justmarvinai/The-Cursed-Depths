@@ -1,6 +1,6 @@
 import { enemyDamageScale, enemyHealthScale, PLAYER } from '../../content/balance.ts';
 import { BLAST, CART, KEG, ROCKFALL, SPIKES } from '../../content/hazards.ts';
-import type { RoomTemplate } from '../../content/rooms.ts';
+import type { GameMap } from '../../content/map.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { angleDelta, angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { RailPath } from '../../shared/rail.ts';
@@ -36,6 +36,9 @@ export interface Keg {
   rolled: number;
 }
 
+/** A cart far away from everything, hidden inside the rock. */
+export const AWAY = -999;
+
 export interface Cart {
   state: 'away' | 'warn' | 'moving';
   t: number;
@@ -64,6 +67,17 @@ export interface Mire {
   left: number;
 }
 
+export interface RailTrack {
+  id: number;
+  rail: RailPath;
+  cart: Cart | null;
+}
+
+/** Traps further away than this from the player rest. */
+const ACTIVE = 24;
+/** Runaway carts of the open world start when the player is this close to their track. */
+const HEARD = 9;
+
 const PLAYER_ID = -1;
 const at = { x: 0, z: 0, angle: 0 };
 
@@ -73,15 +87,14 @@ export class Hazards {
   readonly kegs: Keg[] = [];
   readonly rocks: Rock[] = [];
   readonly mires: Mire[] = [];
-  readonly rail: RailPath | null;
-  readonly cart: Cart | null;
-  private readonly template: RoomTemplate;
+  readonly tracks: RailTrack[];
+  private readonly map: GameMap;
   private rockTimer = 2.5;
   private nextRock = 1;
 
-  constructor(template: RoomTemplate) {
-    this.template = template;
-    const traps = template.traps ?? {};
+  constructor(map: GameMap) {
+    this.map = map;
+    const traps = map.traps ?? {};
     (traps.spikes ?? []).forEach(([x, z, w = 0.9, d = 0.9], id) => {
       this.spikes.push({ id, x, z, w, d, state: 'idle', t: 0, struck: new Set() });
     });
@@ -101,11 +114,25 @@ export class Hazards {
         rolled: 0,
       });
     });
-    this.rail = template.rails ? new RailPath(template.rails) : null;
-    this.cart =
-      traps.carts && this.rail
-        ? { state: 'away', t: 4, s: 0, dir: 1, x: 99, z: 0, px: 99, pz: 0, angle: 0, struck: new Set() }
-        : null;
+    this.tracks = map.tracks.map((t, id) => ({
+      id,
+      rail: new RailPath(t.points, Math.max(160, Math.ceil(railLength(t.points) * 3))),
+      cart:
+        t.carts || traps.carts
+          ? {
+              state: 'away',
+              t: 4,
+              s: 0,
+              dir: 1,
+              x: AWAY,
+              z: 0,
+              px: AWAY,
+              pz: 0,
+              angle: 0,
+              struck: new Set(),
+            }
+          : null,
+    }));
   }
 
   /** New kegs stand ready when a fight begins. */
@@ -124,19 +151,23 @@ export class Hazards {
     this.mires.length = 0;
     for (const s of this.spikes) s.state = 'idle';
     for (const k of this.kegs) k.state = 'gone';
-    if (this.cart) {
-      this.cart.state = 'away';
-      this.cart.t = 4;
-      this.cart.x = this.cart.px = 99;
+    for (const { cart } of this.tracks) {
+      if (!cart) continue;
+      cart.state = 'away';
+      cart.t = 4;
+      cart.x = cart.px = AWAY;
     }
     this.refill();
   }
 
   step(world: World, dt: number): void {
-    const fighting = world.aliveCount > 0;
-    for (const s of this.spikes) this.stepSpikes(world, s, dt);
-    for (const k of this.kegs) this.stepKeg(world, k, dt);
-    if (this.cart && this.rail) this.stepCart(world, this.cart, this.rail, dt, fighting);
+    const p = world.player;
+    const near = (t: { x: number; z: number }): boolean =>
+      Math.abs(t.x - p.x) < ACTIVE && Math.abs(t.z - p.z) < ACTIVE;
+    for (const s of this.spikes) if (near(s)) this.stepSpikes(world, s, dt);
+    for (const k of this.kegs) if (near(k)) this.stepKeg(world, k, dt);
+    const fighting = !world.realm && world.fighting;
+    for (const t of this.tracks) if (t.cart) this.stepCart(world, t, t.cart, dt, fighting);
     this.stepRocks(world, dt, fighting);
     for (let i = this.mires.length - 1; i >= 0; i--) {
       this.mires[i].left -= dt;
@@ -269,18 +300,22 @@ export class Hazards {
 
   // ---- Mine cart: the rails hum, then it comes
 
-  private stepCart(world: World, c: Cart, rail: RailPath, dt: number, fighting: boolean): void {
+  /** In practice carts run during fights. In the open world they run whenever somebody is near the track. */
+  private stepCart(world: World, track: RailTrack, c: Cart, dt: number, fighting: boolean): void {
+    const { rail } = track;
     c.px = c.x;
     c.pz = c.z;
     c.t -= dt;
     if (c.state === 'away') {
-      if (!fighting) c.t = Math.max(c.t, 2);
+      const spot = this.nearest(rail, world.player.x, world.player.z);
+      const awake = world.realm ? spot.far < HEARD : fighting;
+      if (!awake) c.t = Math.max(c.t, 2);
       if (c.t > 0) return;
       c.state = 'warn';
       c.t = CART.warn;
       c.dir = world.trapRng.sign();
       c.struck.clear();
-      world.emit({ type: 'cartWarn', duration: CART.warn });
+      world.emit({ type: 'cartWarn', duration: CART.warn, x: spot.x, z: spot.z });
       return;
     }
     if (c.state === 'warn') {
@@ -295,7 +330,7 @@ export class Hazards {
     if (c.s < 0 || c.s > rail.length) {
       c.state = 'away';
       c.t = world.trapRng.range(CART.every[0], CART.every[1]);
-      c.x = c.px = 99;
+      c.x = c.px = AWAY;
       return;
     }
     rail.at(c.s, at);
@@ -325,11 +360,27 @@ export class Hazards {
     this.light(world, c.x, c.z, CART.radius);
   }
 
+  private nearest(rail: RailPath, x: number, z: number): { x: number; z: number; far: number } {
+    let best = rail.points[0];
+    let far = Number.POSITIVE_INFINITY;
+    for (const p of rail.points) {
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d >= far) continue;
+      far = d;
+      best = p;
+    }
+    return { x: best.x, z: best.z, far };
+  }
+
   // ---- Collapsing ceiling: dust first, then the rock
 
   private stepRocks(world: World, dt: number, fighting: boolean): void {
-    const areas = this.template.traps?.rockfall;
-    if (areas && fighting) {
+    const p = world.player;
+    // Out in the open world only the ceiling above the player matters.
+    const areas = (this.map.traps?.rockfall ?? []).filter(
+      ([x, z, r]) => !world.realm || Math.hypot(p.x - x, p.z - z) < r + 2,
+    );
+    if (areas.length > 0 && (fighting || (world.realm && p.state !== 'dead'))) {
       this.rockTimer -= dt;
       if (this.rockTimer <= 0) {
         this.rockTimer = world.trapRng.range(ROCKFALL.every[0], ROCKFALL.every[1]);
@@ -416,3 +467,9 @@ export class Hazards {
     }
   }
 }
+
+const railLength = (points: readonly (readonly [number, number])[]): number =>
+  points.reduce(
+    (n, p, i) => (i === 0 ? 0 : n + Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1])),
+    0,
+  );

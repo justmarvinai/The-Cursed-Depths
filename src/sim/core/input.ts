@@ -11,6 +11,8 @@ export interface PlayerInput {
   heavy: boolean;
   dash: boolean;
   potion: boolean;
+  /** Use what stands in front: camp, chest, lever. */
+  interact: boolean;
   /** The attack button is down. Holding it plays the whole combo again and again. */
   holdAttack: boolean;
 }
@@ -24,5 +26,6 @@ export const idleInput = (): PlayerInput => ({
   heavy: false,
   dash: false,
   potion: false,
+  interact: false,
   holdAttack: false,
 });

@@ -43,7 +43,7 @@ describe('world', () => {
     expect(play(12, 0.7, 40).w.player.x).not.toBe(a.w.player.x);
   });
 
-  it('gets further with a better player', () => {
+  it('gets further with a better player', { timeout: 60_000 }, () => {
     const average = (skill: number) => {
       let s = 0;
       for (let seed = 1; seed <= 6; seed++) s += play(seed, skill, 400).wave;

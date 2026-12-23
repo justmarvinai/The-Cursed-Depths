@@ -35,6 +35,11 @@ export class Player {
   /** Element of the weapon. Items will set this later, for now the developer menu does. */
   element: Element | null = null;
 
+  gold = 0;
+  /** Bought at camps: share of extra damage, and share of damage that is held off. */
+  might = 0;
+  guard = 0;
+
   private drunk = 0;
   private comboTimer = 0;
   private bufferedAttack = 0;
@@ -55,6 +60,14 @@ export class Player {
     this.vx = this.vz = this.knockX = this.knockZ = 0;
     this.comboIndex = 0;
     if (this.state !== 'dead') this.enter('free');
+  }
+
+  /** Back from the dead, whole and rested. */
+  revive(): void {
+    this.enter('free');
+    this.health = this.maxHealth;
+    this.freeze = this.mercy = this.invulnerable = this.dashCooldown = 0;
+    this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
   }
 
   /** 0-1 wind-up, 1-2 active, 2-3 recovery. Animation uses it to stay in step with the rules. */
@@ -310,7 +323,8 @@ export class Player {
       hits++;
       const crit = world.combatRng.chance(PLAYER.critChance);
       const spread = 1 + world.combatRng.range(-PLAYER.damageSpread, PLAYER.damageSpread);
-      let base = this.weapon.baseDamage * a.damage * spread * (crit ? PLAYER.critDamage : 1);
+      let base =
+        this.weapon.baseDamage * (1 + this.might) * a.damage * spread * (crit ? PLAYER.critDamage : 1);
       if (a.weight === 'heavy' && e.status.mark > 0) {
         // A heavy hit uses up the shadow mark.
         e.status.mark = 0;
@@ -331,6 +345,7 @@ export class Player {
     const z = this.z;
     if (world.bombs.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
     if (world.hazards.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
+    if (world.realm?.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
     if (hits > 0) this.freeze = Math.max(this.freeze, stop);
   }
 
@@ -381,7 +396,7 @@ export class Player {
       return false;
     }
     if (this.mercy > 0) return false;
-    const dealt = Math.round(amount);
+    const dealt = Math.max(1, Math.round(amount * (1 - this.guard)));
     if (!world.cheats.godMode) this.health = Math.max(0, this.health - dealt);
     const killed = this.health <= 0;
     this.mercy = PLAYER.mercyTime;

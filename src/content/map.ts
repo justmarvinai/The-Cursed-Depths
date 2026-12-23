@@ -1,0 +1,142 @@
+import type { EnemyKind } from './enemies.ts';
+import type { PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
+
+export type Spot = readonly [number, number];
+
+/** Shapes that are dug out of the rock, one after the other. All sizes in metres. */
+export type Carve =
+  /** A cave. `w` and `d` are half of its width and depth. */
+  | { kind: 'oval'; x: number; z: number; w: number; d: number; turn?: number }
+  | { kind: 'box'; x: number; z: number; w: number; d: number; turn?: number }
+  /** A tunnel. `half` is half of its width. */
+  | { kind: 'path'; points: readonly Spot[]; half: number }
+  /** Rock that stays inside a cave. */
+  | { kind: 'pillar'; x: number; z: number; w: number; d: number; turn?: number }
+  /** A handmade room. Openings at its edges go on for `reach` metres. */
+  | { kind: 'room'; x: number; z: number; map: readonly string[]; reach: number };
+
+export interface Track {
+  points: readonly Spot[];
+  /** Runaway carts use this track. */
+  carts?: boolean;
+}
+
+/** Colour of the air in one place. All values are multiplied with or added to the normal look of the mine. */
+export interface Mood {
+  sky: number;
+  ground: number;
+  /** Brightness of the sky light, 1 is normal. */
+  light: number;
+  mist: number;
+}
+
+export interface Place {
+  id: string;
+  /** 1 to 9. Enemies get stronger with it. */
+  depth: number;
+  /** Left, top, right and bottom edge. */
+  area: readonly [number, number, number, number];
+  mood: Mood;
+  /** How much water stands on the ground, 0 to 1. */
+  water: number;
+  /** Colour of the rock here. Mid grey (0xcccccc) leaves it as it is. */
+  stone: number;
+  /** How far the curse has grown into the floor, 0 to 1. */
+  veins: number;
+}
+
+/** What several kinds of marked spots have in common. The id is written into saved games: never change it. */
+interface Marked {
+  id: string;
+  x: number;
+  z: number;
+}
+
+export type CampSpot = Marked;
+
+/** A group of enemies that lives somewhere. */
+export interface PackSpot extends Marked {
+  radius: number;
+  budget: number;
+  kinds: readonly EnemyKind[];
+  elite?: boolean;
+}
+
+export interface ChestSpot extends Marked {
+  turn?: number;
+  rich?: boolean;
+  /** Stays locked until this ambush is won. */
+  ambush?: string;
+}
+
+/** Something to remember one of the miners by. */
+export type KeepsakeSpot = Marked;
+
+export interface GateSpot extends Marked {
+  turn: number;
+  /** Position and direction of the lever that opens it for good. */
+  lever?: readonly [number, number, number];
+  /** Opens by hand once these fights are won. */
+  seals?: readonly string[];
+}
+
+/** Loose stones in front of a secret. A heavy attack or an explosion breaks them. */
+export interface CrackSpot extends Marked {
+  turn: number;
+}
+
+/** A fight that locks its exits until it is won. */
+export interface AmbushSpot extends Marked {
+  /** The trap snaps shut when the player comes this close. */
+  radius: number;
+  /** Bars that rise: x, z and direction. */
+  bars: readonly (readonly [number, number, number])[];
+  spawns: readonly Spot[];
+  waves: readonly number[];
+  kinds: readonly EnemyKind[];
+  elite?: boolean;
+  /** The winner breaks one of the seals of the last gate. */
+  seal?: boolean;
+}
+
+/** Everything the player can explore. Practice rooms leave this out. */
+export interface Realm {
+  places: readonly Place[];
+  camps: readonly CampSpot[];
+  packs: readonly PackSpot[];
+  chests: readonly ChestSpot[];
+  keepsakes: readonly KeepsakeSpot[];
+  gates: readonly GateSpot[];
+  cracks: readonly CrackSpot[];
+  ambushes: readonly AmbushSpot[];
+  /** The way down to the next layer. */
+  exit: Spot;
+}
+
+/** One connected world without loading screens: a practice room or a whole layer. */
+export interface GameMap {
+  id: string;
+  /** Left, top, right and bottom edge. */
+  bounds: readonly [number, number, number, number];
+  carve: readonly Carve[];
+  props: readonly PropPlacement[];
+  lights: readonly RoomLight[];
+  tracks: readonly Track[];
+  traps?: RoomTraps;
+  start: Spot;
+  spawns: readonly Spot[];
+  realm?: Realm;
+}
+
+/** A single handmade room as a map of its own, for practice. */
+export const roomMap = (t: RoomTemplate): GameMap => ({
+  id: t.id,
+  bounds: [-15, -10, 15, 10],
+  carve: [{ kind: 'room', x: 0, z: 0, map: t.map, reach: 6 }],
+  props: t.props,
+  lights: t.lights,
+  tracks: t.rails ? [{ points: t.rails, carts: t.traps?.carts ?? false }] : [],
+  traps: t.traps,
+  start: t.start,
+  spawns: t.spawns,
+});
