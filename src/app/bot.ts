@@ -1,7 +1,11 @@
 import { BLAST, ROCKFALL, SPIKES } from '../content/hazards.ts';
 import { angleDelta, angleOf } from '../shared/math.ts';
+import { FlowField } from '../sim/ai/flow.ts';
 import { idleInput, type PlayerInput } from '../sim/core/input.ts';
+import type { RoomField } from '../sim/room/field.ts';
 import type { World } from '../sim/world.ts';
+
+const step = { x: 0, z: 0 };
 
 /**
  * An automatic player for tests, pictures and balance runs. Plays like a careful beginner: walks to the nearest enemy, attacks in range, leaves marked areas
@@ -12,6 +16,7 @@ export class Bot {
   private clickGap = 0;
   private readonly skill: number;
   private strongIn = 0;
+  private way: { field: RoomField; flow: FlowField; at: number } | null = null;
   /** Share of attacks that are heavy ones. */
   heavies = 0;
   private seed: number;
@@ -29,6 +34,18 @@ export class Bot {
     const seen = this.roll() < this.skill;
     this.noticed.set(key, seen);
     return seen;
+  }
+  /** Something stands between the bot and the enemy: take the way that enemies take, the other way round. */
+  private walkAround(w: World, to: { x: number; z: number }, input: PlayerInput): void {
+    if (this.way?.field !== w.field) this.way = { field: w.field, flow: new FlowField(w.field), at: -1 };
+    if (w.time < this.way.at || w.time > this.way.at + 0.3) {
+      this.way.flow.update(to.x, to.z);
+      this.way.at = w.time;
+    }
+    this.way.flow.direction(w.player.x, w.player.z, step);
+    if (step.x === 0 && step.z === 0) return;
+    input.moveX = step.x;
+    input.moveZ = step.z;
   }
   /** Areas about to hurt: [x, z, radius, seconds left]. */
   private dangers(w: World): [number, number, number, number][] {
@@ -101,6 +118,7 @@ export class Bot {
     if (best > range) {
       input.moveX = (near.x - p.x) / best;
       input.moveZ = (near.z - p.z) / best;
+      if (!w.field.lineClear(p.x, p.z, near.x, near.z, 0.4)) this.walkAround(w, near, input);
       // Walk around the cart when it is in the way.
       if (w.field.distance(p.x + input.moveX * 0.8, p.z + input.moveZ * 0.8) < 0.4) {
         const x = input.moveX;

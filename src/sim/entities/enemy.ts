@@ -24,6 +24,9 @@ export type EnemyState =
 /** Seconds a dead body stays in the world, so it can crumble. */
 export const CORPSE_TIME = 1.5;
 
+/** Metres and seconds after which an enemy without a way digs itself out. */
+const LOST = { step: 0.5, near: 4, time: 4 } as const;
+
 export interface SpawnOptions {
   elite?: EliteModifier;
   /** Size and health compared to a normal one of its kind. */
@@ -60,6 +63,9 @@ export class Enemy {
   pz: number;
   facing: number;
   pfacing: number;
+  private lost = 0;
+  private lostX = 0;
+  private lostZ = 0;
   vx = 0;
   vz = 0;
   health: number;
@@ -125,14 +131,18 @@ export class Enemy {
       this.state = 'idle';
       return;
     }
+    this.appear(world);
+  }
+
+  private appear(world: World): void {
     world.emit({
       type: 'spawn',
-      enemy: id,
-      kind,
-      x,
-      z,
+      enemy: this.id,
+      kind: this.def.kind,
+      x: this.x,
+      z: this.z,
       duration: this.def.spawnTime,
-      elite: elite ?? null,
+      elite: this.elite?.modifier ?? null,
     });
   }
 
@@ -312,6 +322,45 @@ export class Enemy {
       return;
     }
     steer(world, this, dx, dz, dist, dt);
+    if (this.isLost(world, dist, dt)) this.digOut(world);
+  }
+
+  /** Wants to get to the player but has been standing in the same corner for a while. */
+  private isLost(world: World, dist: number, dt: number): boolean {
+    const p = world.player;
+    if (
+      this.def.flying ||
+      Math.hypot(this.x - this.lostX, this.z - this.lostZ) > LOST.step ||
+      dist < LOST.near ||
+      world.field.lineClear(this.x, this.z, p.x, p.z, this.radius)
+    ) {
+      this.lostX = this.x;
+      this.lostZ = this.z;
+      this.lost = 0;
+      return false;
+    }
+    this.lost += dt;
+    return this.lost > LOST.time;
+  }
+
+  /** Digs in and comes up again where the player can be reached, so that no fight stays open forever. */
+  private digOut(world: World): void {
+    const p = world.player;
+    this.lost = 0;
+    for (let i = 0; i < 24; i++) {
+      const a = world.aiRng.range(0, Math.PI * 2);
+      const r = world.aiRng.range(LOST.near, LOST.near + 3);
+      const at = { x: p.x + dirX(a) * r, z: p.z + dirZ(a) * r };
+      if (world.field.distance(at.x, at.z) < this.radius + 0.15 || world.flow.steps(at.x, at.z) > r * 1.8)
+        continue;
+      this.releaseToken(world);
+      this.x = this.px = at.x;
+      this.z = this.pz = at.z;
+      this.vx = this.vz = this.knockX = this.knockZ = 0;
+      this.enter('spawn');
+      this.appear(world);
+      return;
+    }
   }
 
   private chooseAttack(world: World): EnemyAttack {

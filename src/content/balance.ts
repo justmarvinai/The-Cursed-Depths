@@ -60,8 +60,8 @@ export const WAVES = {
   maxActive: 10,
   spawnGap: 0.28,
   budget: (wave: number): number => 3.5 + wave * 2,
-  /** After this many waves the enemies are as strong as one depth further down. */
-  perDepth: 2,
+  /** Every room is one depth further down. Nobody grows in practice, so it has to be gentle. */
+  perDepth: 4,
   /** From this wave on, every second wave brings an elite. */
   eliteFrom: 5,
   /** The fight moves to another room after this many waves, with a potion as reward. */
