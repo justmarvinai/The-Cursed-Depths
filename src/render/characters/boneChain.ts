@@ -27,6 +27,31 @@ export class BoneChain {
     this.shown = this.rest.map(() => new THREE.Vector3());
   }
 
+  /** Where a bone is at the moment, seen from the feet of the body. */
+  jointOf(bone: number): THREE.Vector3 {
+    return this.joints[bone];
+  }
+
+  turnOf(bone: number): THREE.Quaternion {
+    return this.rotations[bone];
+  }
+
+  restOf(bone: number): THREE.Vector3 {
+    return this.rest[bone];
+  }
+
+  /** Puts a bone somewhere else than its turn says. For feet that stand on the ground. */
+  write(bone: number, joint: THREE.Vector3, turn: THREE.Quaternion): void {
+    m4.compose(joint, turn, ONE);
+    const s = m4.elements;
+    const o = bone * 16;
+    const r = this.rest[bone];
+    for (let c = 0; c < 12; c++) this.matrices[o + c] = s[c];
+    for (let c = 0; c < 3; c++)
+      this.matrices[o + 12 + c] = s[12 + c] - (s[c] * r.x + s[4 + c] * r.y + s[8 + c] * r.z);
+    this.matrices[o + 15] = 1;
+  }
+
   relax(): void {
     for (const v of this.angles) v.set(0, 0, 0);
   }
@@ -47,14 +72,7 @@ export class BoneChain {
         R[i].premultiply(R[parent]);
         J[i].copy(rest[i]).sub(rest[parent]).applyQuaternion(R[parent]).add(J[parent]);
       }
-      m4.compose(J[i], R[i], ONE);
-      const s = m4.elements;
-      const o = i * 16;
-      const r = rest[i];
-      for (let c = 0; c < 12; c++) this.matrices[o + c] = s[c];
-      for (let c = 0; c < 3; c++)
-        this.matrices[o + 12 + c] = s[12 + c] - (s[c] * r.x + s[4 + c] * r.y + s[8 + c] * r.z);
-      this.matrices[o + 15] = 1;
+      this.write(i, J[i], R[i]);
     }
   }
 }

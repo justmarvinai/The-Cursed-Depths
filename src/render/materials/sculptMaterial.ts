@@ -21,6 +21,8 @@ export interface SculptUniforms {
   uSnow: THREE.IUniform<number>;
   /** 0 to 1: moss grows on everything that faces up. */
   uMoss: THREE.IUniform<number>;
+  /** 0 to 1: hard to see. At 1 only a shimmer is left. */
+  uVeil: THREE.IUniform<number>;
   /** 1: made in the Frost Caverns. */
   uRime: THREE.IUniform<number>;
   /** 1: made in the Lava Chambers. */
@@ -36,7 +38,7 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uRime; uniform float uCinder;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uRime; uniform float uCinder;
 float gRime; float gHot;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
@@ -93,6 +95,7 @@ export function createSculptMaterial(
     uFrost: { value: 0 },
     uSnow: { value: 0 },
     uMoss: { value: 0 },
+    uVeil: { value: 0 },
     uRime: { value: 0 },
     uCinder: { value: 0 },
   };
@@ -209,6 +212,12 @@ export function createSculptMaterial(
             float soft=kind>.5&&kind<1.5?.35:1.;
             totalEmissiveRadiance+=vec3(.34,.46,.8)*f*uRim*soft*(.35+.65*smoothstep(-.2,.7,normal.y));
             totalEmissiveRadiance+=uChargeColor*uCharge*(.018+f*1.15);
+            if(uVeil>0.){
+              /* Fewer and fewer pixels, and the outline goes last. */
+              float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+              if(grain>1.-uVeil*(1.02-f*.42)) discard;
+              totalEmissiveRadiance+=vec3(.1,.5,.42)*uVeil*f*1.6;
+            }
             totalEmissiveRadiance+=uAura*(.03+f*1.5)+vec3(.25,.5,.8)*uFrost*(.04+f*.7);
           }
           if(uDissolve>0.) totalEmissiveRadiance+=vec3(2.2,.7,5.)*smoothstep(.13,.0,gKeep);`,

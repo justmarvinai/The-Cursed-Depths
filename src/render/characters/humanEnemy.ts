@@ -18,6 +18,7 @@ import {
 } from './frostStyles.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
 import { type HumanStyle, MINER_STYLE } from './humanStyles.ts';
+import { MOTHER_STYLE, WALKER_STYLE } from './jungleStyles.ts';
 import { DEMON_STYLE, PRIEST_STYLE, SLAGGER_STYLE } from './lavaStyles.ts';
 import { DOWSER_STYLE, DRILLER_STYLE } from './mineStyles.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
@@ -51,6 +52,8 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
   fireDemon: { style: DEMON_STYLE, model: 'lavaDemon' },
   lavaGolem: { style: SLAGGER_STYLE, model: 'lavaGolem', edge: [-0.2, 0.26] },
   cinderPriest: { style: PRIEST_STYLE, model: 'lavaPriest', weapon: 'lavaCenser' },
+  rootwalker: { style: WALKER_STYLE, model: 'jungleRootwalker', weapon: 'jungleLash', edge: [0.9, 2.4] },
+  sporeMother: { style: MOTHER_STYLE, model: 'jungleMother' },
   foreman: {
     style: FOREMAN_STYLE,
     model: 'foreman',

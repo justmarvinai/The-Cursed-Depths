@@ -33,6 +33,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   await library.need(TREASURES);
   await library.need(2);
   await library.need(3);
+  await library.need(4);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1d1a1c);
@@ -197,6 +198,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
           e.t = time - attack.windup - attack.active;
         }
       } else if (clip === 'broken') e.state = 'stagger';
+      // A thornling that pretends to be a bush.
+      else if (clip === 'hide') e.state = 'idle';
       else if (
         clip === 'spawn' ||
         clip === 'dead' ||

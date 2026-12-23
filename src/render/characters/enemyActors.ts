@@ -14,6 +14,7 @@ import {
   LanternBearerActor,
   PowderManActor,
 } from './humanEnemy.ts';
+import { CritterActor, RootwalkerActor, SporeMotherActor } from './jungleEnemy.ts';
 import { DemonActor, LavaGolemActor, PriestActor } from './lavaEnemy.ts';
 import { RatActor } from './ratActor.ts';
 import { SpiderActor } from './spiderActor.ts';
@@ -59,13 +60,16 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
 
 export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail: THREE.Texture): EnemyActor {
   switch (kind) {
-    // TODO-M8: placeholder while the ground is painted
     case 'thornling':
-    case 'rootwalker':
     case 'spittingBloom':
     case 'bladeMantis':
     case 'hornedBeetle':
+      return new CritterActor(kind, library, detail);
+    case 'rootwalker':
+      return new RootwalkerActor(library, detail);
     case 'sporeMother':
+      return new SporeMotherActor(library, detail);
+    // TODO-M8: placeholder until the boss has a body
     case 'ancientRoot':
     case 'rootNode':
       return new RatActor(library, detail, 'rat');

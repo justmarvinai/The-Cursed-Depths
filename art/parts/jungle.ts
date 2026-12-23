@@ -192,3 +192,12 @@ export const gills = (n: number, k: number): Partial<Layer> => ({
   relief: (x, _y, z) => (0.5 - 0.5 * cos(Math.atan2(x, z) * n)) * k * min(1, hypot(x, z) * 5),
   reliefMax: k,
 });
+
+/** Thorns, claws and the blades of insects. */
+export const THORN = material(
+  (_x, y, _z) => blend(hex('#5a4326'), hex('#cdbb8c'), clamp(0.5 + sin(y * 40) * 0.2, 0, 1)),
+  { rough: 0.42, detail: 'skin', edge: hex('#f2e8c8'), wear: 0.6, crease: 0.7, vary: 0.3 },
+);
+
+/** The eyes of everybody down here. */
+export const EYE = material('#ff1f78', { rough: 0.3, glow: 2.1, wear: 0, crease: 0, vary: 0.1 });
