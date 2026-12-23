@@ -1,4 +1,5 @@
 import { enemyDamageScale, enemyHealthScale, PLAYER } from '../../content/balance.ts';
+import { CHILL, WALL_SPEARS } from '../../content/frost.ts';
 import { BLAST, CART, KEG, ROCKFALL, SPIKES } from '../../content/hazards.ts';
 import type { GameMap } from '../../content/map.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
@@ -15,6 +16,9 @@ export interface SpikeTrap {
   /** Half width and half depth of the plate. */
   w: number;
   d: number;
+  /** Direction in radians. Spears of a wall come out this way. */
+  angle: number;
+  wall: boolean;
   state: 'idle' | 'warn' | 'up' | 'rest';
   t: number;
   readonly struck: Set<number>;
@@ -98,8 +102,35 @@ export class Hazards {
     this.map = map;
     const traps = map.traps ?? {};
     (traps.spikes ?? []).forEach(([x, z, w = 0.9, d = 0.9], id) => {
-      this.spikes.push({ id, x, z, w, d, state: 'idle', t: 0, struck: new Set() });
+      this.spikes.push({
+        id,
+        x,
+        z,
+        w,
+        d,
+        angle: 0,
+        wall: false,
+        state: 'idle',
+        t: 0,
+        struck: new Set(),
+      });
     });
+    for (const [x, z, turn] of traps.spears ?? []) {
+      const angle = (turn * Math.PI) / 180;
+      const { w, d } = WALL_SPEARS;
+      this.spikes.push({
+        id: this.spikes.length,
+        x: x + dirX(angle) * d,
+        z: z + dirZ(angle) * d,
+        w,
+        d,
+        angle,
+        wall: true,
+        state: 'idle',
+        t: 0,
+        struck: new Set(),
+      });
+    }
     (traps.kegs ?? []).forEach(([x, z], id) => {
       this.kegs.push({
         id,
@@ -185,7 +216,11 @@ export class Hazards {
   // ---- Floor spikes: a step on the plate clicks, then they strike
 
   private onPlate(s: SpikeTrap, x: number, z: number, radius: number): boolean {
-    return Math.abs(x - s.x) < s.w + radius * 0.5 && Math.abs(z - s.z) < s.d + radius * 0.5;
+    const dx = x - s.x;
+    const dz = z - s.z;
+    const side = Math.abs(dx * dirZ(s.angle) - dz * dirX(s.angle));
+    const along = Math.abs(dx * dirX(s.angle) + dz * dirZ(s.angle));
+    return side < s.w + radius * 0.5 && along < s.d + radius * 0.5;
   }
 
   private stepSpikes(world: World, s: SpikeTrap, dt: number): void {
@@ -210,7 +245,9 @@ export class Hazards {
       if (s.t < SPIKES.active) {
         if (!s.struck.has(PLAYER_ID) && this.onPlate(s, p.x, p.z, PLAYER.radius)) {
           s.struck.add(PLAYER_ID);
-          this.hurtPlayer(world, SPIKES.player, angleOf(p.x - s.x, p.z - s.z));
+          const angle = s.wall ? s.angle : angleOf(p.x - s.x, p.z - s.z);
+          if (this.hurtPlayer(world, SPIKES.player, angle) && world.layer === 2)
+            p.chill.add(world, CHILL.perHit);
         }
         const count = world.enemies.length;
         for (let i = 0; i < count; i++) {

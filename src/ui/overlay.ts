@@ -43,6 +43,12 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   dowser: { bar: 2.25, number: 2, width: 3.2 },
   crawler: { bar: 1.35, number: 1.25, width: 2.8 },
   lantern: { bar: 2.6, number: 2.2, width: 3.6 },
+  frostling: { bar: 1.35, number: 1.25, width: 2.4 },
+  frozenMiner: { bar: 2.5, number: 2.25, width: 3.8 },
+  frostSpider: { bar: 1.4, number: 1.3, width: 2.9 },
+  iceHunter: { bar: 2.6, number: 2.25, width: 3.4 },
+  iceGolem: { bar: 3.25, number: 2.8, width: 5.2 },
+  frostWraith: { bar: 2.75, number: 2.3, width: 3.4 },
   foreman: { bar: 3.6, number: 3, width: 6 },
 };
 

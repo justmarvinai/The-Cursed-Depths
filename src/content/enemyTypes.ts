@@ -2,8 +2,10 @@ import type { Element } from './hazards.ts';
 
 export type MineKind =
   'rat' | 'miner' | 'bat' | 'powder' | 'guard' | 'lantern' | 'fuseRat' | 'driller' | 'dowser' | 'crawler';
+export type FrostKind =
+  'frostling' | 'frozenMiner' | 'frostSpider' | 'iceHunter' | 'iceGolem' | 'frostWraith';
 export type BossKind = 'foreman';
-export type EnemyKind = MineKind | BossKind;
+export type EnemyKind = MineKind | FrostKind | BossKind;
 export type EnemyRole = 'swarm' | 'melee' | 'assassin' | 'ranged' | 'defender' | 'support' | 'boss';
 
 export interface EnemyAttack {
@@ -31,7 +33,15 @@ export interface EnemyAttack {
     /** Throws several bundles of dynamite. */
     | 'hurl'
     /** Jumps out of reach. */
-    | 'hop';
+    | 'hop'
+    /** Shoots a piece of ice along a line that everybody can see. */
+    | 'shoot'
+    /** Throws a web onto the ground. */
+    | 'web'
+    /** Hits the ground: the blow itself, and lines of ice that run away from it. */
+    | 'pound'
+    /** Puts ice around a friend. */
+    | 'ward';
   windup: number;
   active: number;
   recovery: number;
@@ -53,6 +63,8 @@ export interface EnemyAttack {
   /** Dazed for this long after running into a wall. */
   crash?: number;
   element?: Element;
+  /** How cold it leaves the hero, for attacks made of frost. */
+  chill?: number;
 }
 
 export interface EnemyDef {
@@ -95,5 +107,13 @@ export interface EnemyDef {
   guard?: { arc: number; broken: number };
   /** Makes others nearby faster and stronger. */
   aura?: { radius: number; speed: number; damage: number };
+  /** Made of ice: the cold hardly touches it, but fire hurts it more. */
+  cold?: boolean;
+  /** On ice it attacks from this much further away and slides just as much further. */
+  glides?: number;
+  /** Metres it jumps aside after an attack. */
+  skips?: number;
+  /** Wears armour of ice. */
+  plated?: boolean;
   attacks: readonly EnemyAttack[];
 }

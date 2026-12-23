@@ -25,6 +25,12 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   dowser: { middle: 1.1, top: 1.75, size: 0.9 },
   crawler: { middle: 0.6, top: 0.9, size: 0.75 },
   lantern: { middle: 1.4, top: 2.3, size: 1 },
+  frostling: { middle: 0.55, top: 0.95, size: 0.65 },
+  frozenMiner: { middle: 1.25, top: 2, size: 1.05 },
+  frostSpider: { middle: 0.6, top: 0.95, size: 0.8 },
+  iceHunter: { middle: 1.25, top: 2.1, size: 1 },
+  iceGolem: { middle: 1.6, top: 2.8, size: 1.7 },
+  frostWraith: { middle: 1.4, top: 2.2, size: 1 },
   foreman: { middle: 1.9, top: 3.2, size: 2 },
 };
 

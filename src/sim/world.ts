@@ -1,6 +1,7 @@
 import { DROPS, PLAYER } from '../content/balance.ts';
 import { ELITE } from '../content/elites.ts';
 import type { EnemyKind } from '../content/enemies.ts';
+import { WARD } from '../content/frost.ts';
 import { POTION } from '../content/hazards.ts';
 import type { GameMap } from '../content/map.ts';
 import { XP } from '../content/progress.ts';
@@ -11,6 +12,7 @@ import { FlowField } from './ai/flow.ts';
 import { Blows } from './combat/blows.ts';
 import { Bombs } from './combat/bombs.ts';
 import { Shocks } from './combat/shocks.ts';
+import { Shots } from './combat/shots.ts';
 import type { SimEvent } from './core/events.ts';
 import type { PlayerInput } from './core/input.ts';
 import { Enemy, type SpawnOptions } from './entities/enemy.ts';
@@ -19,6 +21,7 @@ import { dressForStart, gainXp } from './items/actions.ts';
 import { Loot } from './items/loot.ts';
 import { Realm } from './realm/realm.ts';
 import { newRun, type RunState } from './realm/state.ts';
+import { Cold } from './room/cold.ts';
 import { RoomField } from './room/field.ts';
 import { Hazards } from './room/hazards.ts';
 import { WaveDirector } from './run/waves.ts';
@@ -46,6 +49,7 @@ export class World {
   readonly bombs = new Bombs();
   readonly blows = new Blows();
   readonly shocks = new Shocks();
+  readonly shots = new Shots();
   readonly loot = new Loot();
   readonly director = new Director();
   readonly waves = new WaveDirector();
@@ -59,6 +63,7 @@ export class World {
   field: RoomField;
   flow: FlowField;
   hazards: Hazards;
+  cold: Cold;
   /** The open world. Practice rooms have none. */
   readonly realm: Realm | null;
   /** The village before the mine. */
@@ -82,6 +87,7 @@ export class World {
     this.field = field;
     this.flow = new FlowField(field);
     this.hazards = new Hazards(map);
+    this.cold = new Cold(map);
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
@@ -106,6 +112,7 @@ export class World {
     this.field = field;
     this.flow = new FlowField(field);
     this.hazards = new Hazards(map);
+    this.cold = new Cold(map);
     this.enemies.length = 0;
     this.pickups.length = 0;
     // Forgotten finds come along, as far as the bag has room.
@@ -113,6 +120,7 @@ export class World {
     this.bombs.clear();
     this.blows.clear();
     this.shocks.clear();
+    this.shots.clear();
     this.player.place(map.start[0], map.start[1]);
     this.waves.arrive();
   }
@@ -168,6 +176,9 @@ export class World {
     e.status.spread(this, e);
     if (e.elite?.has('splitting')) this.split(e);
     if (e.def.kind === 'fuseRat' && !e.spent) this.bombs.leave(this, e.x, e.z);
+    // Whoever burns has no ice left in them.
+    if (e.bursts) this.cold.burst(this, e.x, e.z);
+    if (e.def.role === 'support') this.unward(e);
     this.realm?.onKill(this, e);
     const { stats } = this.player;
     if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
@@ -195,6 +206,20 @@ export class World {
       e.z,
       e.floor,
     );
+  }
+
+  /** Slippery ground: frozen lakes, and ice that somebody has just made. */
+  onIce(x: number, z: number): boolean {
+    return this.field.onIce(x, z) || this.cold.slippery(x, z);
+  }
+
+  /** The ice around the friends of this one breaks. */
+  unward(by: Enemy): void {
+    for (const e of this.enemies) {
+      if (e.ward !== by) continue;
+      e.dropWard(this);
+      by.cooldown = Math.max(by.cooldown, this.aiRng.range(WARD.again[0], WARD.again[1]));
+    }
   }
 
   private split(e: Enemy): void {
@@ -254,6 +279,8 @@ export class World {
     this.bombs.step(this, pace);
     this.blows.step(this, STEP);
     this.shocks.step(this, pace);
+    this.shots.step(this, pace);
+    this.cold.step(this, pace);
     this.stepPickups();
     this.loot.step(this, STEP);
     for (let i = this.enemies.length - 1; i >= 0; i--) {

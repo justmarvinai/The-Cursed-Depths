@@ -174,6 +174,8 @@ export interface GameMap {
   /** Left, top, right and bottom edge. */
   bounds: readonly [number, number, number, number];
   carve: readonly Carve[];
+  /** Slippery ground, in the same shapes. */
+  ice?: readonly Carve[];
   props: readonly PropPlacement[];
   lights: readonly RoomLight[];
   tracks: readonly Track[];

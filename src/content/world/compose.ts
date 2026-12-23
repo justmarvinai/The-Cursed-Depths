@@ -96,6 +96,9 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
   const spikes: Spot[] = [];
   const kegs: Spot[] = [];
   const rockfall: (readonly [number, number, number])[] = [];
+  const ice: Carve[] = [];
+  const vents: (readonly [number, number, number])[] = [];
+  const spears: (readonly [number, number, number])[] = [];
   for (const p of plans) {
     const { x, z } = p;
     for (const s of p.stamps ?? []) {
@@ -116,6 +119,9 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     spikes.push(...spots(p.spikes, x, z));
     kegs.push(...spots(p.kegs, x, z));
     rockfall.push(...rings(p.rockfall, x, z));
+    for (const c of p.ice ?? []) ice.push(carve(c, x, z));
+    vents.push(...rings(p.vents, x, z));
+    spears.push(...rings(p.spears, x, z));
   }
   const all = <T extends { x: number; z: number }>(pick: (p: PlacePlan) => readonly T[] | undefined): T[] =>
     plans.flatMap((p) => move(pick(p), p.x, p.z));
@@ -165,7 +171,8 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     props,
     lights,
     tracks,
-    traps: { spikes, kegs, rockfall },
+    ...(ice.length > 0 && { ice }),
+    traps: { spikes, kegs, rockfall, vents, spears },
     start,
     spawns: [],
     realm,

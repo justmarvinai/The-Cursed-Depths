@@ -1,11 +1,13 @@
 import type { EnemyDef, EnemyKind } from './enemyTypes.ts';
 import { FOREMAN } from './foreman.ts';
+import { FROST_ENEMIES } from './frostEnemies.ts';
 import { MINE_ENEMIES } from './mineEnemies.ts';
 
 export type * from './enemyTypes.ts';
 
 export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   ...MINE_ENEMIES,
+  ...FROST_ENEMIES,
   foreman: FOREMAN,
 };
 /** Everybody who lives in packs. Bosses stand alone. */

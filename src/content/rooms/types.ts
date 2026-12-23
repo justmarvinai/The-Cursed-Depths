@@ -83,6 +83,10 @@ export interface RoomTraps {
   carts?: boolean;
   /** Loose ceiling: x, z and radius. */
   rockfall?: readonly (readonly [number, number, number])[];
+  /** Cracks that breathe ice: x, z and direction in degrees. */
+  vents?: readonly (readonly [number, number, number])[];
+  /** Spears of ice in a wall: x, z of the wall, and the direction they come out of it. */
+  spears?: readonly (readonly [number, number, number])[];
 }
 
 export interface RoomTemplate {

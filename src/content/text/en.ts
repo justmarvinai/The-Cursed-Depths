@@ -263,6 +263,12 @@ export const TEXT = {
     dowser: 'Dowser',
     crawler: 'Shard Crawler',
     lantern: 'Lantern Bearer',
+    frostling: 'Frostling',
+    frozenMiner: 'Frozen Miner',
+    frostSpider: 'Frost Spider',
+    iceHunter: 'Ice Hunter',
+    iceGolem: 'Ice Golem',
+    frostWraith: 'Frost Wraith',
     foreman: 'The Cursed Foreman',
   } satisfies Record<EnemyKind, string>,
   elite: {
@@ -289,6 +295,8 @@ export const TEXT = {
   championsLeft: (left: number): string =>
     left === 0 ? 'The last champion of these depths' : `Champions left: ${left}`,
   blocked: 'Blocked',
+  warded: 'Warded',
+  plates: (left: number): string => (left > 0 ? 'Armour cracked' : 'Armour broken'),
   guardBroken: 'Guard broken',
   frozen: 'Frozen',
   noPotion: 'No potion',

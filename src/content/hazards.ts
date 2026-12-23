@@ -71,6 +71,8 @@ export const STATUS = {
   fire: { lasts: 3, perSecond: 4, tick: 0.5, spread: 2.4 },
   poison: { stacks: 5, lasts: 5, perSecond: 1.3, tick: 0.5 },
   shadow: { lasts: 6, burst: 1.6 },
+  /** Bodies of ice: the cold hardly touches them, but fire does. */
+  cold: { chill: 0.4, burn: 1.6 },
   /** Cursed ground under the player. */
   mire: { slow: 0.55 },
 } as const;

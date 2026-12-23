@@ -49,6 +49,11 @@ export interface PlacePlan {
   spikes?: readonly Spot[];
   kegs?: readonly Spot[];
   rockfall?: readonly (readonly [number, number, number])[];
+  /** Slippery ground. */
+  ice?: readonly Carve[];
+  /** Cracks that breathe ice, and spears in the walls: x, z and direction in degrees. */
+  vents?: readonly (readonly [number, number, number])[];
+  spears?: readonly (readonly [number, number, number])[];
   camps?: readonly CampSpot[];
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];

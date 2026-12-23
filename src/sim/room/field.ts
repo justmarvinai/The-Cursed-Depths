@@ -74,6 +74,8 @@ export class RoomField {
   readonly solid: Float32Array;
   /** Outdoors: distance to the edge of the woods. Nobody walks further, but there is no rock. */
   readonly clearing: Float32Array | null = null;
+  /** Slippery ground: distance to its edge, positive on the ice. */
+  readonly ice: Float32Array | null = null;
   /** The same for bodies in the air: rock and closed barriers. */
   private air: Float32Array;
   private readonly barriers = new Map<string, BarrierSlot>();
@@ -88,6 +90,7 @@ export class RoomField {
     this.walls = this.outline(map.carve);
     this.air = this.walls;
     this.solid = this.walls.slice();
+    if (map.ice?.length) this.ice = this.outline(map.ice);
     if (map.village) {
       this.clearing = this.outline(map.village.clearing);
       this.solid.forEach((d, i, all) => {
@@ -281,6 +284,15 @@ export class RoomField {
 
   distance(x: number, z: number): number {
     return this.sample(this.solid, x, z);
+  }
+
+  onIce(x: number, z: number): boolean {
+    return this.ice !== null && this.sample(this.ice, x, z) > 0;
+  }
+
+  /** Metres to the edge of the ice, positive on it. */
+  iceDistance(x: number, z: number): number {
+    return this.ice ? this.sample(this.ice, x, z) : -RANGE;
   }
 
   wallDistance(x: number, z: number): number {

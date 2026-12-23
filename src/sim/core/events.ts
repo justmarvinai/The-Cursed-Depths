@@ -144,6 +144,42 @@ export type SimEvent =
   | { type: 'rockWarn'; rock: number; x: number; z: number; radius: number; duration: number }
   | { type: 'rockFall'; rock: number; x: number; z: number; radius: number }
   | { type: 'mire'; x: number; z: number; radius: number; duration: number }
+  // Ice and cold
+  /** The hero stands still in the ice, breaks a piece off, and is free again. */
+  | { type: 'heroFrozen'; x: number; z: number }
+  | { type: 'struggle'; x: number; z: number }
+  | { type: 'heroThawed'; x: number; z: number }
+  | { type: 'shot'; shot: number; x: number; z: number; angle: number }
+  /** `broken` by the hero's blade. */
+  | { type: 'shotEnd'; shot: number; x: number; z: number; angle: number; broken: boolean }
+  | {
+      type: 'web';
+      web: number;
+      x: number;
+      z: number;
+      fromX: number;
+      fromZ: number;
+      radius: number;
+      duration: number;
+    }
+  | { type: 'webLands'; web: number; x: number; z: number }
+  | { type: 'iceWarn'; nova: number; x: number; z: number; radius: number; duration: number }
+  | { type: 'iceBurst'; x: number; z: number; radius: number }
+  | {
+      type: 'vent';
+      vent: number;
+      x: number;
+      z: number;
+      angle: number;
+      phase: 'warn' | 'blow';
+      duration: number;
+    }
+  | { type: 'sheet'; x: number; z: number; radius: number; duration: number }
+  /** A plate of ice armour breaks. With none left, the body is open. */
+  | { type: 'plate'; enemy: number; x: number; z: number; angle: number; left: number }
+  | { type: 'ward'; enemy: number; by: number; x: number; z: number; up: boolean }
+  /** Somebody jumps aside. */
+  | { type: 'skip'; enemy: number; kind: EnemyKind; x: number; z: number; angle: number }
   // Bosses
   | {
       type: 'boss';

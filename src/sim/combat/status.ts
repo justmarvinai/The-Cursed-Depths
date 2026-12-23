@@ -37,7 +37,11 @@ export class StatusSet {
       case 'frost':
         this.chillTime = STATUS.frost.lasts;
         if (this.immune > 0 || this.frozen > 0) break;
-        this.chill += STATUS.frost.perHit * Math.min(2.5, weight) * (e.def.role === 'boss' ? BOSS.chill : 1);
+        this.chill +=
+          STATUS.frost.perHit *
+          Math.min(2.5, weight) *
+          (e.def.role === 'boss' ? BOSS.chill : 1) *
+          (e.def.cold ? STATUS.cold.chill : 1);
         if (this.chill >= 1) {
           this.chill = 0;
           this.frozen = STATUS.frost.frozen;
@@ -79,7 +83,9 @@ export class StatusSet {
       this.burnTick -= dt;
       if (this.burnTick <= 0) {
         this.burnTick += STATUS.fire.tick;
-        const amount = STATUS.fire.perSecond * STATUS.fire.tick * this.burnPower;
+        const amount =
+          STATUS.fire.perSecond * STATUS.fire.tick * this.burnPower * (e.def.cold ? STATUS.cold.burn : 1);
+        e.melt(world, STATUS.fire.tick);
         e.takeHit(world, amount, false, TICK, e.hitAngle, 'status', 'fire');
       }
     }

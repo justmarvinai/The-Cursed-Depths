@@ -1,3 +1,4 @@
+import { NOVA, WEB } from '../content/frost.ts';
 import { BLAST, ROCKFALL, SPIKES } from '../content/hazards.ts';
 import { angleDelta, angleOf } from '../shared/math.ts';
 import { FlowField } from '../sim/ai/flow.ts';
@@ -60,7 +61,10 @@ export class Bot {
       if (this.sees(`r${r.id}`)) out.push([r.x, r.z, ROCKFALL.radius, ROCKFALL.warn - r.t]);
     for (const s of w.hazards.spikes)
       if (s.state === 'warn' && this.sees(`s${s.id}${Math.round(w.time - s.t)}`))
-        out.push([s.x, s.z, 1.25, SPIKES.warn - s.t]);
+        out.push([s.x, s.z, s.wall ? 1.7 : 1.25, SPIKES.warn - s.t]);
+    for (const n of w.cold.novas) if (this.sees(`v${n.id}`)) out.push([n.x, n.z, NOVA.radius, n.wait]);
+    for (const t of w.cold.webs)
+      if (t.wait > 0 && this.sees(`t${t.id}`)) out.push([t.x, t.z, WEB.radius, t.wait]);
     return out;
   }
   /** Boss moves that run in a line: out of the way, or behind a pillar. Returns true if there is something to do. */
@@ -77,6 +81,19 @@ export class Bot {
       const side = Math.abs((p.x - s.x) * Math.cos(s.angle) - (p.z - s.z) * Math.sin(s.angle));
       if (side > s.shape.half + 0.7 || along < s.far || along > s.far + 5 || !this.sees(`l${s.id}`)) continue;
       away(s.x, s.z, s.angle, along < s.far + 2.4);
+      return true;
+    }
+    for (const s of w.shots.list) {
+      const along = (p.x - s.x) * Math.sin(s.angle) + (p.z - s.z) * Math.cos(s.angle);
+      const side = Math.abs((p.x - s.x) * Math.cos(s.angle) - (p.z - s.z) * Math.sin(s.angle));
+      if (side > s.shape.half + 0.75 || along < 0 || along > 9 || !this.sees(`h${s.id}`)) continue;
+      away(s.x, s.z, s.angle, along < 3.4);
+      return true;
+    }
+    for (const v of w.cold.vents) {
+      if (v.state === 'rest' || !w.cold.inJet(v, p.x, p.z, 0.7)) continue;
+      if (!this.sees(`j${v.id}/${Math.round(w.time / 3)}`)) continue;
+      away(v.x, v.z, v.angle, v.state === 'blow');
       return true;
     }
     for (const s of w.shocks.rings) {
@@ -171,9 +188,15 @@ export class Bot {
     const input = idleInput();
     const p = w.player;
     this.clickGap -= 1 / 60;
+    if (p.chill.frozen > 0) {
+      input.attack = this.clickGap <= 0;
+      if (input.attack) this.clickGap = 0.16;
+      return input;
+    }
     if (this.sidestep(w, input)) return input;
     let near = null;
     let best = 1e9;
+    let rated = 1e9;
     /** Somebody is about to run through here. */
     let aside: number | null = null;
     let back: number | null = null;
@@ -182,9 +205,25 @@ export class Bot {
     for (const e of w.enemies) {
       if (e.state === 'dead') continue;
       const d = Math.hypot(e.x - p.x, e.z - p.z);
-      if (d < best) {
+      // Ice held by a wraith is a waste of time: the wraith comes first.
+      const rank = d + (e.ward && p.heavyCooldown > 0 ? 4 : 0) - (e.def.kind === 'frostWraith' ? 2 : 0);
+      if (rank < rated) {
+        rated = rank;
         best = d;
         near = e;
+      }
+      if (e.attack?.kind === 'shoot' && e.state === 'windup') {
+        // Out of the line as soon as it stands still.
+        const a = angleDelta(e.facing, angleOf(p.x - e.x, p.z - e.z));
+        const off = Math.sin(a) * d;
+        if (
+          e.t > e.windup * e.attack.trackUntil &&
+          Math.abs(a) < 1 &&
+          Math.abs(off) < 0.9 &&
+          this.sees(`q${e.id}${Math.round(w.time - e.t)}`)
+        )
+          aside = e.facing + (off < 0 ? -1 : 1) * 1.57;
+        continue;
       }
       if (e.attack?.kind === 'pounce' && (e.state === 'windup' || e.state === 'attack')) {
         if (this.sees(`p${e.id}${Math.round(w.time - e.t - (e.state === 'attack' ? e.windup : 0))}`))
@@ -289,7 +328,7 @@ export class Bot {
         input.moveZ = x;
       }
     } else if (this.clickGap <= 0) {
-      if (p.heavyCooldown <= 0 && (near.guarding || this.strongIn >= 1)) {
+      if (p.heavyCooldown <= 0 && (near.guarding || near.plates > 0 || near.ward || this.strongIn >= 1)) {
         input.heavy = true;
         this.strongIn = 0;
       } else {
