@@ -202,6 +202,8 @@ test('changing the quality rebuilds the picture and the fight goes on', async ({
 });
 
 test('two minutes of fighting through several rooms: no errors, never a black picture', async ({ page }) => {
+  // GitHub's machine draws without a graphics card. Many small pictures find the same errors as large ones.
+  await page.setViewportSize({ width: 640, height: 360 });
   const problems = await open(page, '?manual');
   const result = await page.evaluate(async () => {
     const cd = window.__cd;
@@ -215,7 +217,7 @@ test('two minutes of fighting through several rooms: no errors, never a black pi
     const pixels = new Uint8Array(w * h * 4);
     let darkest = 255;
     for (let i = 0; i < 24; i++) {
-      cd.play(5);
+      cd.bot(5);
       rooms.add(cd.game.world.map.id);
       // The next room is built while the browser has a moment to breathe.
       for (let k = 0; k < 100 && cd.game.world.waves.phase === 'travel'; k++) {
