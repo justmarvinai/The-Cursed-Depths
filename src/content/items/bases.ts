@@ -46,13 +46,13 @@ const FAMILY: Readonly<Record<Family, { armour: number; built: readonly Bonus[] 
   leather: {
     armour: 0.6,
     built: [
-      { stat: 'moveSpeed', value: 0.01 },
-      { stat: 'critChance', value: 0.01 },
+      { stat: 'moveSpeed', value: 0.015 },
+      { stat: 'critChance', value: 0.02 },
     ],
   },
-  chain: { armour: 1, built: [{ stat: 'health', value: 4 }] },
+  chain: { armour: 1, built: [{ stat: 'health', value: 3 }] },
   // A negative value makes the dash return later.
-  plate: { armour: 1.5, built: [{ stat: 'dashCooldown', value: -0.03 }] },
+  plate: { armour: 2, built: [{ stat: 'dashCooldown', value: -0.03 }] },
 };
 const TRINKETS: Readonly<Record<Trinket, readonly Bonus[]>> = {
   ring: [{ stat: 'critDamage', value: 0.08 }],

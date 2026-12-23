@@ -70,7 +70,7 @@ describe('settings', () => {
 
   it('old versions get the new keys, without using a key twice', () => {
     const old = (keys: object): string => JSON.stringify({ version: 1, data: { shake: 0.5, keys } });
-    const { potion: _, interact: __, map: ___, ...before } = KEY_PRESETS.standard;
+    const { potion: _, interact: __, map: ___, inventory: ____, ...before } = KEY_PRESETS.standard;
     const s = loadSettings(memory({ settings: old(before) }));
     expect(s.keys).toEqual(KEY_PRESETS.standard);
     expect(s.shake).toBe(0.5);
@@ -83,7 +83,11 @@ describe('settings', () => {
       potion: 'KeyM',
       interact: 'KeyE',
       map: 'Tab',
+      inventory: 'KeyI',
     });
+    const { inventory: _____, ...third } = KEY_PRESETS.standard;
+    const busy = JSON.stringify({ version: 3, data: { keys: { ...third, map: 'KeyI' } } });
+    expect(loadSettings(memory({ settings: busy })).keys).toMatchObject({ map: 'KeyI', inventory: 'KeyC' });
   });
 
   it('every key preset covers every action without using a key twice', () => {

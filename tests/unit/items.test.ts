@@ -4,6 +4,7 @@ import { BASES, baseOf } from '../../src/content/items/bases.ts';
 import { BAG, PATIENCE } from '../../src/content/items/loot.ts';
 import {
   type BaseId,
+  type Family,
   type Item,
   RARITIES,
   type Rarity,
@@ -19,7 +20,7 @@ import { Growth } from '../../src/sim/entities/growth.ts';
 import { breakDown, equip, isBetter, raise, statsWith, takeOff } from '../../src/sim/items/actions.ts';
 import { Gear } from '../../src/sim/items/gear.ts';
 import { makeUnique, priceOf, rollItem } from '../../src/sim/items/roll.ts';
-import { reductionOf } from '../../src/sim/items/stats.ts';
+import { reductionOf, type Stats, strengthOf, toughnessOf } from '../../src/sim/items/stats.ts';
 import { emptyWorld } from './helpers.ts';
 
 let next = 1000;
@@ -222,13 +223,36 @@ describe('what equipment does', () => {
     expect(wind.moveSpeed).toBeCloseTo(1 + CAPS.moveSpeed + 0.15);
   });
 
+  it('every kind of armour is best at something', () => {
+    const dressed = (family: Family): Stats => {
+      const w = emptyWorld();
+      for (const slot of ['helmet', 'chest', 'gloves', 'trousers', 'boots'] as const) {
+        const p = piece(`${family}-${slot}`, { level: 5 });
+        w.player.gear.bag.push(p);
+        equip(w, p.id);
+      }
+      return w.player.stats;
+    };
+    const [leather, chain, plate] = (['leather', 'chain', 'plate'] as const).map(dressed);
+    expect(leather.moveSpeed).toBeGreaterThan(chain.moveSpeed);
+    expect(strengthOf(leather)).toBeGreaterThan(strengthOf(chain));
+    expect(toughnessOf(plate, 1)).toBeGreaterThan(toughnessOf(chain, 1) * 1.08);
+    expect(toughnessOf(chain, 1)).toBeGreaterThan(toughnessOf(leather, 1) * 1.08);
+    expect(chain.dashCooldown).toBeLessThan(plate.dashCooldown);
+  });
+
   it('finds out whether something is better', () => {
     const w = emptyWorld();
     expect(isBetter(w, piece('longsword', { level: 5 }))).toBe(true);
     expect(isBetter(w, piece('ring', { affixes: [{ stat: 'armour', value: 30 }] }))).toBe(true);
     expect(isBetter(w, piece('charm'))).toBe(false);
-    // Harder blows are no gain if they cost most of the armour.
-    expect(isBetter(w, piece('leather-chest', { level: 1 }))).toBe(false);
+    // A few more critical hits are no gain if they cost most of the armour.
+    const plate = piece('plate-chest', { level: 5 });
+    w.player.gear.bag.push(plate);
+    equip(w, plate.id);
+    expect(isBetter(w, piece('leather-chest', { level: 5 }))).toBe(false);
+    const sharp = [{ stat: 'damage' as const, value: 0.3 }];
+    expect(isBetter(w, piece('leather-chest', { level: 5, affixes: sharp }))).toBe(true);
   });
 
   it('knows a fixed bonus for every unique piece', () => {

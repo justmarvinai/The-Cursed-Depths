@@ -82,7 +82,8 @@ export function cleanBelongings(raw: Raw): Belongings {
       met: cart.met === true,
       goods: list(cart.goods).flatMap((g) => {
         const item = cleanItem(g.item);
-        return item ? [{ item, price: Math.round(num(g.price, 1, 1, 1e6)) }] : [];
+        const price = Math.round(num(g.price, 1, 1, 1e6));
+        return item ? [{ item, price, ...(g.special === true && { special: true as const }) }] : [];
       }),
       potions: Math.floor(num(cart.potions, 0, 0, TRADER.potions)),
     },

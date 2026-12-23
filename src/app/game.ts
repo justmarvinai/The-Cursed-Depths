@@ -202,7 +202,8 @@ export class Game {
     this.canvas = canvas;
     await this.build(quality);
     this.view.camera.focus = focus;
-    this.view.hero.resting = this.screenBefore === 'camp';
+    const under = this.screenBefore === 'hero' ? this.below : this.screenBefore;
+    this.view.hero.resting = under === 'camp';
     this.apply(useUi.getState().settings);
     this.view.jump(this.world.player.x, this.world.player.z);
     this.view.update(this.world, 1, 0, this.aim.x, this.aim.z);
@@ -425,10 +426,7 @@ export class Game {
     if (screen === 'hero') {
       this.world.player.gear.seen();
       if (this.below === 'playing') this.resume();
-      else {
-        this.audio.setPaused(false);
-        set({ screen: this.below });
-      }
+      else set({ screen: this.below });
       return true;
     }
     if (screen !== 'playing' && screen !== 'camp' && screen !== 'trader') return false;
@@ -436,7 +434,6 @@ export class Game {
     this.below = screen;
     this.input.enabled = false;
     this.input.release();
-    this.audio.setPaused(true);
     set({ screen: 'hero', settingsOpen: false });
     return true;
   }
