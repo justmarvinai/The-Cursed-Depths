@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { ENEMIES, type EnemyKind } from '../../content/enemies.ts';
 import type { ModelLibrary } from '../models/library.ts';
+import { AncientActor } from './ancientActor.ts';
 import { BatActor } from './batActor.ts';
 import { BeastActor } from './beastActor.ts';
 import { ColossusActor } from './colossusActor.ts';
@@ -17,6 +18,7 @@ import {
 import { CritterActor, RootwalkerActor, SporeMotherActor } from './jungleEnemy.ts';
 import { DemonActor, LavaGolemActor, PriestActor } from './lavaEnemy.ts';
 import { RatActor } from './ratActor.ts';
+import { RootPartActor } from './rootPartActor.ts';
 import { SpiderActor } from './spiderActor.ts';
 import { WardenActor } from './wardenActor.ts';
 
@@ -69,10 +71,10 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
       return new RootwalkerActor(library, detail);
     case 'sporeMother':
       return new SporeMotherActor(library, detail);
-    // TODO-M8: placeholder until the boss has a body
     case 'ancientRoot':
+      return new AncientActor(library, detail);
     case 'rootNode':
-      return new RatActor(library, detail, 'rat');
+      return new RootPartActor(library, detail);
     case 'rat':
     case 'fuseRat':
       return new RatActor(library, detail, kind);
@@ -118,4 +120,10 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
 
 /** Bodies prepared at the start. The dead need theirs for a moment longer, so there are a few more. */
 export const poolSize = (kind: EnemyKind): number =>
-  kind === 'colossusHand' ? 2 : ENEMIES[kind].role === 'boss' ? 1 : ENEMIES[kind].most + 3;
+  kind === 'colossusHand'
+    ? 2
+    : kind === 'rootNode'
+      ? 5
+      : ENEMIES[kind].role === 'boss'
+        ? 1
+        : ENEMIES[kind].most + 3;

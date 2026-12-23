@@ -224,7 +224,7 @@ export class FrostEffects {
         camera.shake(0.25);
         break;
       case 'shotEnd':
-        if (e.fire) return false;
+        if (e.fire || e.petal) return false;
         fx.chunks(fx.ice, e.x, FLIGHT, e.z, e.broken ? e.angle + Math.PI : e.angle, e.broken ? 7 : 4, 4, 0.5);
         fx.sparks(e.x, FLIGHT, e.z, e.angle + Math.PI, 1.2, e.broken ? 22 : 12, e.broken ? 9 : 6, ICE);
         this.puff(e.x, FLIGHT, e.z, 3, 0.15);
@@ -365,7 +365,7 @@ export class FrostEffects {
     const { list } = world.shots;
     let n = 0;
     for (const s of list) {
-      if (s.element === 'fire' || n >= COUNT.bolts) continue;
+      if (s.element === 'fire' || s.element === 'poison' || n >= COUNT.bolts) continue;
       const x = lerp(s.px, s.x, alpha);
       const z = lerp(s.pz, s.z, alpha);
       this.turn.setFromUnitVectors(UP, v.set(dirX(s.angle), 0, dirZ(s.angle)));

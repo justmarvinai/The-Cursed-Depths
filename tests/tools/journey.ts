@@ -151,7 +151,57 @@ export const LAVA_ROUTE = [
   'gate-grave-3',
   'exit',
 ] as const;
-export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE, LAVA_ROUTE];
+/** The way through the Enchanted Jungle. Chests behind green water are left out: a traveller never jumps. */
+export const JUNGLE_ROUTE = [
+  'chest-gate-west',
+  'keep-seedling',
+  'camp-gate',
+  'chest-ferns-north',
+  'keep-herbs',
+  'camp-tree',
+  'keep-spoon',
+  'chest-tree-nook',
+  'gate-tree',
+  'crack-tree',
+  'chest-tree-secret',
+  'camp-tree',
+  'keep-mirror',
+  'chest-ponds-nook',
+  'seal-ponds',
+  'chest-ponds-seal',
+  'gate-ponds',
+  'camp-caps',
+  'keep-pillow',
+  'chest-caps-north',
+  'chest-caps-nook',
+  'camp-caps',
+  'keep-boot',
+  'chest-snares-nook',
+  'seal-snares',
+  'chest-snares-seal',
+  'camp-gardens',
+  'keep-petal',
+  'chest-gardens-east',
+  'chest-gardens-nook',
+  'crack-gardens',
+  'chest-gardens-secret',
+  'camp-mire',
+  'chest-mire-east',
+  'camp-thorns',
+  'keep-shears',
+  'chest-thorns-south',
+  'chest-thorns-nook',
+  'seal-thorns',
+  'chest-thorns-seal',
+  'camp-thorns',
+  'gate-heart',
+  'camp-heart',
+  'boss-ancientRoot',
+  'grave-ancientRoot',
+  'gate-grave-4',
+  'exit',
+] as const;
+export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE, LAVA_ROUTE, JUNGLE_ROUTE];
 
 /** The same hero, one layer deeper. */
 export function deeper(world: World): World {
@@ -210,7 +260,10 @@ export class Traveller {
       return id.startsWith('grave') ? boss.seal : { x: (x0 + x1) / 2, z: z1 - 1.5 };
     }
     const gate = realm.data.gates.find((g) => g.id === id);
-    if (gate) return gate.lever ? { x: gate.lever[0], z: gate.lever[1] } : { x: gate.x, z: gate.z + 1.6 };
+    if (gate)
+      return gate.lever
+        ? { x: gate.lever[0], z: gate.lever[1] }
+        : { x: gate.x, z: gate.z + (id === 'gate-heart' ? -1.6 : 1.6) };
     const all = [...realm.camps, ...realm.chests, ...realm.keepsakes, ...realm.cracks, ...realm.ambushes];
     const found = all.find((t) => t.spot.id === id)?.spot;
     if (!found) throw new Error(`unknown goal ${id}`);
@@ -232,9 +285,23 @@ export class Traveller {
     );
   }
 
+  /** Metres to everything that a traveller does not touch: rock, lava and poison water. */
+  private room(x: number, z: number): number {
+    const { field } = this.world;
+    return Math.min(field.dry(x, z), -field.bogDistance(x, z));
+  }
+
+  /** Does something here wait for feet? */
+  private bites(x: number, z: number): boolean {
+    const { vines, snappers, puffs } = this.world.wild;
+    const close = (list: readonly { x: number; z: number }[], r: number): boolean =>
+      list.some((t) => Math.abs(t.x - x) < r && Math.hypot(t.x - x, t.z - z) < r);
+    return close(vines, 1.3) || close(snappers, 1.5) || close(puffs, 1.9);
+  }
+
   /** How far every square is from the goal. */
   private chart(x: number, z: number): void {
-    const { far, cols, rows, world } = this;
+    const { far, cols, rows } = this;
     this.goalX = x;
     this.goalZ = z;
     far.fill(1e9);
@@ -242,20 +309,21 @@ export class Traveller {
     // Goals may be solid, so the walk ends next to them.
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++)
-        if (
-          Math.hypot(c * CELL - x, r * CELL - z) < 1.7 &&
-          world.field.dry(c * CELL, r * CELL) > CLEAR * 0.7
-        ) {
+        if (Math.hypot(c * CELL - x, r * CELL - z) < 1.7 && this.room(c * CELL, r * CELL) > CLEAR * 0.7) {
           far[r * cols + c] = 0;
           queue.push(r * cols + c);
         }
-    // First the wide ways. Narrow gaps lead out to them, never into them.
-    for (const room of [CLEAR, NARROW])
+    // First the wide ways, around plants that bite. Narrow gaps lead out to them, never into them.
+    for (const [room, careful] of [
+      [CLEAR, true],
+      [NARROW, false],
+    ] as const)
       for (let i = 0; i < queue.length; i++) {
         const q = queue[i];
         for (const j of [q - 1, q + 1, q - cols, q + cols]) {
           if (j < 0 || j >= far.length || far[j] < 1e9) continue;
-          if (world.field.dry((j % cols) * CELL, Math.floor(j / cols) * CELL) < room) continue;
+          const [x, z] = [(j % cols) * CELL, Math.floor(j / cols) * CELL];
+          if (this.room(x, z) < room || (careful && this.bites(x, z))) continue;
           far[j] = far[q] + 1;
           queue.push(j);
         }
@@ -359,7 +427,7 @@ export class Traveller {
       (e) =>
         e.engaged &&
         (e.def.role === 'boss'
-          ? e.def.kind !== 'colossusHand' && e.state !== 'alert'
+          ? !/colossusHand|rootNode/.test(e.def.kind) && e.state !== 'alert'
           : Math.hypot(e.x - p.x, e.z - p.z) < 8.5),
     );
   }

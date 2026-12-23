@@ -33,6 +33,19 @@ const done = (name: string, s: Sculptor, lo: V, hi: V, cell: number, vertices: n
   vertices,
 });
 
+/** Wood that shoots out of the ground: dark where it comes from, and pale as bone at its sharp end. */
+const SHAFT = material(
+  (x, y, z) => {
+    const t = clamp(fbm(x * 8, y * 4, z * 8, 3) * 1.5 + 0.42, 0, 1);
+    return blend(
+      blend(hex('#4a392a'), hex('#8d7151'), t),
+      blend(hex('#c4a878'), hex('#f2e2b8'), t),
+      clamp((y - 0.35) / 0.9, 0, 1),
+    );
+  },
+  { rough: 0.8, detail: 'wood', edge: hex('#f4e6c4'), wear: 0.6, crease: 0.9, vary: 0.3 },
+);
+
 /** Vines that lie in wait. Their buds are red, so nobody can take them for grass. */
 function jungleVineBed(): Sculpt {
   const s = new Sculptor();
@@ -341,7 +354,7 @@ function jungleSpear(): Sculpt {
     4,
   );
   cord(
-    s.layer(ROOT, { relief: (x, y, z) => abs(noise3(x * 14, y * 3, z * 14)) * 0.03, reliefMax: 0.03 }),
+    s.layer(SHAFT, { relief: (x, y, z) => abs(noise3(x * 14, y * 3, z * 14)) * 0.03, reliefMax: 0.03 }),
     way,
     0.19,
     0.008,
@@ -365,15 +378,15 @@ function jungleSpear(): Sculpt {
   return done('jungleSpear', s, [-0.34, -0.22, -0.34], [0.34, 1.76, 0.34], 0.019, 340);
 }
 
-/** Two metres of a wall of thorns, along x. */
+/** Two metres of a wall of thorns, along x. It is pale like its master, and a red glow runs through its thorns. */
 function jungleFence(): Sculpt {
   const s = new Sculptor();
-  const wood = s.layer(ROOT, {
+  const wood = s.layer(SHAFT, {
     relief: (x, y, z) => abs(noise3(x * 8, y * 5, z * 8)) * 0.045,
     reliefMax: 0.04,
   });
   const green = s.layer(VINE, knots(0.012));
-  const thorn = s.layer(THORN);
+  const thorn = s.layer(vary(EYE, { glow: 0.7 }));
   for (let i = 0; i < 6; i++) {
     const x = -0.85 + i * 0.34;
     const lean = sin(i * 2.4) * 0.34;

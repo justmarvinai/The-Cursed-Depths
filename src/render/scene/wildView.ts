@@ -4,12 +4,13 @@ import { clamp, damp, dirX, dirZ, lerp, smoothstep } from '../../shared/math.ts'
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { Dewcup, Puff, Snapper, Vine } from '../../sim/room/wild.ts';
 import type { World } from '../../sim/world.ts';
-import { createSculptMaterial } from '../materials/sculptMaterial.ts';
+import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
+import { castSimpleShadow } from '../models/shadowRange.ts';
 import { groundHeight } from './ground.ts';
 import { Herd } from './herd.ts';
 
-const COUNT = { plants: 16, grabs: 14, tosses: 24, spears: 260, fences: 24, flowers: 8 } as const;
+const COUNT = { plants: 16, grabs: 14, tosses: 24, spears: 260, fences: 24, flowers: 8, petals: 72 } as const;
 /** Half of what can be seen, in metres. Plants outside are not drawn. */
 const VIEW = { x: 21, z: 15 } as const;
 /** Angles of a snapper's lobes: waiting, wide open before it bites, and shut. */
@@ -18,6 +19,8 @@ const JAW = { waits: -0.12, gapes: 0.24, shut: -1.36 } as const;
 const SPEAR = { rises: 0.08, stands: 0.42, sinks: 0.5 } as const;
 /** Height at which the water of a dewcup stands. */
 const DEW = 0.62;
+/** Metres above the ground at which petals fly. */
+const FLIGHT = 0.95;
 
 interface Spear {
   t: number;
@@ -53,6 +56,13 @@ export class WildView {
   private readonly globs: Herd;
   private readonly seeds: Herd;
   private readonly flowers: Herd;
+  private readonly petals: Herd;
+  /** What is left of the great tree, and what grows out of it one day. */
+  private readonly stump: THREE.Mesh;
+  private readonly sprout: THREE.Mesh;
+  private readonly hope: SculptMaterial;
+  /** How far the young tree has grown. Below zero: nobody has looked yet. */
+  private grown = -1;
   private readonly standing: Spear[] = [];
   private readonly snatches: Snatch[] = [];
   /** How far each fence has come out of the ground, and how much it still shakes. */
@@ -67,7 +77,10 @@ export class WildView {
   constructor(library: ModelLibrary, detail: THREE.Texture) {
     const plain = createSculptMaterial(detail, 0.25);
     const water = createSculptMaterial(detail, 0.7);
-    const wall = createSculptMaterial(detail, 0.2);
+    const wall = createSculptMaterial(detail, 0.9);
+    // Spears are gone before the eye has got used to them.
+    const spear = createSculptMaterial(detail, 0.9);
+    spear.u.uAura.value.setRGB(0.09, 0.05, 0.025);
     // Whoever is held has to see it at once, whatever the light.
     const tight = createSculptMaterial(detail, 0.8);
     tight.u.uAura.value.setRGB(0.42, 0.1, 0.03);
@@ -83,11 +96,26 @@ export class WildView {
     this.puffs = herd('junglePuffball', COUNT.plants);
     this.cups = herd('jungleDewcup', COUNT.plants);
     this.dews = herd('jungleDew', COUNT.plants, water, false);
-    this.spears = herd('jungleSpear', COUNT.spears);
+    this.spears = herd('jungleSpear', COUNT.spears, spear);
     this.walls = herd('jungleFence', COUNT.fences, wall);
     this.globs = herd('jungleGlob', COUNT.tosses);
     this.seeds = herd('jungleSeed', COUNT.tosses);
     this.flowers = herd('jungleHealer', COUNT.flowers, water, false);
+    // Sharp petals are a danger, so they glow by themselves.
+    const sharp = createSculptMaterial(detail, 1.5);
+    sharp.u.uAura.value.setRGB(0.5, 0.05, 0.16);
+    this.petals = herd('junglePetal', COUNT.petals, sharp);
+    const wood = createSculptMaterial(detail, 1);
+    this.hope = createSculptMaterial(detail, 1);
+    const single = (name: string, material: THREE.Material): THREE.Mesh => {
+      const mesh = new THREE.Mesh(library.get(name).geometry, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      castSimpleShadow(mesh);
+      this.group.add(mesh);
+      return mesh;
+    };
+    this.stump = single('jungleAncientStump', wood);
+    this.sprout = single('jungleSprout', this.hope);
   }
 
   clear(): void {
@@ -95,6 +123,7 @@ export class WildView {
     this.fences.clear();
     this.opened.clear();
     this.grip = this.tug = 0;
+    this.grown = -1;
   }
 
   /** A spear of wood shoots out of the ground. `after` is in seconds. */
@@ -144,7 +173,38 @@ export class WildView {
     this.showFences(world, dt);
     this.showTosses(world);
     this.showFlowers(world, dt);
+    this.showPetals(world, alpha);
+    this.showTree(world, dt);
     for (const h of this.herds) h.end();
+  }
+
+  private showPetals(world: World, alpha: number): void {
+    for (const s of world.shots.list) {
+      if (s.element !== 'poison') continue;
+      const x = lerp(s.px, s.x, alpha);
+      const z = lerp(s.pz, s.z, alpha);
+      // They turn like the blade of a saw.
+      this.petals.put(x, groundHeight(x, z) + FLIGHT, z, this.time * 15 + s.id, 1, 1, 0.16, 0.1);
+    }
+  }
+
+  private showTree(world: World, dt: number): void {
+    const fight = world.realm?.bosses.find((b) => b.spot.kind === 'ancientRoot');
+    this.stump.visible = fight !== undefined;
+    this.sprout.visible = false;
+    if (!fight) return;
+    const { x, z } = fight.spot;
+    const y = groundHeight(x, z);
+    this.stump.position.set(x, y, z);
+    const free = fight.record.won && fight.body === null ? 1 : 0;
+    if (this.grown < 0) this.grown = free;
+    this.grown += (free - this.grown) * damp(0.9, dt);
+    if (this.grown < 0.01) return;
+    this.sprout.visible = true;
+    this.sprout.position.set(x, y, z);
+    this.sprout.scale.set(this.grown, this.grown * (0.6 + this.grown * 0.4), this.grown);
+    this.sprout.rotation.set(Math.sin(this.time * 0.9) * 0.02, 0.4, Math.sin(this.time * 0.7) * 0.025);
+    this.hope.u.uGlow.value = 1 + Math.sin(this.time * 1.6) * 0.25;
   }
 
   private showVine(v: Vine): void {

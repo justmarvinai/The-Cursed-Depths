@@ -4,6 +4,7 @@ import { ENEMIES, type EnemyKind, isWild } from '../../content/enemies.ts';
 import { CRACK_LINE } from '../../content/hazards.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
+import { AncientRoot } from '../../sim/entities/ancientRoot.ts';
 import type { World } from '../../sim/world.ts';
 import type { CameraRig } from '../cameraRig.ts';
 import { BODY } from '../characters/enemyActors.ts';
@@ -102,7 +103,7 @@ export class Effects {
     this.jungle = new JungleEffects(this.fx);
     this.powers = new PowerEffects(this.fx, this.frost);
     this.gales = new GaleBlades(this.fx);
-    this.boss = new BossEffects(this.fx, bossView, this.frost, this.lava);
+    this.boss = new BossEffects(this.fx, bossView, this.frost, this.lava, this.jungle);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
     this.group.add(
@@ -120,6 +121,7 @@ export class Effects {
       this.gales.group,
       this.boss.warden.beam.group,
       this.boss.colossus.group,
+      this.boss.ancient.group,
     );
     for (const t of this.enemyTrails) this.group.add(t.mesh);
   }
@@ -613,7 +615,8 @@ export class Effects {
 
   update(world: World, hero: HeroActor, traps: TrapView, alpha: number, dt: number): void {
     for (const e of world.enemies) {
-      if (e.state !== 'windup') continue;
+      // The Ancient Root strikes where its arms are, not where it looks.
+      if (e.state !== 'windup' || e instanceof AncientRoot) continue;
       const kind = e.attack?.kind;
       const at = kind === 'pounce' || kind === 'grasp' ? e.goal : e;
       this.fx.marks.follow(e.id, at.x, at.z, e.facing);

@@ -3,11 +3,14 @@ import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import { AncientRoot } from '../sim/entities/ancientRoot.ts';
 import { Colossus } from '../sim/entities/colossus.ts';
 import { FrostWarden } from '../sim/entities/warden.ts';
+import type { BossFight } from '../sim/realm/bossFight.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
-import { CameraRig } from './cameraRig.ts';
+import { CameraRig, WIDE } from './cameraRig.ts';
+import { AncientActor } from './characters/ancientActor.ts';
 import { ColossusActor } from './characters/colossusActor.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
@@ -345,6 +348,11 @@ export class GameView {
         cursed.color.setHex(0xff7a30);
         cursed.position.set(actor.cores[1].x, Math.max(1.6, actor.cores[1].y * 0.7), actor.cores[1].z + 2.4);
         cursed.intensity = actor.glow;
+      } else if (actor instanceof AncientActor && e instanceof AncientRoot) {
+        this.effects.boss.ancient.follow(e, actor, dt);
+        cursed.color.setHex(0xff4a90);
+        cursed.position.set(actor.heart.x, actor.heart.y + 1.3, actor.heart.z + 0.7);
+        cursed.intensity = actor.glow;
       } else if (actor instanceof WardenActor) {
         const { warden } = this.effects.boss;
         warden.follow(world, e, actor, alpha, dt);
@@ -379,11 +387,10 @@ export class GameView {
     this.camera.drawn =
       world.realm?.bosses.find((b) => b.phase === 'intro')?.spot ?? world.prologue?.speaker ?? null;
     const fight = world.realm?.bosses.find((b) => b.active);
-    const hall = fight?.spot.lake ? fight.spot.hall : null;
+    this.camera.stand = this.hallOf(fight);
     // A giant is seen as a whole from the first moment. For everybody else the camera leans over.
-    this.camera.stand = hall ? { x: (hall[0] + hall[2]) / 2, z: (hall[1] + hall[3]) / 2 - 4.3 } : null;
-    if (hall) this.camera.drawn = null;
-    this.camera.foe = !hall && fight && fight.phase !== 'intro' ? fight.body : null;
+    if (this.camera.stand) this.camera.drawn = null;
+    this.camera.foe = !this.camera.stand && fight && fight.phase !== 'intro' ? fight.body : null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;
@@ -396,6 +403,16 @@ export class GameView {
     this.stage.post.set('uFade', this.fade);
     this.slow += ((world.slow > 0 ? 1 : 0) - this.slow) * Math.min(1, dt * 9);
     this.stage.post.set('uSlow', this.slow);
+  }
+
+  private hallOf(fight: BossFight | undefined): CameraRig['stand'] {
+    if (!fight) return null;
+    const { spot } = fight;
+    if (spot.lake) {
+      const [x0, z0, x1, z1] = spot.hall;
+      return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, view: WIDE.giant };
+    }
+    return spot.kind === 'ancientRoot' ? { x: spot.x, z: spot.z, view: WIDE.middle } : null;
   }
 
   /** Every place has its own light and air. They change slowly while walking. */

@@ -167,7 +167,16 @@ export type SimEvent =
   | { type: 'heroThawed'; x: number; z: number }
   | { type: 'shot'; shot: number; x: number; z: number; angle: number; fire: boolean }
   /** `broken` by the hero's blade. */
-  | { type: 'shotEnd'; shot: number; x: number; z: number; angle: number; broken: boolean; fire: boolean }
+  | {
+      type: 'shotEnd';
+      shot: number;
+      x: number;
+      z: number;
+      angle: number;
+      broken: boolean;
+      fire: boolean;
+      petal: boolean;
+    }
   | {
       type: 'web';
       web: number;

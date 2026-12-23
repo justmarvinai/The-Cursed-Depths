@@ -611,6 +611,59 @@ function giantArmRig(): Rig {
   return { name: 'lavaColossusArm', bones };
 }
 
+/** The tree in the middle of the jungle. Its upper half turns, and its crown opens around the heart. */
+export const ANCIENT_TREE = {
+  /** Where the upper half sits on the stump, the hinge of the jaw, the left antler, and the heart. */
+  trunk: [0, 1.15, 0],
+  jaw: [0, 1.62, 1.02],
+  antler: [0.95, 2.45, -0.1],
+  heart: [0, 2.92, 0],
+  /** Bark around the heart, modelled closed: how many plates, height and distance of their hinges. */
+  shutters: 6,
+  shutterHigh: 2.62,
+  shutterOut: 0.98,
+  /** Petals around the heart, modelled wide open. */
+  petals: 8,
+  petalHigh: 2.82,
+  petalOut: 0.5,
+} as const;
+/** Roots that it uses like arms: joints along the z axis, from its body to the end. */
+export const ANCIENT_ARM = { joints: 13, gap: 0.8 } as const;
+
+function ancientRig(): Rig {
+  const t = ANCIENT_TREE;
+  const around = (n: number, i: number, r: number, y: number): V3 => {
+    const a = (i / n) * Math.PI * 2;
+    return [Math.sin(a) * r, y, Math.cos(a) * r];
+  };
+  return {
+    name: 'jungleAncient',
+    bones: [
+      { name: 'trunk', at: t.trunk },
+      { name: 'jaw', at: t.jaw },
+      { name: 'antlerL', at: t.antler },
+      { name: 'antlerR', at: flip(t.antler) },
+      { name: 'heart', at: t.heart },
+      ...Array.from({ length: t.shutters }, (_, i) => ({
+        name: `shutter${i}`,
+        at: around(t.shutters, i, t.shutterOut, t.shutterHigh),
+      })),
+      ...Array.from({ length: t.petals }, (_, i) => ({
+        name: `petal${i}`,
+        at: around(t.petals, i, t.petalOut, t.petalHigh),
+      })),
+    ],
+  };
+}
+
+const ancientArmRig = (): Rig => ({
+  name: 'jungleAncientArm',
+  bones: Array.from({ length: ANCIENT_ARM.joints }, (_, i) => ({
+    name: `j${i}`,
+    at: [0, 0, i * ANCIENT_ARM.gap] as V3,
+  })),
+});
+
 export const RIGS = {
   hero: humanRig('hero', HERO),
   miner: humanRig('miner', MINER),
@@ -641,6 +694,8 @@ export const RIGS = {
   jungleSpitter: chainRig('jungleSpitter', SPITTER),
   jungleMantis: chainRig('jungleMantis', MANTIS),
   jungleBeetle: chainRig('jungleBeetle', BEETLE),
+  jungleAncient: ancientRig(),
+  jungleAncientArm: ancientArmRig(),
   trader: humanRig('trader', TRADER),
   odo: humanRig('odo', ODO),
   karin: humanRig('karin', KARIN),

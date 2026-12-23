@@ -8,8 +8,13 @@ import { FrostWarden } from '../sim/entities/warden.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import type { World } from '../sim/world.ts';
 import { fireDangers, fireStep, keepDry, waitFor, wantsHeavy } from './botFire.ts';
+import { jungleDangers, jungleStep } from './botJungle.ts';
 
 const step = { x: 0, z: 0 };
+
+/** Somebody who comes in a straight line. Bosses have a rule of their own. */
+const runs = (e: Enemy): boolean =>
+  e.attack?.kind === 'rush' || (e.attack?.kind === 'charge' && e.def.role !== 'boss');
 
 /**
  * An automatic player for tests, pictures and balance runs. Plays like a careful beginner: walks to the nearest enemy, attacks in range, leaves marked areas
@@ -69,6 +74,7 @@ export class Bot {
     for (const t of w.cold.webs)
       if (t.wait > 0 && this.sees(`t${t.id}`)) out.push([t.x, t.z, WEB.radius, t.wait]);
     fireDangers((key) => this.sees(key), w, out);
+    if (w.layer === 4) jungleDangers((key) => this.sees(key), w, out);
     return out;
   }
   /** Boss moves that run in a line: out of the way, or behind a pillar. Returns true if there is something to do. */
@@ -258,6 +264,10 @@ export class Bot {
       return input;
     }
     if (fireStep((key) => this.sees(key), w, input)) return input;
+    if (w.layer === 4 && jungleStep((key) => this.sees(key), w, input, this.clickGap <= 0)) {
+      if (input.attack || input.heavy) this.clickGap = 0.16;
+      return input;
+    }
     if (this.shelter(w, input) || this.sidestep(w, input)) return input;
     let near = null;
     let best = 1e9;
@@ -268,7 +278,8 @@ export class Bot {
     /** Spots where somebody comes down or goes off. */
     const jumps: [number, number, number, number][] = [];
     for (const e of w.enemies) {
-      if (e.state === 'dead' || (e.def.hot && e.def.role === 'boss' && !e.targetable)) continue;
+      if (e.state === 'dead' || ((e.def.hot || e.def.plant) && e.def.role === 'boss' && !e.targetable))
+        continue;
       const d = Math.hypot(e.x - p.x, e.z - p.z);
       // Ice held by a wraith is a waste of time: the wraith comes first.
       const rank =
@@ -301,7 +312,7 @@ export class Bot {
           ]);
         continue;
       }
-      if (e.attack?.kind === 'rush' && (e.state === 'windup' || e.state === 'attack')) {
+      if (runs(e) && (e.state === 'windup' || e.state === 'attack')) {
         const a = angleDelta(e.facing, angleOf(p.x - e.x, p.z - e.z));
         const away = Math.sin(a) * d;
         const seen = this.sees(`r${e.id}${Math.round(w.time - e.t - (e.state === 'attack' ? e.windup : 0))}`);
@@ -332,7 +343,7 @@ export class Bot {
         continue;
       }
       if (e.state !== 'windup' || !e.attack || e.attack.reach === 0) continue;
-      if (e.attack.kind === 'throw' || e.attack.kind === 'crack') continue;
+      if (/throw|crack|grasp|root[A-Z]|mend|sow|petals|mire/.test(e.attack.kind)) continue;
       if (e.attack.kind === 'detonate') {
         if (this.sees(`d${e.id}`)) jumps.push([e.x, e.z, e.attack.reach, e.windup - e.t]);
         continue;

@@ -41,6 +41,7 @@ const LAVA = [
 const JUNGLE = [
   ...(Object.keys(JUNGLE_ENEMIES) as EnemyKind[]),
   'ancientRoot',
+  'rootNode',
 ] as const satisfies readonly EnemyKind[];
 
 /** Everybody who can turn up in a layer. Practice rooms and the village have none, there it is the mine. */
