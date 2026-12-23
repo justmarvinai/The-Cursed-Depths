@@ -6,7 +6,20 @@ const FAST = JSON.stringify({ version: 1, data: { quality: 'low', master: 0.5 } 
 /** Without a graphics card one picture can take over a second. These tests are about keys and menus. */
 export const FEW_PICTURES = '?draw=5';
 
-export async function open(page: Page, query = ''): Promise<string[]> {
+/** Most sound cards run at 48000. The test machine itself has 44100, which once hid a serious error. */
+export async function soundCard(page: Page, rate: number): Promise<void> {
+  await page.addInitScript((sampleRate) => {
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real {
+      constructor(options?: AudioContextOptions) {
+        super({ ...options, sampleRate });
+      }
+    };
+  }, rate);
+}
+
+export async function open(page: Page, query = '', rate = 48_000): Promise<string[]> {
+  await soundCard(page, rate);
   const problems: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(m.text());
