@@ -1,15 +1,26 @@
 import { UPGRADES } from '../content/realm.ts';
 import type { SaveStorage } from '../platform/storage.ts';
+import { Growth } from '../sim/entities/growth.ts';
 import type { RunState } from '../sim/realm/state.ts';
+import { cleanBelongings } from './items.ts';
 
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 1;
+export const RUN_VERSION = 2;
 
 type Raw = Record<string, unknown>;
 /** One step per old version. Each turns the data of that version into the next one. */
-const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {};
+const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
+  // 0.4 brought equipment and levels. Whoever has already fought gets the experience for it.
+  1: (data) => {
+    const growth = new Growth();
+    growth.gain(num(data.kills, 0) * 6);
+    data.charLevel = growth.charLevel;
+    data.xp = growth.xp;
+    data.points = growth.points;
+  },
+};
 
 interface Envelope {
   version: number;
@@ -67,6 +78,7 @@ function clean(raw: Raw): RunState | null {
     finished: flag(raw.finished),
     packs,
     fog: typeof raw.fog === 'string' ? raw.fog : '',
+    ...cleanBelongings(raw),
   };
 }
 

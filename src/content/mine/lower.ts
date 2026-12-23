@@ -139,6 +139,7 @@ const shaftPlace: PlacePlan = {
       kinds: ['rat', 'miner', 'powder', 'lantern'],
     },
   ],
+  traders: [{ id: 'trader-shaft', x: 29.4, z: 3.4, turn: 6 }],
   chests: [
     { id: 'chest-shaft-seal', x: -1, z: 10.7, rich: true, ambush: 'seal-shaft' },
     { id: 'chest-shaft-west', x: -26.6, z: -7.6, turn: 60 },

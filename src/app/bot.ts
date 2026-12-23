@@ -11,6 +11,9 @@ export class Bot {
   private readonly noticed = new Map<string, boolean>();
   private clickGap = 0;
   private readonly skill: number;
+  private strongIn = 0;
+  /** Share of attacks that are heavy ones. */
+  heavies = 0;
   private seed: number;
   constructor(skill: number, seed = 7) {
     this.skill = skill;
@@ -31,7 +34,7 @@ export class Bot {
   private dangers(w: World): [number, number, number, number][] {
     const out: [number, number, number, number][] = [];
     for (const b of w.bombs.list)
-      if (!b.returned && this.sees(`b${b.id}`))
+      if (!b.returned && b.own === undefined && this.sees(`b${b.id}`))
         out.push([b.toX, b.toZ, BLAST[b.kind].radius, b.flight - Math.min(b.t, b.flight) + b.fuse]);
     for (const k of w.hazards.kegs)
       if (k.state === 'lit' && this.sees(`k${k.id}${w.waves.wave}`))
@@ -94,7 +97,7 @@ export class Bot {
     input.aimX = near.x;
     input.aimZ = near.z;
     if (input.dash) return input;
-    const range = 2.1 + near.radius;
+    const range = p.weapon.combo[0].reach * 0.84 + near.radius;
     if (best > range) {
       input.moveX = (near.x - p.x) / best;
       input.moveZ = (near.z - p.z) / best;
@@ -105,8 +108,14 @@ export class Bot {
         input.moveZ = x;
       }
     } else if (this.clickGap <= 0) {
-      if (near.guarding) input.heavy = true;
-      else input.attack = true;
+      if (near.guarding || this.strongIn >= 1) {
+        input.heavy = true;
+        this.strongIn = 0;
+      } else {
+        input.attack = true;
+        // Clicks that only wait for the end of a slow swing do not count.
+        if (p.state !== 'attack') this.strongIn += this.heavies;
+      }
       this.clickGap = 0.16;
     }
     return input;

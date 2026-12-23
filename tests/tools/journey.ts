@@ -1,6 +1,8 @@
 import { Bot } from '../../src/app/bot.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
+import type { Fallen } from '../../src/sim/items/loot.ts';
 import { STEP, type World } from '../../src/sim/world.ts';
+import type { Style } from './styles.ts';
 
 /** Size of one square of the walking map, in metres. */
 const CELL = 0.5;
@@ -67,10 +69,13 @@ export class Traveller {
   private lastZ = 0;
   /** Called after every step, before the events are thrown away. */
   onStep: (world: World) => void = () => {};
+  private readonly style: Style | null;
 
-  constructor(world: World, skill: number, seed = 7) {
+  constructor(world: World, skill: number, seed = 7, style: Style | null = null) {
+    this.style = style;
     this.world = world;
     this.bot = new Bot(skill, seed);
+    this.bot.heavies = style?.heavies ?? 0.12;
     this.cols = Math.ceil(world.map.bounds[2] / CELL);
     this.rows = Math.ceil(world.map.bounds[3] / CELL);
     this.far = new Float32Array(this.cols * this.rows);
@@ -194,6 +199,34 @@ export class Traveller {
     return enemies.some((e) => e.engaged && e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < 8.5);
   }
 
+  /** Pieces that lie where the straight way does not lead. */
+  private readonly skipped = new Set<number>();
+  private tried = 0;
+
+  private nearest(): Fallen | undefined {
+    const { player: p, loot } = this.world;
+    if (p.gear.full || p.state === 'dead') return undefined;
+    return loot.list.find((f) => !this.skipped.has(f.item.id) && Math.hypot(f.x - p.x, f.z - p.z) < 5);
+  }
+
+  /** Picks up what lies around before going on. */
+  private collect(it: Fallen): void {
+    const { player: p } = this.world;
+    const d = Math.hypot(it.x - p.x, it.z - p.z);
+    const input = idleInput();
+    if (d > 0.3) {
+      input.moveX = (it.x - p.x) / d;
+      input.moveZ = (it.z - p.z) / d;
+    }
+    input.aimX = it.x;
+    input.aimZ = it.z;
+    this.world.step(input);
+    this.tried += STEP;
+    if (this.tried < 2.5) return;
+    this.skipped.add(it.item.id);
+    this.tried = 0;
+  }
+
   /** Goes to one goal. Wakes up at the last fire after every death. */
   visit(id: string, seconds = 400): Leg {
     const { world } = this;
@@ -206,7 +239,9 @@ export class Traveller {
     this.chart(at.x, at.z);
     let closed = realm.gates.map((g) => g.done).join();
     let down = 0;
-    while (!this.done(id)) {
+    let bored = 0;
+    let last = '';
+    while (!this.done(id) || this.nearest()) {
       if (world.time - start > seconds)
         throw new Error(
           `${id} not reached: stands at ${world.player.x.toFixed(1)}, ${world.player.z.toFixed(1)} after ${realm.deaths - died} deaths, near ${world.enemies
@@ -221,8 +256,20 @@ export class Traveller {
           realm.wakeUp(world);
           down = 0;
         }
-      } else if (this.fighting()) world.step(this.bot.play(world));
-      else this.step();
+      } else if (bored < 5 && this.fighting()) {
+        world.step(this.bot.play(world));
+        // Nothing happens for a while: the enemy is behind a wall. Walk on for some seconds.
+        const now = world.enemies.map((e) => Math.round(e.health)).join() + Math.round(world.player.health);
+        bored = now === last ? bored + STEP : 0;
+        last = now;
+      } else if (this.nearest()) this.collect(this.nearest() as Fallen);
+      else {
+        this.step();
+        this.tried = 0;
+        if (bored > 0) bored -= STEP * 0.4;
+        if (bored < 4 && bored > 0) bored = 0;
+      }
+      this.style?.look(world);
       this.onStep(world);
       world.drainEvents();
       const now = realm.gates.map((g) => g.done).join();

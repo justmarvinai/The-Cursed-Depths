@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../src/content/balance.ts';
 import { ENEMIES } from '../../src/content/enemies.ts';
+import { baseOf } from '../../src/content/items/bases.ts';
+import { TRADER } from '../../src/content/items/loot.ts';
 import type { Spot } from '../../src/content/map.ts';
 import { AMBUSH, CAMP, EXIT_REACH, GOLD, KEEPSAKE, LEVER, PACK } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
+import { equip, gainXp, raise } from '../../src/sim/items/actions.ts';
 import { barId } from '../../src/sim/realm/ambush.ts';
 import { openOldMine } from '../../src/sim/realm/oldMine.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
@@ -263,12 +266,13 @@ describe('camps', () => {
 
   it('sell a sharper blade and thicker armour', () => {
     const w = open(5, { gold: 45 });
+    const { hit } = w.player.stats;
     expect(w.realm?.buy(w, 'blade')).toBe(true);
     expect(w.realm?.buy(w, 'blade')).toBe(false);
     expect(w.player.gold).toBe(5);
-    expect(w.player.might).toBeGreaterThan(0);
+    expect(w.player.stats.hit).toBeGreaterThan(hit);
     const again = new World(5, map, field, w.realm?.snapshot(w));
-    expect(again.player.might).toBe(w.player.might);
+    expect(again.player.stats.hit).toBe(w.player.stats.hit);
   });
 });
 
@@ -319,9 +323,10 @@ describe('things to find', () => {
   it('keepsakes make the hero tougher', () => {
     const w = open();
     const it = data.keepsakes[0];
+    const before = w.player.maxHealth;
     goTo(w, it.x, it.z);
     press(w, { interact: true });
-    expect(w.player.maxHealth).toBe(PLAYER.maxHealth + KEEPSAKE.health);
+    expect(w.player.maxHealth).toBe(before + KEEPSAKE.health);
   });
 });
 
@@ -405,5 +410,101 @@ describe('saving', () => {
     run(w, 3);
     const s = w.realm?.snapshot(w);
     expect(Math.hypot((s?.x ?? 0) - x, (s?.z ?? 0) - z)).toBeLessThan(0.5);
+  });
+});
+
+describe('the trader', () => {
+  it('waits near the entrance first, and moves on after some nights', () => {
+    const early = new Set<string>();
+    for (let seed = 1; seed < 20; seed++) {
+      const w = new World(seed, map, field, newRun(seed, false, 'camp-adit', 12, 16));
+      early.add(w.realm?.trader?.spot.id ?? '');
+    }
+    expect([...early].sort()).toEqual(['trader-hub', 'trader-powder']);
+    const w = open();
+    const { trader } = w.realm ?? {};
+    if (!trader) throw new Error('no trader');
+    const first = trader.spot.id;
+    expect(field.isClosed(first)).toBe(true);
+    trader.arrive(w, TRADER.stays);
+    expect(trader.spot.id).not.toBe(first);
+    expect(field.isClosed(first)).toBe(false);
+  });
+
+  it('sells for gold, takes things back, and pays less than he asks', () => {
+    const w = open();
+    const { trader } = w.realm ?? {};
+    if (!trader) throw new Error('no trader');
+    expect(trader.goods).toHaveLength(TRADER.goods);
+    const { item, price } = trader.goods[0];
+    expect(trader.buy(w, item.id)).toBe(false);
+    w.player.gold = price + TRADER.potion;
+    expect(trader.buy(w, item.id)).toBe(true);
+    expect(w.player.gear.find(item.id)).toBeTruthy();
+    w.player.potions = 0;
+    expect(trader.buyPotion(w)).toBe(true);
+    expect(w.player.gold).toBe(0);
+    expect(trader.sell(w, item.id)).toBe(true);
+    expect(w.player.gold).toBeLessThan(price / 3);
+    expect(trader.goods.at(-1)?.item.id).toBe(item.id);
+  });
+
+  it('can be reached at every place, and nothing stands in his cart', () => {
+    for (const t of data.traders) {
+      for (const other of data.traders) field.setClosed(other.id, false);
+      expect(field.distance(t.x, t.z), t.id).toBeGreaterThan(0.9);
+      expect(field.distance(t.x, t.z + 1.4), t.id).toBeGreaterThan(0.6);
+    }
+  });
+});
+
+describe('finds', () => {
+  it('the first chest always holds a weapon', () => {
+    for (let seed = 1; seed < 6; seed++) {
+      const w = new World(seed, map, field, newRun(seed, false, 'camp-adit', 12, 16));
+      const chest = data.chests.find((c) => c.id === 'chest-adit-south');
+      if (!chest) throw new Error('no chest');
+      goTo(w, chest.x + 1, chest.z);
+      press(w, { interact: true });
+      expect(w.loot.list.some((f) => baseOf(f.item.base).slot === 'weapon')).toBe(true);
+      const [it] = w.loot.list;
+      goTo(w, it.x, it.z);
+      run(w, 1);
+      expect(w.player.gear.bag.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('a full bag leaves things on the ground, and they are still there after loading', () => {
+    const w = open();
+    while (w.player.gear.add({ id: w.loot.nextId++, base: 'ring', rarity: 'common', level: 1, affixes: [] }));
+    const { x, z } = w.player;
+    const item = w.loot.roll(w, w.lootRng, 'rich');
+    w.loot.drop(w, item, x, z);
+    const events = run(w, 1.5);
+    expect(events.some((e) => e.type === 'bagFull')).toBe(true);
+    const again = new World(5, map, field, w.realm?.snapshot(w));
+    expect(again.loot.list.map((f) => f.item.id)).toEqual([item.id]);
+    expect(again.loot.nextId).toBeGreaterThan(item.id);
+  });
+
+  it('levels, equipment and the trader’s goods survive saving', () => {
+    const w = open();
+    gainXp(w, 300);
+    raise(w, 'agility');
+    w.player.gear.add({
+      id: 77,
+      base: 'spear',
+      rarity: 'epic',
+      level: 6,
+      affixes: [{ stat: 'damage', value: 0.1 }],
+    });
+    equip(w, 77);
+    const saved = w.realm?.snapshot(w);
+    const again = new World(5, map, field, structuredClone(saved));
+    expect(again.player.growth.charLevel).toBe(w.player.growth.charLevel);
+    expect(again.player.weapon.id).toBe('spear');
+    expect(again.player.stats.moveSpeed).toBe(w.player.stats.moveSpeed);
+    expect(again.realm?.trader?.goods).toEqual(w.realm?.trader?.goods);
+    expect(again.realm?.snapshot(again)).toEqual(saved);
   });
 });

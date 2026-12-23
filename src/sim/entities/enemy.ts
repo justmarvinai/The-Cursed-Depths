@@ -397,7 +397,9 @@ export class Enemy {
       if (dist < a.reach * this.size + PLAYER.radius * 0.7 && inArc) {
         this.struck = true;
         const amount = this.damage * a.damage;
-        const hit = p.takeHit(world, amount, dist > 0.05 ? angle : this.facing, a.heavy);
+        const hit = p.takeHit(world, amount, dist > 0.05 ? angle : this.facing, a.heavy, {
+          ...(a.element && { element: a.element }),
+        });
         if (hit && this.elite?.modifier === 'vampiric') this.heal(world, amount * ELITE.vampiric.heal);
       }
     }

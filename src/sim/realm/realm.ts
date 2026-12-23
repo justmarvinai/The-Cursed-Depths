@@ -1,5 +1,7 @@
 import { PLAYER } from '../../content/balance.ts';
 import { POTION } from '../../content/hazards.ts';
+import { TRADER } from '../../content/items/loot.ts';
+import type { BaseId } from '../../content/items/types.ts';
 import type {
   CampSpot,
   ChestSpot,
@@ -10,6 +12,7 @@ import type {
   Place,
   Realm as RealmData,
 } from '../../content/map.ts';
+import { XP } from '../../content/progress.ts';
 import {
   CAMP,
   CHEST,
@@ -28,12 +31,14 @@ import { angleDelta, angleOf } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
 import type { PlayerInput } from '../core/input.ts';
 import type { Enemy } from '../entities/enemy.ts';
+import { gainXp } from '../items/actions.ts';
 import type { RoomField } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { Ambush, barId } from './ambush.ts';
 import { Fog } from './fog.ts';
 import { hash, Pack } from './packs.ts';
 import type { RunState } from './state.ts';
+import { Trader } from './trader.ts';
 
 export interface Thing<T> {
   readonly spot: T;
@@ -51,7 +56,7 @@ export interface Coin {
   t: number;
 }
 
-export type Use = 'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'exit';
+export type Use = 'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'trader' | 'exit';
 export interface Target {
   use: Use;
   id: string;
@@ -69,6 +74,8 @@ export function addBarriers(field: RoomField, data: RealmData): void {
   for (const g of data.gates) field.addBarrier(g.id, { x: g.x, z: g.z, turn: g.turn, w: GATE.w, d: GATE.d });
   for (const c of data.cracks)
     field.addBarrier(c.id, { x: c.x, z: c.z, turn: c.turn, w: CRACK.w, d: CRACK.d });
+  for (const t of data.traders)
+    field.addBarrier(t.id, { x: t.x, z: t.z, turn: t.turn, w: TRADER.w, d: TRADER.d });
   for (const a of data.ambushes)
     a.bars.forEach(([x, z, turn], i) => {
       field.addBarrier(barId(a.id, i), { x, z, turn, w: GATE.w, d: GATE.d });
@@ -102,6 +109,7 @@ export class Realm {
   readonly ambushes: Ambush[];
   readonly coins: Coin[] = [];
   readonly upgrades: Record<Upgrade, number>;
+  readonly trader: Trader | null;
   readonly visited: Set<string>;
   readonly hard: boolean;
   place: Place;
@@ -111,6 +119,8 @@ export class Realm {
   night: number;
   deaths: number;
   finished: boolean;
+  /** Has talked to the trader since the game was loaded. He greets only once. */
+  private dealt = false;
   /** Last place where nobody was after the player. Loading continues here. */
   private safeX: number;
   private safeZ: number;
@@ -154,20 +164,44 @@ export class Realm {
     );
     player.place(run.x, run.z);
     player.gold = run.gold;
+    this.dress(world, run);
     this.strengthen(world);
+    this.trader = data.traders.length > 0 ? new Trader(data.traders, run.seed) : null;
+    if (run.trader) this.trader?.load(world, run.trader);
+    this.trader?.arrive(world, run.night);
     player.health = run.health > 0 ? Math.min(run.health, player.maxHealth) : player.maxHealth;
     player.potions = run.health > 0 ? run.potions : POTION.most;
     world.time = run.time;
     world.kills = run.kills;
   }
 
+  /** Hands the saved equipment and experience back to the player. */
+  private dress({ player, loot }: World, run: RunState): void {
+    const { gear, growth } = player;
+    growth.charLevel = run.charLevel;
+    growth.xp = run.xp;
+    growth.points = run.points;
+    Object.assign(growth.attributes, run.attributes);
+    if (!run.worn) return;
+    Object.assign(gear.worn, run.worn);
+    gear.bag.push(...run.bag);
+    loot.dry = run.dry;
+    for (const k of run.known) loot.known.add(k as BaseId);
+    let highest = gear.highest;
+    for (const f of run.loot) {
+      loot.list.push({ ...f, t: LONG_AGO });
+      highest = Math.max(highest, f.item.id);
+    }
+    for (const g of run.trader?.goods ?? []) highest = Math.max(highest, g.item.id);
+    loot.nextId = highest + 1;
+  }
+
   /** Puts what was found and bought into effect. */
-  private strengthen(world: World): void {
-    const { player } = world;
-    const found = this.keepsakes.filter((k) => k.done).length;
-    player.maxHealth = PLAYER.maxHealth + found * KEEPSAKE.health;
-    player.might = this.upgrades.blade * UPGRADES.blade.step;
-    player.guard = this.upgrades.armour * UPGRADES.armour.step;
+  private strengthen({ player }: World): void {
+    player.keepsakes = this.keepsakes.filter((k) => k.done).length;
+    player.blade = this.upgrades.blade;
+    player.plating = this.upgrades.armour;
+    player.refresh();
   }
 
   /** The state to save. Fights are never saved: the player continues at the last quiet place. */
@@ -201,6 +235,20 @@ export class Realm {
       finished: this.finished,
       packs,
       fog: this.fog.save(),
+      charLevel: player.growth.charLevel,
+      xp: player.growth.xp,
+      points: player.growth.points,
+      attributes: { ...player.growth.attributes },
+      worn: { ...player.gear.worn },
+      bag: [...player.gear.bag],
+      loot: world.loot.list.map(({ item, x, z }) => ({
+        item,
+        x: Math.round(x * 100) / 100,
+        z: Math.round(z * 100) / 100,
+      })),
+      dry: world.loot.dry,
+      known: [...world.loot.known],
+      trader: this.trader?.save() ?? null,
     };
   }
 
@@ -228,9 +276,11 @@ export class Realm {
     return placeOf(this.data, x, z);
   }
 
-  /** Nobody follows the player to a burning fire. */
+  /** Nobody follows the player to a burning fire, or to the trader's lamp. */
   peaceful(x: number, z: number): boolean {
     for (const c of this.camps) if (c.done && Math.hypot(c.spot.x - x, c.spot.z - z) < CAMP.safe) return true;
+    const t = this.trader?.spot;
+    if (t && Math.hypot(t.x - x, t.z - z) < TRADER.safe) return true;
     return false;
   }
 
@@ -267,7 +317,10 @@ export class Realm {
       this.visited.add(here.id);
       world.floor = here.depth;
       world.emit({ type: 'place', place: here.id, first });
+      if (first && this.visited.size > 1) gainXp(world, XP.place);
     }
+    const cart = this.trader;
+    if (cart && !cart.met && Math.hypot(cart.spot.x - p.x, cart.spot.z - p.z) < TRADER.safe) cart.met = true;
     if (this.threatened(world) || world.field.distance(p.x, p.z) < PLAYER.radius) return;
     this.safeX = p.x;
     this.safeZ = p.z;
@@ -296,6 +349,8 @@ export class Realm {
       // From behind, the lever says enough.
       offer('gate', id, x, z, GATE.reach);
     }
+    const cart = this.trader?.spot;
+    if (cart) offer('trader', cart.id, cart.x, cart.z, TRADER.reach);
     offer('exit', 'exit', this.data.exit[0], this.data.exit[1], EXIT_REACH);
     return best;
   }
@@ -317,6 +372,9 @@ export class Realm {
         break;
       case 'gate':
         this.pushGate(world, id, x, z);
+        break;
+      case 'trader':
+        this.atTrader(world, x, z);
         break;
       case 'exit':
         this.finished = true;
@@ -343,6 +401,18 @@ export class Realm {
     world.emit({ type: 'rest', camp: id, x, z });
   }
 
+  private atTrader(world: World, x: number, z: number): void {
+    if (this.threatened(world)) {
+      world.emit({ type: 'locked', x, z });
+      return;
+    }
+    const p = world.player;
+    p.facing = angleOf(x - p.x, z - p.z);
+    const first = !this.dealt;
+    this.dealt = true;
+    world.emit({ type: 'trader', x, z, first });
+  }
+
   /** Whole again, but so is everything else that lives down here. */
   private rest(world: World): void {
     const p = world.player;
@@ -351,6 +421,7 @@ export class Realm {
     this.night++;
     world.dismiss(() => true);
     for (const pack of this.packs) pack.gather(this.seed, this.night);
+    this.trader?.arrive(world, this.night);
     world.hazards.refill();
     this.safeX = p.x;
     this.safeZ = p.z;
@@ -389,6 +460,7 @@ export class Realm {
     this.coins.length = 0;
     world.pickups.length = 0;
     world.bombs.clear();
+    world.blows.clear();
     world.hazards.clear();
     for (const a of this.ambushes) a.reset(world);
     p.revive();
@@ -414,7 +486,7 @@ export class Realm {
   private openChest(world: World, id: string): void {
     const chest = this.chests.find((c) => c.spot.id === id);
     if (!chest || chest.done) return;
-    const { x, z, rich, ambush } = chest.spot;
+    const { x, z, rich, ambush, gift } = chest.spot;
     if (ambush && this.ambushes.some((a) => a.spot.id === ambush && a.phase !== 'won')) {
       world.emit({ type: 'locked', x, z });
       return;
@@ -425,11 +497,12 @@ export class Realm {
     const rng = new Rng(hash(`${this.seed}/${id}`), 13);
     const [lo, hi] = rich ? GOLD.rich : GOLD.chest;
     const depth = 1 + (this.placeAt(x, z).depth - 1) * GOLD.perDepth;
-    const gold = Math.round(rng.range(lo, hi) * depth);
+    const gold = Math.round(rng.range(lo, hi) * depth * world.player.stats.goldFound);
     world.emit({ type: 'chest', chest: id, x, z, gold, rich: rich ?? false });
     world.player.gold += gold;
     world.emit({ type: 'gold', x, z, amount: gold });
     if (rich || rng.chance(CHEST.potion)) world.dropPotion(x + 0.9, z + 0.9);
+    world.loot.from(world, rng, rich ? 'rich' : 'chest', x, z, this.placeAt(x, z).depth, gift);
   }
 
   private takeKeepsake(world: World, id: string): void {
@@ -438,6 +511,7 @@ export class Realm {
     it.done = true;
     it.since = 0;
     this.strengthen(world);
+    gainXp(world, XP.keepsake);
     world.player.health = Math.min(world.player.maxHealth, world.player.health + KEEPSAKE.health * 4);
     const found = this.keepsakes.filter((k) => k.done).length;
     world.emit({ type: 'keepsake', keepsake: id, x: it.spot.x, z: it.spot.z, found });
@@ -516,6 +590,7 @@ export class Realm {
     c.since = 0;
     world.field.setClosed(c.spot.id, false);
     world.emit({ type: 'crack', crack: c.spot.id, x: c.spot.x, z: c.spot.z, angle, broken: true });
+    gainXp(world, XP.secret);
   }
 
   // ---- Gold
@@ -524,7 +599,12 @@ export class Realm {
     const rng = world.lootRng;
     if (!e.elite && !rng.chance(GOLD.chance)) return;
     const depth = 1 + (e.floor - 1) * GOLD.perDepth;
-    const amount = GOLD.enemy[e.def.kind] * rng.range(0.7, 1.4) * depth * (e.elite ? GOLD.elite : 1);
+    const amount =
+      GOLD.enemy[e.def.kind] *
+      rng.range(0.7, 1.4) *
+      depth *
+      (e.elite ? GOLD.elite : 1) *
+      world.player.stats.goldFound;
     this.coins.push({ id: this.nextCoin++, x: e.x, z: e.z, amount: Math.max(1, Math.round(amount)), t: 0 });
     world.emit({ type: 'coins', x: e.x, z: e.z, amount: Math.round(amount) });
   }

@@ -65,7 +65,7 @@ describe('saved games', () => {
     const [key, text] = [...box][0];
     box.set(key, text.replace('\\"gold\\":5', '\\"gold\\":9'));
     expect(loadRun(storage)).toBeNull();
-    box.set(key, text.replace('"version":1', '"version":99'));
+    box.set(key, text.replace(/"version":\d+/, '"version":99'));
     expect(loadRun(storage)).toBeNull();
     box.set(key, 'null');
     expect(loadRun(storage)).toBeNull();
@@ -109,5 +109,51 @@ describe('the saver', () => {
     expect(Math.hypot(saved.x - camp.x, saved.z - camp.z)).toBeLessThan(3);
     expect(saved).toMatchObject({ gold: 75, deaths: 1, packs: {} });
     expect(new World(saved.seed, map, field, saved).player.health).toBe(player.maxHealth);
+  });
+});
+
+describe('older and strange saves', () => {
+  const store = (version: number, data: object): void => {
+    const text = JSON.stringify(data);
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    box.set('run-a', JSON.stringify({ version, serial: 1, sum: h >>> 0, data: text }));
+  };
+
+  it('a game from version 0.3 goes on, with levels for its fights and the first equipment', () => {
+    const { charLevel, xp, points, attributes, worn, bag, loot, dry, known, trader, ...old } = state(40);
+    store(1, { ...old, kills: 60 });
+    const saved = loadRun(storage);
+    if (!saved) throw new Error('nothing loaded');
+    expect(saved.gold).toBe(40);
+    expect(saved.charLevel).toBeGreaterThan(2);
+    expect(saved.points).toBe(saved.charLevel - 1);
+    const world = new World(3, map, field, saved);
+    expect(world.player.gear.worn.weapon?.base).toBe('longsword');
+    expect(world.player.growth.charLevel).toBe(saved.charLevel);
+  });
+
+  it('impossible equipment is thrown away or cut', () => {
+    store(2, {
+      ...state(1),
+      charLevel: 9999,
+      worn: {
+        weapon: {
+          id: 1,
+          base: 'longsword',
+          rarity: 'rare',
+          level: 900,
+          affixes: [{ stat: 'damage', value: 99 }],
+        },
+        helmet: { id: 2, base: 'ring', rarity: 'rare', level: 1, affixes: [] },
+      },
+      bag: [{ id: 3, base: 'laser', rarity: 'rare', level: 1, affixes: [] }, 'nonsense', null],
+    });
+    const saved = loadRun(storage);
+    expect(saved?.charLevel).toBe(50);
+    expect(saved?.bag).toEqual([]);
+    expect(saved?.worn?.helmet).toBeNull();
+    expect(saved?.worn?.weapon?.level).toBe(60);
+    expect(saved?.worn?.weapon?.affixes[0].value).toBeLessThan(0.3);
   });
 });

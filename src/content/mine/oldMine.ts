@@ -122,6 +122,7 @@ function compose(plans: readonly PlacePlan[]): { map: GameMap; realm: Realm } {
     packs: all((p) => p.packs),
     chests: all((p) => p.chests),
     keepsakes: all((p) => p.keepsakes),
+    traders: all((p) => p.traders),
     cracks: all((p) => p.cracks),
     gates: plans.flatMap((p) =>
       move(p.gates, p.x, p.z).map((g) =>

@@ -46,6 +46,7 @@ const PROMPT: Record<Use, number> = {
   lever: 1.75,
   gate: 2.6,
   keepsake: 1.15,
+  trader: 2.3,
   exit: 1.2,
 };
 

@@ -2,11 +2,13 @@ import type { QualityLevel } from '../../render/quality.ts';
 import type { Action, KeyPreset } from '../../save/settings.ts';
 import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
+import { ITEM_TEXT } from './items.ts';
 
 /** Every word the player can read. */
 export const TEXT = {
   title: 'The Cursed Depths',
   tagline: 'They dug too deep.',
+  item: ITEM_TEXT,
   loading: {
     models: 'Waking the mine',
     map: 'Digging the tunnels',
@@ -100,6 +102,7 @@ export const TEXT = {
     lever: 'Pull the lever',
     gate: 'Open the gate',
     keepsake: 'Take',
+    trader: 'Trade',
     exit: 'Look down',
   },
   campLit: 'Fire lit',

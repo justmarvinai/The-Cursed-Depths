@@ -1,11 +1,23 @@
 import { DASH, HIT_STOP, PLAYER } from '../../content/balance.ts';
 import { type Element, POTION, STATUS } from '../../content/hazards.ts';
-import { type AttackDef, LONGSWORD, type WeaponDef } from '../../content/weapons.ts';
+import { POWERS } from '../../content/items/uniques.ts';
+import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ, turnTowards } from '../../shared/math.ts';
+import { hitEnemy } from '../combat/playerHit.ts';
 import type { PlayerInput } from '../core/input.ts';
+import { Gear } from '../items/gear.ts';
+import { deriveStats, reductionOf, type Stats } from '../items/stats.ts';
 import type { World } from '../world.ts';
+import { Growth } from './growth.ts';
 
 export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'stagger' | 'dead';
+
+/** What a blow is made of. Some equipment protects against only one kind. */
+export interface Cause {
+  element?: Element;
+  blast?: boolean;
+}
+const PLAIN: Cause = {};
 
 export class Player {
   x = 0;
@@ -17,13 +29,19 @@ export class Player {
   pfacing = Math.PI;
   vx = 0;
   vz = 0;
+  readonly gear = new Gear();
+  readonly growth = new Growth();
+  /** Steps bought at camps, and keepsakes found. */
+  blade = 0;
+  plating = 0;
+  keepsakes = 0;
+  /** Everything above summed up. `refresh` keeps it right. */
+  stats: Stats = this.derive();
   health: number = PLAYER.maxHealth;
-  maxHealth: number = PLAYER.maxHealth;
   state: PlayerState = 'free';
   /** Seconds spent in the current state, now and one step ago. */
   t = 0;
   pt = 0;
-  weapon: WeaponDef = LONGSWORD;
   attack: AttackDef | null = null;
   comboIndex = 0;
   dashCooldown = 0;
@@ -32,13 +50,15 @@ export class Player {
   mercy = 0;
   freeze = 0;
   potions: number = POTION.start;
-  /** Element of the weapon. Items will set this later, for now the developer menu does. */
-  element: Element | null = null;
-
   gold = 0;
-  /** Bought at camps: share of extra damage, and share of damage that is held off. */
-  might = 0;
-  guard = 0;
+  /** Extra attack speed from an unbroken combo, and how long it still holds. */
+  rage = 0;
+  private rageTime = 0;
+  /** Seconds in which the next hit still carries the speed of the dash. */
+  gust = 0;
+  private gustNow = false;
+  /** Seconds until the helm can hold off another blow. */
+  guardianIn = 0;
 
   private drunk = 0;
   private comboTimer = 0;
@@ -52,6 +72,41 @@ export class Player {
   private knockX = 0;
   private knockZ = 0;
   private readonly alreadyHit = new Set<number>();
+
+  get weapon(): WeaponDef {
+    return this.stats.weapon;
+  }
+
+  get maxHealth(): number {
+    return this.stats.maxHealth;
+  }
+
+  /** How much faster than normal attacks are right now. */
+  get pace(): number {
+    return this.stats.attackSpeed + this.rage;
+  }
+
+  private derive(): Stats {
+    return deriveStats({
+      worn: this.gear.worn,
+      attributes: this.growth.attributes,
+      blade: this.blade,
+      armour: this.plating,
+      keepsakes: this.keepsakes,
+    });
+  }
+
+  /** Call after every change of equipment, attributes or upgrades. The share of health stays the same. */
+  refresh(): void {
+    const share = this.health / this.maxHealth;
+    const before = this.weapon;
+    this.stats = this.derive();
+    this.health = this.state === 'dead' ? 0 : Math.max(1, Math.round(this.maxHealth * share));
+    if (this.weapon === before) return;
+    this.comboIndex = 0;
+    this.comboTimer = this.rage = 0;
+    if (this.state === 'attack') this.enter('free');
+  }
 
   /** Puts the player somewhere, standing still. */
   place(x: number, z: number): void {
@@ -67,6 +122,7 @@ export class Player {
     this.enter('free');
     this.health = this.maxHealth;
     this.freeze = this.mercy = this.invulnerable = this.dashCooldown = 0;
+    this.rage = this.gust = this.guardianIn = 0;
     this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
   }
 
@@ -105,7 +161,11 @@ export class Player {
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     this.mercy = Math.max(0, this.mercy - dt);
-    this.t += dt;
+    this.gust = Math.max(0, this.gust - dt);
+    this.guardianIn = Math.max(0, this.guardianIn - dt);
+    this.rageTime -= dt;
+    if (this.rageTime <= 0) this.rage = 0;
+    this.t += this.state === 'attack' ? dt * this.pace : dt;
 
     if (this.bufferedDash > 0 && this.dashCooldown <= 0 && this.state !== 'dash')
       this.startDash(world, input);
@@ -165,13 +225,14 @@ export class Player {
 
   /** Heals while drinking, so a dash that ends it keeps what was already drunk. */
   private stepDrink(world: World, input: PlayerInput, dt: number): void {
-    const sip = (this.maxHealth * POTION.heal * Math.min(dt, POTION.time - this.drunk)) / POTION.time;
+    const all = this.maxHealth * Math.min(1, POTION.heal * this.stats.potion);
+    const sip = (all * Math.min(dt, POTION.time - this.drunk)) / POTION.time;
     this.drunk += dt;
     this.health = Math.min(this.maxHealth, this.health + Math.max(0, sip));
     this.facing = turnTowards(this.facing, this.aimAngle(input), PLAYER.turnRate * 0.5 * dt);
     this.walk(world, input, dt, POTION.walk);
     if (this.drunk < POTION.time - 1e-6) return;
-    world.emit({ type: 'heal', amount: Math.round(this.maxHealth * POTION.heal), x: this.x, z: this.z });
+    world.emit({ type: 'heal', amount: Math.round(all), x: this.x, z: this.z });
     this.enter('free');
   }
 
@@ -184,10 +245,11 @@ export class Player {
   private walk(world: World, input: PlayerInput, dt: number, speedScale: number): void {
     const len = Math.hypot(input.moveX, input.moveZ);
     const mire = world.hazards.inMire(this.x, this.z) ? STATUS.mire.slow : 1;
-    const speed = (PLAYER.runSpeed * speedScale * mire) / Math.max(1, len);
+    const full = PLAYER.runSpeed * this.stats.moveSpeed;
+    const speed = (full * speedScale * mire) / Math.max(1, len);
     const tx = input.moveX * speed;
     const tz = input.moveZ * speed;
-    const rate = PLAYER.runSpeed / (len > 0.05 ? PLAYER.accelTime : PLAYER.stopTime);
+    const rate = full / (len > 0.05 ? PLAYER.accelTime : PLAYER.stopTime);
     const dx = tx - this.vx;
     const dz = tz - this.vz;
     const dl = Math.hypot(dx, dz);
@@ -225,17 +287,19 @@ export class Player {
     this.comboTimer = 0;
     this.alreadyHit.clear();
     this.lungeLeft = attack.lunge;
+    this.gustNow = this.gust > 0;
 
     // Gentle help: if the player aims roughly at an enemy, the swing goes exactly there
     // and the step forward ends at a good distance.
     const aim = this.aimAngle(input);
     let best: { angle: number; gap: number } | null = null;
     let bestScore = Number.POSITIVE_INFINITY;
+    const reach = attack.throws?.range ?? attack.reach + attack.lunge;
     for (const e of world.enemies) {
       if (!e.targetable) continue;
       const dist = Math.hypot(e.x - this.x, e.z - this.z);
       const gap = dist - e.radius - PLAYER.radius;
-      if (gap > attack.reach + attack.lunge) continue;
+      if (gap > reach) continue;
       const angle = angleOf(e.x - this.x, e.z - this.z);
       const off = Math.abs(angleDelta(aim, angle));
       if (off > 0.55) continue;
@@ -246,9 +310,9 @@ export class Player {
       }
     }
     this.facing = best ? best.angle : aim;
-    if (best) this.lungeLeft = clamp(best.gap - 0.45, 0, attack.lunge);
+    if (best) this.lungeLeft = clamp(best.gap - (this.weapon.keep ?? 0.45), 0, attack.lunge);
     if (attack.weight === 'heavy')
-      world.emit({ type: 'heavyWindup', x: this.x, z: this.z, duration: attack.windup });
+      world.emit({ type: 'heavyWindup', x: this.x, z: this.z, duration: attack.windup / this.pace });
   }
 
   private stepAttack(world: World, input: PlayerInput, dt: number): void {
@@ -260,13 +324,15 @@ export class Player {
     const activeFrom = a.windup;
     const recoverFrom = a.windup + a.active;
     const end = recoverFrom + a.recovery;
+    // Attack speed makes the clock of the attack run faster, never the clock of the world.
+    const beat = dt * this.pace;
 
     if (this.t < activeFrom * 0.6) this.facing = turnTowards(this.facing, this.aimAngle(input), 5 * dt);
 
     // The step forward starts late in the wind-up, so the body moves with the blade.
     const lungeFrom = activeFrom * 0.55;
     if (this.t > lungeFrom && this.t <= recoverFrom && this.lungeLeft > 0) {
-      const d = Math.min(this.lungeLeft, (a.lunge / (recoverFrom - lungeFrom)) * dt);
+      const d = Math.min(this.lungeLeft, (a.lunge / (recoverFrom - lungeFrom)) * beat);
       this.lungeLeft -= d;
       // Walking already covers part of the way. Walking backwards means no step forward at all.
       const ahead = this.vx * dirX(this.facing) + this.vz * dirZ(this.facing);
@@ -277,7 +343,7 @@ export class Player {
     }
     this.walk(world, input, dt, a.walk);
 
-    if (this.t >= activeFrom && this.t - dt < activeFrom)
+    if (this.t >= activeFrom && this.t - beat < activeFrom) {
       world.emit({
         type: 'swing',
         attack: a.id,
@@ -286,18 +352,38 @@ export class Player {
         z: this.z,
         facing: this.facing,
       });
-    if (this.t >= activeFrom && this.t - dt < recoverFrom)
+      if (a.throws) world.blows.throwBlades(world, a, this.x, this.z, this.facing);
+    }
+    if (this.t >= activeFrom && this.t - beat < recoverFrom)
       this.hitEnemies(world, a, clamp((this.t - activeFrom) / a.active, 0, 1));
+    if (this.t >= recoverFrom && this.t - beat < recoverFrom) this.endSwing(world, a);
 
     if (this.t >= recoverFrom) {
       const p = (this.t - recoverFrom) / a.recovery;
       if (p >= a.chainAt && this.tryAttack(world, input)) return;
       const wantsToWalk = Math.hypot(input.moveX, input.moveZ) > 0.1;
       if (this.t >= end || (p >= a.moveAt && wantsToWalk)) {
-        this.comboTimer = this.weapon.comboReset + Math.max(0, end - this.t);
+        this.comboTimer = this.weapon.comboReset + Math.max(0, end - this.t) / this.pace;
         this.enter('free');
       }
     }
+  }
+
+  /** The blade has come to rest. Some blows go on without it. */
+  private endSwing(world: World, a: AttackDef): void {
+    const { powers } = this.stats;
+    if (a.impact) {
+      const { ahead, radius, damage } = a.impact;
+      const x = this.x + dirX(this.facing) * ahead;
+      const z = this.z + dirZ(this.facing) * ahead;
+      world.blows.quake(a, x, z, radius, damage, 0, new Set(this.alreadyHit));
+      if (a.weight === 'heavy' && powers.has('foremans-maul')) {
+        const m = POWERS.maul;
+        world.blows.quake(a, x, z, radius * m.radius, m.damage, m.delay);
+      }
+    }
+    if (a.weight === 'finisher' && powers.has('powdermans-trousers'))
+      world.bombs.plant(world, this.x + dirX(this.facing) * 1.4, this.z + dirZ(this.facing) * 1.4);
   }
 
   private hitEnemies(world: World, a: AttackDef, progress: number): void {
@@ -307,7 +393,8 @@ export class Player {
     let hits = 0;
     let stop: number = HIT_STOP[a.weight];
     // Copies of a splitting elite appear in the middle of this loop. They are not hit by the same swing.
-    const count = world.enemies.length;
+    // Thrown blades do their own work, the empty hands hit only things.
+    const count = a.throws ? 0 : world.enemies.length;
     for (let i = 0; i < count; i++) {
       const e = world.enemies[i];
       if (!e.targetable || this.alreadyHit.has(e.id)) continue;
@@ -321,19 +408,8 @@ export class Player {
       if (rel < lo - margin || rel > hi + margin) continue;
       this.alreadyHit.add(e.id);
       hits++;
-      const crit = world.combatRng.chance(PLAYER.critChance);
-      const spread = 1 + world.combatRng.range(-PLAYER.damageSpread, PLAYER.damageSpread);
-      let base =
-        this.weapon.baseDamage * (1 + this.might) * a.damage * spread * (crit ? PLAYER.critDamage : 1);
-      if (a.weight === 'heavy' && e.status.mark > 0) {
-        // A heavy hit uses up the shadow mark.
-        e.status.mark = 0;
-        base += this.weapon.baseDamage * STATUS.shadow.burst;
-        world.emit({ type: 'shadowBurst', enemy: e.id, x: e.x, z: e.z });
-      }
-      const amount = world.cheats.oneHitKills ? 9999 : Math.max(1, Math.round(base));
-      const landed = e.takeHit(world, amount, crit, a, angleOf(dx, dz), 'player', this.element);
-      if (landed && this.element) e.status.add(world, e, this.element);
+      const landed = hitEnemy(world, e, a, angleOf(dx, dz), 1, this.gustNow ? POWERS.wind.damage : 0);
+      if (landed) this.onLanded();
       if (e.state === 'dead' && e.elite) stop = HIT_STOP.eliteKill;
       // Steel on wood: the blow comes back.
       if (!landed) {
@@ -349,6 +425,13 @@ export class Player {
     if (hits > 0) this.freeze = Math.max(this.freeze, stop);
   }
 
+  private onLanded(): void {
+    this.gust = 0;
+    if (!this.stats.powers.has('gloves-of-rage')) return;
+    this.rage = Math.min(POWERS.rage.most, this.rage + POWERS.rage.perHit);
+    this.rageTime = POWERS.rage.lasts;
+  }
+
   private startDash(world: World, input: PlayerInput): void {
     this.enter('dash');
     this.bufferedDash = 0;
@@ -357,7 +440,8 @@ export class Player {
     if (!input.heavy) this.bufferedHeavy = 0;
     this.comboIndex = 0;
     this.comboTimer = 0;
-    this.dashCooldown = DASH.cooldown;
+    this.dashCooldown = this.stats.dashCooldown;
+    this.gust = this.stats.powers.has('boots-of-the-wind') ? POWERS.wind.lasts : 0;
     this.invulnerable = DASH.invulnerable;
     const len = Math.hypot(input.moveX, input.moveZ);
     this.dashX = len > 0.1 ? input.moveX / len : dirX(this.facing);
@@ -389,14 +473,24 @@ export class Player {
   }
 
   /** Returns true if the attack connected. */
-  takeHit(world: World, amount: number, angle: number, heavy: boolean): boolean {
+  takeHit(world: World, amount: number, angle: number, heavy: boolean, cause: Cause = PLAIN): boolean {
     if (this.state === 'dead') return false;
+    const { powers } = this.stats;
+    if (cause.blast && powers.has('powdermans-trousers')) return false;
     if (this.invulnerable > 0) {
       world.emit({ type: 'dodge', x: this.x, z: this.z });
+      if (powers.has('canarys-cage')) world.slowDown(POWERS.canary.slow);
       return false;
     }
     if (this.mercy > 0) return false;
-    const dealt = Math.max(1, Math.round(amount * (1 - this.guard)));
+    if (powers.has('helm-of-the-guardian') && this.guardianIn <= 0) {
+      this.guardianIn = POWERS.guardian.every;
+      this.mercy = PLAYER.mercyTime;
+      world.emit({ type: 'guardian', x: this.x, z: this.z, angle });
+      return false;
+    }
+    const share = reductionOf(this.stats, world.floor, this.health / this.maxHealth, cause.element ?? null);
+    const dealt = Math.max(1, Math.round(amount * (1 - share)));
     if (!world.cheats.godMode) this.health = Math.max(0, this.health - dealt);
     const killed = this.health <= 0;
     this.mercy = PLAYER.mercyTime;

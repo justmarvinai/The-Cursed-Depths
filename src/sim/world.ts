@@ -3,15 +3,19 @@ import { ELITE } from '../content/elites.ts';
 import type { EnemyKind } from '../content/enemies.ts';
 import { POTION } from '../content/hazards.ts';
 import type { GameMap } from '../content/map.ts';
+import { XP } from '../content/progress.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { Rng } from '../shared/rng.ts';
 import { Director } from './ai/director.ts';
 import { FlowField } from './ai/flow.ts';
+import { Blows } from './combat/blows.ts';
 import { Bombs } from './combat/bombs.ts';
 import type { SimEvent } from './core/events.ts';
 import type { PlayerInput } from './core/input.ts';
 import { CORPSE_TIME, Enemy, type SpawnOptions } from './entities/enemy.ts';
 import { Player } from './entities/player.ts';
+import { dressForStart, gainXp } from './items/actions.ts';
+import { Loot } from './items/loot.ts';
 import { Realm } from './realm/realm.ts';
 import { newRun, type RunState } from './realm/state.ts';
 import { RoomField } from './room/field.ts';
@@ -19,6 +23,7 @@ import { Hazards } from './room/hazards.ts';
 import { WaveDirector } from './run/waves.ts';
 
 export const STEP = 1 / 60;
+const SLOW_PACE = 0.3;
 
 /** Separate random streams, so an extra roll in one place never changes another. */
 const STREAM = { encounters: 1, combat: 2, ai: 3, traps: 4, loot: 5 } as const;
@@ -37,6 +42,8 @@ export class World {
   readonly enemies: Enemy[] = [];
   readonly pickups: Pickup[] = [];
   readonly bombs = new Bombs();
+  readonly blows = new Blows();
+  readonly loot = new Loot();
   readonly director = new Director();
   readonly waves = new WaveDirector();
   readonly encounterRng: Rng;
@@ -56,6 +63,8 @@ export class World {
   time = 0;
   tick = 0;
   kills = 0;
+  /** Seconds in which everything except the player moves slowly. */
+  slow = 0;
   private nextId = 1;
   private nextPickup = 1;
   private events: SimEvent[] = [];
@@ -73,6 +82,7 @@ export class World {
     this.lootRng = new Rng(seed, STREAM.loot);
     const [x, z] = map.start;
     this.player.place(x, z);
+    if (!run?.worn) dressForStart(this);
     this.realm = map.realm
       ? new Realm(this, map, map.realm, run ?? newRun(seed, false, map.realm.camps[0].id, x, z))
       : null;
@@ -90,7 +100,10 @@ export class World {
     this.hazards = new Hazards(map);
     this.enemies.length = 0;
     this.pickups.length = 0;
+    // Forgotten finds come along, as far as the bag has room.
+    for (const f of this.loot.list.splice(0)) this.player.gear.add(f.item);
     this.bombs.clear();
+    this.blows.clear();
     this.player.place(map.start[0], map.start[1]);
     this.waves.arrive();
   }
@@ -139,7 +152,23 @@ export class World {
     e.status.spread(this, e);
     if (e.elite?.modifier === 'splitting') this.split(e);
     this.realm?.onKill(this, e);
+    const { stats } = this.player;
+    if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
+    // In practice rooms nobody grows and nothing is found: there only the fight counts.
+    if (this.realm) this.reward(e);
     if (this.lootRng.chance(e.elite ? DROPS.elite : DROPS.normal)) this.dropPotion(e.x, e.z);
+  }
+
+  private reward(e: Enemy): void {
+    gainXp(
+      this,
+      XP.perCost *
+        e.def.cost *
+        XP.layer[this.layer - 1] *
+        (1 + XP.perDepth * (e.floor - 1)) *
+        (e.elite ? XP.elite : 1),
+    );
+    this.loot.from(this, this.lootRng, e.elite ? 'elite' : 'enemy', e.x, e.z, e.floor);
   }
 
   private split(e: Enemy): void {
@@ -159,6 +188,19 @@ export class World {
     }
   }
 
+  slowDown(seconds: number): void {
+    this.slow = Math.max(this.slow, seconds);
+    this.emit({ type: 'slow', duration: seconds });
+  }
+
+  /** Depths of all places the player has been to. */
+  realmDepths(): number[] {
+    const { realm } = this;
+    return realm
+      ? realm.data.places.filter((p) => realm.visited.has(p.id)).map((p) => p.depth)
+      : [this.floor];
+  }
+
   dropPotion(x: number, z: number): void {
     const at = { x, z };
     this.field.resolve(at, 0.4);
@@ -175,13 +217,18 @@ export class World {
     this.player.step(this, input, STEP);
     if (this.tick % 10 === 1) this.flow.update(this.player.x, this.player.z);
     this.shareAuras();
-    this.director.step(this, STEP);
+    // While time is slow, only the player keeps their speed.
+    const pace = this.slow > 0 ? STEP * SLOW_PACE : STEP;
+    this.slow = Math.max(0, this.slow - STEP);
+    this.director.step(this, pace);
     const count = this.enemies.length;
-    for (let i = 0; i < count; i++) this.enemies[i].step(this, STEP);
+    for (let i = 0; i < count; i++) this.enemies[i].step(this, pace);
     this.separate();
-    this.hazards.step(this, STEP);
-    this.bombs.step(this, STEP);
+    this.hazards.step(this, pace);
+    this.bombs.step(this, pace);
+    this.blows.step(this, STEP);
     this.stepPickups();
+    this.loot.step(this, STEP);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (e.state === 'dead' && e.t > CORPSE_TIME) this.enemies.splice(i, 1);

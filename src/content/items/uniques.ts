@@ -1,0 +1,48 @@
+import type { BaseId, Bonus, UniqueId } from './types.ts';
+
+export interface UniqueDef {
+  id: UniqueId;
+  base: BaseId;
+  layer: number;
+  /** Always the same, on top of three random bonuses. The special effect itself is in `POWERS`. */
+  fixed: readonly Bonus[];
+}
+
+export const UNIQUES: readonly UniqueDef[] = [
+  { id: 'boots-of-the-wind', base: 'leather-boots', layer: 1, fixed: [{ stat: 'moveSpeed', value: 0.15 }] },
+  { id: 'ring-of-blood', base: 'ring', layer: 1, fixed: [{ stat: 'critChance', value: 0.05 }] },
+  { id: 'gloves-of-rage', base: 'chain-gloves', layer: 1, fixed: [{ stat: 'attackSpeed', value: 0.15 }] },
+  { id: 'helm-of-the-guardian', base: 'plate-helmet', layer: 1, fixed: [{ stat: 'guard', value: 0.1 }] },
+  { id: 'foremans-maul', base: 'hammer', layer: 1, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
+  { id: 'canarys-cage', base: 'charm', layer: 1, fixed: [{ stat: 'dashCooldown', value: 0.08 }] },
+  { id: 'miners-last-lamp', base: 'charm', layer: 1, fixed: [{ stat: 'goldFound', value: 0.25 }] },
+  {
+    id: 'powdermans-trousers',
+    base: 'chain-trousers',
+    layer: 1,
+    fixed: [{ stat: 'finisherDamage', value: 0.12 }],
+  },
+];
+export const uniqueOf = (id: UniqueId): UniqueDef => {
+  const u = UNIQUES.find((q) => q.id === id);
+  if (!u) throw new Error(`Unknown unique "${id}"`);
+  return u;
+};
+
+/** Numbers of the special effects. */
+export const POWERS = {
+  /** The first hit after a dash. */
+  wind: { damage: 0.25, lasts: 1.6 },
+  /** Health for a critical hit, twice as much below half health. */
+  blood: { heal: 2, below: 0.5 },
+  /** Extra attack speed that an unbroken combo builds up. */
+  rage: { most: 0.15, perHit: 0.03, lasts: 1.5 },
+  /** One blow is held off completely, then the helm needs time. */
+  guardian: { every: 20 },
+  /** The heavy attack shakes the ground a second time. */
+  maul: { delay: 0.38, radius: 1.35, damage: 0.6 },
+  /** A dash at the last moment slows everything else down. */
+  canary: { slow: 0.6 },
+  /** Finishers leave a small charge that hurts only enemies. */
+  powder: { fuse: 0.9, damage: 0.8 },
+} as const;

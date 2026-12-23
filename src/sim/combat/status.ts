@@ -12,6 +12,9 @@ export class StatusSet {
   private immune = 0;
   burn = 0;
   private burnTick = 0;
+  /** Strength of the flames and of the poison. The hero's weapon decides it. */
+  private burnPower = 1;
+  private poisonPower = 1;
   poison = 0;
   poisonTime = 0;
   private poisonTick = 0;
@@ -22,14 +25,18 @@ export class StatusSet {
     return this.chillTime > 0 ? STATUS.frost.slow : 1;
   }
 
-  add(world: World, e: Enemy, element: Element): void {
+  /**
+   * `weight` is how hard the hit was, 1 for a normal sword blow. `power` is how good the weapon is,
+   * 1 for a simple one.
+   */
+  add(world: World, e: Enemy, element: Element, weight = 1, power = 1): void {
     if (e.state === 'dead') return;
     let frozen = false;
     switch (element) {
       case 'frost':
         this.chillTime = STATUS.frost.lasts;
         if (this.immune > 0 || this.frozen > 0) break;
-        this.chill += STATUS.frost.perHit;
+        this.chill += STATUS.frost.perHit * Math.min(2.5, weight);
         if (this.chill >= 1) {
           this.chill = 0;
           this.frozen = STATUS.frost.frozen;
@@ -39,12 +46,18 @@ export class StatusSet {
         }
         break;
       case 'fire':
-        if (this.burn <= 0) this.burnTick = STATUS.fire.tick;
+        if (this.burn <= 0) {
+          this.burnTick = STATUS.fire.tick;
+          this.burnPower = power;
+        }
+        this.burnPower = Math.max(this.burnPower, power);
         this.burn = STATUS.fire.lasts;
         break;
       case 'poison':
         if (this.poison === 0) this.poisonTick = STATUS.poison.tick;
-        this.poison = Math.min(STATUS.poison.stacks, this.poison + 1);
+        // Heavy weapons bring more poison at once. Every touch counts for at least half a dose.
+        this.poison = Math.min(STATUS.poison.stacks, this.poison + Math.max(0.5, weight));
+        this.poisonPower = power;
         this.poisonTime = STATUS.poison.lasts;
         break;
       case 'shadow':
@@ -65,7 +78,8 @@ export class StatusSet {
       this.burnTick -= dt;
       if (this.burnTick <= 0) {
         this.burnTick += STATUS.fire.tick;
-        e.takeHit(world, STATUS.fire.perSecond * STATUS.fire.tick, false, TICK, e.hitAngle, 'status', 'fire');
+        const amount = STATUS.fire.perSecond * STATUS.fire.tick * this.burnPower;
+        e.takeHit(world, amount, false, TICK, e.hitAngle, 'status', 'fire');
       }
     }
     if (this.poison > 0) {
@@ -73,7 +87,7 @@ export class StatusSet {
       this.poisonTick -= dt;
       if (this.poisonTick <= 0) {
         this.poisonTick += STATUS.poison.tick;
-        const amount = STATUS.poison.perSecond * STATUS.poison.tick * this.poison;
+        const amount = STATUS.poison.perSecond * STATUS.poison.tick * this.poison * this.poisonPower;
         e.takeHit(world, amount, false, TICK, e.hitAngle, 'status', 'poison');
       }
       if (this.poisonTime <= 0) this.poison = 0;
@@ -85,7 +99,8 @@ export class StatusSet {
     if (this.burn <= 0) return;
     for (const o of world.enemies) {
       if (o === from || !o.targetable || o.status.burn > 0) continue;
-      if (Math.hypot(o.x - from.x, o.z - from.z) < STATUS.fire.spread) o.status.add(world, o, 'fire');
+      if (Math.hypot(o.x - from.x, o.z - from.z) < STATUS.fire.spread)
+        o.status.add(world, o, 'fire', 1, this.burnPower);
     }
   }
 }

@@ -58,7 +58,13 @@ const oldAdit: PlacePlan = {
     { id: 'adit-south', x: -13, z: 11.5, radius: 3.5, budget: 5, kinds: ['rat', 'miner'] },
   ],
   chests: [
-    { id: 'chest-adit-south', x: -20.6, z: 11.6, turn: 70 },
+    {
+      id: 'chest-adit-south',
+      x: -20.6,
+      z: 11.6,
+      turn: 70,
+      gift: { slot: 'weapon', rarity: 'uncommon' },
+    },
     { id: 'chest-adit-secret', x: 20.6, z: -13.3, turn: -25, rich: true },
   ],
   keepsakes: [{ id: 'keep-lamp', x: 17.8, z: 9 }],
@@ -121,6 +127,7 @@ const railHubPlace: PlacePlan = {
     { id: 'hub-yard', x: 19, z: -1, radius: 4, budget: 5, kinds: ['rat', 'miner', 'bat'] },
     { id: 'hub-south', x: -4, z: 13, radius: 4.5, budget: 6.5, kinds: ['rat', 'miner', 'bat'] },
   ],
+  traders: [{ id: 'trader-hub', x: 13.8, z: 7.4, turn: -8 }],
   chests: [
     { id: 'chest-hub-yard', x: 24.6, z: -7.4, turn: -40 },
     { id: 'chest-hub-south', x: -16.6, z: 12.4, turn: 65 },
@@ -180,6 +187,7 @@ const powderPlace: PlacePlan = {
     { id: 'powder-floor', x: 0.5, z: -5.5, radius: 4.5, budget: 7, kinds: ['rat', 'miner', 'powder'] },
     { id: 'powder-south', x: 1.5, z: 14.5, radius: 2, budget: 4.5, kinds: ['miner', 'powder'] },
   ],
+  traders: [{ id: 'trader-powder', x: -18.2, z: -6.5, turn: 4 }],
   chests: [
     { id: 'chest-powder-seal', x: 17.5, z: 7.6, rich: true, ambush: 'seal-powder' },
     { id: 'chest-powder-corner', x: 22.8, z: -12.4, turn: -30 },

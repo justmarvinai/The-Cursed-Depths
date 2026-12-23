@@ -127,6 +127,7 @@ const crossingPlace: PlacePlan = {
     { id: 'crossing-south', x: 8, z: 8.6, radius: 3.6, budget: 8, kinds: ['miner', 'powder', 'guard'] },
     { id: 'crossing-cave', x: -17, z: 14.4, radius: 3, budget: 5, kinds: ['rat', 'bat'] },
   ],
+  traders: [{ id: 'trader-crossing', x: 25.9, z: 3.2, turn: 0 }],
   chests: [
     { id: 'chest-crossing-east', x: 23.6, z: 15.2, turn: -70, rich: true },
     { id: 'chest-crossing-west', x: -21, z: 14, turn: 60 },
@@ -182,6 +183,7 @@ const fallenPlace: PlacePlan = {
     { id: 'fallen-north', x: -15, z: -10.4, radius: 2.6, budget: 5.5, kinds: ['miner', 'powder'] },
     { id: 'fallen-south', x: 8, z: 11.4, radius: 4, budget: 9, kinds: ['rat', 'miner', 'bat', 'lantern'] },
   ],
+  traders: [{ id: 'trader-fallen', x: 29.5, z: -5.2, turn: 0 }],
   chests: [
     { id: 'chest-fallen-seal', x: -15.5, z: 7.9, rich: true, ambush: 'seal-fallen' },
     { id: 'chest-fallen-south', x: 18.8, z: 12.6, turn: -75 },

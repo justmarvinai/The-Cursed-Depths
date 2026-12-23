@@ -57,6 +57,7 @@ export class WaveDirector {
     if (this.phase === 'break') {
       if (this.timer > 0) return;
       this.wave++;
+      world.floor = Math.min(10, 1 + Math.floor((this.wave - 1) / WAVES.perDepth));
       this.phase = 'fight';
       this.plan(world);
       this.timer = 0;

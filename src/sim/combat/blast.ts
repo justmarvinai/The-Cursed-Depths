@@ -11,21 +11,25 @@ export function explode(
   kind: BlastKind,
   x: number,
   z: number,
-  options: { enemyDamage?: number; sparePlayer?: boolean } = {},
+  /** `own` is a charge of the player: exact damage, and nobody else is hurt. */
+  options: { enemyDamage?: number; sparePlayer?: boolean; own?: number } = {},
 ): void {
   const b = BLAST[kind];
-  world.emit({ type: 'blast', kind, x, z, radius: b.radius });
+  const own = options.own !== undefined;
+  world.emit({ type: 'blast', kind, x, z, radius: b.radius, own });
   const share = (d: number): number => lerp(1, BLAST.rim, Math.min(1, d / b.radius));
 
   const p = world.player;
   const pd = Math.hypot(p.x - x, p.z - z);
-  if (!options.sparePlayer && pd < b.radius + PLAYER.radius * 0.4) {
+  if (!options.sparePlayer && !own && pd < b.radius + PLAYER.radius * 0.4) {
     const angle = pd > 0.05 ? angleOf(p.x - x, p.z - z) : p.facing + Math.PI;
-    p.takeHit(world, b.player * share(pd) * enemyDamageScale(world.layer, world.floor), angle, true);
+    const amount = b.player * share(pd) * enemyDamageScale(world.layer, world.floor);
+    p.takeHit(world, amount, angle, true, { element: kind === 'charge' ? 'shadow' : 'fire', blast: true });
   }
 
   const source = hazardHit(b.knockback);
-  const strength = b.enemy * (options.enemyDamage ?? 1) * enemyHealthScale(world.layer, world.floor);
+  const strength =
+    options.own ?? b.enemy * (options.enemyDamage ?? 1) * enemyHealthScale(world.layer, world.floor);
   // A dying enemy can add new ones to the list. Those are not part of this explosion.
   const count = world.enemies.length;
   for (let i = 0; i < count; i++) {

@@ -10,6 +10,7 @@ import type {
   PackSpot,
   Spot,
   Track,
+  TraderSpot,
 } from '../map.ts';
 import type { PropPlacement, RoomLight, RoomTemplate } from '../rooms/types.ts';
 
@@ -51,6 +52,7 @@ export interface PlacePlan {
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];
   keepsakes?: readonly KeepsakeSpot[];
+  traders?: readonly TraderSpot[];
   gates?: readonly GateSpot[];
   cracks?: readonly CrackSpot[];
   ambushes?: readonly AmbushSpot[];

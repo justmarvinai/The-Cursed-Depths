@@ -1,6 +1,8 @@
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
+import type { Item, Rarity, Slot } from '../../content/items/types.ts';
+import type { Attribute } from '../../content/progress.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 
 /** Who caused damage: the player's weapon, a trap or explosion, or a lasting effect. */
@@ -26,6 +28,26 @@ export type SimEvent =
   | { type: 'heal'; amount: number; x: number; z: number }
   | { type: 'drink'; x: number; z: number; duration: number }
   | { type: 'noPotion' }
+  /** The ground shakes under a blow of the player. */
+  | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean }
+  | { type: 'throwBlade'; blade: number; x: number; z: number; angle: number }
+  | { type: 'bladeGone'; blade: number; x: number; z: number }
+  /** The helm holds off one blow. */
+  | { type: 'guardian'; x: number; z: number; angle: number }
+  /** Everything except the player moves slowly for a moment. */
+  | { type: 'slow'; duration: number }
+  // Growing stronger
+  | { type: 'xp'; amount: number }
+  | { type: 'levelUp'; charLevel: number; x: number; z: number }
+  | { type: 'attribute'; attribute: Attribute }
+  | { type: 'lootFell'; loot: number; x: number; z: number; rarity: Rarity }
+  | { type: 'lootTaken'; loot: number; x: number; z: number; item: Item }
+  | { type: 'bagFull'; x: number; z: number }
+  | { type: 'equip'; slot: Slot; rarity: Rarity; off: boolean }
+  | { type: 'broken'; count: number; gold: number }
+  | { type: 'trader'; x: number; z: number; first: boolean }
+  | { type: 'bought'; price: number; rarity: Rarity | null }
+  | { type: 'sold'; price: number }
   // Enemies
   | {
       type: 'hit';
@@ -95,10 +117,18 @@ export type SimEvent =
       duration: number;
     }
   | { type: 'bombReturned'; bomb: number; x: number; z: number; angle: number }
-  | { type: 'chargeDropped'; bomb: number; x: number; z: number; radius: number; duration: number }
+  | {
+      type: 'chargeDropped';
+      bomb: number;
+      x: number;
+      z: number;
+      radius: number;
+      duration: number;
+      own: boolean;
+    }
   | { type: 'bombGone'; bomb: number }
   | { type: 'kegLit'; keg: number; x: number; z: number; radius: number; duration: number }
-  | { type: 'blast'; kind: BlastKind; x: number; z: number; radius: number }
+  | { type: 'blast'; kind: BlastKind; x: number; z: number; radius: number; own: boolean }
   | { type: 'spikes'; trap: number; x: number; z: number; phase: 'click' | 'strike' | 'down' }
   | { type: 'cartWarn'; duration: number; x: number; z: number }
   | { type: 'cartHit'; x: number; z: number; angle: number }

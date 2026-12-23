@@ -168,9 +168,10 @@ export function DevMenu({ game }: { game: Game }) {
           button(
             el,
             cheat(() => {
-              world.player.element = world.player.element === el ? null : el;
+              const { elements } = world.player.stats;
+              elements[el] = elements[el] > 0 ? 0 : 0.1;
             }),
-            world.player.element === el,
+            world.player.stats.elements[el] > 0,
           ),
         )}
       </div>

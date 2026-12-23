@@ -1,4 +1,7 @@
+import type { Item } from '../../content/items/types.ts';
 import type { Upgrade } from '../../content/realm.ts';
+import { type Attributes, noAttributes, type Worn } from '../items/stats.ts';
+import type { TraderState } from './trader.ts';
 
 /**
  * Everything about one game that has to be remembered. Plain data, so it can be saved as it is.
@@ -34,6 +37,19 @@ export interface RunState {
   packs: Record<string, number[]>;
   /** Explored squares, packed. */
   fog: string;
+  charLevel: number;
+  xp: number;
+  points: number;
+  attributes: Attributes;
+  /** Nothing worn at all means: the hero has just arrived and gets the first simple things. */
+  worn: Worn | null;
+  bag: Item[];
+  /** What lies on the ground somewhere. */
+  loot: { item: Item; x: number; z: number }[];
+  /** Pieces since the last rare one, and kinds that were found. */
+  dry: number;
+  known: string[];
+  trader: TraderState | null;
 }
 
 export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: number): RunState => ({
@@ -60,4 +76,14 @@ export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: 
   finished: false,
   packs: {},
   fog: '',
+  charLevel: 1,
+  xp: 0,
+  points: 0,
+  attributes: noAttributes(),
+  worn: null,
+  bag: [],
+  loot: [],
+  dry: 0,
+  known: [],
+  trader: null,
 });

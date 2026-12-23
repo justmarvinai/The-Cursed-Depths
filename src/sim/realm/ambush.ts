@@ -1,8 +1,10 @@
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { AmbushSpot } from '../../content/map.ts';
+import { XP } from '../../content/progress.ts';
 import { AMBUSH } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
+import { gainXp } from '../items/actions.ts';
 import { planEncounter } from '../run/encounter.ts';
 import type { World } from '../world.ts';
 import { hash } from './packs.ts';
@@ -79,6 +81,7 @@ export class Ambush {
     this.phase = 'won';
     this.lock(world, false);
     world.emit({ type: 'ambush', ambush: spot.id, x: spot.x, z: spot.z, phase: 'won' });
+    gainXp(world, spot.seal ? XP.seal : XP.seal / 2);
   }
 
   /** The player fell. Next time it starts from the beginning. */

@@ -1,4 +1,5 @@
 import type { EnemyKind } from './enemies.ts';
+import type { Rarity, Slot } from './items/types.ts';
 import type { PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 
 export type Spot = readonly [number, number];
@@ -67,6 +68,13 @@ export interface ChestSpot extends Marked {
   rich?: boolean;
   /** Stays locked until this ambush is won. */
   ambush?: string;
+  /** Always holds this, so everybody understands early what chests are for. */
+  gift?: { slot: Slot; rarity: Rarity };
+}
+
+/** Where the trader may stand with his cart. */
+export interface TraderSpot extends Marked {
+  turn: number;
 }
 
 /** Something to remember one of the miners by. */
@@ -106,6 +114,7 @@ export interface Realm {
   packs: readonly PackSpot[];
   chests: readonly ChestSpot[];
   keepsakes: readonly KeepsakeSpot[];
+  traders: readonly TraderSpot[];
   gates: readonly GateSpot[];
   cracks: readonly CrackSpot[];
   ambushes: readonly AmbushSpot[];

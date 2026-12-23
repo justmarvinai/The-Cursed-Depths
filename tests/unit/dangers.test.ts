@@ -366,7 +366,7 @@ describe('status effects', () => {
   it('a heavy attack uses up the shadow mark for extra damage', () => {
     const w = emptyWorld();
     const e = stand(w, 'guard', 1.8);
-    w.player.element = 'shadow';
+    w.player.stats.elements.shadow = 0.1;
     e.status.mark = 5;
     press(w, { heavy: true });
     const events = run(w, 0.8);
