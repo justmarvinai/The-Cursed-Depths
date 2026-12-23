@@ -178,12 +178,22 @@ export class Portraits {
   warmUp(player: Player): void {
     this.update(player, 0);
     const hidden: THREE.Object3D[] = [];
+    const culled: THREE.Object3D[] = [];
     this.scene.traverse((o) => {
       if (!o.visible) hidden.push(o);
+      if (o.frustumCulled) culled.push(o);
     });
     for (const o of hidden) o.visible = true;
+    for (const o of culled) o.frustumCulled = false;
+    this.arrange(this.names[0]);
+    // Twice: the first shadows of a scene are drawn before its lamps are counted, with another shader.
+    this.expose(this.large, this.eye);
     this.expose(this.large, this.eye);
     for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
+    // The picture of a piece and the way onto the screen use shaders of their own.
+    this.paint(this.names[0]);
+    this.develop(this.large, null, true);
     this.hero.reset();
   }
 
@@ -203,11 +213,7 @@ export class Portraits {
   private picture(name: string): string {
     const known = this.icons.get(name);
     if (known) return known;
-    this.arrange(name);
-    this.hero.group.visible = this.stand.visible = false;
-    this.shelf.visible = true;
-    this.expose(this.raw, this.lens);
-    this.develop(this.raw, this.small, false);
+    this.paint(name);
     const pixels = new Uint8Array(ICON * ICON * 4);
     this.renderer.readRenderTargetPixels(this.small, 0, 0, ICON, ICON, pixels);
     this.renderer.setRenderTarget(null);
@@ -223,6 +229,14 @@ export class Portraits {
     const url = canvas.toDataURL();
     this.icons.set(name, url);
     return url;
+  }
+
+  private paint(name: string): void {
+    this.arrange(name);
+    this.hero.group.visible = this.stand.visible = false;
+    this.shelf.visible = true;
+    this.expose(this.raw, this.lens);
+    this.develop(this.raw, this.small, false);
   }
 
   /** Turns the piece to its best side and moves it so that it fills the picture. */
