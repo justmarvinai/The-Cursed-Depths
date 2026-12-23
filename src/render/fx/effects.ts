@@ -419,7 +419,7 @@ export class Effects {
         owner: e.enemy,
         power: 1,
       });
-    } else if (attack.kind === 'swing' && e.heavy && !boss)
+    } else if ((attack.kind === 'swing' || attack.kind === 'slam') && e.heavy && !boss)
       fx.marks.add(MARK.sector, e.x, e.z, reach + attack.lunge, e.duration, DANGER, {
         angle: enemy.facing,
         arc: attack.arc,
