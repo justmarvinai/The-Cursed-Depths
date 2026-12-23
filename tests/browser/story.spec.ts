@@ -130,3 +130,25 @@ test('the Foreman: his bar, his music, the seal, and the records afterwards', as
   expect(await licences.text()).toContain('SIL OPEN FONT LICENSE');
   expect(problems).toEqual([]);
 });
+
+for (const rate of [44_100, 48_000, 96_000])
+  test(`a new game starts and has music with a sound card of ${rate} Hz`, async ({ page }) => {
+    const problems = await open(page, FEW_PICTURES, rate);
+    await page.getByRole('button', { name: 'New game' }).click();
+    await page.getByRole('button', { name: 'Wanderer' }).click();
+    await expect(page.getByText('Skip')).toBeVisible({ timeout: 40_000 });
+    await expect.poll(() => track(page), { timeout: 20_000 }).toBe('title');
+    expect(problems).toEqual([]);
+  });
+
+test('a new game starts even when the sound breaks', async ({ page }) => {
+  await page.addInitScript(() => {
+    AudioContext.prototype.createConvolver = () => {
+      throw new Error('broken on purpose');
+    };
+  });
+  await open(page, FEW_PICTURES);
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'One life' }).click();
+  await expect(page.getByText('Skip')).toBeVisible({ timeout: 40_000 });
+});

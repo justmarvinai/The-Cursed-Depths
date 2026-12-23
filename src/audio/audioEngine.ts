@@ -35,6 +35,7 @@ export class AudioEngine {
   private context: AudioContext | null = null;
   private readonly samples = new Samples();
   private ready = false;
+  private broken = false;
   private mixer: Mixer | null = null;
   private music: Music | null = null;
   private air: Air | null = null;
@@ -74,12 +75,18 @@ export class AudioEngine {
   /** Needs both: the first click of the player and the finished sounds. */
   private build(): void {
     const { context: c, samples } = this;
-    if (!c || !this.ready || this.mixer) return;
-    samples.load(c);
-    const mixer = new Mixer(c, { cave: samples.pair('echoCave'), hall: samples.pair('echoHall') });
-    this.mixer = mixer;
-    this.music = new Music(c, mixer.music, mixer.hall, samples.notes);
-    this.air = new Air(c, mixer.ambience, (bed) => samples.pair(bed));
+    if (!c || !this.ready || this.mixer || this.broken) return;
+    try {
+      samples.load(c);
+      const mixer = new Mixer(c, { cave: samples.pair('echoCave'), hall: samples.pair('echoHall') });
+      this.music = new Music(c, mixer.music, mixer.hall, samples.notes);
+      this.air = new Air(c, mixer.ambience, (bed) => samples.pair(bed));
+      this.mixer = mixer;
+    } catch (e) {
+      // A click that starts the game also starts the sound. A silent game is better than none.
+      this.broken = true;
+      console.error('No sound:', e);
+    }
     this.level(1);
   }
 

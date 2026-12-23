@@ -4,6 +4,13 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-23
+
+### Fixed
+
+- No sound and no way to start a game on computers whose sound card does not run at 44100 Hz, which is most of them
+- A problem with the sound can no longer stop the game from starting
+
 ## [0.5.0] - 2026-12-23
 
 Milestone 5 "The Foreman". The first layer is complete: from the title through the village and the mine to the first boss.

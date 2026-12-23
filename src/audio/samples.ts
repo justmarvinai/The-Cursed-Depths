@@ -4,6 +4,27 @@ import type { PairName, SynthMessage } from './synth.worker.ts';
 
 type Data = Float32Array<ArrayBuffer>;
 
+/**
+ * The shape of an echo must have exactly the rate of the sound card, or the browser refuses it.
+ * All other sounds are converted by the browser while they play.
+ */
+function echo(c: BaseAudioContext, sides: readonly Data[]): AudioBuffer {
+  const step = RATE / c.sampleRate;
+  const length = Math.max(1, Math.floor(sides[0].length / step));
+  const b = c.createBuffer(sides.length, length, c.sampleRate);
+  sides.forEach((from, side) => {
+    const to = b.getChannelData(side);
+    for (let i = 0; i < length; i++) {
+      const at = i * step;
+      const k = Math.floor(at);
+      const a = from[k] ?? 0;
+      // More numbers in a second would make the echo louder, so each one counts less.
+      to[i] = (a + ((from[k + 1] ?? 0) - a) * (at - k)) * step;
+    }
+  });
+  return b;
+}
+
 /** Everything our workers have made, first as numbers and then as sounds for the browser. */
 export class Samples {
   readonly sounds = new Map<SoundName, AudioBuffer[]>();
@@ -56,7 +77,8 @@ export class Samples {
         list.map((data) => buffer(data)),
       );
     for (const [key, data] of this.rawNotes) this.notes.set(key, buffer(data));
-    for (const [name, sides] of this.rawPairs) this.pairs.set(name, buffer(...sides));
+    for (const [name, sides] of this.rawPairs)
+      this.pairs.set(name, name.startsWith('echo') ? echo(c, sides) : buffer(...sides));
     this.raw.clear();
     this.rawNotes.clear();
     this.rawPairs.clear();

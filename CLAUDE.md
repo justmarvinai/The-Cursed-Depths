@@ -66,6 +66,7 @@
 
 - `cd.begin()` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.
 - There are no speakers here. Judge music with `node tests/tools/music.ts`: loudness for every second, share of deep and high tones, and a picture of all tones. Small speakers play nothing below 90 Hz, so the energy must not only lie there.
+- This machine's sound card runs at 44100 Hz, most others at 48000. Browser tests use 48000 (`soundCard` in `helpers.ts`). The buffer of a `ConvolverNode` must have exactly the rate of the context.
 - An `OfflineAudioContext` can play the real music code: call `suspend(t)` for many times and `follow` in each.
 - Pages of the dev server that do not exist return the game itself. Tools that only need modules open an empty page with `page.route`.
 - The browser tests of the release: rebuild first, or they test the old `dist`.
