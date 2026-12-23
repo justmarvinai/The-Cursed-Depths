@@ -20,6 +20,7 @@ export const RARITY_BEAM: Readonly<Record<Rarity, number>> = {
 /** In which layer a piece was made. It decides how it looks and what it is called. Its level tells it. */
 export const makeOf = (item: Pick<Item, 'level' | 'unique'>): number =>
   item.unique ? 0 : Math.max(1, Math.ceil(item.level / 10));
-/** Layers whose craftsmen have a look of their own: ice from the second, embers from the third. */
+/** Layers whose craftsmen have a look of their own: ice from the second, embers from the third, leaves from the fourth. */
 export const FROSTED = 2;
 export const BURNT = 3;
+export const GROWN = 4;

@@ -831,4 +831,91 @@ export const JUNGLE_SOUNDS = {
         [creak(r, 0.4, 600, 1300), 0.5, 0.06],
       ),
   },
+
+  // ---- Far away
+  farBird: {
+    variants: 4,
+    gain: 0.3,
+    echo: 1,
+    make: (r) => {
+      // Nobody has ever seen it
+      const out = silence(2.2);
+      const f = 880 * (1 + r() * 0.5);
+      const calls = 2 + Math.floor(r() * 3);
+      for (let i = 0; i < calls; i++)
+        mix(
+          out,
+          swell(
+            tone(0.34, (t) => f * (1 + Math.sin(t * 9 + i) * 0.22 + (i % 2) * 0.12) * (1 - t * 0.35)),
+            0.3,
+            1.3,
+          ),
+          1 - i * 0.16,
+          0.05 + i * (0.42 + r() * 0.08),
+        );
+      return filter(out, 'low', 2600);
+    },
+  },
+  farFrogs: {
+    variants: 3,
+    gain: 0.58,
+    echo: 0.8,
+    make: (r) => {
+      const out = silence(1.9);
+      for (let i = 0; i < 5; i++) {
+        const f = 190 + r() * 150;
+        mix(
+          out,
+          pluck(
+            filter(
+              chitter(r, 0.24, f, () => 38, 4),
+              'band',
+              f * 3.2,
+              1.6,
+            ),
+            0.02,
+            0.2,
+          ),
+          1,
+          i * 0.33 + r() * 0.05,
+        );
+      }
+      return filter(out, 'low', 1900);
+    },
+  },
+  farBranch: {
+    variants: 4,
+    gain: 0.5,
+    echo: 0.95,
+    make: (r) =>
+      // Somebody steps on wood. Then nothing
+      filter(
+        blend(
+          1.3,
+          [knock(r, 330, 0.12), 1.3],
+          [tear(r, 0.3, 1100, 500), 0.7, 0.01],
+          [rustle(r, 0.8, 26, 1000, 3200), 0.6, 0.3],
+        ),
+        'low',
+        2400,
+      ),
+  },
+  farGroan: {
+    variants: 3,
+    gain: 0.36,
+    echo: 1,
+    make: (r) => {
+      // Very old wood turns over in its sleep
+      const f = 62 + r() * 20;
+      return filter(
+        swell(
+          groan(r, 2.6, (u) => f * (1 + Math.sin(u * 3.1) * 0.5), 0.07),
+          0.5,
+          1.1,
+        ),
+        'low',
+        1100,
+      );
+    },
+  },
 } as const satisfies Record<string, SoundDef>;

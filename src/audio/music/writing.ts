@@ -67,6 +67,8 @@ const CHORDS = {
   As: ['A2', 'E3', 'A3', 'D4', 'E4'],
   Bb: ['Bb2', 'F3', 'Bb3', 'D4', 'F4'],
   C: ['C3', 'G3', 'C4', 'E4', 'G4'],
+  // With its bright third it does not belong to the mountain. Only the jungle has it.
+  G: ['G2', 'D3', 'G3', 'B3', 'D4'],
   Eb: ['Eb2', 'Bb2', 'Eb3', 'G3', 'Bb3'],
   Am: ['A2', 'E3', 'A3', 'C4', 'E4'],
   Cm: ['C3', 'G3', 'C4', 'Eb4', 'G4'],

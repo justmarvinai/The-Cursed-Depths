@@ -29,6 +29,8 @@ export interface SculptUniforms {
   uRime: THREE.IUniform<number>;
   /** 1: made in the Lava Chambers. */
   uCinder: THREE.IUniform<number>;
+  /** 1: made in the Enchanted Jungle. */
+  uVerdant: THREE.IUniform<number>;
 }
 
 /** Where the hero is in the picture, for everything that must not hide them: x, y and radius in pixels. */
@@ -43,8 +45,8 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uGhost; uniform vec3 uSpyhole; uniform float uRime; uniform float uCinder;
-float gRime; float gHot;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uGhost; uniform vec3 uSpyhole; uniform float uRime; uniform float uCinder; uniform float uVerdant;
+float gRime; float gHot; float gGreen;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
 vec3 gBlend;
@@ -104,6 +106,7 @@ export function createSculptMaterial(
     uGhost: { value: 0 },
     uRime: { value: 0 },
     uCinder: { value: 0 },
+    uVerdant: { value: 0 },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as SculptMaterial;
   m.u = u;
@@ -178,6 +181,18 @@ export function createSculptMaterial(
             gHot=clamp((smoothstep(.022,.004,off)*.75+smoothstep(.065,.0,off)*.18)*here+smoothstep(.45,.12,vTint.a)*.1,0.,1.)*uCinder;
             base*=1.-smoothstep(.07,.01,off)*here*.7*uCinder;
           }
+          gGreen=0.;
+          if(uVerdant>0.){
+            /* Old bronze: warm where hands have rubbed it, green in every corner. Leather and cloth turn to bark and leaves. */
+            float lum=dot(base,vec3(.35,.5,.15)), warm=smoothstep(.02,.22,base.r-base.b);
+            float n=texture2D(uDetail,vDet.xy*1.3+vDet.z*.9).r*.55+texture2D(uDetail,vDet.zy*2.9+vDet.x*.7).b*.45;
+            vec3 soft=mix(vec3(.105,.075,.035),vec3(.05,.095,.035),smoothstep(.4,.62,n))*(.35+lum*4.4);
+            gGreen=smoothstep(.36,.62,n+(1.-vTint.a)*.42-lum*.16)*uVerdant;
+            vec3 hard=mix(mix(vec3(.44,.26,.1),vec3(.62,.44,.14),warm)*(.22+lum*1.5),vec3(.07,.27,.2)*(.4+lum*1.25),gGreen);
+            float metal=smoothstep(.3,.7,vSurf.g);
+            base=mix(base,mix(soft,hard,metal),uVerdant*.92);
+            gGreen*=metal;
+          }
           diffuseColor.rgb=base*mix(.55,1.45,clamp(gDetail,0.,1.))*mix(1.,vTint.a,.6);
           gKeep=1.;
           if(uDissolve>0.){
@@ -190,7 +205,7 @@ export function createSculptMaterial(
           '#include <roughnessmap_fragment>',
           'float roughnessFactor=clamp(vSurf.r+(.5-gDetail)*.3,.06,1.);',
         )
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.g;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.g*(1.-gGreen*.75);')
         .replace(
           '#include <normal_fragment_maps>',
           /* glsl */ `

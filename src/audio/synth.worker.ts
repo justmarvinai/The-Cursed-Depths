@@ -53,7 +53,7 @@ const DEEP = [
   ...Object.keys(JUNGLE_SOUNDS),
   ...Object.keys(ANCIENT_SOUNDS),
 ];
-const DEEP_BEDS: readonly Bed[] = ['frost', 'crystals', 'lava', 'forge'];
+const DEEP_BEDS: readonly Bed[] = ['frost', 'crystals', 'lava', 'forge', 'jungle', 'bog'];
 
 self.onmessage = (e: MessageEvent<SynthPart>): void => {
   if (e.data !== 'music') {

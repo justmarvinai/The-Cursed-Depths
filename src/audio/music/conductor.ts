@@ -25,6 +25,10 @@ export const LAYERS: readonly { calm: Cue; combat: Cue }[] = [
     calm: { track: 'lava', levels: { calm: 1 }, fade: 3 },
     combat: { track: 'lava', levels: { calm: 0.6, combat: 1 }, fade: 3 },
   },
+  {
+    calm: { track: 'jungle', levels: { calm: 1 }, fade: 3 },
+    combat: { track: 'jungle', levels: { calm: 0.6, combat: 1 }, fade: 3 },
+  },
 ];
 const FOREMAN: readonly Cue[] = [
   { track: 'foreman', levels: { first: 0.82 }, fade: 1 },
@@ -41,13 +45,17 @@ const COLOSSUS: readonly Cue[] = [
   { track: 'colossus', levels: { first: 0.95, second: 1 }, fade: 1 },
   { track: 'colossus', levels: { first: 1, second: 0.95, third: 1.2 }, fade: 1 },
 ];
+const ANCIENT: readonly Cue[] = [
+  { track: 'ancient', levels: { first: 0.9 }, fade: 1 },
+  { track: 'ancient', levels: { first: 0.95, second: 1 }, fade: 1 },
+  { track: 'ancient', levels: { first: 1, second: 0.95, third: 1.2 }, fade: 1 },
+];
 /** What plays in each phase of a boss. */
 export const BOSS: Readonly<Record<BossKind, readonly Cue[]>> = {
   foreman: FOREMAN,
   frostWarden: WARDEN,
   flameColossus: COLOSSUS,
-  // TODO-M8: own music
-  ancientRoot: COLOSSUS,
+  ancientRoot: ANCIENT,
 };
 const SILENCE: Cue = { track: null, levels: {}, fade: 1.4 };
 

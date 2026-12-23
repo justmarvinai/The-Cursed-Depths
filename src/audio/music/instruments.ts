@@ -426,6 +426,97 @@ export const INSTRUMENTS = {
       return mix(out, pluck(filter(whiteNoise(0.14, r), 'high', 3800), 0.001, 0.07), 0.3);
     },
   },
+  /** A pipe that grew instead of being carved. Half of it is breath. */
+  flute: {
+    notes: [62, 69, 76],
+    variants: 1,
+    held: true,
+    gain: 0.24,
+    echo: 0.85,
+    rise: 0.14,
+    fall: 0.55,
+    make: (r, note) => {
+      const f = hertz(note);
+      const out = silence(4.4);
+      const start = r() * 6.28;
+      // It trembles a little, and never evenly.
+      const bend = (t: number): number =>
+        1 +
+        Math.sin(t * 29 + Math.sin(t * 2.2) * 0.9 + start) * 0.0042 * (0.7 + 0.3 * Math.sin(t * 1.3 + start));
+      for (const [k, g] of [
+        [1, 1],
+        [2, 0.34],
+        [3, 0.16],
+        [4, 0.05],
+      ])
+        mix(
+          out,
+          tone(4.4, (t) => f * k * bend(t), 'sine', r()),
+          g,
+        );
+      const breath = whiteNoise(4.4, r);
+      mix(out, filter(breath, 'band', f, 7), 0.5);
+      mix(out, filter(breath, 'band', f * 2.02, 5), 0.3);
+      mix(out, filter(breath, 'high', 3800), 0.035);
+      return loop(out, LOOP);
+    },
+  },
+  /** Bars of hard wood over hollow gourds. */
+  wood: {
+    notes: [50, 62, 74],
+    variants: 2,
+    held: false,
+    gain: 0.34,
+    echo: 0.5,
+    make: (r, note) => {
+      const f = hertz(note);
+      const tail = 0.75 - (note - 50) * 0.011;
+      const out = pluck(tone(1.3, f), 0.0015, tail);
+      mix(out, pluck(tone(1.3, f * 2.003, 'sine', r()), 0.002, tail * 0.5), 0.2);
+      mix(out, pluck(tone(0.5, f * 3.93, 'sine', r()), 0.0008, 0.13), 0.42);
+      mix(out, pluck(tone(0.2, f * 9.2, 'sine', r()), 0.0005, 0.035), 0.16);
+      return mix(out, pluck(filter(whiteNoise(0.06, r), 'band', 1500 + r() * 500, 1.2), 0.0005, 0.03), 0.4);
+    },
+  },
+  /** A hollow trunk with a slit in it. */
+  log: {
+    notes: [50],
+    variants: 4,
+    held: false,
+    gain: 0.5,
+    echo: 0.35,
+    make: (r) => {
+      const f = 188 * (0.98 + r() * 0.04);
+      const out = pluck(
+        tone(0.6, (t) => f * (1 + 0.14 * Math.exp(-t * 60))),
+        0.0008,
+        0.24,
+      );
+      mix(out, pluck(tone(0.4, f * 2.31, 'sine', r()), 0.0006, 0.11), 0.42);
+      mix(out, pluck(tone(0.3, f * 4.1, 'sine', r()), 0.0006, 0.05), 0.2);
+      mix(out, knock(r, 330 + r() * 40, 0.06), 0.5);
+      return mix(out, thud(0.3, 150, 96, 0.16), 0.5);
+    },
+  },
+  /** Dry seed pods on a string. */
+  pods: {
+    notes: [86],
+    variants: 5,
+    held: false,
+    gain: 0.24,
+    echo: 0.3,
+    make: (r) => {
+      const out = silence(0.2);
+      for (let i = 0; i < 12; i++)
+        mix(
+          out,
+          pluck(filter(whiteNoise(0.03, r), 'band', 3600 + r() * 3600, 2.5), 0.0006, 0.016),
+          0.5 + r() * 0.5,
+          0.008 + r() ** 1.5 * 0.11,
+        );
+      return mix(out, swell(filter(whiteNoise(0.12, r), 'high', 5200), 0.35, 1.4), 0.4);
+    },
+  },
   /** Air and metal that grow towards the next bar. */
   rise: {
     notes: [62],
