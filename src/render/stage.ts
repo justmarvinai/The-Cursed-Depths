@@ -137,6 +137,18 @@ export class Stage {
     this.camera.rotateZ(roll);
   }
 
+  /** Where the hero is in the picture, in pixels, and how large a circle around them is. */
+  spy(out: THREE.Vector3, x: number, z: number): void {
+    const { camera } = this;
+    const { width, height } = this.renderer.domElement;
+    camera.updateMatrixWorld();
+    out.set(x, 1, z);
+    const far = out.distanceTo(camera.position);
+    out.project(camera);
+    const metre = height / (2 * Math.tan((camera.fov * Math.PI) / 360) * far);
+    out.set((out.x * 0.5 + 0.5) * width, (out.y * 0.5 + 0.5) * height, metre * 1.9);
+  }
+
   render(dt: number): void {
     this.time.value += dt;
     const { viewX, viewZ } = this;

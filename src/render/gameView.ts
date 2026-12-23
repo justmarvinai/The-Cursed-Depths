@@ -18,10 +18,11 @@ import { GolemActor, HunterActor, WraithActor } from './characters/frostEnemy.ts
 import { HeroActor } from './characters/heroActor.ts';
 import { DrillerActor, ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { RatActor } from './characters/ratActor.ts';
+import { RootPartActor } from './characters/rootPartActor.ts';
 import { WardenActor } from './characters/wardenActor.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
-import { createSculptMaterial } from './materials/sculptMaterial.ts';
+import { createSculptMaterial, SPYHOLE } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { Portraits } from './portraits.ts';
 import type { Quality } from './quality.ts';
@@ -34,7 +35,7 @@ import { RealmView } from './scene/realmView.ts';
 import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
-import { WildView } from './scene/wildView.ts';
+import { behind, WITHERS, WildView } from './scene/wildView.ts';
 import { isFrozen, type WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
@@ -350,10 +351,13 @@ export class GameView {
         cursed.intensity = actor.glow;
       } else if (actor instanceof AncientActor && e instanceof AncientRoot) {
         this.effects.boss.ancient.follow(e, actor, dt);
+        actor.material.u.uGhost.value = behind(p, e.x, e.z);
         cursed.color.setHex(0xff4a90);
         cursed.position.set(actor.heart.x, actor.heart.y + 1.3, actor.heart.z + 0.7);
         cursed.intensity = actor.glow;
-      } else if (actor instanceof WardenActor) {
+      } else if (actor instanceof RootPartActor)
+        actor.material.u.uGhost.value = behind(p, actor.hole.x, actor.hole.z);
+      else if (actor instanceof WardenActor) {
         const { warden } = this.effects.boss;
         warden.follow(world, e, actor, alpha, dt);
         cursed.color.setHex(0x68bcff);
@@ -387,11 +391,15 @@ export class GameView {
     this.camera.drawn =
       world.realm?.bosses.find((b) => b.phase === 'intro')?.spot ?? world.prologue?.speaker ?? null;
     const fight = world.realm?.bosses.find((b) => b.active);
-    this.camera.stand = this.hallOf(fight);
+    // The camera stays until the last of a large boss is gone.
+    this.camera.stand = this.hallOf(
+      fight ?? world.realm?.bosses.find((b) => b.phase === 'won' && (b.body?.t ?? 9) < WITHERS),
+    );
     // A giant is seen as a whole from the first moment. For everybody else the camera leans over.
     if (this.camera.stand) this.camera.drawn = null;
     this.camera.foe = !this.camera.stand && fight && fight.phase !== 'intro' ? fight.body : null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
+    this.stage.spy(SPYHOLE.value, x, z);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;
     this.stage.post.set('uHurt', this.hurt * this.flashScale);

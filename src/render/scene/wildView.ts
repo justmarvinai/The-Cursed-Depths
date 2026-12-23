@@ -19,6 +19,8 @@ const JAW = { waits: -0.12, gapes: 0.24, shut: -1.36 } as const;
 const SPEAR = { rises: 0.08, stands: 0.42, sinks: 0.5 } as const;
 /** Height at which the water of a dewcup stands. */
 const DEW = 0.62;
+/** Seconds until the last of the great tree is gone. */
+export const WITHERS = 4.5;
 /** Metres above the ground at which petals fly. */
 const FLIGHT = 0.95;
 
@@ -39,6 +41,12 @@ interface Snatch {
   t: number;
   size: number;
 }
+
+/** 0 to 1: how much something tall in this place hides the hero. */
+export const behind = (hero: { x: number; z: number }, x: number, z: number): number =>
+  smoothstep(3.6, 2.4, Math.abs(hero.x - x)) *
+  smoothstep(-0.6, -1.6, hero.z - z) *
+  smoothstep(-8, -6.4, hero.z - z);
 
 /** What grows in the fourth layer and moves by itself: vines, snappers, puffballs, dewcups, fences, seeds and spears. */
 export class WildView {
@@ -61,6 +69,7 @@ export class WildView {
   private readonly stump: THREE.Mesh;
   private readonly sprout: THREE.Mesh;
   private readonly hope: SculptMaterial;
+  private readonly wood: SculptMaterial;
   /** How far the young tree has grown. Below zero: nobody has looked yet. */
   private grown = -1;
   private readonly standing: Spear[] = [];
@@ -105,7 +114,7 @@ export class WildView {
     const sharp = createSculptMaterial(detail, 1.5);
     sharp.u.uAura.value.setRGB(0.5, 0.05, 0.16);
     this.petals = herd('junglePetal', COUNT.petals, sharp);
-    const wood = createSculptMaterial(detail, 1);
+    this.wood = createSculptMaterial(detail, 1);
     this.hope = createSculptMaterial(detail, 1);
     const single = (name: string, material: THREE.Material): THREE.Mesh => {
       const mesh = new THREE.Mesh(library.get(name).geometry, material);
@@ -114,7 +123,7 @@ export class WildView {
       this.group.add(mesh);
       return mesh;
     };
-    this.stump = single('jungleAncientStump', wood);
+    this.stump = single('jungleAncientStump', this.wood);
     this.sprout = single('jungleSprout', this.hope);
   }
 
@@ -196,7 +205,9 @@ export class WildView {
     const { x, z } = fight.spot;
     const y = groundHeight(x, z);
     this.stump.position.set(x, y, z);
-    const free = fight.record.won && fight.body === null ? 1 : 0;
+    this.wood.u.uGhost.value = behind(world.player, x, z);
+    const left = world.enemies.find((e) => e === fight.body);
+    const free = fight.record.won && (!left || left.t > WITHERS) ? 1 : 0;
     if (this.grown < 0) this.grown = free;
     this.grown += (free - this.grown) * damp(0.9, dt);
     if (this.grown < 0.01) return;

@@ -23,11 +23,16 @@ export interface SculptUniforms {
   uMoss: THREE.IUniform<number>;
   /** 0 to 1: hard to see. At 1 only a shimmer is left. */
   uVeil: THREE.IUniform<number>;
+  /** 0 to 1: something large that may stand in front of the hero. It is see-through around them, see `SPYHOLE`. */
+  uGhost: THREE.IUniform<number>;
   /** 1: made in the Frost Caverns. */
   uRime: THREE.IUniform<number>;
   /** 1: made in the Lava Chambers. */
   uCinder: THREE.IUniform<number>;
 }
+
+/** Where the hero is in the picture, for everything that must not hide them: x, y and radius in pixels. */
+export const SPYHOLE: THREE.IUniform<THREE.Vector3> = { value: new THREE.Vector3(0, 0, 1) };
 
 export type SculptMaterial = THREE.MeshStandardMaterial & { u: SculptUniforms };
 
@@ -38,7 +43,7 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uRime; uniform float uCinder;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uGhost; uniform vec3 uSpyhole; uniform float uRime; uniform float uCinder;
 float gRime; float gHot;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
@@ -96,6 +101,7 @@ export function createSculptMaterial(
     uSnow: { value: 0 },
     uMoss: { value: 0 },
     uVeil: { value: 0 },
+    uGhost: { value: 0 },
     uRime: { value: 0 },
     uCinder: { value: 0 },
   };
@@ -103,7 +109,12 @@ export function createSculptMaterial(
   m.u = u;
   m.customProgramCacheKey = () => (wind ? 'leaves' : 'sculpt');
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { uDetail: { value: detail } }, wind ? { uTime: wind } : {});
+    Object.assign(
+      s.uniforms,
+      u,
+      { uDetail: { value: detail }, uSpyhole: SPYHOLE },
+      wind ? { uTime: wind } : {},
+    );
     s.vertexShader =
       VERTEX_HEAD +
       (wind ? 'uniform float uTime;\n' : '') +
@@ -212,6 +223,10 @@ export function createSculptMaterial(
             float soft=kind>.5&&kind<1.5?.35:1.;
             totalEmissiveRadiance+=vec3(.34,.46,.8)*f*uRim*soft*(.35+.65*smoothstep(-.2,.7,normal.y));
             totalEmissiveRadiance+=uChargeColor*uCharge*(.018+f*1.15);
+            if(uGhost>0.){
+              float near=smoothstep(1.,.5,length(gl_FragCoord.xy-uSpyhole.xy)/uSpyhole.z);
+              if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<near*uGhost*.86) discard;
+            }
             if(uVeil>0.){
               /* Fewer and fewer pixels, and the outline goes last. */
               float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
