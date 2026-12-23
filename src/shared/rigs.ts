@@ -134,12 +134,27 @@ export const LANTERN: HumanProportions = {
   foot: [0.125, 0.1, -0.02],
 };
 
+/** Bent under a bundle, with long arms. */
+export const TRADER: HumanProportions = {
+  hips: [0, 0.92, 0],
+  spine: [0, 1.04, 0.01],
+  chest: [0, 1.22, 0.03],
+  head: [0, 1.46, 0.07],
+  arm: [0.2, 1.37, 0.02],
+  elbow: [0.35, 1.12, 0.01],
+  hand: [0.46, 0.88, 0.08],
+  leg: [0.1, 0.89, 0],
+  knee: [0.11, 0.49, 0.02],
+  foot: [0.12, 0.1, -0.02],
+};
+
 export const RIGS = {
   hero: humanRig('hero', HERO),
   miner: humanRig('miner', MINER),
   powderMan: humanRig('powderMan', POWDER),
   timberGuard: humanRig('timberGuard', GUARD),
   lanternBearer: humanRig('lanternBearer', LANTERN),
+  trader: humanRig('trader', TRADER),
   bat: {
     name: 'bat',
     bones: [

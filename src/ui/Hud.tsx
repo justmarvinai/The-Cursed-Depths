@@ -1,25 +1,29 @@
 import { type CSSProperties, useEffect, useState } from 'react';
+import type { Game } from '../app/game.ts';
 import { POTION } from '../content/hazards.ts';
+import type { Rarity } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
 import { Art } from './art.tsx';
-import type { ArtName } from './forge/drawings.ts';
 import css from './hud.module.css';
-import { Spear, Twig } from './Ornaments.tsx';
+import { rarityStyle } from './Item.tsx';
+import { nameOf } from './itemText.ts';
+import { Minimap } from './Minimap.tsx';
+import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
-import { useUi } from './store.ts';
+import { type Find, useUi } from './store.ts';
+import world from './world.module.css';
 
-/** Passes the level of an orb to the styles: 0 is empty, 1 is full. */
+/** Passes a level to the styles: 0 is empty, 1 is full. */
 const level = (share: number): CSSProperties => ({ '--share': share }) as CSSProperties;
 
-function HealthOrb() {
+function Health() {
   const health = useUi((s) => s.hud.health);
   const most = useUi((s) => s.hud.maxHealth);
   const share = health / most;
-  const low = share < 0.35;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this orb
+    // biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this bar
     <div
-      className={`${css.orb} ${low ? css.low : ''}`}
+      className={`${css.health} ${share < 0.35 ? css.low : ''}`}
       role="meter"
       aria-label={TEXT.health}
       aria-valuenow={health}
@@ -27,73 +31,133 @@ function HealthOrb() {
       aria-valuemax={most}
       style={level(share)}
     >
-      <Art name="orbBack" />
-      <Art name="orbLost" className={`${css.liquid} ${css.lag}`} />
-      <Art name="orbHealth" className={`${css.liquid} ${css.blood}`} />
-      <Art name="orbRing" />
-      <Art name={low ? 'orbSkullAngry' : 'orbSkull'} className={css.orbSkull} />
+      <div className={css.trough}>
+        <i className={css.lag} />
+        <i className={css.blood} />
+        <i className={css.ticks} />
+      </div>
       <span className={css.amount}>
-        <b>{health}</b> / {most}
+        {health} / {most}
       </span>
     </div>
   );
 }
 
-function DashOrb() {
+/** Level and experience, in a thin line below the health. */
+function Growth() {
+  const charLevel = useUi((s) => s.hud.charLevel);
+  const xp = useUi((s) => s.hud.xp);
+  const points = useUi((s) => s.hud.points);
+  const key = useUi((s) => s.settings.keys.inventory);
+  return (
+    <div className={css.growth}>
+      <div className={css.xp} role="img" aria-label={TEXT.item.charLevel(charLevel)} style={level(xp)}>
+        <i />
+      </div>
+      <span>{TEXT.item.charLevel(charLevel)}</span>
+      {points > 0 && (
+        <b className={css.points}>
+          {TEXT.item.points(points)} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
+        </b>
+      )}
+    </div>
+  );
+}
+
+/** Seconds that a picked up piece stays on the screen. Better ones a little longer. */
+const STAY: Readonly<Record<Rarity, number>> = {
+  common: 2.6,
+  uncommon: 3.2,
+  rare: 4.2,
+  epic: 5.5,
+  legendary: 7,
+};
+
+function FindCard({ game, find }: { game: Game; find: Find }) {
+  const [gone, setGone] = useState(false);
+  const { item, better } = find;
+  const stay = STAY[item.rarity];
+  useEffect(() => {
+    const timer = setTimeout(() => setGone(true), stay * 1000);
+    return () => clearTimeout(timer);
+  }, [stay]);
+  if (gone) return null;
+  return (
+    <li
+      style={{ ...rarityStyle(item.rarity), animationDuration: `${stay}s` }}
+      className={item.rarity === 'legendary' ? css.legend : ''}
+    >
+      <span className={css.frame}>
+        <img src={game.view.portraits.icon(item)} alt="" />
+      </span>
+      <strong>{nameOf(item)}</strong>
+      <small>
+        {TEXT.item.rarity[item.rarity]}
+        {better && <b>{TEXT.item.better}</b>}
+      </small>
+    </li>
+  );
+}
+
+/** The last pieces that were picked up. */
+function Finds({ game }: { game: Game }) {
+  const finds = useUi((s) => s.finds);
+  return (
+    <ul className={css.finds} aria-live="polite">
+      {finds.map((f) => (
+        <FindCard key={f.id} game={game} find={f} />
+      ))}
+    </ul>
+  );
+}
+
+function Dash() {
   const share = useUi((s) => s.hud.dash);
   const key = useUi((s) => s.settings.keys.dash);
   const ready = share >= 1;
   return (
     <div
-      className={`${css.orb} ${ready ? css.ready : ''}`}
+      className={`${css.dash} ${ready ? css.ready : ''}`}
       role="img"
       aria-label={TEXT.dash}
       data-ready={ready}
       style={level(share)}
     >
-      <Art name="orbBack" />
-      <Art name="orbDash" className={css.liquid} />
-      <Art name="orbRing" />
+      <Art name="medallion" />
       <Art name={ready ? 'wingReady' : 'wingSpent'} className={css.wing} />
-      <Art name="orbSkull" className={css.orbSkull} />
-      <kbd className={`${css.tag} ${css.orbKey}`}>{TEXT.keyName(key)}</kbd>
+      <kbd className={`${shared.key} ${css.dashKey}`}>{TEXT.keyName(key)}</kbd>
     </div>
   );
 }
 
 const SLOTS = Array.from({ length: POTION.most }, (_, i) => i);
 
-/** One slot for each flask on the belt. The key hangs below the middle one. */
+/** One flask for each potion on the belt. */
 function Potions() {
   const potions = useUi((s) => s.hud.potions);
   const drinking = useUi((s) => s.hud.drinking);
   const empty = useUi((s) => s.emptyPotion);
   const key = useUi((s) => s.settings.keys.potion);
   return (
-    <div className={css.plate} role="img" aria-label={TEXT.potions(potions)}>
-      <Art name="barPlate" className={css.plateBack} />
-      <div key={empty} className={`${css.slots} ${empty > 0 ? css.refuse : ''}`}>
+    <div className={css.potions} role="img" aria-label={TEXT.potions(potions)}>
+      <div key={empty} className={empty > 0 ? css.refuse : ''}>
         {SLOTS.map((i) => {
           // While drinking, the flask that was just taken is still shown and runs empty.
           const now = i === potions && drinking >= 0;
           const fill = i < potions ? 1 : now ? 1 - drinking : 0;
           return (
-            <div key={i} className={`${css.slot} ${now ? css.used : ''}`}>
-              <Art name="slot" />
-              <Art name="flaskEmpty" className={css.flask} />
+            <span key={i} className={`${css.flask} ${now ? css.used : ''}`}>
+              <Art name="flaskEmpty" />
               {fill > 0 && (
-                <span
-                  className={css.flask}
-                  style={{ clipPath: `inset(${(1 - fill) * 58 + (now ? 27 : 0)}% 0 0)` }}
-                >
+                <span style={{ clipPath: `inset(${(1 - fill) * 58 + (now ? 27 : 0)}% 0 0)` }}>
                   <Art name="flask" />
                 </span>
               )}
-            </div>
+            </span>
           );
         })}
       </div>
-      <kbd className={`${css.tag} ${css.plateKey}`}>{TEXT.keyName(key)}</kbd>
+      <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
     </div>
   );
 }
@@ -101,7 +165,8 @@ function Potions() {
 /** The keys as a list, only during the first runs. */
 function Hints() {
   const keys = useUi((s) => s.settings.keys);
-  const learned = useUi((s) => s.records.runs > 2);
+  const open = useUi((s) => s.hud.place !== '');
+  const learned = useUi((s) => s.records.runs > 2) && !open;
   const kills = useUi((s) => s.hud.kills);
   const name = TEXT.keyName;
   if (learned) return null;
@@ -112,10 +177,11 @@ function Hints() {
     [[name(keys.heavy)], TEXT.action.heavy],
     [[name(keys.dash)], TEXT.action.dash],
   ];
+  if (open) items.push([[name(keys.map)], TEXT.action.map]);
+  items.push([[name(keys.inventory)], TEXT.action.inventory]);
   return (
     <section className={css.hints} style={{ opacity: kills > 7 ? 0 : 1 }}>
       <h3>{TEXT.controls}</h3>
-      <Twig />
       <ul>
         {items.map(([list, label]) => (
           <li key={label}>
@@ -142,53 +208,63 @@ function Banner() {
   }, [banner]);
   if (!banner || gone === banner.id) return null;
   return (
-    <div key={banner.id} className={css.banner} role="status">
-      <Spear />
+    <div
+      key={banner.id}
+      className={`${css.banner} ${banner.kind === 'danger' ? css.danger : ''}`}
+      role="status"
+    >
       <h2>{banner.text}</h2>
       <Twig />
+      {banner.sub && <small>{banner.sub}</small>}
     </div>
   );
 }
 
-function WaveEmblem() {
+function Toast() {
+  const toast = useUi((s) => s.toast);
+  return (
+    toast && (
+      <p key={toast.id} className={world.toast} role="status">
+        {toast.text}
+      </p>
+    )
+  );
+}
+
+function WaveCount() {
   const wave = useUi((s) => s.hud.wave);
   const kills = useUi((s) => s.hud.kills);
   if (wave === 0) return null;
   return (
-    <div className={css.emblem}>
-      <Art name="emblem" />
-      <strong aria-hidden="true" className={wave > 99 ? css.long : undefined}>
-        {wave}
-      </strong>
-      <span className={css.spoken}>{TEXT.wave(wave)}</span>
-      <Counter icon="skullGold">{TEXT.kills(kills)}</Counter>
+    <div className={css.count}>
+      <strong>{TEXT.wave(wave)}</strong>
+      <span>{TEXT.kills(kills)}</span>
     </div>
   );
 }
 
-function Counter({ icon, children }: { icon: ArtName; children: string }) {
-  return (
-    <p className={css.counter}>
-      <Art name={icon} />
-      {children}
-    </p>
-  );
-}
-
-export function Hud() {
+export function Hud({ game }: { game: Game }) {
+  const open = useUi((s) => s.hud.place !== '');
   const showFps = useUi((s) => s.settings.showFps);
   const fps = useUi((s) => s.fps);
   return (
     <div className={css.hud}>
-      <div className={css.bar}>
-        <HealthOrb />
+      <div className={css.vitals}>
+        <Dash />
+        <div>
+          <Health />
+          <Growth />
+        </div>
         <Potions />
-        <DashOrb />
       </div>
-      <WaveEmblem />
+      {open ? <Minimap game={game} /> : <WaveCount />}
       {showFps && <div className={css.fps}>{fps} fps</div>}
       <Banner />
-      <Hints />
+      <Toast />
+      <div className={css.right}>
+        <Finds game={game} />
+        <Hints />
+      </div>
     </div>
   );
 }

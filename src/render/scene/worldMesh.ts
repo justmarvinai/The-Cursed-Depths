@@ -1,0 +1,320 @@
+import * as THREE from 'three';
+import type { GameMap } from '../../content/map.ts';
+import { RAIL_HUB } from '../../content/rooms.ts';
+import { RailPath, type RailPoint } from '../../shared/rail.ts';
+import { Rng } from '../../shared/rng.ts';
+import { FIELD_CELL, type RoomField } from '../../sim/room/field.ts';
+import { createFloorMaterial, createRockMaterial } from '../materials/floorMaterial.ts';
+import { createStoneMap, type StoneMap } from '../materials/stoneMap.ts';
+import type { TextureLab } from '../materials/textureLab.ts';
+import { FLOOR_GLSL, GRAVEL_GLSL, ROCK_GLSL } from '../materials/worldTextures.ts';
+import type { ModelLibrary } from '../models/library.ts';
+import { castSimpleShadow, markShadowRange } from '../models/shadowRange.ts';
+import type { ChunkFactory } from './chunkFactory.ts';
+import { CHUNK, type ChunkPart, type GroundPlan, STEP_SCALE } from './chunkMesher.ts';
+import { groundHeight } from './ground.ts';
+import { PropField } from './propField.ts';
+import { mergeStatic, railGeometry } from './staticMesh.ts';
+
+const RAIL_GAUGE = 0.42;
+/** Metres of rail in one piece. */
+const RAIL_PIECE = 9;
+/** Squares closer than this to the camera must be ready before the player sees anything. */
+const NEEDED = { w: 15, d: 11 } as const;
+
+/** Materials that all maps share. */
+export interface WorldLook {
+  sculpt: THREE.Material;
+  floor: THREE.Material;
+  rock: THREE.Material;
+  stone: StoneMap;
+}
+
+export function createWorldLook(
+  lab: TextureLab,
+  sculpt: THREE.Material,
+  time: THREE.IUniform<number>,
+  textureSize: number,
+): WorldLook {
+  const stone = createStoneMap();
+  return {
+    sculpt,
+    stone,
+    floor: createFloorMaterial(
+      lab.surface(textureSize, FLOOR_GLSL, 0.03),
+      lab.surface(textureSize, GRAVEL_GLSL, 0.028),
+      time,
+      stone,
+    ),
+    rock: createRockMaterial(lab.surface(textureSize, ROCK_GLSL, 0.045), stone),
+  };
+}
+
+/** Every room gets its own puddles and stones. The first one keeps those it was approved with. */
+const mapSeed = (id: string): number =>
+  id === RAIL_HUB.id ? 0 : [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
+
+let serial = 0;
+
+/**
+ * The visible world of one map. It is built in squares by background workers, those around the camera first.
+ * Finished squares stay, so nothing has to be loaded twice.
+ */
+export class WorldMesh {
+  readonly group = new THREE.Group();
+  readonly props: PropField;
+  /** Kept in memory while the player is elsewhere. */
+  readonly lasting: boolean;
+  /** Not on screen: its squares are built after everything else. */
+  asleep = false;
+  private readonly look: WorldLook;
+  private readonly factory: ChunkFactory;
+  private readonly key: string;
+  private readonly missing = new Set<string>();
+  private readonly arrived: { cx: number; cz: number; part: ChunkPart }[] = [];
+  private waiting: { x: number; z: number; done: () => void }[] = [];
+  private focusX: number;
+  private focusZ: number;
+  private disposed = false;
+
+  constructor(
+    map: GameMap,
+    field: RoomField,
+    library: ModelLibrary,
+    look: WorldLook,
+    factory: ChunkFactory,
+    onError: (e: Error) => void,
+  ) {
+    this.look = look;
+    this.factory = factory;
+    this.key = `${map.id}#${++serial}`;
+    [this.focusX, this.focusZ] = map.start;
+    this.lasting = map.realm !== undefined;
+    this.group.name = 'world';
+    this.props = new PropField(library, look.sculpt);
+    this.group.add(this.props.group);
+
+    const rails = map.tracks.map((t) => {
+      const length = t.points.reduce(
+        (n, p, i) => (i === 0 ? 0 : n + Math.hypot(p[0] - t.points[i - 1][0], p[1] - t.points[i - 1][1])),
+        0,
+      );
+      return new RailPath(t.points, Math.max(160, Math.ceil(length * 3)));
+    });
+    factory.learn(
+      this.key,
+      plan(
+        map,
+        field,
+        rails.flatMap((r) => r.points),
+      ),
+    );
+    this.furnish(map);
+    for (const rail of rails) this.layRails(rail);
+    this.props.seal();
+
+    const [x0, z0, x1, z1] = map.bounds;
+    // Tunnels at the edge of a practice room go on for a few metres.
+    const reach = map.realm ? 0 : 1;
+    for (let cz = Math.floor((z0 - reach) / CHUNK); cz * CHUNK < z1 + reach; cz++)
+      for (let cx = Math.floor((x0 - reach) / CHUNK); cx * CHUNK < x1 + reach; cx++) {
+        const id = `${cx},${cz}`;
+        this.missing.add(id);
+        factory.build({
+          map: this.key,
+          cx,
+          cz,
+          urgency: () => this.urgency((cx + 0.5) * CHUNK, (cz + 0.5) * CHUNK),
+          done: (part) => {
+            if (this.disposed) return;
+            this.arrived.push({ cx, cz, part });
+            // Somebody is waiting behind a black screen: no need to spread the work.
+            if (this.waiting.length > 0) while (this.arrived.length > 0) this.install();
+          },
+          failed: onError,
+        });
+      }
+  }
+
+  /** How soon a square is needed: close to the camera, or to a point somebody waits for. */
+  private urgency(x: number, z: number): number {
+    let near = Math.hypot(x - this.focusX, (z - this.focusZ) * 1.3) + (this.asleep ? 500 : 0);
+    for (const w of this.waiting) near = Math.min(near, Math.hypot(x - w.x, (z - w.z) * 1.3) - 100);
+    return near;
+  }
+
+  /** Are all squares there that the camera can see from here? */
+  covers(x: number, z: number): boolean {
+    for (let cz = Math.floor((z - NEEDED.d) / CHUNK); cz * CHUNK < z + NEEDED.d; cz++)
+      for (let cx = Math.floor((x - NEEDED.w) / CHUNK); cx * CHUNK < x + NEEDED.w; cx++)
+        if (this.missing.has(`${cx},${cz}`)) return false;
+    return true;
+  }
+
+  get finished(): boolean {
+    return this.missing.size === 0;
+  }
+
+  /** Resolves when the surroundings of a point are built. They are built before everything else. */
+  ready(x: number, z: number): Promise<void> {
+    while (this.arrived.length > 0) this.install();
+    if (this.covers(x, z)) return Promise.resolve();
+    return new Promise((done) => this.waiting.push({ x, z, done }));
+  }
+
+  /** Every frame: where the camera looks, and half of what it sees. */
+  update(x: number, z: number, w: number, d: number): void {
+    this.focusX = x;
+    this.focusZ = z;
+    // One square per picture at most, so arriving squares never cause a hitch.
+    this.install();
+    this.props.update(x, z, w, d);
+  }
+
+  private install(): void {
+    const next = this.arrived.shift();
+    if (!next) return;
+    const { cx, cz, part } = next;
+    this.missing.delete(`${cx},${cz}`);
+    if (part.rock) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(part.rock.position, 4, true));
+      g.setAttribute('normal', new THREE.BufferAttribute(part.rock.normal, 4, true));
+      g.setAttribute('aData', new THREE.BufferAttribute(part.rock.data, 4, true));
+      g.setIndex(new THREE.BufferAttribute(part.rock.index, 1));
+      markShadowRange(g, part.rock.full);
+      const half = CHUNK / 2 + 1;
+      g.boundingSphere = new THREE.Sphere(
+        new THREE.Vector3(half, 3, half).divideScalar(STEP_SCALE),
+        Math.hypot(CHUNK / 2, CHUNK / 2, 2.6) / STEP_SCALE,
+      );
+      const rock = new THREE.Mesh(g, this.look.rock);
+      rock.position.set(cx * CHUNK - 1, -1, cz * CHUNK - 1);
+      rock.scale.setScalar(STEP_SCALE);
+      rock.castShadow = rock.receiveShadow = true;
+      castSimpleShadow(rock);
+      rock.name = 'rock';
+      this.group.add(rock);
+    }
+    if (part.floor) {
+      const count = part.floor.position.length / 3;
+      const up = new Int8Array(count * 4);
+      for (let i = 0; i < count; i++) up[i * 4 + 1] = 127;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(part.floor.position, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(up, 4, true));
+      g.setAttribute('aZone', new THREE.BufferAttribute(part.floor.zone, 4, true));
+      g.setIndex(new THREE.BufferAttribute(part.floor.index, 1));
+      const floor = new THREE.Mesh(g, this.look.floor);
+      floor.receiveShadow = true;
+      floor.renderOrder = -10;
+      floor.name = 'floor';
+      this.group.add(floor);
+    }
+    let from = 0;
+    part.pebbles.count.forEach((n, i) => {
+      this.props.add(
+        `pebble${'ABC'[i]}`,
+        part.pebbles.matrix.subarray(from * 16, (from + n) * 16),
+        part.pebbles.shade.subarray(from, from + n),
+        n,
+      );
+      from += n;
+    });
+    this.waiting = this.waiting.filter((w) => {
+      if (!this.covers(w.x, w.z)) return true;
+      w.done();
+      return false;
+    });
+  }
+
+  private furnish(map: GameMap): void {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const at = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    const rad = Math.PI / 180;
+    const moving = map.tracks.some((t) => t.carts);
+    for (const prop of map.props) {
+      // Bars in front of running carts move, so the traps draw them.
+      if (prop.kind === 'bars' && moving) continue;
+      if (prop.kind === 'pickaxeProp') e.set(Math.PI / 2, 0, (prop.tilt?.[1] ?? 0) * rad, 'YXZ');
+      else if (prop.tilt) e.set(prop.tilt[0] * rad, prop.tilt[1] * rad, prop.tilt[2] * rad, 'YXZ');
+      else e.set(0, (prop.turn ?? 0) * rad, 0, 'YXZ');
+      const s = prop.scale ?? 1;
+      const st = prop.stretch ?? [1, 1, 1];
+      const y = prop.y ?? 0;
+      const lift = y < 1.2 ? groundHeight(prop.x, prop.z) : 0;
+      this.props.put(
+        prop.kind === 'pickaxeProp' ? 'pickaxe' : prop.kind,
+        m.compose(
+          at.set(prop.x, y + lift, prop.z),
+          q.setFromEuler(e),
+          scale.set(st[0] * s, st[1] * s, st[2] * s),
+        ),
+      );
+    }
+    for (const l of map.lights)
+      if (l.kind === 'lantern')
+        this.props.put('lantern', m.makeScale(1.25, 1.25, 1.25).setPosition(l.x, l.y + 0.32, l.z));
+  }
+
+  private layRails(rail: RailPath): void {
+    const rng = new Rng(71, 1);
+    const ties = Math.floor(rail.length / 0.62);
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const at = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    const spot = { x: 0, z: 0, angle: 0 };
+    for (let i = 0; i < ties; i++) {
+      rail.at(((i + 0.5) / ties) * rail.length, spot);
+      e.set(rng.range(-0.02, 0.02), spot.angle + rng.range(-0.05, 0.05), rng.range(-0.02, 0.02));
+      at.set(spot.x, groundHeight(spot.x, spot.z) + 0.012 + rng.range(-0.012, 0.008), spot.z);
+      scale.set(rng.range(0.94, 1.06), 1, rng.range(0.9, 1.15));
+      this.props.put('sleeper', m.compose(at, q.setFromEuler(e), scale), rng.range(0.82, 1.1));
+    }
+    const points = rail.points.map((v) => new THREE.Vector3(v.x, groundHeight(v.x, v.z) + 0.078, v.z));
+    const pieces = Math.max(1, Math.round(rail.length / RAIL_PIECE));
+    const unit = new THREE.Matrix4();
+    for (let i = 0; i < pieces; i++) {
+      const from = Math.floor((i / pieces) * (points.length - 1));
+      const to = Math.floor(((i + 1) / pieces) * (points.length - 1));
+      const part = points.slice(from, to + 1);
+      const mesh = new THREE.Mesh(
+        mergeStatic(
+          [-RAIL_GAUGE, RAIL_GAUGE].map((side) => ({ geometry: railGeometry(part, side), matrix: unit })),
+        ),
+        this.look.sculpt,
+      );
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.name = 'rail';
+      this.group.add(mesh);
+    }
+  }
+
+  /** Frees the memory. The shared materials stay. */
+  dispose(): void {
+    this.disposed = true;
+    this.factory.cancel(this.key);
+    this.props.dispose();
+    for (const o of this.group.children) if (o instanceof THREE.Mesh) o.geometry.dispose();
+  }
+}
+
+function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): GroundPlan {
+  return {
+    walls: field.walls,
+    cols: field.cols,
+    rows: field.rows,
+    cell: FIELD_CELL,
+    x0: field.x0,
+    z0: field.z0,
+    seed: mapSeed(map.id) * 0.37,
+    water: (map.realm?.places ?? []).map((p) => [...p.area, p.water] as const),
+    rails,
+    crystals: map.lights.filter((l) => l.kind === 'crystal').map((l) => [l.x, l.z, l.strength] as const),
+  };
+}

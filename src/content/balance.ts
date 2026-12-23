@@ -2,12 +2,12 @@
 
 export const FLOOR_FACTOR = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3.2] as const;
 export const LAYER_HEALTH = [1, 1.85, 3, 4.4, 6.2] as const;
-export const LAYER_DAMAGE = [1, 1.35, 1.75, 2.2, 2.7] as const;
+export const LAYER_DAMAGE = [1.15, 1.35, 1.75, 2.2, 2.7] as const;
 
 export const enemyHealthScale = (layer: number, floor: number): number =>
-  LAYER_HEALTH[layer - 1] * (1 + 0.16 * (FLOOR_FACTOR[floor - 1] - 1));
+  LAYER_HEALTH[layer - 1] * (1 + 0.75 * (FLOOR_FACTOR[floor - 1] - 1));
 export const enemyDamageScale = (layer: number, floor: number): number =>
-  LAYER_DAMAGE[layer - 1] * (1 + 0.09 * (FLOOR_FACTOR[floor - 1] - 1));
+  LAYER_DAMAGE[layer - 1] * (1 + 0.9 * (FLOOR_FACTOR[floor - 1] - 1));
 
 export const PLAYER = {
   radius: 0.42,
@@ -60,6 +60,8 @@ export const WAVES = {
   maxActive: 10,
   spawnGap: 0.28,
   budget: (wave: number): number => 3.5 + wave * 2,
+  /** Every room is one depth further down. Nobody grows in practice, so it has to be gentle. */
+  perDepth: 4,
   /** From this wave on, every second wave brings an elite. */
   eliteFrom: 5,
   /** The fight moves to another room after this many waves, with a potion as reward. */

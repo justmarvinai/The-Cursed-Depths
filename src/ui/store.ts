@@ -1,15 +1,43 @@
 import { create } from 'zustand';
+import type { Item } from '../content/items/types.ts';
 import { storage } from '../platform/storage.ts';
 import { loadRecords, type Records } from '../save/records.ts';
 import { loadSettings, type Settings, saveSettings } from '../save/settings.ts';
 
-export type Screen = 'loading' | 'title' | 'playing' | 'paused' | 'dead' | 'error';
+export type Screen =
+  | 'loading'
+  | 'title'
+  /** Dark for a moment, on the way to somewhere else. */
+  | 'passage'
+  | 'playing'
+  | 'paused'
+  | 'camp'
+  | 'map'
+  /** Equipment and character. */
+  | 'hero'
+  | 'trader'
+  /** A keepsake was picked up. */
+  | 'found'
+  | 'ending'
+  | 'dead'
+  | 'error';
 
-export interface Summary {
+export interface PracticeSummary {
+  mode: 'practice';
   wave: number;
   kills: number;
   time: number;
   best: boolean;
+}
+
+export interface WorldSummary {
+  mode: 'world';
+  place: string;
+  kills: number;
+  time: number;
+  deaths: number;
+  lost: number;
+  hard: boolean;
 }
 
 export interface Hud {
@@ -22,18 +50,50 @@ export interface Hud {
   drinking: number;
   wave: number;
   kills: number;
+  gold: number;
+  /** Id of the place, empty in practice rooms. */
+  place: string;
+  charLevel: number;
+  /** Share of the experience for the next level, 0 to 1. */
+  xp: number;
+  /** Attribute points that wait to be spent. */
+  points: number;
 }
+
+/** A piece that was just picked up. */
+export interface Find {
+  id: number;
+  item: Item;
+  better: boolean;
+}
+
+/** The saved game, as the title shows it. */
+export interface Saved {
+  place: string;
+  time: number;
+  hard: boolean;
+}
+
+export type BannerKind = 'wave' | 'cleared' | 'room' | 'place' | 'danger';
 
 interface UiState {
   screen: Screen;
   /** Loading progress, 0 to 1, and what is being done. */
   progress: number;
   step: string;
+  saved: Saved | null;
   hud: Hud;
-  banner: { id: number; text: string; kind: 'wave' | 'cleared' | 'room' } | null;
+  banner: { id: number; text: string; sub: string; kind: BannerKind } | null;
+  /** One line that helps for a moment. */
+  toast: { id: number; text: string } | null;
   /** Counts up when the player wants to drink but has nothing left. */
   emptyPotion: number;
-  summary: Summary | null;
+  found: { id: string; count: number; all: number } | null;
+  /** Counts up when a menu has changed something in the world: bought, put on, learned. */
+  changes: number;
+  /** The last pieces that were picked up, the newest at the end. */
+  finds: readonly Find[];
+  summary: PracticeSummary | WorldSummary | null;
   settings: Settings;
   records: Records;
   settingsOpen: boolean;
@@ -48,9 +108,27 @@ export const useUi = create<UiState>()((set, get) => ({
   screen: 'loading',
   progress: 0,
   step: '',
-  hud: { health: 100, maxHealth: 100, dash: 1, potions: 1, drinking: -1, wave: 0, kills: 0 },
+  saved: null,
+  hud: {
+    health: 100,
+    maxHealth: 100,
+    dash: 1,
+    potions: 1,
+    drinking: -1,
+    wave: 0,
+    kills: 0,
+    gold: 0,
+    place: '',
+    charLevel: 1,
+    xp: 0,
+    points: 0,
+  },
   emptyPotion: 0,
   banner: null,
+  toast: null,
+  found: null,
+  changes: 0,
+  finds: [],
   summary: null,
   settings: loadSettings(storage),
   records: loadRecords(storage),
@@ -65,3 +143,18 @@ export const useUi = create<UiState>()((set, get) => ({
     set({ settings });
   },
 }));
+
+let messages = 0;
+
+/** Large words in the middle of the screen. */
+export const announce = (text: string, kind: BannerKind, sub = ''): void =>
+  useUi.getState().set({ banner: { id: ++messages, text, sub, kind } });
+
+/** Shows a piece at the edge of the screen for a moment. */
+export const showFind = (item: Item, better: boolean): void => {
+  const { finds, set } = useUi.getState();
+  set({ finds: [...finds.slice(-3), { id: ++messages, item, better }] });
+};
+
+/** A short hint at the bottom of the screen. */
+export const hint = (text: string): void => useUi.getState().set({ toast: { id: ++messages, text } });

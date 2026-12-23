@@ -2,7 +2,7 @@
 
 Everything that has to be built for 1.0. Rules are in [GAME_DESIGN.md](GAME_DESIGN.md), formulas in [BALANCE.md](BALANCE.md).
 
-**Reading the numbers.** Health and damage are base values before layer and floor scaling, so enemies in different layers can be compared. A longsword light hit deals about 10. The player starts with 100 health. "Cost" is what the enemy uses up from a room's encounter budget. "From" is the first floor it appears on.
+**Reading the numbers.** Health and damage are base values before layer and floor scaling, so enemies in different layers can be compared. A longsword light hit deals about 10. The player starts with 100 health. "Cost" is what the enemy uses up from the budget of a pack. "From" is the lowest depth (1 to 10) of a place where it lives.
 
 ## Totals for 1.0
 
@@ -11,13 +11,13 @@ Everything that has to be built for 1.0. Rules are in [GAME_DESIGN.md](GAME_DESI
 | Enemy types                                              |         6 |                   30 |
 | Bosses                                                   |         1 |                    5 |
 | Trap types                                               |    3 to 4 |                   17 |
-| Room templates                                           |        27 |                  135 |
+| Places of the open world                                 |   about 9 |             about 45 |
 | Unique items                                             |    6 to 8 |                   38 |
 | Weapon classes                                           |         - |                    6 |
 | Armour families (each with 5 slots and 5 layer looks)    |         - |                    3 |
 | Music tracks (calm and combat versions) plus boss themes |     1 + 1 | 5 + 5, title, ending |
 
-Room templates per layer: 14 normal, 3 trap, 2 treasure, 2 elite, 2 secret, 1 merchant, 1 start, 1 exit, 1 boss arena. Mirroring gives up to four versions of each normal room.
+Every layer also gets about five camps, twenty chests, three seals, nine keepsakes, shortcuts and secret chambers.
 
 ---
 
@@ -45,9 +45,23 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 | Timber Guard   | groaning wood, raised door                   | Heavy attack, explosion or trap breaks the guard for 3.2 s. Or get behind it.            |
 | Lantern Bearer | backwards choir, red circle around it        | Kill it first. It is slower than you. Its circle of purple light shows whom it supports. |
 
-**Finished rooms:** Rail Hub, Powder Store, Spike Gallery, Cart Crossing, Fallen Hall, Deep Shaft. Milestone 3 adds the other 21.
+**The nine places** (all in `src/content/mine`):
 
-**Boss: The Cursed Foreman.** Arena: rail hub with four wooden pillars.
+| Depth | Place            | Mood and special things                                                             |
+| ----: | ---------------- | ----------------------------------------------------------------------------------- |
+|     1 | Old Adit         | The collapsed entrance, warm lamps, first camp. A lever gate leads to it from below |
+|     2 | Rail Hub         | The big crossing of the rails. Ways in all directions                               |
+|     3 | Powder Store     | Kegs everywhere. Camp, **first seal**                                               |
+|     4 | Spike Gallery    | Old traps in narrow halls, several ways around them                                 |
+|     5 | Cart Crossing    | Carts still run here. Camp in the middle of the mine                                |
+|     6 | Fallen Hall      | The ceiling comes down. **Second seal**, lever gate to the Old Adit                 |
+|     7 | Drowned Quarters | The flooded home of the workers. Camp, Lantern Bearers                              |
+|     8 | Deep Shaft       | The hole where the digging began to go wrong. **Third seal**, lever gate            |
+|     9 | Crystal Vein     | The curse grows openly. Last camp, elites, the Foreman's Gate and the way down      |
+
+**Keepsakes:** a lamp, a whistle, a pipe, a doll, boots, a ring, a letter, a pickaxe and a hammer. Each has a short text in `src/content/text/en.ts`.
+
+**Boss: The Cursed Foreman.** Arena: a hall behind the Foreman's Gate with rails and four wooden pillars.
 
 1. _Shift start (100-65 %)._ Three-hit hammer combo with a delayed third hit. Shockwave line on the ground.
 2. _Overtime (65-30 %)._ Rings his bell and mine carts cross the arena on marked rails. A cart that hits him stuns him.
@@ -137,7 +151,7 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 | Tomb Guardian    | defender |    120 |     20 |  5.5 |    6 | Parries light combos. Heavy attacks or attacks from behind work.                             |
 | Grave Singer     | support  |     44 |      8 |    4 |    6 | Links two enemies so they share damage.                                                      |
 
-From floor 7, corrupted versions of enemies from earlier layers join.
+From depth 7, corrupted versions of enemies from earlier layers join.
 
 **Traps:** void cracks, gravity wells, moving darkness that hides everything outside the lantern's light.
 
@@ -171,14 +185,24 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 
 ## Weapon classes
 
-| Class        | Speed     | Reach      | Damage per hit | Signature                                      |
-| ------------ | --------- | ---------- | -------------- | ---------------------------------------------- |
-| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a quick lunge.        |
-| Longsword    | medium    | medium     | 10             | The standard GDD combo.                        |
-| Greatsword   | slow      | long       | 19             | Two-hit combo, wide arcs, breaks poise.        |
-| Twin Daggers | very fast | very short | 5              | Five-hit combo, +10 % crit. Heavy throws both. |
-| War Hammer   | slow      | short      | 22             | Ground shockwave, strongest guard break.       |
-| Spear        | medium    | very long  | 10             | Narrow thrusts. Heavy sweeps in a circle.      |
+| Class        | Speed     | Reach      | Damage per hit | Signature                                                       |
+| ------------ | --------- | ---------- | -------------- | --------------------------------------------------------------- |
+| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.       |
+| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                          |
+| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.            |
+| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return. |
+| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle. |
+| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.            |
+
+## Armour and accessories
+
+| Family  | Armour                        | Comes with                                  |
+| ------- | ----------------------------- | ------------------------------------------- |
+| Leather | 60 %                          | +1.5 % movement speed, +2 % critical chance |
+| Chain   | 100 % (4, 7, 3, 5, 3 by slot) | +3 health                                   |
+| Plate   | 200 %                         | the dash returns 3 % later                  |
+
+The numbers count for each piece. Accessories: ring +8 % critical damage, amulet +10 health, charm +8 % gold found.
 
 ## Affixes
 
@@ -204,9 +228,11 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 |         | Health on critical hit                   | +1 to +5              |
 |         | Health on kill                           | +1 to +6              |
 
+A piece of level 1 has the lower number, one of level 50 the upper one, and the first levels bring the biggest steps. Rare, Epic and Legendary pieces roll 8, 18 and 25 % stronger bonuses. Resistance to frost appears from layer 2 on, to poison from layer 4 on. Two words of the name come from the bonuses: "Sharp Longsword of the Hare" has damage and movement speed.
+
 ## Unique items
 
-Uniques are Legendary, with one fixed effect plus three random affixes. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
 | Layer | Item                       | Slot         | Effect                                                           |
 | ----: | -------------------------- | ------------ | ---------------------------------------------------------------- |
@@ -214,10 +240,10 @@ Uniques are Legendary, with one fixed effect plus three random affixes. **G** ma
 |     1 | Ring of Blood **G**        | accessory    | Critical hits heal 2, doubled below half health.                 |
 |     1 | Gloves of Rage **G**       | gloves       | +15 % attack speed, rising to +30 % during an unbroken combo.    |
 |     1 | Helm of the Guardian **G** | helmet       | 10 % less damage taken. Blocks one hit completely every 20 s.    |
-|     1 | Foreman's Maul **B**       | war hammer   | Heavy attacks send out a second shockwave.                       |
-|     1 | Canary's Cage              | accessory    | A last-moment dash slows time for 0.6 s.                         |
-|     1 | Miner's Last Lamp          | accessory    | Shows secret rooms and chests on the map.                        |
-|     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers drop a small charge.       |
+|     1 | Foreman's Maul **B**       | war hammer   | +20 % heavy damage. The ground shakes a second time.             |
+|     1 | Canary's Cage              | accessory    | A last-moment dash slows everything else for 0.6 s.              |
+|     1 | Miner's Last Lamp          | accessory    | +25 % gold. The map shows secrets and chests within 40 m.        |
+|     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers leave a small charge.      |
 |     2 | Frost Amulet **G**         | accessory    | Attacks chill enemies.                                           |
 |     2 | Blade of the Gale **G**    | longsword    | Lower base damage. Every third attack sends out a wind blade.    |
 |     2 | Warden's Spear **B**       | spear        | Thrusts leave ice spikes behind the target.                      |
@@ -246,9 +272,9 @@ Uniques are Legendary, with one fixed effect plus three random affixes. **G** ma
 |     5 | Hollow Mantle              | chest        | The dash becomes a teleport through enemies.                     |
 |     5 | Echo Ring                  | accessory    | Every fifth attack is repeated by a shadow.                      |
 |     5 | Gravebound Gauntlets       | gloves       | Kills call a shade that fights for 6 s.                          |
-|     5 | Lanternbearer's Grace      | accessory    | Survive one deadly hit per floor with 1 health.                  |
-|     5 | Gravedigger's Pick         | war hammer   | Damage grows with every room cleared since you found it.         |
+|     5 | Lanternbearer's Grace      | accessory    | Survive one deadly hit with 1 health. Returns at a camp.         |
+|     5 | Gravedigger's Pick         | war hammer   | Damage grows with every pack beaten since you found it.          |
 
-The final boss has no equipment reward because the run ends there. Its reward is the ending. Layer 5 uniques drop from its special chests and elites.
+The final boss has no equipment reward because the game ends there. Its reward is the ending. Layer 5 uniques drop from its special chests and elites.
 
 Uniques from the current layer are three times as likely. All others can still drop, as the GDD asks.

@@ -72,7 +72,7 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 5. **Compress** and write one file per model.
 6. **Review:** an automatic turntable image from the front, side, back and game camera.
 
-Vertex budgets: hero 14,000 including equipment, enemies 6,000 to 10,000, bosses 25,000, props 300 to 3,000.
+Vertex budgets: hero 13,000 plus 2,000 to 8,000 for each piece of equipment (hidden parts of the body are not drawn), enemies 6,000 to 10,000, bosses 25,000, props 300 to 3,000, the trader with cart and mole 48,000 because there is only one.
 
 ### Animation
 
@@ -84,7 +84,13 @@ Vertex budgets: hero 14,000 including equipment, enemies 6,000 to 10,000, bosses
 
 ### Equipment on the body
 
-Three armour families (leather, chain, heavy) are sculpted for each of the five body slots. Each has five looks, one per layer, through different parts, materials and trim. Unique items get their own parts. The hero's red cloth is always visible, so the player never loses sight of the character.
+Three armour families (leather, chain, plate) are sculpted for each of the five body slots. That is 15 parts, all on the same skeleton, so every mix fits. Each family will get a new look in each layer, through different parts, materials and trim. Unique items have their own parts. The hero's red cloth is always visible, so the player never loses sight of the character: a helmet pushes the hood back, but the cape stays.
+
+Each weapon class has its own stance and its own attack clips (`heroStyles.ts`). The pictures of the pieces in the bag are taken from the same models while the game runs (`portraits.ts`), so they always match.
+
+### Loot
+
+A piece lies on the ground as it is, with a ring, a beam and its name. Common pieces have no beam. The beam grows from uncommon to legendary, and the shape of the frame in the bag changes as well: plain, cut corners, small gems, thorns, golden thorns. So rarity never depends on colour alone.
 
 ## Surfaces
 
@@ -102,24 +108,22 @@ Textures are written by shaders at start: cracked stone, wet rock, wood grain, r
 
 ## Interface
 
-Chosen by the owner from pictures of a commercial interface pack (Synty "Dark Fantasy HUD"). We follow its style, but every shape is our own drawing. Never copy, trace or embed files of that pack.
+Dark, calm and warm **(D18)**. The interface must never look louder than the world behind it.
 
-- **Material:** carved iron and bone with hard edges. Pale light from above, **red light from below**, almost black inside, sometimes dark teal.
-- **Ornaments:** horned skulls, thorns, bone teeth, spears, red diamonds, thorn branches, torn cloth below keys.
-- **Backgrounds:** black above, deep red below, a few glowing embers.
-- **Text:** Pirata One for titles only. Manuale for everything that must be read quickly, numbers included. Bone white, gold for rewards and records.
-- **States:** black = idle, dark red = mouse or keyboard is on it, bright red = chosen.
+- **Material:** nearly black panels with a fine double line in old gold, small ornaments only in the corners and at titles.
+- **HUD:** a slim red health bar with a dash sign at its left end, potions beside it. Round minimap with a metal ring. Nothing else during play.
+- **Text:** Grenze Gotisch for titles only. Alegreya for everything that must be read quickly, Alegreya SC for names and buttons. Bone white, gold for rewards and records.
+- **States:** quiet = idle, brighter edge and gold text = mouse or keyboard is on it, filled = chosen.
+- **The golden mouse pointer stays** (wish of the owner and the friend).
 - **Only what the game needs.** No bar, slot or frame without a use.
 
 All ornaments come from the forge in `src/ui/forge`. It builds small low-poly solids (rods, thorns, horns, rims, gems, skulls), lights them and writes vector pictures. `drawings.ts` lists them all. Styles use them as `var(--art-name)`, components as `<Art name="..." />`. Frames are cut into nine parts (`border-image`), so they fit any size.
 
-| Part                        | Used now               | Later                              |
-| --------------------------- | ---------------------- | ---------------------------------- |
-| Panel, crest, plaque        | Pause, settings, error | Inventory, merchant, map, records  |
-| Slot, flask, torn tag       | Potions                | Equipment, abilities               |
-| Orb                         | Health, dash           | Class resource, if a class has one |
-| Long bar with points        | Loading, elites        | Boss health, XP                    |
-| Spears                      | Title, banners         | Layer names, boss names            |
-| Emblem with diamond         | Wave number            | Depth and character level          |
-| Buttons, tabs, slider, list | All menus              | All menus                          |
-| Red strip with round sign   | "Press any key"        | "Press E to open"                  |
+| Part                       | Used for                              |
+| -------------------------- | ------------------------------------- |
+| Panel, crest, line         | Pause, settings, camp, map, stories   |
+| Bar                        | Health, loading, elites, later bosses |
+| Flask, coin, key, map sign | HUD, camp, merchant                   |
+| Slots                      | A frame for each rarity, empty slots  |
+| Map ring                   | Minimap                               |
+| Pointer                    | The golden mouse pointer              |

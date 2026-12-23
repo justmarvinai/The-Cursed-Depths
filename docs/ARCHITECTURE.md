@@ -31,12 +31,14 @@ src/
     entities/   player, enemies, elites
     room/       distance map, traps
     ai/         behaviours, attack tokens, steering, boss scripts
-    dungeon/    floor generator, templates, encounters, doors
-    items/      item rolls, affixes, inventory, loot tables
-    run/        waves, encounter budget, later run state and progression
-  content/    Data only: enemies, bosses, items, rooms, layers, balance, texts
+    realm/      the open world: packs, ambushes, camps, chests, gates, fog, state of a game
+    items/      rolling pieces, bag and equipment, the numbers of the hero, loot on the ground
+    run/        encounter budget, practice waves
+  content/    Data only: enemies, bosses, items, balance, texts
+    mine/       the Old Mine: nine places, written by hand
+    rooms/      the six practice rooms, which are also parts of the mine
   render/     Shows the simulation. Reads it, never changes it.
-    scene/      room building, camera, lights, layer looks
+    scene/      building the world in squares, camera, lights, camps, chests and gates
     characters/ skeletons, animation, equipment on the body
     fx/         particles, trails, decals, screen effects
     materials/  shaders and procedural textures
@@ -45,15 +47,16 @@ src/
     forge/      draws all ornaments of the interface as vector pictures
   input/      keyboard and mouse to actions, rebinding
   platform/   storage, fullscreen, quit. Browser now, Electron later.
-  app/        start-up, screens, loading, room changes, the test bot
+  save/       settings, records, saved games and their migrations
+  app/        start-up, screens, loading, passages, automatic saving, the test bot
 art/          Asset generators (sculpts, skeletons, icons), run at build time
 tests/        unit, simulation, browser
 ```
 
 **Main rule:** `sim` imports nothing from `render`, `ui`, `audio` or `three`. A test enforces it. This gives us:
 
-- combat and dungeon tests in milliseconds, without a browser
-- a bot that plays thousands of runs for balancing
+- combat and world tests in milliseconds, without a browser
+- a traveller that plays the whole mine for balancing
 - saves that contain only plain data
 - visuals that can change without breaking rules
 
@@ -71,35 +74,57 @@ input -> actions -> sim.step() 0..n times at a fixed 60 Hz -> events
 
 ### Randomness
 
-One run seed feeds separate streams for dungeon, encounters, loot, AI and effects. A cosmetic change therefore never alters loot, and any bug can be replayed from its seed. `Math.random` is banned in `sim`.
+The seed of a game feeds separate streams for packs, encounters, loot, AI and effects. A cosmetic change therefore never alters loot, and any bug can be replayed from its seed. `Math.random` is banned in `sim`.
 
 ### Collision
 
-Characters are circles. Each room has one distance map with a cell size of 0.2 m that stores how far the nearest wall or prop is. Collision, navigation and the visible rock walls all read the same map, so what you see is what you bump into. Attacks are arcs, capsules and circles tested on the ground plane. Fast movement is split into small steps so nothing passes through walls. Height exists only visually, except for flying enemies, which ignore ground traps.
+Characters are circles. Each map has one distance map with a cell size of 0.2 m that stores how far the nearest wall or prop is. Collision, navigation and the visible rock walls all read the same map, so what you see is what you bump into. Attacks are arcs, capsules and circles tested on the ground plane. Fast movement is split into small steps so nothing passes through walls. Height exists only visually, except for flying enemies, which ignore ground traps.
 
 ### Enemy AI
 
-Each enemy is a small state machine: spawn, approach, position, wind-up, attack, recover, stagger, die. A room director hands out attack tokens and spreads enemies around the player. Navigation uses a flow field per room, updated a few times per second and shared by all enemies.
+Each enemy is a small state machine: spawn, approach, position, wind-up, attack, recover, stagger, die. A room director hands out attack tokens and spreads enemies around the player. Navigation uses one flow field around the hero, updated a few times per second and shared by all enemies.
 
-### Changing rooms
+### The open world
 
-The simulation says `roomDone` and waits. The game builds the next room in the background in small pieces, so pictures keep coming. After 2.3 seconds, and only when the room is ready, the picture fades out, the room is exchanged and the picture fades in. Lights are moved, never added, and every shader was compiled while loading. A browser test plays through several rooms.
+- **Data.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe nine places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. `oldMine.ts` joins them and fills the space between with lamps, crystals and debris (`dress.ts`).
+- **Rules.** `sim/realm/realm.ts` holds everything that lasts: camps, chests, gates, seals, keepsakes, upgrades, explored ground. `packs.ts` wakes and puts to sleep the enemies around the hero, so 125 enemies cost no more than the few nearby. `ambush.ts` runs the fights at the seals.
+- **Picture.** `render/scene/worldMesh.ts` cuts the map into squares of 16 m. Web Workers build rock, floor and pebbles, always the square next that is closest to the hero. A finished square stays. The whole mine is ready after a while in the background, and nobody ever waits except at the start and after fast travel.
+- **Lights.** The pool moves to the lamps closest to the camera. Lights are never added.
+- **Places** differ through data only: mood (light, fog, colours), a small texture with rock colour and curse for each place, and water. No new shader.
+
+### Items and the numbers of the hero
+
+- A piece is small and plain: base, rarity, level, bonuses, maybe a unique effect. `items/roll.ts` makes it from its own random stream.
+- `items/stats.ts` adds up everything that is worn plus attributes, camp upgrades and keepsakes into one `Stats` object. Combat only reads that object.
+- `items/actions.ts` has everything a player can do with pieces: put on, take off, break down, buy, sell, spend points. The interface calls these rules through `game.act`, never changes anything itself, and the tests use the same functions.
+- Uniques: numbers in `content/items/uniques.ts` (`POWERS`), effects where they happen in `sim`.
+- `render/characters/outfit.ts` dresses the hero: all parts share one skeleton. `render/portraits.ts` is a small second scene for the hero in the equipment screen and for the pictures of the pieces.
+
+### Finding a way
+
+Enemies follow one field of directions around the hero (`sim/ai/flow.ts`, 42 x 36 m, 0.65 ms, six times a second). Narrow gaps cost extra, so nobody squeezes through where they could get stuck. Whoever finds no way for 4 seconds digs in and comes up near the hero.
+
+### Passages
+
+Fast travel, waking up, practice rooms and "Continue" all use one way: fade out, exchange or move, wait until the surroundings are built, fade in. See `pass` in `app/game.ts`. A browser test walks through all places.
 
 ### Traps
 
-`sim/room/hazards.ts` owns all traps of a room and tells everything through events: clicked, struck, lit, warned, fell. `render/scene/trapView.ts` shows them, `render/fx/hazardEffects.ts` adds markers and particles, `audio/reactions.ts` the sound. A new trap needs all four places and a warning in each.
+`sim/room/hazards.ts` owns all traps of a map and tells everything through events: clicked, struck, lit, warned, fell. `render/scene/trapView.ts` shows them, `render/fx/hazardEffects.ts` adds markers and particles, `audio/reactions.ts` the sound. A new trap needs all four places and a warning in each.
 
 ## Assets: all generated from code
 
 The look test (images in [concepts/](concepts/)) proved the method and gave real numbers: a full room with characters took about 8 seconds to generate on one CPU thread. That is fine for a build step and too slow for a loading screen, so work is split:
 
-| Asset                                      | When                                      | How                                                                                       |
-| ------------------------------------------ | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Characters, bosses, weapons, armour, props | **Build time** (`npm run bake`)           | Sculpted as signed distance fields, meshed, given bones and ambient occlusion, compressed |
-| Item icons                                 | Build time                                | Rendered from the same models, so icons always match                                      |
-| Rock walls and floors                      | **While loading a floor**, in Web Workers | From the room template, so 135 rooms need no download                                     |
-| Surface textures                           | At start, on the GPU                      | Shaders write colour, normal and roughness maps                                           |
-| Sounds and music                           | At start, in the background               | Synthesised into memory                                                                   |
+| Asset                                      | When                              | How                                                                                       |
+| ------------------------------------------ | --------------------------------- | ----------------------------------------------------------------------------------------- |
+| Characters, bosses, weapons, armour, props | **Build time** (`npm run bake`)   | Sculpted as signed distance fields, meshed, given bones and ambient occlusion, compressed |
+| Item icons                                 | In the background after the start | Photographed from the same models (`portraits.ts`), so icons always match                 |
+| Rock walls and floors                      | **While playing**, in Web Workers | From the map data, so whole worlds need no download                                       |
+| Surface textures                           | At start, on the GPU              | Shaders write colour, normal and roughness maps                                           |
+| Sounds and music                           | At start, in the background       | Synthesised into memory                                                                   |
+
+A model file stores only the difference of every number to a guess from its neighbours, and gzip packs the rest (`shared/modelFormat.ts`). That made the models 43 % smaller without any loss.
 
 Baked files are not committed. The build creates them and caches by content hash, so unchanged models are skipped. Vercel Hobby builds allow 45 minutes on 2 CPU cores; our target is under 5.
 
@@ -109,36 +134,37 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-**Measured in milestone 2** (High, wave 11, 11 to 13 enemies, all six rooms): 1.19 to 1.29 million triangles and 132 to 160 draw calls. One game step takes 0.04 ms on average in Node, 12 ms at worst in a single step. The download is 4.9 MB, 4.1 MB of it models. No shader is compiled after loading. Frame rates could not be measured, because the development container has no graphics card.
+**Measured in milestone 4** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): 1.12 to 1.52 million triangles on average, 1.6 million at most in the Drowned Quarters, and 213 to 285 draw calls. No shader is compiled after loading, not even for the equipment screen. The download is 7.6 MB, 6.8 of them models. Frame rates could not be measured, because the development container has no graphics card.
 
 | Measure            | Budget                                                       |
 | ------------------ | ------------------------------------------------------------ |
 | Frame rate         | 60 fps, never below 50 in the busiest boss moment            |
 | Simulation         | 2 ms per frame                                               |
 | Draw calls         | 300 including shadows                                        |
-| Triangles          | 1,400,000 including shadows (was 1,200,000 before 0.2)       |
+| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)       |
 | Lights             | fixed pool: 12 point lights, 3 with shadows                  |
-| First download     | under 5 MB (was 3 before 0.2), later layers load during play |
-| Full game download | under 25 MB                                                  |
-| Floor loading      | under 2 s                                                    |
-| Memory             | under 700 MB, stable after 50 floors                         |
+| First download     | under 9 MB (was 5 before 0.3), later layers load during play |
+| Full game download | under 30 MB                                                  |
+| Fast travel        | under 2 s                                                    |
+| Memory             | under 900 MB, stable after hours                             |
 
 Rules that keep it there:
 
 - The number of lights never changes at runtime. In three.js that would recompile shaders and stutter. Unused lights are set to zero.
 - All shaders are compiled behind the loading screen.
 - Repeated props use instancing. Particles, decals, projectiles and damage numbers come from pools.
-- Models carry a second, simple set of triangles for shadows, and lamps take turns redrawing theirs.
+- Models carry a second, simple set of triangles for shadows, and lamps take turns redrawing theirs. The rock has one as well (`simplify` in `chunkMesher.ts`), which saves a quarter of all triangles.
 - Planned for milestone 10: the render scale adapts automatically on slow machines.
 - Quality levels: Low, Medium, High, Ultra. They change resolution, shadows, ambient occlusion and particle count, never gameplay information.
 
 ## Saving
 
 - One `SaveStorage` interface. In the browser it uses `localStorage`, because writes finish immediately even while the page is closing. In Electron it will write a file.
-- Three separate records: run, records (statistics), settings. A broken run can never destroy the statistics.
-- The run is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
+- Three separate records: game, records (practice), settings. A broken game can never destroy the others.
+- The game (`save/run.ts`) is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
+- `app/saver.ts` saves every 20 seconds, soon after important things, and when the page is hidden or closed. A death is written before the death screen appears.
 - Every save has a version, and each format change ships with a migration and a test.
-- Expected size: under 50 KB.
+- Size: 2 to 3 KB for the world, about 7 KB with a full bag. The explored ground is stored as bits.
 - The browser is asked to keep the data permanently. Clearing browser data still deletes it, so settings offer export and import as a file.
 
 **Saves belong to one web address.** A Vercel preview address and the production address have separate saves. Save tests should use the same address each time, not the one-off address of a single deployment.
@@ -169,4 +195,4 @@ Not part of 1.0, but nothing may block it:
 
 - Lost graphics context: pause, restore, continue.
 - No WebGL 2: a clear message with help instead of a black screen.
-- A crash inside the simulation saves the run, shows a friendly screen with seed and version, and offers to continue from the last room.
+- A crash inside the simulation shows a friendly screen with the message, and the last automatic save stays.

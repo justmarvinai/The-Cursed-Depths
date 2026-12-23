@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
-import type { RoomTemplate } from '../content/rooms.ts';
+import type { GameMap } from '../content/map.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { RoomField } from '../sim/room/field.ts';
@@ -14,9 +14,15 @@ import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
+import { Portraits } from './portraits.ts';
 import type { Quality } from './quality.ts';
-import { type BuiltRoom, groundHeight } from './scene/roomMesh.ts';
+import { groundHeight } from './scene/ground.ts';
+import { PLAIN_MOOD } from './scene/lights.ts';
+import { LootView } from './scene/lootView.ts';
+import { RealmView } from './scene/realmView.ts';
+import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
+import type { WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
 /** Height at which the mouse is read: chest level feels right from this camera. */
@@ -30,6 +36,10 @@ export class GameView {
   hero!: HeroActor;
   effects!: Effects;
   traps!: TrapView;
+  realm!: RealmView;
+  loot!: LootView;
+  trader!: TraderView;
+  portraits!: Portraits;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
@@ -47,19 +57,42 @@ export class GameView {
   private readonly ray = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
   private readonly aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -AIM_HEIGHT);
+  private readonly icons: Map<string, string>;
   private hurt = 0;
+  private slow = 0;
+  /** The place whose light and air are shown. */
+  private place = '';
 
-  constructor(canvas: HTMLCanvasElement, library: ModelLibrary, quality: Quality) {
+  /** `icons` holds the painted pictures of all pieces. They outlive a change of the quality. */
+  constructor(
+    canvas: HTMLCanvasElement,
+    library: ModelLibrary,
+    quality: Quality,
+    icons: Map<string, string>,
+  ) {
+    this.icons = icons;
     this.stage = new Stage(canvas, library, quality);
   }
 
-  async load(template: RoomTemplate, field: RoomField, particles: number): Promise<void> {
+  /** Builds everything. The surroundings of the point come first. */
+  async load(map: GameMap, field: RoomField, particles: number, x: number, z: number): Promise<void> {
     const { stage } = this;
-    await stage.load(template, field);
+    this.camera.roomy = map.realm !== undefined;
+    await stage.load(map, field, x, z);
     const { library, detail } = stage;
     this.hero = new HeroActor(library, detail);
     this.traps = new TrapView(library, detail);
-    stage.scene.add(this.hero.group, this.traps.group, this.debug.mesh);
+    this.realm = new RealmView(library, stage.look.sculpt, stage.lights);
+    this.loot = new LootView(library, detail);
+    this.trader = new TraderView(library, detail, stage.lights);
+    stage.scene.add(
+      this.hero.group,
+      this.traps.group,
+      this.realm.group,
+      this.loot.group,
+      this.trader.group,
+      this.debug.mesh,
+    );
     for (const kind of ENEMY_KINDS)
       for (let i = 0; i < poolSize(kind); i++) this.free[kind].push(this.createActor(kind));
     const crystal = new THREE.MeshStandardMaterial({
@@ -78,18 +111,26 @@ export class GameView {
       particles,
     );
     stage.scene.add(this.effects.group);
-    this.warmUp(template, field);
+    this.portraits = new Portraits(stage.renderer, library, detail, stage.scene.environment, this.icons);
+    this.warmUp(map, field);
   }
 
-  /** Builds another room in the background. */
-  prepare(template: RoomTemplate, field: RoomField): Promise<BuiltRoom> {
-    return this.stage.prepare(template, field);
+  /** Builds another map in the background. */
+  prepare(map: GameMap, field: RoomField, x = map.start[0], z = map.start[1]): Promise<WorldMesh> {
+    return this.stage.prepare(map, field, x, z);
   }
 
-  /** Moves into a room that is ready. */
-  enter(template: RoomTemplate, room: BuiltRoom): void {
-    this.stage.show(template, room);
+  /** Moves into a map that is ready. */
+  enter(map: GameMap, field: RoomField, mesh: WorldMesh): void {
+    this.camera.roomy = map.realm !== undefined;
+    this.stage.show(map, field, mesh);
     this.reset();
+  }
+
+  /** The hero is suddenly somewhere else. */
+  jump(x: number, z: number): void {
+    this.camera.snap(x, z);
+    this.stage.jump();
   }
 
   private createActor(kind: EnemyKind): EnemyActor {
@@ -100,13 +141,14 @@ export class GameView {
   }
 
   /** Shows everything once, so nothing has to be prepared for the first time in the middle of a fight. */
-  private warmUp(template: RoomTemplate, field: RoomField): void {
-    const world = new World(1, template, field);
+  private warmUp(map: GameMap, field: RoomField): void {
+    const world = new World(1, map, field);
+    const { x, z } = world.player;
     ENEMY_KINDS.forEach((kind, i) => {
-      world.spawn(kind, -5 + i * 2, (i % 2) * 2);
+      world.spawn(kind, x - 5 + i * 2, z + (i % 2) * 2);
     });
-    this.camera.snap(0, 0);
-    this.update(world, 1, 1 / 60, 0, 0);
+    this.camera.snap(x, z);
+    this.update(world, 1, 1 / 60, x, z);
     // Whatever is hidden now will be needed at some point. Drawing it once prepares its shader.
     const hidden: THREE.Object3D[] = [];
     const culled: THREE.Object3D[] = [];
@@ -119,6 +161,7 @@ export class GameView {
     this.stage.render(1 / 60);
     for (const o of hidden) o.visible = false;
     for (const o of culled) o.frustumCulled = true;
+    this.portraits.warmUp(world.player);
     this.reset();
   }
 
@@ -127,8 +170,10 @@ export class GameView {
     for (const [id, a] of this.active) this.release(id, a);
     this.effects.clear();
     this.hero.reset();
+    this.trader.reset();
     this.hurt = 0;
-    if (this.camera.focus) this.camera.snap(0, 0);
+    this.place = '';
+    if (this.camera.focus) this.jump(0, 0);
   }
 
   private release(id: number, a: { actor: EnemyActor; kind: EnemyKind }): void {
@@ -147,6 +192,8 @@ export class GameView {
       this.hero.hurt(event.angle, world.player.facing, event.heavy);
       this.hurt = Math.min(1, this.hurt + (event.heavy ? 0.9 : 0.55));
     }
+    if (event.type === 'trader') this.trader.greet();
+    else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
     this.effects.handle(event, world);
   }
 
@@ -191,7 +238,13 @@ export class GameView {
     for (const [id, a] of this.active) if (!this.seen.has(id)) this.release(id, a);
 
     this.traps.update(world, alpha, dt);
+    this.realm.update(world, dt);
+    this.trader.update(world, dt);
+    this.effects.beams.begin(dt);
+    this.loot.update(world, this.effects.beams, this.stage.time.value);
+    this.breathe(world);
     this.effects.update(world, this.hero, this.traps, alpha, dt);
+    this.effects.beams.end();
     if (this.debug.mesh.visible) this.debug.update(world);
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
@@ -199,6 +252,20 @@ export class GameView {
     this.stage.post.set('uHurt', this.hurt * this.flashScale);
     this.stage.post.set('uLow', share < 0.35 ? (0.35 - share) / 0.35 : 0);
     this.stage.post.set('uFade', this.fade);
+    this.slow += ((world.slow > 0 ? 1 : 0) - this.slow) * Math.min(1, dt * 9);
+    this.stage.post.set('uSlow', this.slow);
+  }
+
+  /** Every place has its own light and air. They change slowly while walking. */
+  private breathe(world: World): void {
+    const place = world.realm?.place;
+    const id = place?.id ?? 'none';
+    if (id === this.place) return;
+    const mood = place?.mood ?? PLAIN_MOOD;
+    const now = this.place === '';
+    this.stage.lights.setMood(mood, now);
+    this.stage.atmosphere.setMist(mood.mist, now);
+    this.place = id;
   }
 
   render(dt: number): void {

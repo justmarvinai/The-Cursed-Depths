@@ -17,8 +17,16 @@ export interface TestApi {
   /** The same without drawing. */
   bot: TestApi['play'];
   draw(): void;
-  /** Goes to another room and waits until the hero stands in it. */
+  /** Goes to another practice room and waits until the hero stands in it. */
   visit(room: string): Promise<void>;
+  /** Goes to a point of the open world and waits until everything around it is built. */
+  go(x: number, z: number): Promise<void>;
+  /** Waits until the picture is back after a passage. */
+  settle(): Promise<void>;
+  /** Starts a new game in the open world and waits for it. */
+  begin(hard?: boolean, seed?: number): Promise<void>;
+  /** Presses the key for using things. */
+  use(): void;
 }
 
 declare global {
@@ -32,17 +40,20 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
   game.drawEvery = Number(params.get('draw') ?? 0);
   const bot = new Bot(0.85);
   const read = game.input.read.bind(game.input);
-  let auto: 'off' | 'fight' | 'stand' = 'off';
+  let auto: 'off' | 'fight' | 'stand' | 'use' = 'off';
   game.input.read = (out, x, z) => {
     if (auto === 'off') read(out, x, z);
-    else Object.assign(out, auto === 'fight' ? bot.play(game.world) : { ...idleInput(), aimX: x, aimZ: z });
+    else if (auto === 'use') {
+      Object.assign(out, idleInput(), { aimX: x, aimZ: z, interact: true });
+      auto = 'stand';
+    } else Object.assign(out, auto === 'fight' ? bot.play(game.world) : { ...idleInput(), aimX: x, aimZ: z });
   };
   window.__cd = {
     game,
     ui: useUi,
     play(seconds, options = {}) {
       this.bot(seconds, options);
-      game.view.render(1 / 60);
+      game.draw(1 / 60);
     },
     bot(seconds, options = {}) {
       auto = (options.fight ?? true) ? 'fight' : 'stand';
@@ -53,14 +64,34 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
       }
       auto = 'off';
     },
-    draw: () => game.view.render(1 / 60),
+    draw: () => game.draw(1 / 60),
+    async settle() {
+      // Real time passes here, because the workers build in real time.
+      while (game.travelling || game.view.fade < 0.99) {
+        await new Promise((done) => setTimeout(done, 16));
+        if (game.manual) game.tick(1 / 30);
+        if (useUi.getState().screen === 'error') throw new Error(useUi.getState().error);
+        if (useUi.getState().screen === 'dead') return;
+      }
+    },
     async visit(room) {
       game.visit(room);
-      while (game.world.template.id !== room) {
-        await new Promise((done) => setTimeout(done, 20));
-        if (game.manual) game.tick(1 / 60);
-      }
+      await this.settle();
       if (game.manual) this.bot(0.6, { fight: false });
+    },
+    async go(x, z) {
+      game.teleport(x, z);
+      await this.settle();
+      if (game.manual) this.bot(0.3, { fight: false });
+    },
+    async begin(hard = false, seed = 7) {
+      game.newGame(hard, seed);
+      await this.settle();
+    },
+    use() {
+      auto = 'use';
+      for (let i = 0; i < 3; i++) game.tick(1 / 60);
+      auto = 'off';
     },
   };
 }

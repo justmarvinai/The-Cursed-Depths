@@ -1,0 +1,220 @@
+import * as THREE from 'three';
+import { CHEST, LEVER } from '../../content/realm.ts';
+import { clamp, smoothstep } from '../../shared/math.ts';
+import type { Realm } from '../../sim/realm/realm.ts';
+import type { World } from '../../sim/world.ts';
+import type { ModelLibrary } from '../models/library.ts';
+import { castSimpleShadow } from '../models/shadowRange.ts';
+import { groundHeight } from './ground.ts';
+import type { WorldLights } from './lights.ts';
+
+const RAD = Math.PI / 180;
+/** Bars and gates sink this deep, so nothing of them remains to be seen. */
+const DEEP = 3.15;
+const MOST_COINS = 48;
+/** Where the lid of a chest hangs, by size. */
+const HINGE = { chest: { y: 0.44, z: -0.32 }, strongbox: { y: 0.44, z: -0.36 } } as const;
+/** Height of the fire basket and of the crystal above its stone. */
+export const FIRE_HEIGHT = 0.62;
+export const HEART_HEIGHT = 1.38;
+
+/** What lies on the stones that remember the lost miners. */
+const KEEPSAKE_MODEL: Readonly<Record<string, string>> = {
+  'keep-lamp': 'keepLamp',
+  'keep-whistle': 'keepWhistle',
+  'keep-pipe': 'keepPipe',
+  'keep-boots': 'keepBoots',
+  'keep-doll': 'keepDoll',
+  'keep-ring': 'keepRing',
+  'keep-letter': 'keepLetter',
+  'keep-pick': 'keepPick',
+  'keep-hammer': 'keepHammer',
+};
+
+interface Door {
+  mesh: THREE.Mesh;
+  /** 0 closed, 1 gone. */
+  open: number;
+}
+
+/** Everything in the open world that can change: fires, lids, levers, doors, crystals and coins. */
+export class RealmView {
+  readonly group = new THREE.Group();
+  private readonly library: ModelLibrary;
+  private readonly material: THREE.Material;
+  private readonly lights: WorldLights;
+  private shown: Realm | null = null;
+  private readonly parts = new THREE.Group();
+  private embers: THREE.Mesh[] = [];
+  private lids: THREE.Mesh[] = [];
+  private treasures: THREE.Mesh[] = [];
+  private arms: (THREE.Mesh | null)[] = [];
+  private gates: Door[] = [];
+  private gems: THREE.Mesh[] = [];
+  private stones: THREE.Mesh[] = [];
+  private memories: THREE.Mesh[] = [];
+  private hearts: (THREE.Mesh | null)[] = [];
+  private bars: Door[][] = [];
+  private readonly coins: THREE.InstancedMesh;
+  private readonly matrix = new THREE.Matrix4();
+  private readonly turn = new THREE.Quaternion();
+  private readonly at = new THREE.Vector3();
+  private readonly size = new THREE.Vector3();
+  private readonly up = new THREE.Vector3(0, 1, 0);
+  private time = 0;
+
+  constructor(library: ModelLibrary, material: THREE.Material, lights: WorldLights) {
+    this.library = library;
+    this.material = material;
+    this.lights = lights;
+    this.coins = new THREE.InstancedMesh(library.get('coins').geometry, material, MOST_COINS);
+    this.coins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.coins.instanceColor = new THREE.InstancedBufferAttribute(
+      new Float32Array(MOST_COINS * 3).fill(1),
+      3,
+    );
+    this.coins.frustumCulled = false;
+    this.coins.castShadow = this.coins.receiveShadow = true;
+    castSimpleShadow(this.coins);
+    this.coins.count = 0;
+    this.group.add(this.parts, this.coins);
+    this.group.name = 'realm';
+  }
+
+  private add(model: string, x: number, y: number, z: number, turn = 0, scale = 1): THREE.Mesh {
+    const mesh = new THREE.Mesh(this.library.get(model).geometry, this.material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    castSimpleShadow(mesh);
+    mesh.position.set(x, y + groundHeight(x, z), z);
+    mesh.rotation.set(0, turn * RAD, 0, 'YXZ');
+    mesh.scale.setScalar(scale);
+    this.parts.add(mesh);
+    return mesh;
+  }
+
+  /** A new game or another world. What has been done before is simply there, without movement. */
+  private place(realm: Realm): void {
+    this.shown = realm;
+    this.parts.clear();
+    this.embers = realm.camps.map(({ spot }) => this.add('embers', spot.x, 0, spot.z));
+    this.lids = [];
+    this.treasures = [];
+    for (const { spot } of realm.chests) {
+      const kind = spot.rich ? 'strongbox' : 'chest';
+      const turn = spot.turn ?? 0;
+      const { y, z } = HINGE[kind];
+      const [s, c] = [Math.sin(turn * RAD), Math.cos(turn * RAD)];
+      this.lids.push(this.add(`${kind}Lid`, spot.x + s * z, y, spot.z + c * z, turn));
+      this.treasures.push(this.add('treasure', spot.x, 0.06, spot.z, turn, spot.rich ? 1.12 : 1));
+    }
+    this.arms = realm.gates.map(({ spot: { lever } }) =>
+      lever ? this.add('leverArm', lever[0], 0.42, lever[1], lever[2]) : null,
+    );
+    this.gems = [];
+    this.gates = realm.gates.map(({ spot, done }) => {
+      if (spot.seals)
+        spot.seals.forEach((_, i, all) => {
+          const side = i - (all.length - 1) / 2;
+          this.gems.push(
+            this.add('sealGem', spot.x + side * 1.06, 2.1 - Math.abs(side) * 0.18, spot.z + 0.34),
+          );
+        });
+      return {
+        mesh: this.add(spot.seals ? 'gate' : 'bars', spot.x, 0, spot.z, spot.turn),
+        open: done ? 1 : 0,
+      };
+    });
+    this.stones = realm.cracks.map(({ spot }) => this.add('rubble', spot.x, 0, spot.z, spot.turn));
+    this.memories = realm.keepsakes.map(({ spot }) =>
+      this.add(KEEPSAKE_MODEL[spot.id] ?? 'keepLamp', spot.x, 0.34, spot.z, 12),
+    );
+    this.bars = realm.ambushes.map(({ spot }) =>
+      spot.bars.map(([x, z, turn]) => ({ mesh: this.add('bars', x, 0, z, turn), open: 1 })),
+    );
+    this.hearts = realm.ambushes.map(({ spot }) =>
+      spot.seal ? this.add('sealHeart', spot.x, HEART_HEIGHT, spot.z, 0, 1.5) : null,
+    );
+  }
+
+  update(world: World, dt: number): void {
+    const { realm } = world;
+    this.group.visible = realm !== null;
+    if (!realm) return;
+    if (this.shown !== realm) this.place(realm);
+    this.time += dt;
+
+    realm.camps.forEach((c, i) => {
+      this.embers[i].visible = c.done;
+      this.lights.setFire(i, realm.camps.length, c.done);
+    });
+    realm.chests.forEach((c, i) => {
+      const t = c.done ? clamp(c.since / CHEST.open, 0, 1) : 0;
+      // Swings a little too far and settles.
+      const swing =
+        t < 1 ? Math.sin(t * Math.PI * 0.5) ** 0.7 * 1.08 : 1.08 - 0.08 * smoothstep(0.7, 1.1, c.since);
+      this.lids[i].rotation.x = -1.95 * swing;
+      this.treasures[i].visible = c.done && c.since < 1.3;
+      if (this.treasures[i].visible)
+        this.treasures[i].scale.setScalar(1 - smoothstep(0.75, 1.3, c.since) * 0.9);
+    });
+    realm.gates.forEach((g, i) => {
+      const door = this.gates[i];
+      const arm = this.arms[i];
+      if (arm) arm.rotation.x = -0.62 + 1.24 * (g.done ? smoothstep(0, LEVER.time, g.since) : 0);
+      const speed = g.spot.seals ? 0.42 : 1.1;
+      this.move(door, g.done && g.since > (arm ? LEVER.time * 0.8 : 0) ? 1 : 0, speed, dt, g.since > 60);
+    });
+    const { seals } = realm.gates.find((g) => g.spot.seals)?.spot ?? {};
+    seals?.forEach((id, i) => {
+      const gem = this.gems[i];
+      gem.visible = realm.ambushes.some((a) => a.spot.id === id && a.phase !== 'won');
+      gem.rotation.z = Math.sin(this.time * 0.9 + i * 2) * 0.05;
+    });
+    realm.cracks.forEach((c, i) => {
+      this.stones[i].visible = !c.done;
+    });
+    realm.keepsakes.forEach((k, i) => {
+      // Still there while the player reads about it.
+      this.memories[i].visible = !k.done || k.since < 0.05;
+    });
+    realm.ambushes.forEach((a, i) => {
+      for (const door of this.bars[i]) this.move(door, a.active ? 0 : 1, a.active ? 6 : 1.4, dt, false);
+      const heart = this.hearts[i];
+      if (!heart) return;
+      heart.visible = a.phase !== 'won';
+      const wild = a.active ? 5 : 1;
+      heart.rotation.y += dt * 0.5 * wild;
+      heart.position.y =
+        groundHeight(a.spot.x, a.spot.z) + HEART_HEIGHT + Math.sin(this.time * 1.4 * Math.sqrt(wild)) * 0.07;
+    });
+    this.showCoins(realm);
+  }
+
+  private move(door: Door, goal: number, speed: number, dt: number, now: boolean): void {
+    door.open = now ? goal : door.open + clamp(goal - door.open, -speed * dt, speed * dt);
+    const { mesh } = door;
+    mesh.visible = door.open < 1;
+    // Heavy things start slowly and shake while they move.
+    const t = door.open * door.open * (3 - 2 * door.open);
+    const shake = door.open > 0 && door.open < 1 ? Math.sin(this.time * 58) * 0.018 : 0;
+    mesh.position.y = groundHeight(mesh.position.x, mesh.position.z) - t * DEEP + shake;
+  }
+
+  private showCoins(realm: Realm): void {
+    const n = Math.min(MOST_COINS, realm.coins.length);
+    for (let i = 0; i < n; i++) {
+      const c = realm.coins[i];
+      const jump = Math.max(0, Math.sin(Math.min(1, c.t / 0.42) * Math.PI)) * 0.7;
+      const s = 0.85 + Math.min(0.6, c.amount / 40);
+      this.at.set(c.x, groundHeight(c.x, c.z) + jump, c.z);
+      this.matrix.compose(
+        this.at,
+        this.turn.setFromAxisAngle(this.up, c.id * 2.4 + jump * 4),
+        this.size.setScalar(s),
+      );
+      this.coins.setMatrixAt(i, this.matrix);
+    }
+    this.coins.count = n;
+    if (n > 0) this.coins.instanceMatrix.needsUpdate = true;
+  }
+}

@@ -1,0 +1,66 @@
+import { TEXT } from '../content/text/en.ts';
+import type { SimEvent } from '../sim/core/events.ts';
+import type { World } from '../sim/world.ts';
+import { announce, hint, useUi } from '../ui/store.ts';
+
+/** What the game has to do after an event, beyond showing a message. */
+export type Consequence = 'camp' | 'trader' | 'found' | 'ending' | 'save' | 'victory' | null;
+
+/** Turns what happens in the open world into words for the player. */
+export function tell(e: SimEvent, world: World): Consequence {
+  const { realm } = world;
+  if (!realm) return null;
+  switch (e.type) {
+    case 'place':
+      if (e.first) announce(TEXT.places[e.place] ?? '', 'place', TEXT.newPlace);
+      return 'save';
+    case 'camp':
+      hint(TEXT.campLit);
+      return 'save';
+    case 'rest':
+      return 'camp';
+    case 'trader':
+      return 'trader';
+    case 'lootTaken':
+    case 'levelUp':
+    case 'bought':
+    case 'sold':
+      return 'save';
+    case 'travel':
+      announce(TEXT.camps[e.camp] ?? '', 'place', TEXT.places[realm.place.id] ?? '');
+      return 'save';
+    case 'chest':
+      return 'save';
+    case 'gate':
+      hint(TEXT.gateOpen);
+      return 'save';
+    case 'sealed':
+      hint(TEXT.sealed(e.left));
+      return null;
+    case 'locked':
+      hint(realm.near?.use === 'camp' ? TEXT.locked.camp : TEXT.locked.chest);
+      return null;
+    case 'crack':
+      if (!e.broken) hint(TEXT.crack);
+      return e.broken ? 'save' : null;
+    case 'keepsake':
+      useUi.getState().set({ found: { id: e.keepsake, count: e.found, all: realm.keepsakes.length } });
+      return 'found';
+    case 'ambush': {
+      if (e.phase === 'start') announce(TEXT.ambush, 'danger');
+      if (e.phase !== 'won') return null;
+      const seal = realm.ambushes.find((a) => a.spot.id === e.ambush)?.spot.seal ?? false;
+      announce(TEXT.ambushWon, 'cleared', seal ? TEXT.sealBroken(realm.sealsLeft) : '');
+      return 'victory';
+    }
+    case 'descend':
+      return 'ending';
+    case 'upgrade': {
+      const { set, changes } = useUi.getState();
+      set({ changes: changes + 1 });
+      return 'save';
+    }
+    default:
+      return null;
+  }
+}

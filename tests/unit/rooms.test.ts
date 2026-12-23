@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../../src/content/enemies.ts';
 import { CART, KEG } from '../../src/content/hazards.ts';
-import { ROOM_LIST, type RoomTemplate } from '../../src/content/rooms.ts';
+import type { GameMap } from '../../src/content/map.ts';
+import { ROOM_LIST, ROOM_TEMPLATES } from '../../src/content/rooms.ts';
 import { RailPath } from '../../src/shared/rail.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 
@@ -9,7 +10,7 @@ import { RoomField } from '../../src/sim/room/field.ts';
 const WIDE = ENEMIES.guard.radius * 1.25;
 
 /** Every point a wide body can walk to from the start. */
-function reachable(room: RoomTemplate, field: RoomField): (x: number, z: number) => boolean {
+function reachable(room: GameMap, field: RoomField): (x: number, z: number) => boolean {
   const cell = 0.25;
   const key = (i: number, j: number): string => `${i},${j}`;
   const todo: [number, number][] = [[Math.round(room.start[0] / cell), Math.round(room.start[1] / cell)]];
@@ -36,10 +37,11 @@ describe.each(ROOM_LIST.map((r) => [r.id, r] as const))('room %s', (_, room) => 
   const { spikes = [], kegs = [], rockfall = [], carts } = room.traps ?? {};
 
   it('has an even map with closed edges', () => {
-    expect(room.map).toHaveLength(16);
-    for (const row of room.map) expect(row).toHaveLength(26);
-    expect(room.map[0]).not.toContain('.');
-    expect(room.map[15]).not.toContain('.');
+    const map = ROOM_TEMPLATES.find((r) => r.id === room.id)?.map ?? [];
+    expect(map).toHaveLength(16);
+    for (const row of map) expect(row).toHaveLength(26);
+    expect(map[0]).not.toContain('.');
+    expect(map[15]).not.toContain('.');
   });
 
   it('keeps the start and all spawn points free and connected', () => {
@@ -64,8 +66,8 @@ describe.each(ROOM_LIST.map((r) => [r.id, r] as const))('room %s', (_, room) => 
 
   it('gives carts a clear track, away from kegs and spawn points', () => {
     if (!carts) return;
-    expect(room.rails).toBeDefined();
-    const rail = new RailPath(room.rails ?? []);
+    expect(room.tracks).toHaveLength(1);
+    const rail = new RailPath(room.tracks[0].points);
     const inner = rail.points.filter((p) => Math.abs(p.x) < 10.8);
     const off = (x: number, z: number): number => Math.min(...inner.map((p) => Math.hypot(p.x - x, p.z - z)));
     expect(inner.filter((p) => field.distance(p.x, p.z) < CART.radius)).toEqual([]);

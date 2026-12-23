@@ -1,3 +1,5 @@
+import type { Element } from './hazards.ts';
+
 const DEG = Math.PI / 180;
 
 export type EnemyKind = 'rat' | 'miner' | 'bat' | 'powder' | 'guard' | 'lantern';
@@ -23,6 +25,7 @@ export interface EnemyAttack {
   heavy: boolean;
   /** Distance at which the enemy likes to start this attack. */
   range: number;
+  element?: Element;
 }
 
 export interface EnemyDef {
@@ -305,6 +308,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
         trackUntil: 1,
         heavy: true,
         range: 2.3,
+        element: 'shadow',
       },
     ],
   },

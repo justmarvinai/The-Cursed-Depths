@@ -1,110 +1,266 @@
-import { PROP_COLLIDERS, type RoomTemplate } from '../../content/rooms.ts';
+import type { Carve, GameMap } from '../../content/map.ts';
+import { PROP_COLLIDERS, type PropPlacement } from '../../content/rooms.ts';
 import { clamp } from '../../shared/math.ts';
 import { fbm } from '../../shared/noise.ts';
 
 export const FIELD_CELL = 0.2;
-export const HALF_W = 15;
-export const HALF_D = 10;
+/** Distances are not followed further than this. */
+const RANGE = 3;
+
+/** Something that can close a way and open it again: x, z, direction in degrees, half width, half depth. */
+export interface Barrier {
+  x: number;
+  z: number;
+  turn: number;
+  w: number;
+  d: number;
+}
+
+interface BarrierSlot extends Barrier {
+  c0: number;
+  c1: number;
+  r0: number;
+  r1: number;
+  closed: boolean;
+  /** The map in this area without any barrier, for bodies on the ground and in the air. */
+  ground: Float32Array;
+  sky: Float32Array;
+}
+
+const boxDistance = (b: Barrier, x: number, z: number): number => {
+  const a = (b.turn * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  const qx = Math.abs((x - b.x) * cos - (z - b.z) * sin) - b.w;
+  const qz = Math.abs((x - b.x) * sin + (z - b.z) * cos) - b.d;
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+};
+
+/** Distance to the edge of a carved shape. Positive inside. */
+function carved(s: Exclude<Carve, { kind: 'room' }>, x: number, z: number): number {
+  if (s.kind === 'path') {
+    let best = 1e9;
+    for (let i = 0; i < s.points.length - 1; i++) {
+      const [ax, az] = s.points[i];
+      const bx = s.points[i + 1][0] - ax;
+      const bz = s.points[i + 1][1] - az;
+      const t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1), 0, 1);
+      best = Math.min(best, Math.hypot(x - ax - bx * t, z - az - bz * t));
+    }
+    return s.half - best;
+  }
+  if (s.kind === 'box') return -boxDistance({ ...s, turn: s.turn ?? 0 }, x, z);
+  const a = ((s.turn ?? 0) * Math.PI) / 180;
+  const px = ((x - s.x) * Math.cos(a) - (z - s.z) * Math.sin(a)) / s.w;
+  const pz = ((x - s.x) * Math.sin(a) + (z - s.z) * Math.cos(a)) / s.d;
+  const k = Math.hypot(px, pz);
+  const g = Math.hypot(px / s.w, pz / s.d);
+  return g < 1e-6 ? Math.min(s.w, s.d) : (k * (1 - k)) / g;
+}
 
 /**
- * The room as a map of distances: how far is the nearest obstacle from any point?
+ * The world as a map of distances: how far is the nearest obstacle from any point?
  * Collision, enemy navigation and the visible rock walls all read the same map,
  * so what the player sees is exactly what blocks them.
  */
 export class RoomField {
-  readonly cols = Math.round((HALF_W * 2) / FIELD_CELL) + 1;
-  readonly rows = Math.round((HALF_D * 2) / FIELD_CELL) + 1;
+  readonly x0: number;
+  readonly z0: number;
+  readonly cols: number;
+  readonly rows: number;
   /** Distance to rock only. Used to build the walls. */
   readonly walls: Float32Array;
-  /** Distance to rock and props. Used for collision. */
+  /** Distance to rock, props and closed barriers. Used for collision. */
   readonly solid: Float32Array;
+  /** The same for bodies in the air: rock and closed barriers. */
+  private air: Float32Array;
+  private readonly barriers = new Map<string, BarrierSlot>();
+  /** Stuck bodies are pushed this way. */
+  private readonly home: readonly [number, number];
 
-  constructor(template: RoomTemplate) {
-    this.walls = this.buildWalls(template.map);
+  constructor(map: GameMap) {
+    [this.x0, this.z0] = map.bounds;
+    this.cols = Math.round((map.bounds[2] - this.x0) / FIELD_CELL) + 1;
+    this.rows = Math.round((map.bounds[3] - this.z0) / FIELD_CELL) + 1;
+    this.home = map.start;
+    this.walls = this.buildWalls(map.carve);
+    this.air = this.walls;
     this.solid = this.walls.slice();
-    for (const p of template.props) {
+    this.addProps(map.props);
+  }
+
+  addProps(props: readonly PropPlacement[]): void {
+    for (const p of props) {
       const shape = PROP_COLLIDERS[p.kind];
       if (!shape || (p.y ?? 0) > 0.6 || p.tilt) continue;
       const scale = p.scale ?? 1;
-      const a = ((p.turn ?? 0) * Math.PI) / 180;
-      const cos = Math.cos(a);
-      const sin = Math.sin(a);
-      this.each((i, x, z) => {
-        const dx = x - p.x;
-        const dz = z - p.z;
-        let d: number;
-        if ('r' in shape) d = Math.hypot(dx, dz) - shape.r * scale;
-        else {
-          const qx = Math.abs(dx * cos - dz * sin) - shape.w * scale;
-          const qz = Math.abs(dx * sin + dz * cos) - shape.d * scale;
-          d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
-        }
-        if (d < this.solid[i]) this.solid[i] = d;
+      const round = 'r' in shape;
+      const [w, d] = round ? [shape.r * scale, shape.r * scale] : [shape.w * scale, shape.d * scale];
+      const box: Barrier = { x: p.x, z: p.z, turn: p.turn ?? 0, w, d };
+      const reach = Math.hypot(w, d) + RANGE;
+      this.each(p.x - reach, p.z - reach, p.x + reach, p.z + reach, (i, x, z) => {
+        const far = round ? Math.hypot(x - p.x, z - p.z) - w : boxDistance(box, x, z);
+        if (far < this.solid[i]) this.solid[i] = far;
       });
     }
   }
 
-  private each(fn: (i: number, x: number, z: number) => void): void {
-    for (let r = 0; r < this.rows; r++)
-      for (let c = 0; c < this.cols; c++)
-        fn(r * this.cols + c, c * FIELD_CELL - HALF_W, r * FIELD_CELL - HALF_D);
+  /** Announces a door. It starts open. Call this after all props are in place. */
+  addBarrier(id: string, b: Barrier): void {
+    if (this.air === this.walls) this.air = this.walls.slice();
+    const reach = Math.hypot(b.w, b.d) + RANGE;
+    const [c0, r0, c1, r1] = this.cells(b.x - reach, b.z - reach, b.x + reach, b.z + reach);
+    const w = c1 - c0 + 1;
+    const ground = new Float32Array(w * (r1 - r0 + 1));
+    const sky = new Float32Array(ground.length);
+    for (let r = r0; r <= r1; r++) {
+      const from = r * this.cols + c0;
+      ground.set(this.solid.subarray(from, from + w), (r - r0) * w);
+      sky.set(this.walls.subarray(from, from + w), (r - r0) * w);
+    }
+    this.barriers.set(id, { ...b, c0, c1, r0, r1, closed: false, ground, sky });
   }
 
-  private buildWalls(map: readonly string[]): Float32Array {
+  isClosed(id: string): boolean {
+    return this.barriers.get(id)?.closed ?? false;
+  }
+
+  setClosed(id: string, closed: boolean): void {
+    const b = this.barriers.get(id);
+    if (!b || b.closed === closed) return;
+    b.closed = closed;
+    const near = [...this.barriers.values()].filter(
+      (o) => o.closed && o.c0 <= b.c1 && o.c1 >= b.c0 && o.r0 <= b.r1 && o.r1 >= b.r0,
+    );
+    const w = b.c1 - b.c0 + 1;
+    for (let r = b.r0; r <= b.r1; r++)
+      for (let c = b.c0; c <= b.c1; c++) {
+        const x = this.x0 + c * FIELD_CELL;
+        const z = this.z0 + r * FIELD_CELL;
+        let far = 1e9;
+        for (const o of near) far = Math.min(far, boxDistance(o, x, z));
+        const k = (r - b.r0) * w + c - b.c0;
+        const i = r * this.cols + c;
+        this.solid[i] = Math.min(b.ground[k], far);
+        this.air[i] = Math.min(b.sky[k], far);
+      }
+  }
+
+  private cells(x0: number, z0: number, x1: number, z1: number): [number, number, number, number] {
+    const c = (x: number): number => clamp(x, 0, this.cols - 1);
+    const r = (z: number): number => clamp(z, 0, this.rows - 1);
+    return [
+      c(Math.floor((x0 - this.x0) / FIELD_CELL)),
+      r(Math.floor((z0 - this.z0) / FIELD_CELL)),
+      c(Math.ceil((x1 - this.x0) / FIELD_CELL)),
+      r(Math.ceil((z1 - this.z0) / FIELD_CELL)),
+    ];
+  }
+
+  private each(
+    x0: number,
+    z0: number,
+    x1: number,
+    z1: number,
+    fn: (i: number, x: number, z: number) => void,
+  ): void {
+    const [c0, r0, c1, r1] = this.cells(x0, z0, x1, z1);
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++)
+        fn(r * this.cols + c, this.x0 + c * FIELD_CELL, this.z0 + r * FIELD_CELL);
+  }
+
+  private buildWalls(shapes: readonly Carve[]): Float32Array {
+    const raw = new Float32Array(this.cols * this.rows).fill(-RANGE);
+    for (const s of shapes) {
+      if (s.kind === 'room') {
+        this.carveRoom(raw, s);
+        continue;
+      }
+      let [x0, z0, x1, z1] = [1e9, 1e9, -1e9, -1e9];
+      const grow = (x: number, z: number, by: number): void => {
+        x0 = Math.min(x0, x - by);
+        z0 = Math.min(z0, z - by);
+        x1 = Math.max(x1, x + by);
+        z1 = Math.max(z1, z + by);
+      };
+      if (s.kind === 'path') for (const [x, z] of s.points) grow(x, z, s.half + RANGE);
+      else grow(s.x, s.z, Math.hypot(s.w, s.d) + RANGE);
+      const pillar = s.kind === 'pillar';
+      this.each(x0, z0, x1, z1, (i, x, z) => {
+        const d = clamp(carved(s, x, z), -RANGE, RANGE);
+        raw[i] = pillar ? Math.min(raw[i], -d) : Math.max(raw[i], d);
+      });
+    }
+    // Two blur passes round the corners, then noise makes the line look dug by hand.
+    const soft = this.blur(this.blur(raw, 3), 3);
+    for (let r = 0, i = 0; r < this.rows; r++)
+      for (let c = 0; c < this.cols; c++, i++) {
+        // Deep inside the rock nobody can see or feel the noise.
+        if (soft[i] <= -RANGE + 0.01) continue;
+        const x = this.x0 + c * FIELD_CELL;
+        const z = this.z0 + r * FIELD_CELL;
+        soft[i] += fbm(x * 0.55, 3.7, z * 0.55, 3) * 0.75 - 0.05;
+      }
+    return soft;
+  }
+
+  private carveRoom(raw: Float32Array, s: Extract<Carve, { kind: 'room' }>): void {
+    const { map, reach } = s;
     const h = map.length;
     const w = map[0].length;
-    const isRock = (cx: number, cz: number): boolean => map[cz]?.[cx] !== '.';
-    // Outside the map, open edge cells continue as tunnels.
-    const rockAt = (cx: number, cz: number): boolean =>
-      isRock(clamp(cx, 0, w - 1), clamp(cz, 0, h - 1)) || cz < 0 || cz >= h;
-    const range = 3;
-    const raw = new Float32Array(this.cols * this.rows);
-    this.each((i, x, z) => {
-      const gx = x + w / 2;
-      const gz = z + h / 2;
+    const rockAt = (cx: number, cz: number): boolean => {
+      if (cz < 0 || cz >= h || cx < -reach || cx >= w + reach) return true;
+      return map[cz][clamp(cx, 0, w - 1)] !== '.';
+    };
+    const [hw, hd] = [w / 2 + reach + RANGE, h / 2 + RANGE];
+    this.each(s.x - hw, s.z - hd, s.x + hw, s.z + hd, (i, x, z) => {
+      const gx = x - s.x + w / 2;
+      const gz = z - s.z + h / 2;
       const cx = Math.floor(gx);
       const cz = Math.floor(gz);
       const here = rockAt(cx, cz);
-      let best = range;
-      for (let j = -range; j <= range; j++)
-        for (let k = -range; k <= range; k++) {
+      let best = RANGE;
+      for (let j = -RANGE; j <= RANGE; j++)
+        for (let k = -RANGE; k <= RANGE; k++) {
           if (rockAt(cx + k, cz + j) === here) continue;
           const dx = Math.max(cx + k - gx, 0, gx - (cx + k + 1));
           const dz = Math.max(cz + j - gz, 0, gz - (cz + j + 1));
           best = Math.min(best, Math.hypot(dx, dz));
         }
-      raw[i] = here ? -best : best;
+      raw[i] = Math.max(raw[i], here ? -best : best);
     });
-    // Two blur passes round the corners, then noise makes the line look dug by hand.
-    const soft = this.blur(this.blur(raw, 3), 3);
-    this.each((i, x, z) => {
-      soft[i] += fbm(x * 0.55, 3.7, z * 0.55, 3) * 0.75 - 0.05;
-    });
-    return soft;
   }
 
+  /** Mean over a square, as two passes of a running sum. */
   private blur(src: Float32Array, r: number): Float32Array {
+    const { cols, rows } = this;
     const tmp = new Float32Array(src.length);
     const out = new Float32Array(src.length);
     const n = r * 2 + 1;
-    for (let z = 0; z < this.rows; z++)
-      for (let x = 0; x < this.cols; x++) {
-        let s = 0;
-        for (let k = -r; k <= r; k++) s += src[z * this.cols + clamp(x + k, 0, this.cols - 1)];
-        tmp[z * this.cols + x] = s / n;
+    for (let z = 0; z < rows; z++) {
+      const o = z * cols;
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += src[o + clamp(k, 0, cols - 1)];
+      for (let x = 0; x < cols; x++) {
+        tmp[o + x] = s / n;
+        s += src[o + Math.min(cols - 1, x + r + 1)] - src[o + Math.max(0, x - r)];
       }
-    for (let z = 0; z < this.rows; z++)
-      for (let x = 0; x < this.cols; x++) {
-        let s = 0;
-        for (let k = -r; k <= r; k++) s += tmp[clamp(z + k, 0, this.rows - 1) * this.cols + x];
-        out[z * this.cols + x] = s / n;
+    }
+    for (let x = 0; x < cols; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += tmp[clamp(k, 0, rows - 1) * cols + x];
+      for (let z = 0; z < rows; z++) {
+        out[z * cols + x] = s / n;
+        s += tmp[Math.min(rows - 1, z + r + 1) * cols + x] - tmp[Math.max(0, z - r) * cols + x];
       }
+    }
     return out;
   }
 
   private sample(map: Float32Array, x: number, z: number): number {
-    const gx = clamp((x + HALF_W) / FIELD_CELL, 0, this.cols - 1.001);
-    const gz = clamp((z + HALF_D) / FIELD_CELL, 0, this.rows - 1.001);
+    const gx = clamp((x - this.x0) / FIELD_CELL, 0, this.cols - 1.001);
+    const gz = clamp((z - this.z0) / FIELD_CELL, 0, this.rows - 1.001);
     const cx = Math.floor(gx);
     const cz = Math.floor(gz);
     const fx = gx - cx;
@@ -123,9 +279,24 @@ export class RoomField {
     return this.sample(this.walls, x, z);
   }
 
+  /** Direction away from the nearest wall. */
+  away(x: number, z: number, out: { x: number; z: number }): void {
+    const e = 0.5;
+    out.x = this.sample(this.walls, x + e, z) - this.sample(this.walls, x - e, z);
+    out.z = this.sample(this.walls, x, z + e) - this.sample(this.walls, x, z - e);
+    const l = Math.hypot(out.x, out.z);
+    if (l < 1e-5) {
+      out.x = 0;
+      out.z = 1;
+      return;
+    }
+    out.x /= l;
+    out.z /= l;
+  }
+
   /** Pushes a circle out of anything solid. Returns true if it touched something. Flying bodies only meet rock. */
   resolve(body: { x: number; z: number }, radius: number, flying = false): boolean {
-    const map = flying ? this.walls : this.solid;
+    const map = flying ? this.air : this.solid;
     let touched = false;
     for (let i = 0; i < 4; i++) {
       const d = this.sample(map, body.x, body.z);
@@ -136,9 +307,9 @@ export class RoomField {
       let nz = this.sample(map, body.x, body.z + e) - this.sample(map, body.x, body.z - e);
       const len = Math.hypot(nx, nz);
       if (len < 1e-5) {
-        // Flat spot in the middle of an obstacle: move towards the room centre.
-        nx = -body.x;
-        nz = -body.z;
+        // Flat spot in the middle of an obstacle.
+        nx = this.home[0] - body.x;
+        nz = this.home[1] - body.z;
       }
       const l = Math.hypot(nx, nz) || 1;
       body.x += (nx / l) * (radius - d + 0.001);

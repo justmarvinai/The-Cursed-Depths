@@ -1,3 +1,4 @@
+import type { Rarity } from '../content/items/types.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import type { SoundName } from './sounds.ts';
@@ -39,16 +40,20 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   shove: ['swingBig', { pitch: 0.8 }],
   burst: ['cursedBlast'],
 };
+const DROP: Readonly<Record<Rarity, SoundName>> = {
+  common: 'dropCommon',
+  uncommon: 'dropUncommon',
+  rare: 'dropRare',
+  epic: 'dropEpic',
+  legendary: 'dropLegendary',
+};
 const ELEMENT = { frost: 'chill', fire: 'ignite', poison: 'venom', shadow: 'shadowMark' } as const;
 
 /** Decides which sound belongs to what just happened. */
 export function react(out: Player, e: SimEvent, world: World): void {
   switch (e.type) {
     case 'swing':
-      out.play(e.weight === 'light' ? 'swing' : 'swingBig', {
-        x: e.x,
-        pitch: e.attack === 'backslash' ? 1.1 : e.weight === 'heavy' ? 0.82 : 1,
-      });
+      swing(out, e);
       break;
     case 'heavyWindup':
       out.play('charge', { x: e.x });
@@ -56,6 +61,58 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'hit':
       hit(out, e);
       break;
+    case 'quake':
+      out.play('quake', { x: e.x, pitch: e.heavy ? 0.9 : 1.15, gain: e.heavy ? 1 : 0.65 });
+      out.push(e.heavy ? 0.6 : 0.3, 0.35);
+      break;
+    case 'throwBlade':
+      out.play('throwBlade', { x: e.x });
+      break;
+    case 'bladeGone':
+      out.play('bladeBack', { x: e.x });
+      break;
+    case 'guardian':
+      out.play('guardian', { x: e.x });
+      out.push(0.7, 0.5);
+      break;
+    case 'slow':
+      out.play('slowTime');
+      out.push(0.85, e.duration);
+      break;
+
+    case 'lootFell':
+      out.play(DROP[e.rarity], { x: e.x });
+      if (e.rarity === 'epic' || e.rarity === 'legendary') out.push(0.6, e.rarity === 'epic' ? 0.9 : 2);
+      break;
+    case 'lootTaken':
+      out.play('take', { x: e.x });
+      break;
+    case 'bagFull':
+      out.play('sealed', { pitch: 1.5, gain: 0.5 });
+      break;
+    case 'equip':
+      if (e.off) out.play('takeOff');
+      else if (e.slot === 'accessory') out.play('attribute', { pitch: 1.35, gain: 0.8 });
+      else out.play(e.slot === 'weapon' ? 'equipWeapon' : 'equipArmour');
+      break;
+    case 'broken':
+      out.play('breakDown');
+      break;
+    case 'levelUp':
+      out.play('levelUp');
+      out.push(0.6, 1.6);
+      break;
+    case 'attribute':
+      out.play('attribute', { pitch: e.attribute ? 1 : 0.75 });
+      break;
+    case 'trader':
+      out.play('mole', { x: e.x });
+      break;
+    case 'bought':
+    case 'sold':
+      out.play('trade', { pitch: e.type === 'sold' ? 1.1 : 1 });
+      break;
+
     case 'dash':
       out.play('dash', { x: e.x });
       break;
@@ -168,6 +225,69 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('mire', { x: e.x });
       break;
 
+    case 'notice':
+      if (e.first && e.kind !== 'rat' && e.kind !== 'bat')
+        out.play('notice', { x: e.x, pitch: e.kind === 'guard' ? 0.65 : e.kind === 'lantern' ? 1.3 : 1 });
+      break;
+    case 'place':
+      if (e.first) out.play('newPlace');
+      break;
+    case 'camp':
+      out.play('campLit', { x: e.x });
+      break;
+    case 'rest':
+      out.play('rest', { delay: 0.1 });
+      break;
+    case 'travel':
+      out.play('campLit', { pitch: 1.25, gain: 0.6 });
+      break;
+    case 'chest':
+      out.play('chest', { x: e.x, pitch: e.rich ? 0.86 : 1, gain: e.rich ? 1.2 : 1 });
+      break;
+    case 'coins':
+      out.play('coins', { x: e.x, delay: 0.12 });
+      break;
+    case 'gold':
+      out.play('gold', { x: e.x });
+      break;
+    case 'lever':
+      out.play('lever', { x: e.x });
+      break;
+    case 'gate':
+      // Heard wherever it stands: the player should know that the lever did something.
+      out.play('gate', { x: e.x, delay: 0.35 });
+      break;
+    case 'sealed':
+      out.play('sealed', { x: e.x });
+      break;
+    case 'locked':
+      out.play('sealed', { x: e.x, pitch: 1.3, gain: 0.6 });
+      break;
+    case 'crack':
+      out.play(e.broken ? 'crackOpen' : 'crackHit', { x: e.x });
+      if (e.broken) out.push(0.6, 0.6);
+      break;
+    case 'keepsake':
+      out.play('keepsake', { x: e.x });
+      break;
+    case 'ambush':
+      if (e.phase === 'start') {
+        out.play('ambush');
+        out.push(0.8, 1.5);
+      }
+      out.play(e.phase === 'start' ? 'barsUp' : 'gate', { gain: 0.9, delay: e.phase === 'won' ? 0.7 : 0 });
+      if (e.phase === 'won')
+        out.play(
+          world.realm?.ambushes.find((a) => a.spot.id === e.ambush)?.spot.seal ? 'sealBreak' : 'waveCleared',
+        );
+      break;
+    case 'upgrade':
+      out.play('upgrade');
+      break;
+    case 'descend':
+      out.play('descend');
+      break;
+
     case 'waveStart':
       out.play('waveStart');
       break;
@@ -182,6 +302,25 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.push(0.9, 1.5);
       break;
   }
+}
+
+/** Every kind of weapon moves the air in its own way. */
+function swing(out: Player, e: Extract<SimEvent, { type: 'swing' }>): void {
+  const { x, attack } = e;
+  const heavy = e.weight === 'heavy';
+  if (attack.startsWith('dagger'))
+    out.play('stab', { x, pitch: attack === 'dagger5' ? 0.85 : 1.2, gain: 0.85 });
+  else if (attack.startsWith('short'))
+    out.play(heavy ? 'swingBig' : 'swing', { x, pitch: heavy ? 1.05 : 1.16 });
+  else if (attack.startsWith('spear'))
+    out.play(heavy ? 'swingHuge' : 'stab', { x, pitch: heavy ? 1.2 : 0.86 });
+  else if (attack.startsWith('great')) out.play('swingHuge', { x, pitch: heavy ? 0.8 : 1 });
+  else if (attack.startsWith('hammer')) out.play('swingHuge', { x, pitch: heavy ? 0.72 : 0.88 });
+  else
+    out.play(e.weight === 'light' ? 'swing' : 'swingBig', {
+      x,
+      pitch: attack === 'backslash' ? 1.1 : heavy ? 0.82 : 1,
+    });
 }
 
 function hit(out: Player, e: Extract<SimEvent, { type: 'hit' }>): void {

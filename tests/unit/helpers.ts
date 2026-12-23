@@ -1,5 +1,6 @@
 export { Bot } from '../../src/app/bot.ts';
 
+import { WORN_SLOTS } from '../../src/content/items/types.ts';
 import { RAIL_HUB } from '../../src/content/rooms.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
@@ -14,6 +15,9 @@ export function emptyWorld(seed = 1): World {
   w.waves.enabled = false;
   w.player.x = w.player.px = 0;
   w.player.z = w.player.pz = 1;
+  // Only the sword, so the numbers in the tests are easy to follow.
+  for (const slot of WORN_SLOTS) if (slot !== 'weapon') w.player.gear.worn[slot] = null;
+  w.player.refresh();
   return w;
 }
 

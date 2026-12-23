@@ -9,6 +9,8 @@ export class CameraRig {
   zoom = 1;
   /** A fixed view, used behind the title. Null follows the hero. */
   focus: { x: number; z: number } | null = null;
+  /** Small practice rooms keep the camera near their middle. */
+  roomy = false;
   private x = 0;
   private z = 0;
   private trauma = 0;
@@ -39,19 +41,20 @@ export class CameraRig {
   }
 
   private clampX(x: number): number {
-    return clamp(x, -3.4, 3.4);
+    return this.roomy ? x : clamp(x, -3.4, 3.4);
   }
 
   /** Far enough down that the hero never stands behind the bar at the bottom of the screen. */
   private clampZ(z: number): number {
-    return clamp(z, -2.4, 3.4);
+    return this.roomy ? z : clamp(z, -2.4, 3.4);
   }
 
   update(stage: Stage, x: number, z: number, aimX: number, aimZ: number, dt: number): void {
     this.time += dt;
     const ahead = 0.16;
-    const gx = this.focus?.x ?? this.clampX(x * 0.72 + clamp(aimX - x, -7, 7) * ahead);
-    const gz = this.focus?.z ?? this.clampZ(z * 0.72 + clamp(aimZ - z, -5, 5) * ahead);
+    const share = this.roomy ? 1 : 0.72;
+    const gx = this.focus?.x ?? this.clampX(x * share + clamp(aimX - x, -7, 7) * ahead);
+    const gz = this.focus?.z ?? this.clampZ(z * share + clamp(aimZ - z, -5, 5) * ahead);
     const k = damp(5.5, dt);
     this.x += (gx - this.x) * k;
     this.z += (gz - this.z) * k;
@@ -62,7 +65,7 @@ export class CameraRig {
     this.punch *= Math.exp(-9 * dt);
     const s = this.trauma * this.trauma * this.shakeScale;
     const t = this.time * 27;
-    stage.look(
+    stage.aim(
       this.x + this.kickX * this.shakeScale,
       this.z + this.kickZ * this.shakeScale,
       this.zoom * (1 + this.punch * this.shakeScale),

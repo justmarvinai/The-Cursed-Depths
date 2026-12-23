@@ -2,23 +2,169 @@ import type { QualityLevel } from '../../render/quality.ts';
 import type { Action, KeyPreset } from '../../save/settings.ts';
 import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
+import { ITEM_TEXT } from './items.ts';
 
 /** Every word the player can read. */
 export const TEXT = {
   title: 'The Cursed Depths',
   tagline: 'They dug too deep.',
+  item: ITEM_TEXT,
   loading: {
     models: 'Waking the mine',
+    map: 'Digging the tunnels',
     room: 'Lighting the lanterns',
     sound: 'Listening to the dark',
     ready: 'Ready',
   },
-  start: 'Press any key',
-  practice: 'Practice in the upper mine',
+  menu: {
+    continue: 'Continue',
+    newGame: 'New game',
+    practice: 'Practice',
+    settings: 'Settings',
+    practiceHint: 'Endless waves in six small rooms',
+    practiceWeapon: 'Which weapon do you want to try?',
+    slot: (place: string, time: string): string => `${place}, ${time}`,
+    replace: 'This ends the game you have saved.',
+    begin: 'Enter the mine',
+    normal: 'Wanderer',
+    normalHint: 'You wake at your last camp. The mine keeps a quarter of your gold.',
+    hard: 'One life',
+    hardHint: 'Death is final. The saved game is gone with you.',
+  },
   bestWave: (wave: number): string => `Deepest wave ${wave}`,
   wave: (wave: number): string => `Wave ${wave}`,
   waveCleared: 'Wave cleared',
   roomCleared: 'The way is open',
+  places: {
+    'old-adit': 'Old Adit',
+    'rail-hub': 'Rail Hub',
+    'powder-store': 'Powder Store',
+    'spike-gallery': 'Spike Gallery',
+    'cart-crossing': 'Cart Crossing',
+    'fallen-hall': 'Fallen Hall',
+    'drowned-quarters': 'Drowned Quarters',
+    'deep-shaft': 'Deep Shaft',
+    'crystal-vein': 'Crystal Vein',
+  } as Readonly<Record<string, string>>,
+  mine: 'The Old Mine',
+  newPlace: 'Discovered',
+  camps: {
+    'camp-adit': 'Entrance Camp',
+    'camp-powder': 'Blasters’ Camp',
+    'camp-crossing': 'Crossing Camp',
+    'camp-sump': 'Dry Ledge',
+    'camp-crystal': 'Last Camp',
+  } as Readonly<Record<string, string>>,
+  /** One line about each of the nine miners who never came home. */
+  keepsakes: {
+    'keep-lamp': {
+      name: 'Dead Lamp',
+      note: '“Odo’s lamp. He gave it to me when he turned back. He was the only one who did.”',
+    },
+    'keep-whistle': {
+      name: 'Tin Whistle',
+      note: '“Three short calls mean: cart coming. Nobody has whistled since spring.”',
+    },
+    'keep-pipe': {
+      name: 'Clay Pipe',
+      note: '“Bertil smoked next to the powder for thirty years. It was not the powder that took him.”',
+    },
+    'keep-boots': {
+      name: 'Small Boots',
+      note: '“Mats was twelve and carried water. We told his mother he was safe down here.”',
+    },
+    'keep-doll': {
+      name: 'Straw Doll',
+      note: '“For Lene, from her father. I will bring it up myself on Sunday.”',
+    },
+    'keep-ring': {
+      name: 'Wedding Ring',
+      note: '“The roof came down on the late shift. We dug for two days. Something was digging towards us.”',
+    },
+    'keep-letter': {
+      name: 'Unsent Letter',
+      note: '“The water is not the worst of it. At night the others stand up and work in their sleep.”',
+    },
+    'keep-pick': {
+      name: 'Broken Pick',
+      note: '“The Foreman says dig, so we dig. He has not eaten in nine days. He has not blinked in four.”',
+    },
+    'keep-hammer': {
+      name: 'Foreman’s Hammer',
+      note: '“We struck the vein and it sang. I should have let it sleep. God forgive me, it is so beautiful.”',
+    },
+  } as Readonly<Record<string, { name: string; note: string }>>,
+  keepsakeGain: (health: number, found: number, all: number): string =>
+    `+${health} health · keepsake ${found} of ${all}`,
+  use: {
+    camp: 'Rest at the fire',
+    light: 'Light the fire',
+    chest: 'Open',
+    lever: 'Pull the lever',
+    gate: 'Open the gate',
+    keepsake: 'Take',
+    trader: 'Trade',
+    exit: 'Look down',
+  },
+  campLit: 'Fire lit',
+  gateOpen: 'A gate has opened',
+  sealBroken: (left: number): string =>
+    left === 0 ? 'The last seal is broken' : left === 1 ? 'One seal left' : `${left} seals left`,
+  ambush: 'The way is shut',
+  ambushWon: 'The way is open',
+  sealed: (left: number): string =>
+    left === 0
+      ? 'It does not move. A lever must be somewhere.'
+      : left === 1
+        ? 'One seal still holds this gate.'
+        : `${left} seals still hold this gate.`,
+  locked: {
+    chest: 'Locked. Something is watching it.',
+    camp: 'Not while you are hunted.',
+  },
+  crack: 'Loose stones. A heavy blow might break them.',
+  gold: (n: number): string => `${n} gold`,
+  camp: {
+    rested: 'You have rested. So have they.',
+    upgrades: 'Work on your gear',
+    blade: 'Sharpen the blade',
+    bladeStep: (percent: number): string => `+${percent}% damage`,
+    armour: 'Patch the armour',
+    armourStep: (percent: number): string => `−${percent}% damage taken`,
+    none: 'Not yet',
+    done: 'Finished',
+    travel: 'Travel to another fire',
+    alone: 'No other fire is burning yet.',
+    here: 'You are here',
+    leave: 'Stand up',
+  },
+  map: {
+    title: 'Map',
+    hint: 'What you have not seen is not drawn.',
+    camp: 'Camp',
+    coldCamp: 'Cold camp',
+    chest: 'Chest',
+    gate: 'Closed gate',
+    crack: 'Loose stones',
+    seal: 'Seal',
+    keepsake: 'Keepsake',
+    exit: 'Way down',
+    trader: 'Trader',
+    you: 'You',
+    seals: (left: number): string => (left === 0 ? 'All seals broken' : `Seals left: ${left}`),
+    keepsakes: (n: number, all: number): string => `Keepsakes ${n} / ${all}`,
+    chests: (n: number, all: number): string => `Chests ${n} / ${all}`,
+  },
+  ending: {
+    title: 'The Way Down',
+    lines: [
+      'Cold air rises out of the shaft, and with it the sound of a single hammer.',
+      'Someone down there is still working.',
+    ],
+    explore: 'Stay in the mine',
+    more: 'The Foreman waits in a later version. The mine stays open: everything you left behind is still there.',
+  },
+  saved: 'Your game is saved.',
   room: {
     'mine-rail-hub': 'Rail Hub',
     'mine-powder-store': 'Powder Store',
@@ -74,6 +220,13 @@ export const TEXT = {
     best: 'New record',
     again: 'Fight again',
     againHint: 'R',
+    wake: 'Wake at the fire',
+    lost: (gold: number): string =>
+      gold === 0 ? 'Your pockets were empty.' : `The mine keeps ${gold} gold.`,
+    final: 'Your one life ends here.',
+    title2: 'Back to the title',
+    place: 'Place',
+    deaths: 'Deaths',
   },
   controls: 'Controls',
   action: {
@@ -85,6 +238,9 @@ export const TEXT = {
     heavy: 'Heavy attack',
     dash: 'Dash',
     potion: 'Drink potion',
+    interact: 'Use',
+    map: 'Map',
+    inventory: 'Equipment',
     pause: 'Menu',
   } satisfies Record<Action, string>,
   move: 'Move',

@@ -1,0 +1,99 @@
+import type {
+  AmbushSpot,
+  CampSpot,
+  Carve,
+  ChestSpot,
+  CrackSpot,
+  GateSpot,
+  KeepsakeSpot,
+  Mood,
+  PackSpot,
+  Spot,
+  Track,
+  TraderSpot,
+} from '../map.ts';
+import type { PropPlacement, RoomLight, RoomTemplate } from '../rooms/types.ts';
+
+/** How the space between the handmade spots is furnished. */
+export interface Style {
+  /** Metres between two lamps. */
+  lamps: number;
+  /** Metres between two groups of crystals. */
+  crystals: number;
+  /** Metres between two stacks of goods. */
+  goods: number;
+  /** Metres between two rocks. */
+  rocks: number;
+  /** Metres between two signs of the missing workers. */
+  traces: number;
+}
+
+/** One place of the world. All positions count from its centre. */
+export interface PlacePlan {
+  id: string;
+  depth: number;
+  x: number;
+  z: number;
+  mood: Mood;
+  water: number;
+  stone: number;
+  veins: number;
+  style: Style;
+  carve: readonly Carve[];
+  /** Handmade rooms that are part of this place. */
+  stamps?: readonly { room: RoomTemplate; x: number; z: number; open?: boolean }[];
+  props?: readonly PropPlacement[];
+  lights?: readonly RoomLight[];
+  tracks?: readonly Track[];
+  spikes?: readonly Spot[];
+  kegs?: readonly Spot[];
+  rockfall?: readonly (readonly [number, number, number])[];
+  camps?: readonly CampSpot[];
+  packs?: readonly PackSpot[];
+  chests?: readonly ChestSpot[];
+  keepsakes?: readonly KeepsakeSpot[];
+  traders?: readonly TraderSpot[];
+  gates?: readonly GateSpot[];
+  cracks?: readonly CrackSpot[];
+  ambushes?: readonly AmbushSpot[];
+}
+
+export const PLACE_HALF = { w: 30, d: 22 } as const;
+
+/** Turn of a door that closes a way running in this direction. */
+export const across = (dx: number, dz: number): number => Math.round((Math.atan2(dx, dz) * 180) / Math.PI);
+
+export const oval = (x: number, z: number, w: number, d: number, turn = 0): Carve => ({
+  kind: 'oval',
+  x,
+  z,
+  w,
+  d,
+  turn,
+});
+export const pillar = (x: number, z: number, w: number, d: number, turn = 0): Carve => ({
+  kind: 'pillar',
+  x,
+  z,
+  w,
+  d,
+  turn,
+});
+export const box = (x: number, z: number, w: number, d: number, turn = 0): Carve => ({
+  kind: 'box',
+  x,
+  z,
+  w,
+  d,
+  turn,
+});
+export const way = (half: number, ...points: readonly Spot[]): Carve => ({ kind: 'path', half, points });
+
+/** Timber around a real gate that faces the camera. */
+export const gateFrame = (x: number, z: number): PropPlacement[] => [
+  { kind: 'post', x: x - 2.05, z },
+  { kind: 'post', x: x + 2.05, z },
+  { kind: 'beam', x, y: 3.12, z, stretch: [1.32, 1.1, 1.1] },
+  { kind: 'brace', x: x - 1.45, y: 2.45, z: z + 0.1 },
+  { kind: 'brace', x: x + 1.45, y: 2.45, z: z + 0.1, turn: 180 },
+];

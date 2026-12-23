@@ -1,23 +1,34 @@
 import * as THREE from 'three';
 import { DASH, PLAYER } from '../../content/balance.ts';
-import { POTION } from '../../content/hazards.ts';
+import { ELEMENTS, type Element, POTION } from '../../content/hazards.ts';
+import type { WeaponClass } from '../../content/weapons.ts';
 import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import type { Player } from '../../sim/entities/player.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
 import { Cape, type CapeBody } from './cape.ts';
+import { HERO_STYLE, HERO_STYLES, TRAIL } from './heroStyles.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
-import { HERO_STYLE } from './humanStyles.ts';
+import { type Outfit, Wardrobe } from './outfit.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
 import { P } from './pose.ts';
-import { createSkinned } from './skinnedModel.ts';
 
 const palm = new THREE.Vector3();
 const neck = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 const turn = new THREE.Quaternion();
 const size = new THREE.Vector3();
+const RAD = Math.PI / 180;
+/** The light of an element along the blade. */
+const ELEMENT_LIGHT: Readonly<Record<Element, readonly [number, number, number]>> = {
+  frost: [0.18, 0.5, 1],
+  fire: [1.1, 0.34, 0.05],
+  poison: [0.3, 0.8, 0.12],
+  shadow: [0.5, 0.14, 1],
+};
+const arc = (): WeaponSample[] =>
+  Array.from({ length: 10 }, () => ({ base: new THREE.Vector3(), tip: new THREE.Vector3() }));
 
 export class HeroActor {
   readonly group = new THREE.Group();
@@ -25,13 +36,19 @@ export class HeroActor {
   readonly animator = new HumanAnimator(HERO_STYLE);
   readonly root = new THREE.Matrix4();
   /** Filled every frame while the blade cuts: where it was between the last frame and this one. */
-  readonly trail: WeaponSample[] = Array.from({ length: 10 }, () => ({
-    base: new THREE.Vector3(),
-    tip: new THREE.Vector3(),
-  }));
+  readonly trail: WeaponSample[] = arc();
+  /** The same for the second dagger. */
+  readonly offTrail: WeaponSample[] = arc();
   trailCount = 0;
-  private readonly body: THREE.SkinnedMesh;
-  private readonly sword: THREE.Mesh;
+  /** Kneels, for example at a fire. */
+  resting = false;
+  /** Which pair of trails is filled. */
+  dual = false;
+  readonly wardrobe: Wardrobe;
+  /** The daggers are in the air. */
+  emptyHands = false;
+  private dressed = -1;
+  private time = 0;
   private readonly bottle: THREE.Mesh;
   private readonly cape: Cape;
   private readonly capeBody: CapeBody;
@@ -56,16 +73,7 @@ export class HeroActor {
 
   constructor(library: ModelLibrary, detail: THREE.Texture) {
     this.material = createSculptMaterial(detail, 0.85);
-    this.body = createSkinned(library.get('hero'), this.material, this.animator.solver.matrices);
-    this.body.matrixAutoUpdate = false;
-    this.sword = new THREE.Mesh(
-      library.get('longsword').geometry,
-      createSculptMaterial(detail, 0.35, this.material.u),
-    );
-    this.sword.castShadow = true;
-    castSimpleShadow(this.sword);
-    this.sword.matrixAutoUpdate = false;
-    this.sword.frustumCulled = false;
+    this.wardrobe = new Wardrobe(library, detail, this.material, this.animator.solver.matrices);
     this.bottle = new THREE.Mesh(library.get('potion').geometry, createSculptMaterial(detail, 0.4));
     this.bottle.castShadow = true;
     castSimpleShadow(this.bottle);
@@ -90,11 +98,19 @@ export class HeroActor {
         capsule(0.12),
       ],
     };
-    this.group.add(this.body, this.sword, this.bottle, this.cape.mesh);
+    this.group.add(this.wardrobe.group, this.bottle, this.cape.mesh);
+  }
+
+  /** Shows other clothes and another weapon. */
+  dress(outfit: Outfit, weapon: WeaponClass): void {
+    this.wardrobe.dress(outfit);
+    this.animator.change(HERO_STYLES[weapon]);
+    this.dual = HERO_STYLES[weapon].dual ?? false;
   }
 
   reset(): void {
     this.animator.reset();
+    this.dressed = -1;
     this.cape.reset();
     this.lastState = '';
     this.flash = 0;
@@ -117,6 +133,11 @@ export class HeroActor {
   }
 
   update(p: Player, alpha: number, dt: number): void {
+    this.time += dt;
+    if (p.gear.version !== this.dressed) {
+      this.dressed = p.gear.version;
+      this.dress(p.gear.worn, p.weapon.id);
+    }
     const x = lerp(p.px, p.x, alpha);
     const z = lerp(p.pz, p.z, alpha);
     const yaw = lerpAngle(p.pfacing, p.facing, alpha);
@@ -167,23 +188,50 @@ export class HeroActor {
         i.fade = 0.08;
         break;
       default:
-        i.clip = null;
+        i.clip = this.resting ? 'rest' : null;
         i.phase = 0;
+        if (this.resting) i.fade = 0.5;
     }
-    i.key = `${p.state}${p.attack?.id ?? ''}${this.action}`;
+    i.key = `${p.state}${p.attack?.id ?? ''}${this.action}${i.clip === 'rest' ? 'rest' : ''}`;
     this.animator.update(i, dt);
     const pose = this.animator.current;
     this.sampleTrail(i, p);
 
-    placeRoot(this.root, x, z, yaw, HERO_STYLE.scale, pose[P.lift], pose[P.tip], pose[P.tilt]);
-    this.body.matrix.copy(this.root);
-    this.body.matrixWorldNeedsUpdate = true;
-    this.sword.matrix.multiplyMatrices(this.root, this.animator.solver.weapon);
-    this.sword.matrixWorldNeedsUpdate = true;
+    placeRoot(
+      this.root,
+      x,
+      z,
+      yaw + pose[P.spin] * RAD,
+      HERO_STYLE.scale,
+      pose[P.lift],
+      pose[P.tip],
+      pose[P.tilt],
+    );
+    this.holdWeapon(p.stats.elements);
     this.updateBottle(p.state === 'drink' ? i.phase : -1);
     this.updateCape(dt);
     this.flash = Math.max(0, this.flash - dt * 7);
     this.material.u.uFlash.value = this.flash * 0.75;
+  }
+
+  private holdWeapon(elements: Readonly<Record<Element, number>>): void {
+    const { wardrobe } = this;
+    const { solver } = this.animator;
+    wardrobe.place(this.root);
+    // Hands that threw their blades are empty until the blades are gone.
+    const hide = this.emptyHands && this.dual ? 0 : 1;
+    wardrobe.weapon.matrix.multiplyMatrices(this.root, solver.weapon);
+    wardrobe.offhand.matrix.multiplyMatrices(this.root, solver.offWeapon);
+    for (const m of [wardrobe.weapon, wardrobe.offhand]) {
+      if (hide === 0) m.matrix.scale(size.setScalar(1e-4));
+      m.matrixWorldNeedsUpdate = true;
+    }
+    // Several elements take turns.
+    const aura = wardrobe.blade.u.uAura.value.setRGB(0, 0, 0);
+    const active = ELEMENTS.filter((e) => elements[e] > 0);
+    if (active.length === 0) return;
+    const light = ELEMENT_LIGHT[active[Math.floor(this.time / 1.4) % active.length]];
+    aura.setRGB(...light).multiplyScalar(0.34 + 0.12 * Math.sin(this.time * 5));
   }
 
   /** The potion follows the left hand and tips towards the mouth. */
@@ -248,16 +296,20 @@ export class HeroActor {
           this.root,
           lerp(last.x, i.x, u),
           lerp(last.z, i.z, u),
-          lerpAngle(last.yaw, i.yaw, u),
+          lerpAngle(last.yaw, i.yaw, u) + this.animator.spinAt() * RAD,
           HERO_STYLE.scale,
           0,
           0,
           0,
         );
-        const s = this.trail[this.trailCount++];
-        const { weaponBase, bladeDirection } = this.animator.solver;
-        s.base.copy(weaponBase).addScaledVector(bladeDirection, 0.42).applyMatrix4(this.root);
-        s.tip.copy(weaponBase).addScaledVector(bladeDirection, 1.3).applyMatrix4(this.root);
+        const s = this.trail[this.trailCount];
+        const o = this.offTrail[this.trailCount++];
+        const { weaponBase, bladeDirection, offBase, offDirection } = this.animator.solver;
+        const [from, to] = TRAIL[p.weapon.id];
+        s.base.copy(weaponBase).addScaledVector(bladeDirection, from).applyMatrix4(this.root);
+        s.tip.copy(weaponBase).addScaledVector(bladeDirection, to).applyMatrix4(this.root);
+        o.base.copy(offBase).addScaledVector(offDirection, from).applyMatrix4(this.root);
+        o.tip.copy(offBase).addScaledVector(offDirection, to).applyMatrix4(this.root);
       }
       this.animator.solver.solve(pose);
     }

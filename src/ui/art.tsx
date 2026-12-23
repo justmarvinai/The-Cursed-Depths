@@ -1,3 +1,4 @@
+import { RARITY_COLOR } from '../content/items/look.ts';
 import { type ArtName, DRAWINGS } from './forge/drawings.ts';
 import { reticle } from './forge/frames.ts';
 
@@ -12,6 +13,8 @@ export function forgeArt(root: HTMLElement): void {
     // Loaded now, so that nothing pops in later.
     new Image().src = url;
   }
+  for (const [rarity, color] of Object.entries(RARITY_COLOR))
+    root.style.setProperty(`--${rarity}`, `#${color.toString(16).padStart(6, '0')}`);
   const pointer = `data:image/svg+xml,${encodeURIComponent(reticle())}`;
   root.style.setProperty('--art-reticle', `url("${pointer}")`);
 }

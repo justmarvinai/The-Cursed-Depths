@@ -1,6 +1,7 @@
 import { PLAYER } from '../../content/balance.ts';
 import { ELITE } from '../../content/elites.ts';
 import { BLAST, DYNAMITE } from '../../content/hazards.ts';
+import { POWERS } from '../../content/items/uniques.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ } from '../../shared/math.ts';
 import type { World } from '../world.ts';
 import { explode } from './blast.ts';
@@ -26,6 +27,8 @@ export interface Bomb {
   fuse: number;
   /** Knocked back by the player: direction of flight and metres left. */
   returned: { angle: number; left: number } | null;
+  /** Left behind by the player: this much damage, only for enemies. */
+  own?: number;
 }
 
 /** Dynamite in the air and on the ground, and the charges some elites leave behind. */
@@ -65,7 +68,19 @@ export class Bombs {
     });
   }
 
+  /** An elite leaves a charge behind. */
   drop(world: World, x: number, z: number): void {
+    this.lay(world, x, z, ELITE.volatile.fuse);
+  }
+
+  /** The player leaves a small one that only enemies have to fear. */
+  plant(world: World, x: number, z: number): void {
+    const at = { x, z };
+    world.field.resolve(at, 0.2);
+    this.lay(world, at.x, at.z, POWERS.powder.fuse, world.player.stats.hit * POWERS.powder.damage);
+  }
+
+  private lay(world: World, x: number, z: number, fuse: number, own?: number): void {
     const b: Bomb = {
       id: this.nextId++,
       kind: 'charge',
@@ -81,8 +96,9 @@ export class Bombs {
       fromZ: z,
       toX: x,
       toZ: z,
-      fuse: ELITE.volatile.fuse,
+      fuse,
       returned: null,
+      ...(own !== undefined && { own }),
     };
     this.list.push(b);
     world.emit({
@@ -91,7 +107,8 @@ export class Bombs {
       x,
       z,
       radius: BLAST.charge.radius,
-      duration: ELITE.volatile.fuse,
+      duration: fuse,
+      own: own !== undefined,
     });
   }
 
@@ -147,7 +164,11 @@ export class Bombs {
         b.kind,
         b.x,
         b.z,
-        b.returned ? { enemyDamage: DYNAMITE.returned.damage, sparePlayer: true } : {},
+        b.own !== undefined
+          ? { own: b.own }
+          : b.returned
+            ? { enemyDamage: DYNAMITE.returned.damage, sparePlayer: true }
+            : {},
       );
     }
   }

@@ -76,6 +76,11 @@ export class HumanSolver {
   readonly weapon = new THREE.Matrix4();
   readonly weaponBase = new THREE.Vector3();
   readonly bladeDirection = new THREE.Vector3();
+  /** The second weapon, only filled when `dual` is on. */
+  readonly offWeapon = new THREE.Matrix4();
+  readonly offBase = new THREE.Vector3();
+  readonly offDirection = new THREE.Vector3();
+  dual = false;
   readonly footR: FootTarget = { x: -0.15, y: 0, z: 0, yaw: 0, pitch: 0 };
   readonly footL: FootTarget = { x: 0.15, y: 0, z: 0, yaw: 0, pitch: 0 };
   /** Positions of all joints in the last solved pose. The cape reads them. */
@@ -91,7 +96,8 @@ export class HumanSolver {
   private readonly restHandL = new THREE.Quaternion();
   private readonly fistR = new THREE.Vector3();
   private readonly fistL = new THREE.Vector3();
-  private readonly gripLength: number;
+  /** Distance between the hands on the weapon. */
+  gripLength: number;
   private readonly footHeight: number;
 
   constructor(p: HumanProportions, gripLength: number) {
@@ -261,6 +267,7 @@ export class HumanSolver {
       basis(qb, blade, dir).multiply(this.restHandL);
       R[B.handL].slerp(qb, k);
     }
+    if (this.dual) this.secondBlade(p);
 
     // ---- Legs
     for (const [limb, i, f] of [
@@ -283,6 +290,21 @@ export class HumanSolver {
       for (let c = 0; c < 3; c++) e[o + 12 + c] = s[12 + c] - (s[c] * r.x + s[4 + c] * r.y + s[8 + c] * r.z);
       e[o + 15] = 1;
     }
+  }
+
+  private secondBlade(p: Pose): void {
+    const hand = this.rotations[B.handL];
+    const at = this.joints[B.handL];
+    const a = p[P.offA] * RAD;
+    const e = p[P.offE] * RAD;
+    const blade = this.offDirection.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+    dir.copy(at).sub(this.joints[B.elbowL]).normalize();
+    if (Math.abs(dir.dot(blade)) > 0.97) dir.y -= 0.35;
+    basis(hand, blade, dir).multiply(this.restHandL);
+    this.offBase.copy(this.fistL).applyQuaternion(hand).add(at);
+    // The bent edge looks away from the body.
+    basis(qa, blade, tmp.set(-Math.cos(a), 0, Math.sin(a)));
+    this.offWeapon.compose(this.offBase, qa, this.one);
   }
 
   private readonly goalR = new THREE.Vector3();

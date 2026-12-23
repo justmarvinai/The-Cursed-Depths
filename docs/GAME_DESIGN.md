@@ -9,7 +9,9 @@ The full design for version 1.0. It expands the friend's [GDD 0.4](gdd/GDD-0.4-o
 
 ## 1. The experience
 
-You enter a cursed mine alone, and the way back collapses. Every room locks you in with whatever lives there. You win by reading attacks, chaining your combo and dashing at the right moment. What you find decides how you fight. If you die, everything is gone.
+You enter a cursed mine alone, and the way back collapses. In front of you lies a large, connected place that you explore freely: wide caves, side tunnels, shortcuts, camps, secrets. You win by reading attacks, chaining your combo and dashing at the right moment. What you find decides how you fight. If you fall, you wake at the last campfire, and the mine keeps a part of your gold.
+
+**The game is an exploring action RPG, not a roguelike [Q21].** The friend found the first plan "too much roguelike". The world of each layer is built by hand and always the same, so players learn it. Only who lives where and what lies in the chests changes with every new game.
 
 Design pillars, in priority order. When two ideas conflict, the higher one wins.
 
@@ -17,100 +19,80 @@ Design pillars, in priority order. When two ideas conflict, the higher one wins.
 2. **Fair danger.** Every attack is announced. A death should make the player think "my mistake".
 3. **Loot that changes how you play**, not only bigger numbers.
 4. **Atmosphere.** Dark, warm torchlight against cold curse-light. Each layer is instantly recognisable.
-5. **Respect for time.** Fast restarts, resumable runs, no filler rooms.
+5. **Respect for time.** Close the page at any moment and go on later. Fast travel between camps, shortcuts, no filler rooms.
 
 What we take from the three games the owner named **[Q7]**:
 
-| Game                 | We take                                                                                      | We leave out                    |
-| -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------- |
-| Hades                | Instant response, dash as the core defence, clear enemy warnings, short stories between runs | Permanent upgrades              |
-| Diablo               | Gothic mood, light in darkness, item rarities and affixes, the joy of a drop                 | Clicking to move, skill trees   |
-| The Binding of Isaac | One screen per room, locking doors, secret rooms, items that combine in surprising ways      | Pixel humour, unexplained items |
+| Game                 | We take                                                                              | We leave out                    |
+| -------------------- | ------------------------------------------------------------------------------------ | ------------------------------- |
+| Hades                | Instant response, dash as the core defence, clear enemy warnings                     | Runs that start again from zero |
+| Diablo               | Gothic mood, light in darkness, item rarities and affixes, the joy of a drop         | Clicking to move, skill trees   |
+| The Binding of Isaac | Secret rooms, special fights that lock you in, items that combine in surprising ways | One-screen rooms, random floors |
 
 ## 2. Words we use
 
 The GDD uses "Level" for both dungeon stages and character level, so code and docs use separate words.
 
-| Concept                        | Code and docs  | German GDD | In the game     |
-| ------------------------------ | -------------- | ---------- | --------------- |
-| One themed region (10 stages)  | `layer`        | Ebene      | Layer           |
-| One stage inside a layer       | `floor` (1-10) | Level      | Level           |
-| One screen of a floor          | `room`         | Raum       | Room            |
-| Character progress             | `charLevel`    | Stufe      | Character level |
-| Total stages from the entrance | `depth` (1-50) | Tiefe      | Depth           |
+| Concept                     | Code and docs | German GDD | In the game     |
+| --------------------------- | ------------- | ---------- | --------------- |
+| One themed world            | `layer`       | Ebene      | Layer           |
+| One named area of a layer   | `place`       | Level      | its own name    |
+| A practice room with waves  | `room`        | Raum       | Room            |
+| Character progress          | `charLevel`   | Stufe      | Character level |
+| Danger of a place (1 to 50) | `depth`       | Tiefe      | Depth           |
 
-## 3. Structure of a run
+## 3. Structure of the game
 
 ```
-Title -> mine entrance (villagers, tutorial hints) -> entrance collapses
-  -> Layer 1 Old Mine          floors 1-9, floor 10 = Cursed Foreman
-  -> Layer 2 Frost Caverns     floors 1-9, floor 10 = Frost Warden
-  -> Layer 3 Lava Chambers     floors 1-9, floor 10 = Flame Colossus
-  -> Layer 4 Enchanted Jungle  floors 1-9, floor 10 = Ancient Root
-  -> Layer 5 Origin of the Curse  floors 1-9, floor 10 = The Unquiet One
-  -> ending, run summary
-Death anywhere -> run summary -> title. The run save is deleted.
+Title -> mine entrance -> the entrance collapses
+  -> Layer 1 Old Mine             nine places, three seals, then the Cursed Foreman
+  -> Layer 2 Frost Caverns        ... the Frost Warden
+  -> Layer 3 Lava Chambers        ... the Flame Colossus
+  -> Layer 4 Enchanted Jungle     ... the Ancient Root
+  -> Layer 5 Origin of the Curse  ... The Unquiet One
+  -> ending
+A fall -> the last campfire. Nothing is lost except some gold.
 ```
 
-- **Scope [Q3]:** five layers, 50 floors. The GDD needs an ending ("find the origin of the curse"), so the Origin layer is part of 1.0. The Abandoned Temple and Shadow World are candidates for later updates.
-- **Length [Q4]:** a winning run takes about 2.5 to 3.5 hours. A floor takes about 3 to 4 minutes, a layer about 30 to 40 minutes including its boss. This is an estimate until we can measure real runs. Runs can be paused and resumed at any time.
+- **Scope [Q3]:** five layers. The Abandoned Temple and Shadow World are candidates for later updates.
+- **Length [Q4]:** about 2.5 to 3.5 hours for the whole game, 30 to 40 minutes for a layer on the first visit. This is an estimate until people have played it.
+- The GDD plans ten levels for each layer. They became nine connected places and the boss. Depth 1 to 10 still controls how dangerous a place is.
 
-## 4. Floors and rooms
+## 4. The world
 
-### Floor generation
+### One layer
 
-1. Pick a room count from the floor's plan (table below).
-2. Lay a critical path from start to exit on a logical grid using a seeded random walk.
-3. Attach branches for treasure, trap, elite, merchant and secret rooms.
-4. Pick a handmade template for each cell that matches its doors, type, layer and floor range. Never repeat a template within a floor, and avoid the last six used.
-5. Mirror templates horizontally or vertically for variety.
-6. Fill each template's anchors: enemies from the encounter budget, chests, traps, props.
-7. Validate: every room reachable, every door matched, no anchor blocked. If a check fails, retry with the next sub-seed.
+- One connected map of about 180 x 132 m with nine named places, each with its own mood, colour of rock, water and curse. No loading, no doors between places.
+- The way is open in all directions from the start. A place that is too hard is dangerous, not closed. Depth rises with the distance from the entrance.
+- The map is made by hand in `src/content/mine`. It is not random. What lives there and what the chests contain comes from the seed of the game.
 
-The same seed always produces the same floor. This makes bugs reproducible and saves small.
+### What there is to find
 
-### Floor plan inside every layer
+| Thing        | What it does                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Campfire     | Rest: health and potions come back, the game is saved, and the enemies return. Lit camps are connected by fast travel |
+| Chest        | Gold, sometimes a potion. Strongboxes hold much more. From 0.4 on also equipment                                      |
+| Keepsake     | Belonged to a missing worker. A short story and 5 more health, for good. Nine in the Old Mine                         |
+| Loose stones | A heavy attack breaks them. Behind them is a secret chamber or a shortcut. The map does not show them                 |
+| Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                        |
+| Seal         | Three in every layer. Touching one starts a **special fight**: bars close the place until all enemies are gone        |
+| Last gate    | Opens when all three seals are broken. Behind it waits the boss, and the way down                                     |
 
-| Floor | GDD intent                | Rooms (total) | Special rule                               |
-| ----: | ------------------------- | ------------: | ------------------------------------------ |
-|     1 | Entry, simple enemies     |             5 | One chest, no traps                        |
-|     2 | More enemies, first traps |             6 | Trap room can appear                       |
-|     3 | Stronger enemies          |             7 | Third enemy type joins                     |
-|     4 | Treasure or elite room    |             8 | Guaranteed treasure **or** elite room      |
-|     5 | Harder section            |             8 | Two-wave encounters begin                  |
-|     6 | New enemy types           |             8 | Support and defender types join            |
-|     7 | Harder traps              |             8 | Traps inside combat rooms                  |
-|     8 | Elites and valuable loot  |             9 | Guaranteed elite room with a special chest |
-|     9 | Boss preparation          |             6 | Guaranteed healing spring before the exit  |
-|    10 | Boss                      |             2 | Antechamber and arena                      |
+### Enemies in the world
 
-### Room types
-
-| Room     | What happens                                                                                    |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| Normal   | Doors lock, one to three waves, doors open.                                                     |
-| Treasure | One or two chests, sometimes guarded or cursed.                                                 |
-| Trap     | A movement challenge with a chest at the end. Doors stay open.                                  |
-| Elite    | One elite with an escort. Always drops equipment.                                               |
-| Merchant | Safe room, 4 to 6 goods. Rare: about 7 % per floor from floor 2, never twice in one layer.      |
-| Secret   | Hidden behind a cracked wall that a heavy attack breaks. A faint draught of dust gives it away. |
-| Boss     | Unique arena per layer.                                                                         |
-
-**Challenges.** The GDD awards XP for "completing challenges" without defining them. Some rooms hold a **Cursed Altar**. Accepting it adds a condition to the next combat room (for example no hits taken, 40 seconds, or enemies enraged) for bonus XP and a better chest.
+- Packs live at fixed spots. They wake up before they come into the picture and wait until they notice the hero: they see to the front, and hear what is close.
+- Whoever notices the hero calls the others nearby. It takes a moment until they run, marked by a sound and a sign above the head.
+- They give up when the hero is far from their home, walk back and recover.
+- Resting or falling brings all packs back. The new pack at the same spot is not the same as before.
 
 ### Doors
 
-- The room locks once the player is clear of the doorway, so nobody is hit while still walking in.
-- Enemies appear with a visible spawn effect and cannot attack for 0.6 seconds.
-- After the last enemy dies, the doors open with a clear sound and light.
-- Cleared rooms stay cleared. The player can walk back within a floor, but never up to an earlier floor.
-- An exit shaft leads down. The boss drops a key item that opens the gate to the next layer.
+Only special fights lock the hero in **[Q21]**. Everything else can be left at any time.
 
 ## 5. Camera
 
-- Perspective camera, fixed per room, tilted about 60 degrees **[Q1]**. It never follows the player and never zooms.
-- Every room fits the 16:9 safe area. The playable maximum is 22 x 13 m. Wider or taller windows show more rock around the room, never less of the room.
-- Moving between rooms slides the camera over in 0.45 seconds.
+- Perspective camera, tilted about 60 degrees **[Q1]**. It follows the hero softly and leans a little towards the mouse.
+- It never zooms. Wider windows show more.
 - Camera shake is short, scaled by impact, and has a slider down to zero.
 
 ## 6. Player
@@ -147,23 +129,23 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 
 ### Potions
 
-- Start with 1, carry at most 3. Each restores 35 % of maximum health over the 0.9 s drink animation.
+- Three on the belt, filled up at every camp. Each restores 35 % of maximum health over the 0.9 s drink animation.
 - Normal enemies drop one in 3 % of cases, elites in 20 %.
 - The player moves at 40 % speed while drinking and can be hit. A hit does not cancel the potion. A dash does, and only the part already drunk counts.
 
 ### Controls [Q6]
 
-| Action       | GDD proposal | Our default  |
-| ------------ | ------------ | ------------ |
-| Move         | WASD         | WASD         |
-| Light attack | Left mouse   | Left mouse   |
-| Dodge        | Right mouse  | Space        |
-| Heavy attack | Space        | Right mouse  |
-| Potion       | not defined  | Q            |
-| Interact     | E            | E            |
-| Inventory    | I            | I (also Tab) |
-| Map          | not defined  | M            |
-| Menu         | ESC          | ESC          |
+| Action       | GDD proposal | Our default |
+| ------------ | ------------ | ----------- |
+| Move         | WASD         | WASD        |
+| Light attack | Left mouse   | Left mouse  |
+| Dodge        | Right mouse  | Space       |
+| Heavy attack | Space        | Right mouse |
+| Potion       | not defined  | Q           |
+| Interact     | E            | E           |
+| Inventory    | I            | I           |
+| Map          | not defined  | M           |
+| Menu         | ESC          | ESC         |
 
 All keys can be rebound, and the GDD layout is a one-click preset. Opening the inventory or menu pauses the game.
 
@@ -202,19 +184,22 @@ Enemies take roughly twice the damage the player takes from the same trap.
 ## 8. Equipment and inventory
 
 - Slots: weapon, helmet, chest, gloves, trousers, boots, accessory 1, accessory 2.
-- Worn equipment is visible on the character.
-- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear. Each has its own combo.
-- Armour weights: leather (speed, crit), chain (balanced), heavy (armour, slower dash recovery).
+- Worn equipment is visible on the character. The red hood and cape always stay, so nobody loses sight of the hero.
+- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear. Each has its own stance, combo and heavy attack.
+- Armour weights: leather (speed, critical chance), chain (health), plate (twice the armour, but every piece slows the dash by 3 %).
 - Affixes by rarity: Common 0, Uncommon 1, Rare 2, Epic 3, Legendary 3 plus a unique effect.
-- The bag holds 24 items. Potions, gold and keys do not use space.
+- The bag holds 24 items. Potions, gold and keys do not use space. With a full bag, finds stay on the ground.
+- Loot lies on the ground with a beam, a sound and its name in the colour of its rarity. Walking over it picks it up. The better the piece, the higher the beam and the longer the sound. Weapons and armour lying around stay there, also after saving.
+- `I` opens equipment, attributes and bag on one screen and pauses the game. A click puts a piece on, Shift and click breaks it down, dragging works too. A green arrow marks pieces that are probably better.
 - Tooltips compare with the equipped item and show the change in damage and survivability.
 - Unwanted items can be broken down for a little gold anywhere, or sold to a merchant for more.
 - Rarity is shown by colour **and** by border shape and name, so it works for colour-blind players.
 
 ## 9. Progression
 
-- XP comes from enemies, bosses, first visits to special rooms, and challenges. Levelling up gives 1 stat point and heals 15 %.
-- A typical winning run ends around character level 29.
+- XP comes from enemies, bosses, seals, secrets and new places. Levelling up gives 1 stat point and heals 15 %.
+- At a campfire all points can be taken back for free, so nobody is punished for trying things.
+- A complete game ends around character level 29.
 
 | Attribute  | Per point               | Soft limit                    |
 | ---------- | ----------------------- | ----------------------------- |
@@ -230,13 +215,15 @@ There are no classes and no skill tree. Abilities come from equipment.
 
 A rare, memorable encounter: a hooded trader with a mole-drawn cart. Nobody knows how they got in. They sell equipment, accessories, one special item and up to 2 potions, and buy items for gold. Prices make the player choose one good thing, not everything.
 
-## 11. Death, records and saving
+The first meeting is always near the entrance, in the Rail Hub or on the way into the Powder Store. After three rests the trader is somewhere else with new goods. A teal cart on the map shows the place, once the hero has been there. Enemies do not follow the hero to the cart, as at a burning fire.
 
-- Permadeath: a death deletes the run save at once, before the death animation finishes.
-- The summary shows depth, time, killer, best item and character level. "New run" starts in under 3 seconds.
-- Permanent statistics (GDD): deepest layer, bosses defeated, total play time, number of runs, highest character level. We add enemies killed, wins, fastest win and deaths by enemy type.
-- Permanent progress never makes the player stronger.
-- The run saves on entering and clearing a room, on every inventory change, and when the page closes. Quitting in the middle of a fight resumes at that room's entrance with the current health and potions, and the fight restarts. Quitting is therefore never a way out of damage.
+## 11. Death, gold and saving
+
+- **Wanderer** is the normal game **[Q21]**: whoever falls wakes at the last campfire. Level, equipment, map, chests and broken seals stay. The mine keeps a quarter of the gold, and the enemies return.
+- **One life** is the hard mode for players who want the original rule of the GDD: a death ends the game and deletes the save.
+- Gold is spent at campfires: five steps for the blade (+6 % damage each) and five for the armour (-5 % damage taken each). The merchant is the third way to spend it.
+- There is one game at a time, and "Continue" in the title menu. The game saves every 20 seconds, after everything important and when the page closes. Nobody has to think about it. Enemies that were beaten stay beaten.
+- Closing the page on the death screen does not avoid the loss.
 
 ## 12. Story [Q10, Q11]
 
@@ -245,7 +232,8 @@ A rare, memorable encounter: a hooded trader with a mole-drawn cart. Nobody know
 The story stays this simple. It is told through the opening, a few villagers' lines, short notes in the mine, and the bosses.
 
 - **Opening:** a short, skippable in-engine scene. A village at night, a light in the old mine, missing workers. The hero volunteers.
-- **Mine entrance:** a small playable area with two or three villagers. Their lines change with the player's records. The entrance collapses when the hero steps in.
+- **Mine entrance:** a small playable area with two or three villagers. The entrance collapses when the hero steps in.
+- **Keepsakes:** every worker who is missing left something behind. Together they tell what happened.
 - **What happened:** the miners followed a rich vein and broke into an ancient tomb. Four **grave seals** kept the spirit inside asleep. The miners took them. The spirit woke, and now it haunts everything in the mountain. The purple crystals are its presence growing through the rock.
 - **Bosses:** the spirit's strongest servants. Each guards one grave seal. A seal opens the way to the next layer, and all four are needed at the tomb.
 - **The Unquiet One:** the spirit itself. It cannot be killed, only put to rest. When its strength is broken, the player sets the four seals back into the tomb while it lashes out one last time.
@@ -255,12 +243,13 @@ The spirit is evil. There is no twist that excuses it.
 
 ## 13. Interface
 
-- HUD: health, potions, dash cooldown, gold, XP, minimap, depth, boss health bar. Health, potions and dash are in the middle of the bottom edge, the rest stays in the corners. The camera keeps the hero above the bar.
-- Screens: title, settings, inventory and character, map, merchant, pause, records, run summary, credits.
-- Style: carved iron and bone with red light from below, see ART_DIRECTION.md. Every text is readable at 1280 x 720.
+- HUD: health, dash and potions in the lower left corner, minimap with the name of the place and gold in the upper right corner. A thin line under the health shows the way to the next level. Elites and bosses have a bar at the top.
+- Minimap and map show only what the hero has seen.
+- Screens: title, settings, camp, map, inventory and character, merchant, pause, credits.
+- Style: dark, calm and warm, see ART_DIRECTION.md. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.
 - Accessibility: key rebinding, shake and flash sliders, text size, high-contrast telegraphs, separate volume sliders.
 
 ## 14. Not in 1.0
 
-Multiplayer, accounts, cloud saves, leaderboards, permanent upgrades, skill trees, mobile and touch, gamepad **[Q18]**, and the Electron build, which follows after 1.0.
+Multiplayer, accounts, cloud saves, leaderboards, skill trees, mobile and touch, gamepad **[Q18]**, and the Electron build, which follows after 1.0.

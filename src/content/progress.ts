@@ -1,0 +1,57 @@
+/** Experience, levels and attributes. Reasons: docs/BALANCE.md */
+
+export type Attribute = 'strength' | 'vitality' | 'agility' | 'dexterity' | 'resistance';
+export const ATTRIBUTES: readonly Attribute[] = [
+  'strength',
+  'vitality',
+  'agility',
+  'dexterity',
+  'resistance',
+];
+
+/** What one point gives. */
+export const PER_POINT: Readonly<Record<Attribute, number>> = {
+  strength: 0.03,
+  vitality: 0.05,
+  agility: 0.008,
+  dexterity: 0.006,
+  resistance: 0.006,
+};
+/** From here on a point in strength or vitality is worth half. The others have a fixed limit in `CAPS`. */
+export const SOFT_LIMIT = 20;
+export const SOFT: readonly Attribute[] = ['strength', 'vitality'];
+
+export const LEVEL = {
+  most: 50,
+  points: 1,
+  /** Share of the health that comes back. */
+  heal: 0.15,
+} as const;
+/** Experience needed to leave a level. */
+export const xpFor = (charLevel: number): number => Math.round(30 * charLevel ** 1.28);
+
+export const XP = {
+  /** For each point of an enemy's cost. */
+  perCost: 3,
+  elite: 3,
+  /** Added for every depth. */
+  perDepth: 0.05,
+  layer: [1, 1.5, 2.1, 2.8, 3.6],
+  place: 12,
+  keepsake: 15,
+  secret: 15,
+  seal: 60,
+} as const;
+
+/** Upper limits, so nothing runs away. */
+export const CAPS = {
+  attackSpeed: 0.6,
+  critChance: 0.6,
+  reduction: 0.6,
+  resist: 0.6,
+  moveSpeed: 0.2,
+  dashCooldown: 0.4,
+} as const;
+
+/** Share of a blow that armour holds off. The deeper, the more of it is needed. */
+export const armourShare = (armour: number, depth: number): number => armour / (armour + 60 + 3 * depth);

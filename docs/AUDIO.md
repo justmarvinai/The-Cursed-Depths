@@ -12,7 +12,11 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 - Every enemy attack and every trap has its own warning sound. A player should be able to dodge by ear. A test checks that no two attacks share a warning.
 - Important sounds win: player hit, danger warning and boss cues lower everything else for a moment.
 
-**In the code:** `parts.ts` has the building blocks, `sounds.ts` and `dangerSounds.ts` the recipes, `reactions.ts` decides which event makes which sound. Version 0.2 has 62 sounds, made in about 2 seconds in the background.
+**In the code:** `parts.ts` has the building blocks, `sounds.ts`, `dangerSounds.ts`, `worldSounds.ts` and `lootSounds.ts` the recipes, `reactions.ts` decides which event makes which sound. They are made in about 3 seconds in the background.
+
+**The open world:** sounds get quieter with distance and are silent after 21 m. Only gates and special fights are heard everywhere. Camps crackle, so they can be found by ear.
+
+**Loot:** every rarity has its own sound when a piece falls. The better it is, the longer and brighter, so a legendary piece can be heard with closed eyes. Each weapon class has its own swing. Putting on metal sounds different from leather.
 
 ## Music
 
@@ -27,8 +31,8 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 | Five boss themes | one per boss, intensity rises with each phase |
 | Ending           | the title melody, complete for the first time |
 
-Each layer track has a calm and a combat version playing in sync. Closing doors fade in the combat version, and clearing the room fades it out on the beat.
+Each layer track has a calm and a combat version playing in sync. A pack that notices the hero fades in the combat version, and it fades out on the beat when the fight is over.
 
 ## Mixer
 
-Sliders for master, music, effects, ambience and interface. Sound pauses when the browser tab is hidden. Browsers only allow sound after a click, so the title screen starts with "Press any key".
+Sliders for master, music, effects, ambience and interface. Sound pauses when the browser tab is hidden. Browsers only allow sound after a click, so the title screen is silent until the first click or key.

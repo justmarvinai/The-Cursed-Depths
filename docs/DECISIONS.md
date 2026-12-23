@@ -74,10 +74,42 @@ Sculpting creates far more triangles than needed. meshoptimizer reduces them wit
 
 ## D15. Pirata One and Manuale as fonts
 
-_Accepted, 2026-12-23. Replaces Grenze Gotisch and Alegreya._
+_Accepted, 2026-12-23. Replaces Grenze Gotisch and Alegreya. Replaced by D18._
 Both are open source (SIL OFL), come from the `@fontsource` packages and are served by us, so no request leaves our own address. They are the closest free match to the pictures behind D16. Pirata One is only for titles, because its digits and the letter v are hard to read quickly.
 
 ## D16. Interface in the "Dark Fantasy HUD" style, drawn by our own forge
 
-_Accepted, 2026-12-23, owner._
+_Accepted, 2026-12-23, owner. The forge stays, the style is replaced by D18._
 The owner sent pictures of a commercial interface pack and asked for the same look, but only for elements this game needs. The pack itself is not used: D9 says that we make all art, and its files may not be copied. Instead `src/ui/forge` builds small low-poly solids and writes them as vector pictures when the page opens. This costs no download (about 270 KB of text, made in roughly 50 milliseconds), stays sharp at every size, and later screens can reuse every part.
+
+## D17. One open world for each layer instead of random floors
+
+_Accepted, 2026-12-23, owner and friend. Replaces the generated floors of the first plan and permadeath as the normal rule._
+The friend found the game "too much roguelike" and wants a world that can be explored freely. The answers: large open areas, waking at the last camp after a death, and only special fights that lock the hero in. So each layer is one map made by hand. Permadeath, marked "Entscheidung" in the GDD, stays as the optional mode "One life". The random part is who lives where and what is found, which keeps a second game interesting without making the world a stranger again.
+
+The map is data in `src/content/mine`. The rock around it is built in the browser in squares of 16 m, those near the hero first, so a layer of 180 x 132 m costs almost no download.
+
+## D18. Calm interface again, with the parts of the forge that help
+
+_Accepted, 2026-12-23, owner and friend. Replaces the style of D16 and the fonts of D15._
+Feedback: "a little bit more like before again, but still looking good. The golden mouse pointer is great." Health is a slim bar again, panels are dark and quiet with fine gold lines. The forge still draws the frames, signs and the pointer. The fonts are Grenze Gotisch, Alegreya and Alegreya SC again (SIL OFL, from `@fontsource`).
+
+## D19. The simulation world is one, practice rooms stay
+
+_Accepted, 2026-12-23._
+The waves of 0.1 and 0.2 are now "Practice" in the title menu. They use the same `World`, only without a realm. That keeps the approved rooms alive, gives bots and tests a small place, and lets the owner compare the feeling of combat between versions.
+
+## D20. The first find is a weapon, and unknown weapons come more often
+
+_Accepted, 2026-12-23._
+With pure chance, a player can go through half of the mine without finding a second kind of weapon. But the goal of 0.4 is that finds change how you play. So the first chest always holds a weapon, and classes that were never found are 2.5 times as likely.
+
+## D21. Points can be taken back for free at a campfire
+
+_Accepted, 2026-12-23._
+The GDD does not mention it. Without it, a player who finds a great spear at level 8 would be punished for the points spent before. There are no classes in this game, so nothing is lost by it.
+
+## D22. Own format for models
+
+_Accepted, 2026-12-23._
+36 new models made the download 12.7 MB. meshoptimizer has a good format, but players would have to download its decoder as well. Our own format stores the difference of each number to a guess from its neighbours. It has less than 200 lines, needs no new dependency, and the models are 43 % smaller than before.

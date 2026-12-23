@@ -1,20 +1,22 @@
 import * as THREE from 'three';
-import type { RoomTemplate } from '../content/rooms.ts';
+import type { GameMap } from '../content/map.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { createReflections } from './environment.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
+import { paintStone } from './materials/stoneMap.ts';
 import { DETAIL_GLSL, TextureLab } from './materials/textureLab.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { PostStack } from './post.ts';
 import type { Quality } from './quality.ts';
 import { Atmosphere } from './scene/atmosphere.ts';
-import { RoomLights } from './scene/lights.ts';
-import { type BuiltRoom, buildRoom, createRoomLook, disposeRoom, type RoomLook } from './scene/roomMesh.ts';
+import { ChunkFactory } from './scene/chunkFactory.ts';
+import { PLAIN_MOOD, WorldLights } from './scene/lights.ts';
+import { createWorldLook, type WorldLook, WorldMesh } from './scene/worldMesh.ts';
 
 const TILT = (62 * Math.PI) / 180;
 const DISTANCE = 24.5;
 
-/** Owns the picture: renderer, camera, room, lights and post-processing. */
+/** Owns the picture: renderer, camera, world, lights and post-processing. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -22,13 +24,23 @@ export class Stage {
   readonly time: THREE.IUniform<number> = { value: 0 };
   readonly library: ModelLibrary;
   readonly detail: THREE.Texture;
-  readonly lights: RoomLights;
+  readonly lights: WorldLights;
+  readonly atmosphere: Atmosphere;
   post!: PostStack;
+  /** The world on screen. */
+  world: WorldMesh | null = null;
+  /** Called when the background workers fail. */
+  onError: (e: Error) => void = (e) => {
+    throw e;
+  };
   private readonly quality: Quality;
   private readonly lab: TextureLab;
-  private readonly atmosphere: Atmosphere;
-  private readonly roomLook: RoomLook;
-  private room: BuiltRoom | null = null;
+  readonly look: WorldLook;
+  private readonly factory = new ChunkFactory();
+  private viewX = 0;
+  private viewZ = 0;
+  private zoom = 1;
+  private jumped = true;
 
   constructor(canvas: HTMLCanvasElement, library: ModelLibrary, quality: Quality) {
     this.library = library;
@@ -46,36 +58,48 @@ export class Stage {
     this.detail = this.lab.plain(quality.textures, DETAIL_GLSL);
     this.scene.environment = createReflections(this.renderer);
     this.scene.environmentIntensity = 0.42;
-    this.roomLook = createRoomLook(this.lab, createSculptMaterial(this.detail), this.time, quality.textures);
-    this.lights = new RoomLights(quality);
+    this.look = createWorldLook(this.lab, createSculptMaterial(this.detail), this.time, quality.textures);
+    this.lights = new WorldLights(quality);
     this.atmosphere = new Atmosphere(quality.particles, this.time);
     this.scene.add(this.lights.group, this.atmosphere.group);
   }
 
-  /** Builds the first room and everything that depends on the size of the window. */
-  async load(template: RoomTemplate, field: RoomField): Promise<void> {
-    this.show(template, await this.prepare(template, field));
+  /** Builds the first map and everything that depends on the size of the window. */
+  async load(map: GameMap, field: RoomField, x: number, z: number): Promise<void> {
+    this.show(map, field, await this.prepare(map, field, x, z));
     this.resize();
     this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality);
     this.resize();
   }
 
-  /** Builds a room without showing it. The walls are made in the background. */
-  prepare(template: RoomTemplate, field: RoomField): Promise<BuiltRoom> {
-    return buildRoom(template, field, this.library, this.roomLook);
+  /** Builds a map without showing it. Ready as soon as the surroundings of the point are there. */
+  async prepare(map: GameMap, field: RoomField, x: number, z: number): Promise<WorldMesh> {
+    const world = new WorldMesh(map, field, this.library, this.look, this.factory, (e) => this.onError(e));
+    await world.ready(x, z);
+    return world;
   }
 
-  /** Replaces the room on screen. Lights and materials stay the same, so nothing has to be compiled. */
-  show(template: RoomTemplate, room: BuiltRoom): void {
-    if (this.room) {
-      this.scene.remove(this.room.group);
-      disposeRoom(this.room);
+  /** Replaces the world on screen. Lights and materials stay the same, so nothing has to be compiled. */
+  show(map: GameMap, field: RoomField, world: WorldMesh): void {
+    if (this.world) {
+      this.scene.remove(this.world.group);
+      // The open world is too large to build it twice.
+      if (this.world.lasting) this.world.asleep = true;
+      else this.world.dispose();
     }
-    this.room = room;
-    this.roomLook.zones.value = room.zones;
-    this.lights.place(template);
-    this.atmosphere.place(this.lights.sources);
-    this.scene.add(room.group);
+    world.asleep = false;
+    this.world = world;
+    this.lights.place(map, field);
+    paintStone(this.look.stone, map);
+    this.lights.setMood(PLAIN_MOOD, true);
+    this.atmosphere.setMist(PLAIN_MOOD.mist, true);
+    this.scene.add(world.group);
+    this.jump();
+  }
+
+  /** The camera is suddenly somewhere else: lamps do not fade in this time. */
+  jump(): void {
+    this.jumped = true;
   }
 
   resize(): void {
@@ -88,8 +112,11 @@ export class Stage {
   }
 
   /** Points the camera at a spot on the floor. Offsets shake it. */
-  look(x: number, z: number, zoom = 1, shakeX = 0, shakeY = 0, roll = 0): void {
+  aim(x: number, z: number, zoom = 1, shakeX = 0, shakeY = 0, roll = 0): void {
     const d = DISTANCE / zoom;
+    this.viewX = x;
+    this.viewZ = z;
+    this.zoom = zoom;
     this.camera.position.set(x + shakeX, 0.6 + Math.sin(TILT) * d + shakeY, z + Math.cos(TILT) * d);
     this.camera.lookAt(x + shakeX, 0.6 + shakeY, z);
     this.camera.rotateZ(roll);
@@ -97,14 +124,23 @@ export class Stage {
 
   render(dt: number): void {
     this.time.value += dt;
+    const { viewX, viewZ } = this;
+    // Half of what the camera sees of the ground. The far side is a little wider.
+    const d = ((DISTANCE / this.zoom) * Math.tan(this.camera.fov * 0.5 * (Math.PI / 180))) / Math.sin(TILT);
+    const w = d * Math.sin(TILT) * this.camera.aspect * 1.12;
+    this.world?.update(viewX, viewZ, w, d);
+    this.lights.follow(viewX, viewZ, this.jumped);
+    this.jumped = false;
     this.lights.update(this.time.value, dt);
-    this.atmosphere.update();
+    this.atmosphere.update(this.lights.points, viewX, viewZ, dt);
     this.renderer.info.reset();
     this.post.set('uTime', this.time.value);
     this.post.render(dt);
   }
 
   dispose(): void {
+    this.factory.dispose();
+    this.world?.dispose();
     this.post?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

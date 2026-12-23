@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RAIL_HUB } from '../../src/content/rooms.ts';
+import { RAIL_HUB, ROOM_LIST } from '../../src/content/rooms.ts';
 import { Rng } from '../../src/shared/rng.ts';
+import { FlowField } from '../../src/sim/ai/flow.ts';
+import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
-import { Bot, field } from './helpers.ts';
+import { Bot, emptyWorld, field, run } from './helpers.ts';
 
 function play(seed: number, skill: number, seconds: number) {
   const w = new World(seed, RAIL_HUB, field);
@@ -33,6 +35,65 @@ describe('room', () => {
   });
 });
 
+describe('the way to the player', () => {
+  it.each(ROOM_LIST.map((r) => [r.id, r] as const))('%s: small animals come out of every gap', (_, map) => {
+    const ground = new RoomField(map);
+    const flow = new FlowField(ground);
+    const rng = new Rng(5, 1);
+    /** All places on a fine grid that a circle of this size can really get to from the start. */
+    const reach = (radius: number): Set<string> => {
+      const seen = new Set<string>();
+      const todo = [[Math.round(map.start[0] * 10), Math.round(map.start[1] * 10)]];
+      for (let at = todo.pop(); at; at = todo.pop())
+        for (const [dx, dz] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          const [x, z] = [at[0] + dx, at[1] + dz];
+          if (seen.has(`${x},${z}`) || ground.distance(x / 10, z / 10) < radius) continue;
+          seen.add(`${x},${z}`);
+          todo.push([x, z]);
+        }
+      return seen;
+    };
+    /** Mostly the tightest corners. */
+    const corners = (radius: number): { x: number; z: number }[] =>
+      [...reach(radius)]
+        .map((at) => at.split(',').map((n) => Number(n) / 10))
+        .map(([x, z]) => ({ x, z }))
+        .filter((at) => ground.distance(at.x, at.z) < radius + 0.1);
+    const [forPlayer, forRats] = [corners(0.43), corners(0.28)];
+    const step = { x: 0, z: 0 };
+    const lost: string[] = [];
+    for (let n = 0; n < 60; n++) {
+      const player = rng.pick(forPlayer);
+      const rat = { ...rng.pick(forRats) };
+      flow.update(player.x, player.z);
+      const from = `${rat.x.toFixed(2)},${rat.z.toFixed(2)} to ${player.x.toFixed(2)},${player.z.toFixed(2)}`;
+      let near = 1e9;
+      for (let i = 0; i < 60 * 12 && near > 2; i++) {
+        flow.direction(rat.x, rat.z, step);
+        ground.move(rat, step.x * 0.09, step.z * 0.09, 0.272);
+        near = Math.hypot(rat.x - player.x, rat.z - player.z);
+      }
+      if (near > 2) lost.push(from);
+    }
+    // The few that are left dig themselves out, see below.
+    expect(lost.length, lost.join('; ')).toBeLessThanOrEqual(2);
+  });
+
+  it('whoever finds no way digs in and comes up near the player', () => {
+    const w = emptyWorld();
+    // The pocket behind the bars of the eastern tunnel.
+    const rat = w.spawn('rat', 13, 1.5);
+    const events = run(w, 14, {});
+    expect(events.filter((e) => e.type === 'spawn' && e.enemy === rat.id).length).toBeGreaterThan(1);
+    expect(w.field.lineClear(rat.x, rat.z, w.player.x, w.player.z, 0.25)).toBe(true);
+  });
+});
+
 describe('world', () => {
   it('plays out identically for the same seed', () => {
     const a = play(11, 0.7, 40);
@@ -43,11 +104,11 @@ describe('world', () => {
     expect(play(12, 0.7, 40).w.player.x).not.toBe(a.w.player.x);
   });
 
-  it('gets further with a better player', () => {
+  it('gets further with a better player', { timeout: 60_000 }, () => {
     const average = (skill: number) => {
       let s = 0;
-      for (let seed = 1; seed <= 6; seed++) s += play(seed, skill, 400).wave;
-      return s / 6;
+      for (let seed = 1; seed <= 12; seed++) s += play(seed, skill, 400).wave;
+      return s / 12;
     };
     const poor = average(0.15);
     const good = average(0.9);

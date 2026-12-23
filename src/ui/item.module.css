@@ -1,0 +1,213 @@
+/* Pieces of equipment: their places, and the cards that describe them */
+
+.cell {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  cursor: pointer;
+  background: var(--frame) center / 100% 100% no-repeat;
+}
+.cell[data-rarity="none"] {
+  cursor: default;
+}
+.cell img {
+  width: 76%;
+  height: 76%;
+  object-fit: contain;
+  transition: scale 0.12s;
+}
+.cell:is(:hover, :focus-visible) > img:not(.ghost) {
+  scale: 1.1;
+}
+.cell:is(:hover, :focus-visible):not([data-rarity="none"]),
+.over {
+  filter: brightness(1.28);
+}
+.cell::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 1.1rem 0.1rem var(--rarity);
+  transition: opacity 0.12s;
+}
+.cell:is(:hover, :focus-visible):not([data-rarity="none"])::after {
+  opacity: 0.45;
+}
+.cell .ghost {
+  width: 62%;
+  height: 62%;
+  filter: brightness(0) invert(0.62) sepia(0.4);
+  opacity: 0.16;
+}
+/* A small arrow for good finds, a point for everything that is new */
+.better {
+  position: absolute;
+  right: 11%;
+  top: 11%;
+  width: 1.05rem;
+  height: 1.05rem;
+  background: #86e88f;
+  clip-path: polygon(50% 0, 100% 52%, 70% 52%, 70% 100%, 30% 100%, 30% 52%, 0 52%);
+  filter: drop-shadow(0 0 2px #04140a) drop-shadow(0 0 5px rgba(60, 220, 100, 0.8));
+}
+.fresh {
+  position: absolute;
+  right: 14%;
+  top: 14%;
+  width: 0.5rem;
+  height: 0.5rem;
+  rotate: 45deg;
+  background: #ffe2ae;
+  box-shadow: 0 0 6px 1px rgba(255, 200, 110, 0.8);
+}
+
+/* ---- Cards */
+.tooltip {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  pointer-events: none;
+  filter: drop-shadow(0 0.6rem 1.4rem rgba(0, 0, 0, 0.85));
+}
+.card {
+  width: 23rem;
+  padding: 1rem 1.3rem 1.1rem;
+  border: 2px solid #0a0706;
+  outline: 1px solid color-mix(in srgb, var(--rarity) 55%, #2b2320);
+  background:
+    linear-gradient(color-mix(in srgb, var(--rarity) 24%, transparent), transparent 5.4rem),
+    linear-gradient(#1d1714, #110d0b);
+}
+.old {
+  width: 19rem;
+  opacity: 0.94;
+}
+.when {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--bone-dim);
+}
+.card h4 {
+  font: 700 1.55rem / 1.08 var(--caps);
+  color: var(--rarity);
+}
+.old h4 {
+  font-size: 1.3rem;
+}
+.kind {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.15rem 0 0.55rem;
+  line-height: 1.2;
+  color: var(--bone-dim);
+}
+.kind b {
+  color: var(--rarity);
+}
+.kind span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.main {
+  line-height: 1.15;
+}
+.main strong {
+  font: 700 2.1rem / 1 var(--text);
+  color: #fff3df;
+}
+.old .main strong {
+  font-size: 1.6rem;
+}
+.style {
+  margin-top: 0.3rem;
+  line-height: 1.25;
+  color: var(--bone-dim);
+}
+.card > ul {
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.32;
+}
+.card > ul li {
+  padding-left: 1.05rem;
+  background: linear-gradient(var(--rarity), var(--rarity)) 0.15rem 0.58em / 0.34rem 0.34rem no-repeat;
+}
+.card li b {
+  color: #fff3df;
+}
+.card .bad,
+.card .bad b {
+  color: #ff8a72;
+}
+.power {
+  margin-top: 0.6rem;
+  line-height: 1.25;
+  color: #ffb765;
+}
+.story {
+  margin-top: 0.4rem;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--bone-dim);
+}
+.difference {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(220, 200, 170, 0.18);
+}
+.difference small {
+  color: var(--bone-dim);
+}
+.difference ul {
+  padding: 0;
+  list-style: none;
+}
+.difference li {
+  display: flex;
+  justify-content: space-between;
+}
+.difference .up b {
+  color: #86e88f;
+}
+.difference .up b::before {
+  content: "▲ ";
+  font-size: 0.7em;
+}
+.difference .down b {
+  color: #ff7a66;
+}
+.difference .down b::before {
+  content: "▼ ";
+  font-size: 0.7em;
+}
+.difference .same b {
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+.cost {
+  margin-top: 0.7rem;
+  font: 700 1.3rem / 1 var(--text);
+  color: #f2cf92;
+}
+.cost small {
+  margin-left: 0.7rem;
+  font-weight: 500;
+}
+.hints {
+  display: grid;
+  margin-top: 0.6rem;
+  font-size: 0.92em;
+  line-height: 1.25;
+  color: var(--bone-dim);
+}
+.hints span::first-letter {
+  text-transform: uppercase;
+}

@@ -1,0 +1,245 @@
+import { POWERS } from '../content/items/uniques.ts';
+import type { GameMap, Realm as RealmData } from '../content/map.ts';
+import { fbm, noise3 } from '../shared/noise.ts';
+import type { Player } from '../sim/entities/player.ts';
+import type { Realm } from '../sim/realm/realm.ts';
+import type { RoomField } from '../sim/room/field.ts';
+
+/** Pixels of the drawing for each metre of the world. */
+const DETAIL = 4;
+
+export type MapMark =
+  'camp' | 'coldCamp' | 'trader' | 'chest' | 'gate' | 'crack' | 'seal' | 'keepsake' | 'exit';
+type Look = 'paper' | 'dark';
+
+/** The lamp of the world with everything it reveals, or null. */
+export const lampOf = (player: Player): Player | null =>
+  player.stats.powers.has('miners-last-lamp') ? player : null;
+
+const canvas = (w: number, h: number): HTMLCanvasElement =>
+  Object.assign(document.createElement('canvas'), { width: w, height: h });
+const pen = (c: HTMLCanvasElement): CanvasRenderingContext2D => {
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('No 2D canvas');
+  return ctx;
+};
+
+const SHAPES: Readonly<Record<MapMark, string>> = {
+  camp: 'M0-10C5-5 7-1 6 3 5 8 2 10 0 10S-5 8-6 3C-6 0-4-2-3-4-2-2-1-1 0 0 1-3 1-7 0-10Z',
+  coldCamp: 'M0-10C5-5 7-1 6 3 5 8 2 10 0 10S-5 8-6 3C-6 0-4-2-3-4-2-2-1-1 0 0 1-3 1-7 0-10Z',
+  trader:
+    'M-10-3L-7-9H7L10-3H7V5H-7V-3ZM-6 6A2.6 2.6 0 1 1-6 11.2 2.6 2.6 0 1 1-6 6ZM6 6A2.6 2.6 0 1 1 6 11.2 2.6 2.6 0 1 1 6 6Z',
+  chest: 'M-9-1V8H9V-1ZM-9-3C-9-7-7-8-5-8H5C7-8 9-7 9-3ZM-2-2H2V3H-2Z',
+  gate: 'M-9-9H9V-6H7V9H4V-6H1.5V9H-1.5V-6H-4V9H-7V-6H-9Z',
+  crack: 'M-9 7L-5-4 0 1 3-9 9 7 4 3 0 8-4 3Z',
+  seal: 'M0-11L6-1 0 11-6-1Z',
+  keepsake: 'M-2-3H2V9H-2ZM0-11C3-8 3-5 0-4-3-5-3-8 0-11Z',
+  exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
+};
+const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
+  camp: ['#c9441a', '#ffa54e'],
+  coldCamp: ['#5b4632', '#8f8375'],
+  trader: ['#1f6b57', '#7fe0bd'],
+  chest: ['#8a5a14', '#e8b45c'],
+  gate: ['#3a2a1e', '#b9aea2'],
+  crack: ['#4d3a29', '#a89a86'],
+  seal: ['#6d28b8', '#b777ff'],
+  keepsake: ['#385a78', '#a9cdf0'],
+  exit: ['#3c1a66', '#b777ff'],
+};
+
+/** Draws the mine like an old map: ink on paper for the map screen, light on dark for the corner. */
+export class MapPainter {
+  readonly width: number;
+  readonly height: number;
+  private readonly bounds: GameMap['bounds'];
+  private readonly data: RealmData;
+  private readonly full: Record<Look, HTMLCanvasElement>;
+  private readonly known: Record<Look, HTMLCanvasElement>;
+  private readonly fog: HTMLCanvasElement;
+  readonly paper: HTMLCanvasElement;
+  private version = -1;
+  private realm: Realm | null = null;
+  private readonly paths = new Map<MapMark, Path2D>();
+
+  constructor(map: GameMap, data: RealmData, field: RoomField) {
+    this.bounds = map.bounds;
+    this.data = data;
+    const [x0, z0, x1, z1] = map.bounds;
+    this.width = (x1 - x0) * DETAIL;
+    this.height = (z1 - z0) * DETAIL;
+    const { width: w, height: h } = this;
+    const make = (): Record<Look, HTMLCanvasElement> => ({ paper: canvas(w, h), dark: canvas(w, h) });
+    this.full = make();
+    this.known = make();
+    this.fog = canvas(1, 1);
+    this.paper = canvas(w, h);
+    this.drawRock(map, field);
+    for (const look of ['paper', 'dark'] as const) this.drawRails(map, look);
+  }
+
+  private drawRock(map: GameMap, field: RoomField): void {
+    const { width: w, height: h } = this;
+    const [x0, z0] = map.bounds;
+    const images = [this.full.paper, this.full.dark, this.paper].map((c) => pen(c).createImageData(w, h));
+    const [ink, dark, paper] = images.map((i) => i.data);
+    for (let py = 0; py < h; py++)
+      for (let px = 0; px < w; px++) {
+        const i = (py * w + px) * 4;
+        const x = x0 + (px + 0.5) / DETAIL;
+        const z = z0 + (py + 0.5) / DETAIL;
+        const d = field.wallDistance(x, z) + noise3(x * 1.3, z * 1.3, 4) * 0.14;
+        const fibre = fbm(px * 0.02, py * 0.02, 3, 3) * 26 + noise3(px * 0.5, py * 0.5, 1) * 7;
+        paper[i] = 158 + fibre;
+        paper[i + 1] = 131 + fibre * 0.95;
+        paper[i + 2] = 92 + fibre * 0.8;
+        paper[i + 3] = 255;
+        const line = Math.max(0, 1 - Math.abs(d) / 0.3);
+        if (d > 0) {
+          const edge = Math.max(0, 1 - d / 1.7) ** 2;
+          const light = 1 - edge * 0.32;
+          const [r, g, b] = [
+            (211 + fibre * 0.6) * light,
+            (188 + fibre * 0.6) * light,
+            (145 + fibre * 0.5) * light,
+          ];
+          ink[i] = r + (46 - r) * line;
+          ink[i + 1] = g + (28 - g) * line;
+          ink[i + 2] = b + (18 - b) * line;
+          ink[i + 3] = 255;
+          dark[i] = 168 + line * 70;
+          dark[i + 1] = 148 + line * 66;
+          dark[i + 2] = 122 + line * 56;
+          dark[i + 3] = 74 + edge * 40 + line * 150;
+        } else {
+          // Short strokes outside the walls, the way maps of caves are drawn.
+          const far = Math.max(0, 1 + d / 2.1);
+          const stroke = ((px * 0.7 + py + noise3(px * 0.06, py * 0.06, 9) * 9) % 5.4) / 5.4;
+          const hatch = (stroke < 0.3 ? 1 : 0) * far * 0.62;
+          ink[i] = 50;
+          ink[i + 1] = 32;
+          ink[i + 2] = 20;
+          ink[i + 3] = Math.max(line, hatch) * 235;
+          dark[i] = 235;
+          dark[i + 1] = 210;
+          dark[i + 2] = 172;
+          dark[i + 3] = line * 230;
+        }
+      }
+    [this.full.paper, this.full.dark, this.paper].forEach((c, n) => {
+      pen(c).putImageData(images[n], 0, 0);
+    });
+  }
+
+  private drawRails(map: GameMap, look: Look): void {
+    const ctx = pen(this.full[look]);
+    ctx.lineJoin = 'round';
+    for (const t of map.tracks) {
+      const line = new Path2D();
+      t.points.forEach(([x, z], i) => {
+        const [px, py] = this.at(x, z);
+        if (i === 0) line.moveTo(px, py);
+        else line.lineTo(px, py);
+      });
+      ctx.strokeStyle = look === 'paper' ? 'rgba(74,48,30,.75)' : 'rgba(214,190,156,.42)';
+      ctx.lineWidth = DETAIL * 1.15;
+      ctx.setLineDash([DETAIL * 0.32, DETAIL * 0.8]);
+      ctx.stroke(line);
+      ctx.setLineDash([]);
+      ctx.lineWidth = DETAIL * 0.26;
+      ctx.stroke(line);
+    }
+  }
+
+  /** Pixel of the drawing for a point of the world. */
+  at(x: number, z: number): [number, number] {
+    return [(x - this.bounds[0]) * DETAIL, (z - this.bounds[1]) * DETAIL];
+  }
+
+  /** The drawing, limited to what the player has seen. */
+  view(realm: Realm, look: Look): HTMLCanvasElement {
+    const { fog } = realm;
+    if (this.version !== fog.version || this.realm !== realm) {
+      this.version = fog.version;
+      this.realm = realm;
+      this.fog.width = fog.cols;
+      this.fog.height = fog.rows;
+      const f = pen(this.fog);
+      const image = f.createImageData(fog.cols, fog.rows);
+      for (let i = 0; i < fog.seen.length; i++) image.data[i * 4 + 3] = fog.seen[i] * 255;
+      f.putImageData(image, 0, 0);
+      for (const l of ['paper', 'dark'] as const) {
+        const ctx = pen(this.known[l]);
+        ctx.globalCompositeOperation = 'copy';
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(this.fog, 0, 0, this.width, this.height);
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.drawImage(this.full[l], 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+    return this.known[look];
+  }
+
+  /**
+   * Everything worth marking that the player has seen. `lamp` is a point from where hidden things nearby
+   * show up as well: the gift of the Miner's Last Lamp.
+   */
+  marks(realm: Realm, lamp: { x: number; z: number } | null): { kind: MapMark; x: number; z: number }[] {
+    const out: { kind: MapMark; x: number; z: number }[] = [];
+    const put = (kind: MapMark, x: number, z: number, hidden = false): void => {
+      const near = hidden && lamp !== null && Math.hypot(x - lamp.x, z - lamp.z) < POWERS.lamp.reach;
+      if (near || realm.fog.at(x, z)) out.push({ kind, x, z });
+    };
+    for (const g of realm.gates) if (!g.done) put('gate', g.spot.x, g.spot.z);
+    for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z, true);
+    for (const c of realm.chests) if (!c.done) put('chest', c.spot.x, c.spot.z, true);
+    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true);
+    for (const a of realm.ambushes) if (a.spot.seal && a.phase !== 'won') put('seal', a.spot.x, a.spot.z);
+    const { trader } = realm;
+    if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
+    put('exit', this.data.exit[0], this.data.exit[1]);
+    for (const c of realm.camps) put(c.done ? 'camp' : 'coldCamp', c.spot.x, c.spot.z);
+    return out;
+  }
+
+  /** One sign. `size` is half of its height in pixels. */
+  sign(ctx: CanvasRenderingContext2D, kind: MapMark, x: number, y: number, size: number, look: Look): void {
+    let path = this.paths.get(kind);
+    if (!path) {
+      path = new Path2D(SHAPES[kind]);
+      this.paths.set(kind, path);
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 10, size / 10);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = look === 'paper' ? 'rgba(226,205,162,.95)' : 'rgba(10,6,5,.9)';
+    ctx.stroke(path);
+    ctx.fillStyle = INK[kind][look === 'paper' ? 0 : 1];
+    ctx.fill(path, 'evenodd');
+    ctx.restore();
+  }
+
+  /** The player: an arrow that points where they look. */
+  arrow(ctx: CanvasRenderingContext2D, x: number, y: number, facing: number, size: number, look: Look): void {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI - facing);
+    ctx.scale(size / 10, size / 10);
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(8, 9);
+    ctx.lineTo(0, 4);
+    ctx.lineTo(-8, 9);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = look === 'paper' ? '#f3e2b8' : '#120a06';
+    ctx.stroke();
+    ctx.fillStyle = look === 'paper' ? '#b3261e' : '#ffd37c';
+    ctx.fill();
+    ctx.restore();
+  }
+}

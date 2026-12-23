@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { World } from '../../sim/world.ts';
-import { groundHeight } from '../scene/roomMesh.ts';
+import { groundHeight } from '../scene/ground.ts';
 
 const COUNT = 4;
 

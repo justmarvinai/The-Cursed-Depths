@@ -1,0 +1,56 @@
+import { PLAYER } from '../../content/balance.ts';
+import { ELEMENTS, type Element, STATUS } from '../../content/hazards.ts';
+import { POWERS } from '../../content/items/uniques.ts';
+import type { AttackDef } from '../../content/weapons.ts';
+import type { Enemy } from '../entities/enemy.ts';
+import type { World } from '../world.ts';
+
+/**
+ * One enemy is hit by something the player did: a blade, a thrown blade or a shaking ground.
+ * Everything that equipment adds to a hit happens here. Returns false if it was blocked.
+ */
+export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, share = 1, bonus = 0): boolean {
+  const p = world.player;
+  const { stats } = p;
+  const rng = world.combatRng;
+  const crit = rng.chance(stats.critChance);
+  const spread = 1 + rng.range(-PLAYER.damageSpread, PLAYER.damageSpread);
+  const kind = a.weight === 'heavy' ? stats.heavyDamage : a.weight === 'finisher' ? stats.finisherDamage : 0;
+  let main: Element | null = null;
+  let extra = 0;
+  for (const el of ELEMENTS) {
+    const v = stats.elements[el];
+    if (v <= 0) continue;
+    extra += v;
+    if (!main || v > stats.elements[main]) main = el;
+  }
+  let base =
+    stats.hit *
+    a.damage *
+    share *
+    (1 + kind + bonus) *
+    (1 + (e.elite ? stats.eliteDamage : 0)) *
+    (1 + extra) *
+    spread *
+    (crit ? stats.critDamage : 1);
+  if (a.weight === 'heavy' && e.status.mark > 0) {
+    // A heavy hit uses up the shadow mark.
+    e.status.mark = 0;
+    base += stats.hit * STATUS.shadow.burst;
+    world.emit({ type: 'shadowBurst', enemy: e.id, x: e.x, z: e.z });
+  }
+  const amount = world.cheats.oneHitKills ? 9999 : Math.max(1, Math.round(base));
+  const landed = e.takeHit(world, amount, crit, a, angle, 'player', main);
+  if (!landed) return false;
+  // Quick weapons touch often, slow ones hard. Both chill and burn equally well.
+  const weight = (stats.weapon.baseDamage * a.damage * share) / 10;
+  for (const el of ELEMENTS)
+    if (stats.elements[el] > 0) e.status.add(world, e, el, weight, stats.hit / stats.weapon.baseDamage);
+  if (crit) {
+    let heal = stats.critHeal;
+    if (stats.powers.has('ring-of-blood'))
+      heal += POWERS.blood.heal * (p.health < p.maxHealth * POWERS.blood.below ? 2 : 1);
+    if (heal > 0) p.heal(world, heal);
+  }
+  return true;
+}

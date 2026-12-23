@@ -85,7 +85,11 @@ export class HazardEffects {
         marks.add(MARK.sector, e.toX, e.toZ, e.radius, e.duration, DANGER, { owner: OWNER.bomb + e.bomb });
         break;
       case 'chargeDropped':
-        marks.add(MARK.sector, e.x, e.z, e.radius, e.duration, DANGER, { owner: OWNER.bomb + e.bomb });
+        // The player's own charge is no danger for the player, so it must not look like one.
+        if (e.own) {
+          marks.add(MARK.aura, e.x, e.z, e.radius, e.duration, 0x7fc4ff, { owner: OWNER.bomb + e.bomb });
+          fx.dust(e.x, 0.1, e.z, 3, 0.2, 0.8, 0.2);
+        } else marks.add(MARK.sector, e.x, e.z, e.radius, e.duration, DANGER, { owner: OWNER.bomb + e.bomb });
         break;
       case 'bombReturned':
         marks.cancel(OWNER.bomb + e.bomb);
@@ -180,8 +184,9 @@ export class HazardEffects {
     const { marks } = fx;
     for (const k of world.hazards.kegs) if (k.state === 'lit') marks.follow(OWNER.keg + k.id, k.x, k.z, 0);
     this.updateAuras(world);
-    const cart = world.hazards.cart;
-    if (cart?.state === 'moving' && Math.abs(cart.x) < 14) {
+    const p = world.player;
+    for (const { cart } of world.hazards.tracks) {
+      if (cart?.state !== 'moving' || Math.hypot(cart.x - p.x, cart.z - p.z) > 20) continue;
       // A lamp at the front, so the cart is seen before it arrives.
       const x = cart.x + dirX(cart.angle) * 0.95;
       const z = cart.z + dirZ(cart.angle) * 0.95;
@@ -255,8 +260,8 @@ export class HazardEffects {
     const p = world.player;
     if (p.state === 'drink')
       fx.motes(p.x + dirX(p.facing) * 0.2, 0.6, p.z + dirZ(p.facing) * 0.2, 1, 0.4, 1.4, HEAL, 0.8, 0.05);
-    const cart = world.hazards.cart;
-    if (cart?.state === 'moving' && Math.abs(cart.x) < 14) {
+    for (const { cart } of world.hazards.tracks) {
+      if (cart?.state !== 'moving' || Math.hypot(cart.x - p.x, cart.z - p.z) > 20) continue;
       fx.sparks(cart.x + near(0.5), 0.12, cart.z + near(0.4), cart.angle + Math.PI, 0.5, 4, 6, STEEL);
       if (Math.random() < 0.5) fx.dust(cart.x, 0.1, cart.z, 1, 0.4, 0.8, 0.34, DUST, 0.45, 0.8);
     }

@@ -1,19 +1,21 @@
 import * as THREE from 'three';
 import { ELITE_MODIFIERS } from '../content/elites.ts';
 import { ENEMY_KINDS } from '../content/enemies.ts';
+import { type BaseId, type Item, RARITIES } from '../content/items/types.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
 import { HeroActor } from '../render/characters/heroActor.ts';
 import { createReflections } from '../render/environment.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
 import { ModelLibrary } from '../render/models/library.ts';
-import { groundHeight } from '../render/scene/roomMesh.ts';
+import { groundHeight } from '../render/scene/ground.ts';
 import { CORPSE_TIME } from '../sim/entities/enemy.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
 
 /**
  * Developer page for judging animation: `?anim=hero&clip=slash`.
+ * Other weapons and armour: `&weapon=hammer&wear=plate&rarity=epic`.
  * Top row: the game camera. Bottom row: from the side. Time runs from left to right.
  */
 export async function startAnimationViewer(params: URLSearchParams): Promise<void> {
@@ -64,6 +66,14 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   if (kind === 'hero') {
     const actor = new HeroActor(library, detail);
     scene.add(actor.group);
+    const rarity = RARITIES.find((r) => r === params.get('rarity')) ?? 'uncommon';
+    const piece = (base: string): Item => ({ id: 1, base: base as BaseId, rarity, level: 1, affixes: [] });
+    const weapon = params.get('weapon');
+    if (weapon) player.gear.worn.weapon = piece(weapon);
+    const wear = params.get('wear');
+    for (const slot of ['helmet', 'chest', 'gloves', 'trousers', 'boots'] as const)
+      if (wear) player.gear.worn[slot] = wear === 'none' ? null : piece(`${wear}-${slot}`);
+    player.refresh();
     const attack = [...player.weapon.combo, player.weapon.heavy].find((a) => a.id === clip);
     const walking = params.has('speed') && attack !== undefined;
     const moving = clip === 'run' || clip === 'dash' || walking;
@@ -109,7 +119,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       player.t = time;
       actor.update(player, 1, dt);
       for (let k = 0; k < actor.trailCount; k++)
-        points.push(...actor.trail[k].base.toArray(), ...actor.trail[k].tip.toArray());
+        for (const s of actor.dual ? [actor.trail[k], actor.offTrail[k]] : [actor.trail[k]])
+          points.push(...s.base.toArray(), ...s.tip.toArray());
       line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
       x = player.x;
       z = player.z;

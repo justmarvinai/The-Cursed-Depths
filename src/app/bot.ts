@@ -1,7 +1,11 @@
 import { BLAST, ROCKFALL, SPIKES } from '../content/hazards.ts';
 import { angleDelta, angleOf } from '../shared/math.ts';
+import { FlowField } from '../sim/ai/flow.ts';
 import { idleInput, type PlayerInput } from '../sim/core/input.ts';
+import type { RoomField } from '../sim/room/field.ts';
 import type { World } from '../sim/world.ts';
+
+const step = { x: 0, z: 0 };
 
 /**
  * An automatic player for tests, pictures and balance runs. Plays like a careful beginner: walks to the nearest enemy, attacks in range, leaves marked areas
@@ -11,6 +15,10 @@ export class Bot {
   private readonly noticed = new Map<string, boolean>();
   private clickGap = 0;
   private readonly skill: number;
+  private strongIn = 0;
+  private way: { field: RoomField; flow: FlowField; at: number } | null = null;
+  /** Share of attacks that are heavy ones. */
+  heavies = 0;
   private seed: number;
   constructor(skill: number, seed = 7) {
     this.skill = skill;
@@ -27,11 +35,23 @@ export class Bot {
     this.noticed.set(key, seen);
     return seen;
   }
+  /** Something stands between the bot and the enemy: take the way that enemies take, the other way round. */
+  private walkAround(w: World, to: { x: number; z: number }, input: PlayerInput): void {
+    if (this.way?.field !== w.field) this.way = { field: w.field, flow: new FlowField(w.field), at: -1 };
+    if (w.time < this.way.at || w.time > this.way.at + 0.3) {
+      this.way.flow.update(to.x, to.z);
+      this.way.at = w.time;
+    }
+    this.way.flow.direction(w.player.x, w.player.z, step);
+    if (step.x === 0 && step.z === 0) return;
+    input.moveX = step.x;
+    input.moveZ = step.z;
+  }
   /** Areas about to hurt: [x, z, radius, seconds left]. */
   private dangers(w: World): [number, number, number, number][] {
     const out: [number, number, number, number][] = [];
     for (const b of w.bombs.list)
-      if (!b.returned && this.sees(`b${b.id}`))
+      if (!b.returned && b.own === undefined && this.sees(`b${b.id}`))
         out.push([b.toX, b.toZ, BLAST[b.kind].radius, b.flight - Math.min(b.t, b.flight) + b.fuse]);
     for (const k of w.hazards.kegs)
       if (k.state === 'lit' && this.sees(`k${k.id}${w.waves.wave}`))
@@ -69,10 +89,10 @@ export class Bot {
         }
       }
     }
-    const cart = w.hazards.cart;
-    if (cart && cart.state !== 'away' && w.hazards.rail && this.sees(`c${Math.round(w.time / 4)}`)) {
+    for (const { cart, rail, id } of w.hazards.tracks) {
+      if (!cart || cart.state === 'away' || !this.sees(`c${id}/${Math.round(w.time / 4)}`)) continue;
       // Step off the rails.
-      for (const q of w.hazards.rail.points) {
+      for (const q of rail.points) {
         const d = Math.hypot(p.x - q.x, p.z - q.z);
         if (d > 1.7) continue;
         input.moveX = (p.x - q.x) / (d || 1);
@@ -94,10 +114,11 @@ export class Bot {
     input.aimX = near.x;
     input.aimZ = near.z;
     if (input.dash) return input;
-    const range = 2.1 + near.radius;
+    const range = p.weapon.combo[0].reach * 0.84 + near.radius;
     if (best > range) {
       input.moveX = (near.x - p.x) / best;
       input.moveZ = (near.z - p.z) / best;
+      if (!w.field.lineClear(p.x, p.z, near.x, near.z, 0.4)) this.walkAround(w, near, input);
       // Walk around the cart when it is in the way.
       if (w.field.distance(p.x + input.moveX * 0.8, p.z + input.moveZ * 0.8) < 0.4) {
         const x = input.moveX;
@@ -105,8 +126,14 @@ export class Bot {
         input.moveZ = x;
       }
     } else if (this.clickGap <= 0) {
-      if (near.guarding) input.heavy = true;
-      else input.attack = true;
+      if (near.guarding || this.strongIn >= 1) {
+        input.heavy = true;
+        this.strongIn = 0;
+      } else {
+        input.attack = true;
+        // Clicks that only wait for the end of a slow swing do not count.
+        if (p.state !== 'attack') this.strongIn += this.heavies;
+      }
       this.clickGap = 0.16;
     }
     return input;

@@ -1,0 +1,159 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { Saver } from '../../src/app/saver.ts';
+import type { SaveStorage } from '../../src/platform/storage.ts';
+import { eraseRun, loadRun, saveRun } from '../../src/save/run.ts';
+import { openOldMine } from '../../src/sim/realm/oldMine.ts';
+import { newRun } from '../../src/sim/realm/state.ts';
+import { World } from '../../src/sim/world.ts';
+import { run } from './helpers.ts';
+
+const { map, field } = openOldMine();
+const box = new Map<string, string>();
+const storage: SaveStorage = {
+  read: (k) => box.get(k) ?? null,
+  write: (k, v) => {
+    box.set(k, v);
+  },
+  remove: (k) => {
+    box.delete(k);
+  },
+};
+const start = (hard = false): World =>
+  new World(9, map, field, newRun(9, hard, 'camp-adit', map.start[0], map.start[1]));
+const state = (gold: number) => ({ ...newRun(3, false, 'camp-adit', 12, 16), gold });
+beforeEach(() => box.clear());
+
+describe('saved games', () => {
+  it('has nothing to load at first', () => {
+    expect(loadRun(storage)).toBeNull();
+  });
+
+  it('brings back exactly the same world', () => {
+    const world = start();
+    const { realm } = world;
+    if (!realm) throw new Error('no realm');
+    realm.chests[0].done = true;
+    realm.camps[2].done = true;
+    world.player.gold = 77;
+    run(world, 3, {});
+    saveRun(storage, realm.snapshot(world));
+    const saved = loadRun(storage);
+    if (!saved) throw new Error('nothing saved');
+    expect(saved).toEqual(realm.snapshot(world));
+    const again = new World(saved.seed, map, field, saved);
+    expect(again.player.gold).toBe(77);
+    expect(again.realm?.chests[0].done).toBe(true);
+    expect(again.realm?.snapshot(again)).toEqual(saved);
+  });
+
+  it('survives a save that was cut off in the middle', () => {
+    saveRun(storage, state(1));
+    saveRun(storage, state(2));
+    saveRun(storage, state(3));
+    const newest = [...box].find(([, v]) => v.includes('\\"gold\\":3'));
+    if (!newest) throw new Error('not found');
+    box.set(newest[0], newest[1].slice(0, 90));
+    expect(loadRun(storage)?.gold).toBe(2);
+    // The broken place is used next, the good one stays.
+    saveRun(storage, state(4));
+    expect(loadRun(storage)?.gold).toBe(4);
+    expect([...box.values()].some((v) => v.includes('\\"gold\\":2'))).toBe(true);
+  });
+
+  it('refuses changed, newer and nonsense data', () => {
+    saveRun(storage, state(5));
+    const [key, text] = [...box][0];
+    box.set(key, text.replace('\\"gold\\":5', '\\"gold\\":9'));
+    expect(loadRun(storage)).toBeNull();
+    box.set(key, text.replace(/"version":\d+/, '"version":99'));
+    expect(loadRun(storage)).toBeNull();
+    box.set(key, 'null');
+    expect(loadRun(storage)).toBeNull();
+  });
+
+  it('forgets everything when erased', () => {
+    saveRun(storage, state(1));
+    saveRun(storage, state(2));
+    eraseRun(storage);
+    expect(loadRun(storage)).toBeNull();
+    expect(box.size).toBe(0);
+  });
+});
+
+describe('the saver', () => {
+  it('saves by itself, sooner after something important', () => {
+    const world = start();
+    const saver = new Saver(storage);
+    saver.tick(world, 10);
+    expect(box.size).toBe(0);
+    saver.soon();
+    saver.tick(world, 1);
+    expect(box.size).toBe(1);
+  });
+
+  it('continues at the last fire when the page is closed on the death screen', () => {
+    const world = start();
+    const { realm, player } = world;
+    if (!realm) throw new Error('no realm');
+    const saver = new Saver(storage);
+    player.gold = 100;
+    player.place(90, 20);
+    player.health = 0;
+    player.state = 'dead';
+    saver.now(world);
+    expect(loadRun(storage)).toBeNull();
+    saver.fallen(world);
+    const saved = loadRun(storage);
+    if (!saved) throw new Error('nothing saved');
+    const camp = realm.camps[0].spot;
+    expect(Math.hypot(saved.x - camp.x, saved.z - camp.z)).toBeLessThan(3);
+    expect(saved).toMatchObject({ gold: 75, deaths: 1, packs: {} });
+    expect(new World(saved.seed, map, field, saved).player.health).toBe(player.maxHealth);
+  });
+});
+
+describe('older and strange saves', () => {
+  const store = (version: number, data: object): void => {
+    const text = JSON.stringify(data);
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    box.set('run-a', JSON.stringify({ version, serial: 1, sum: h >>> 0, data: text }));
+  };
+
+  it('a game from version 0.3 goes on, with levels for its fights and the first equipment', () => {
+    const { charLevel, xp, points, attributes, worn, bag, loot, dry, known, trader, ...old } = state(40);
+    store(1, { ...old, kills: 60 });
+    const saved = loadRun(storage);
+    if (!saved) throw new Error('nothing loaded');
+    expect(saved.gold).toBe(40);
+    expect(saved.charLevel).toBeGreaterThan(2);
+    expect(saved.points).toBe(saved.charLevel - 1);
+    const world = new World(3, map, field, saved);
+    expect(world.player.gear.worn.weapon?.base).toBe('longsword');
+    expect(world.player.growth.charLevel).toBe(saved.charLevel);
+  });
+
+  it('impossible equipment is thrown away or cut', () => {
+    store(2, {
+      ...state(1),
+      charLevel: 9999,
+      worn: {
+        weapon: {
+          id: 1,
+          base: 'longsword',
+          rarity: 'rare',
+          level: 900,
+          affixes: [{ stat: 'damage', value: 99 }],
+        },
+        helmet: { id: 2, base: 'ring', rarity: 'rare', level: 1, affixes: [] },
+      },
+      bag: [{ id: 3, base: 'laser', rarity: 'rare', level: 1, affixes: [] }, 'nonsense', null],
+    });
+    const saved = loadRun(storage);
+    expect(saved?.charLevel).toBe(50);
+    expect(saved?.bag).toEqual([]);
+    expect(saved?.worn?.helmet).toBeNull();
+    expect(saved?.worn?.weapon?.level).toBe(60);
+    expect(saved?.worn?.weapon?.affixes[0].value).toBeLessThan(0.3);
+  });
+});

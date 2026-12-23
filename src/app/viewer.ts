@@ -6,6 +6,7 @@ import { ModelLibrary } from '../render/models/library.ts';
 
 /**
  * Developer page for judging models: `?view=hero`. Several models: `?view=rat,miner`.
+ * Pieces that belong together: `?view=hero+hood+chain-chest`.
  * Shows each from the front, side, back and from the game camera.
  */
 export async function startViewer(params: URLSearchParams): Promise<void> {
@@ -25,17 +26,26 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   scene.environmentIntensity = 0.9;
   const material = createSculptMaterial(detail, 0.4);
 
-  const names = (params.get('view') ?? '').split(',').filter((n) => library.has(n));
+  const names = (params.get('view') ?? '')
+    .split(',')
+    .map((group) => group.split(/[+ ]/).filter((n) => library.has(n)))
+    .filter((group) => group.length > 0);
   const views = names.length > 1 ? [0.5] : [0, -Math.PI / 2, Math.PI, 0.6];
   const items = names.flatMap((n) => views.map((yaw) => ({ n, yaw })));
   const box = new THREE.Box3();
   let height = 0.1;
   let width = 0.1;
+  const boundsOf = (group: string[]): THREE.Box3 => {
+    const all = new THREE.Box3();
+    for (const n of group) {
+      const g = library.get(n).geometry;
+      g.computeBoundingBox();
+      if (g.boundingBox) all.union(g.boundingBox);
+    }
+    return all;
+  };
   for (const n of names) {
-    const g = library.get(n).geometry;
-    g.computeBoundingBox();
-    if (!g.boundingBox) continue;
-    box.copy(g.boundingBox);
+    box.copy(boundsOf(n));
     height = Math.max(height, box.max.y - box.min.y);
     width = Math.max(width, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.86);
   }
@@ -44,10 +54,13 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   const renderAll = (): void => {
     renderer.setScissorTest(true);
     items.forEach((item, i) => {
-      const g = library.get(item.n).geometry;
-      const b = g.boundingBox ?? box;
-      const mesh = new THREE.Mesh(g, material);
-      mesh.castShadow = mesh.receiveShadow = true;
+      const b = boundsOf(item.n);
+      const mesh = new THREE.Group();
+      for (const n of item.n) {
+        const part = new THREE.Mesh(library.get(n).geometry, material);
+        part.castShadow = part.receiveShadow = true;
+        mesh.add(part);
+      }
       mesh.rotation.y = item.yaw;
       const world = scene.clone(false);
       world.environment = scene.environment;
@@ -84,22 +97,38 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   document.title = 'ready';
 }
 
-/** `?room=mine-powder-store`: an empty room from the game camera. Optional: x, z, zoom, quality. */
+/**
+ * `?room=mine-powder-store`: an empty room from the game camera. `?room=world`: the open world.
+ * Optional: x, z, zoom, quality.
+ */
 export async function startRoomViewer(params: URLSearchParams): Promise<void> {
-  const [{ Stage }, { QUALITY }, { RoomField }, { RAIL_HUB, ROOMS }] = await Promise.all([
+  const [{ Stage }, { QUALITY }, { RoomField }, { RAIL_HUB, ROOMS }, { openOldMine }] = await Promise.all([
     import('../render/stage.ts'),
     import('../render/quality.ts'),
     import('../sim/room/field.ts'),
     import('../content/rooms.ts'),
+    import('../sim/realm/oldMine.ts'),
   ]);
   const library = new ModelLibrary();
   await library.load();
   const quality = QUALITY[(params.get('quality') ?? 'high') as keyof typeof QUALITY];
   const stage = new Stage(document.getElementById('game') as HTMLCanvasElement, library, quality);
-  const template = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;
-  await stage.load(template, new RoomField(template));
-  stage.look(Number(params.get('x') ?? 0), Number(params.get('z') ?? 0), Number(params.get('zoom') ?? 1));
-  stage.lights.hero.position.set(template.start[0], 3.7, template.start[1] + 1.9);
+  const room = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;
+  const { map, field } =
+    params.get('room') === 'world' ? openOldMine() : { map: room, field: new RoomField(room) };
+  const x = Number(params.get('x') ?? 0);
+  const z = Number(params.get('z') ?? 0);
+  await stage.load(map, field, x, z);
+  stage.aim(x, z, Number(params.get('zoom') ?? 1.1));
+  const [hx, hz] = map.realm ? [x, z] : map.start;
+  stage.lights.hero.position.set(hx, 3.7, hz + 1.9);
+  const mood = map.realm?.places.find(
+    (p) => x >= p.area[0] && x < p.area[2] && z >= p.area[1] && z < p.area[3],
+  );
+  if (mood) {
+    stage.lights.setMood(mood.mood, true);
+    stage.atmosphere.setMist(mood.mood.mist, true);
+  }
   stage.time.value = Number(params.get('t') ?? 1);
   stage.render(0.02);
   const info = stage.renderer.info.render;

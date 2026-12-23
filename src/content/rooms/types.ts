@@ -22,7 +22,21 @@ export type PropKind =
   | 'lantern'
   | 'gate'
   | 'bars'
-  | 'oreVein';
+  | 'oreVein'
+  | 'signpost'
+  | 'rubble'
+  | 'cot'
+  | 'table'
+  | 'stool'
+  | 'bench'
+  // Fixed parts of things the player can use
+  | 'campfire'
+  | 'chest'
+  | 'strongbox'
+  | 'leverBase'
+  | 'cairn'
+  | 'sealStone'
+  | 'deepShaft';
 
 export interface PropPlacement {
   kind: PropKind;
@@ -38,7 +52,7 @@ export interface PropPlacement {
 }
 
 export interface RoomLight {
-  kind: 'lantern' | 'crystal';
+  kind: 'lantern' | 'crystal' | 'fire';
   x: number;
   y: number;
   z: number;
@@ -82,4 +96,16 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   post: { r: 0.24 },
   gate: { w: 2, d: 0.3 },
   bars: { w: 1.9, d: 0.2 },
+  signpost: { r: 0.16 },
+  cot: { w: 0.98, d: 0.44 },
+  table: { w: 0.86, d: 0.48 },
+  stool: { r: 0.24 },
+  bench: { w: 0.66, d: 0.2 },
+  campfire: { r: 0.84 },
+  chest: { w: 0.52, d: 0.32 },
+  strongbox: { w: 0.6, d: 0.36 },
+  leverBase: { r: 0.32 },
+  cairn: { r: 0.42 },
+  sealStone: { r: 0.56 },
+  deepShaft: { w: 1.76, d: 1.76 },
 };

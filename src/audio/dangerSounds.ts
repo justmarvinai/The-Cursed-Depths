@@ -11,36 +11,21 @@ import {
   tone,
   whiteNoise,
 } from './dsp.ts';
-import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
+import {
+  BELL,
+  click,
+  creak,
+  GLASS,
+  knock,
+  rubble,
+  type SoundDef,
+  STEEL,
+  thud,
+  voice,
+  whoosh,
+} from './parts.ts';
 
 type Random = () => number;
-
-/** Dry wood: short, uneven tones without a clear pitch. */
-const WOOD = [1, 1.57, 2.24, 2.92, 3.71];
-
-const knock = (r: Random, pitch: number, tail: number): Signal =>
-  mix(ring(tail * 1.3, pitch, WOOD, tail, r, 0.62), click(r, 900, 0.02), 0.5);
-
-/** Wood under tension: many tiny slips that come faster and faster. */
-function creak(r: Random, length: number, from: number, to: number): Signal {
-  const out = silence(length);
-  let t = 0;
-  while (t < length - 0.03) {
-    const u = t / length;
-    mix(
-      out,
-      pluck(
-        filter(whiteNoise(0.03, r), 'band', (from + (to - from) * u) * (0.9 + r() * 0.2), 7),
-        0.0005,
-        0.022,
-      ),
-      0.5 + u * 0.5,
-      t,
-    );
-    t += (0.034 - u * 0.02) * (0.6 + r() * 0.8);
-  }
-  return out;
-}
 
 /** A burning fuse: hissing with crackles. */
 function fuse(r: Random, length: number, rise: number): Signal {

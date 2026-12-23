@@ -2,25 +2,23 @@
   pointer-events: auto;
   position: absolute;
   right: 1.2rem;
-  top: 13.4rem;
-  width: 27rem;
-  max-height: calc(100vh - 14.4rem);
+  top: 6.4rem;
+  width: 29rem;
+  max-height: calc(100vh - 7.4rem);
   overflow: auto;
   padding: 1rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   cursor: default;
-  background: rgba(13, 9, 10, 0.95);
-  box-shadow:
-    inset 0 0 0 2px #7f767b,
-    inset 0 0 0 3px #120c0e,
-    inset 0 -4px 0 1px #6b1c20;
+  background: rgba(18, 14, 12, 0.95);
+  box-shadow: inset 0 0 0 1px #5d5148;
   font-size: 0.95rem;
   scrollbar-width: thin;
   scrollbar-color: #b9b0aa transparent;
 }
 .dev h3 {
-  font: 400 1.7rem / 1 var(--title);
+  font: 600 1.7rem / 1 var(--title);
 }
 .dev button {
   all: unset;
@@ -34,17 +32,15 @@
   font: 700 1em / 1.05 var(--text);
   color: var(--bone-dim);
   background: #0a0607;
-  box-shadow:
-    inset 0 0 0 1px #5a5257,
-    inset 0 -2px 0 #54161a;
+  box-shadow: inset 0 0 0 1px #4d433c;
 }
 .dev button:is(:hover, :focus-visible) {
   color: #fff6e8;
-  background: #3a0c0f;
+  background: #3a2a1e;
 }
 .dev button[aria-pressed="true"] {
-  color: #fff6e8;
-  background: linear-gradient(#c5302f, #8a1518);
+  color: #1d1209;
+  background: linear-gradient(#dba050, #a96f30);
 }
 .dev :is(select, input) {
   flex: 1 1 6rem;

@@ -1,6 +1,6 @@
 import type { RoomTemplate } from './types.ts';
 
-export const RAIL_HUB: RoomTemplate = {
+export const railHub: RoomTemplate = {
   id: 'mine-rail-hub',
   map: [
     '##########################',

@@ -1,15 +1,17 @@
-@import "@fontsource/pirata-one/latin-400.css";
-@import "@fontsource/manuale/latin-500.css";
-@import "@fontsource/manuale/latin-700.css";
-@import "@fontsource/manuale/latin-500-italic.css";
+@import "@fontsource/grenze-gotisch/latin-600.css";
+@import "@fontsource/alegreya/latin-500.css";
+@import "@fontsource/alegreya/latin-700.css";
+@import "@fontsource/alegreya/latin-500-italic.css";
+@import "@fontsource/alegreya-sc/latin-700.css";
 
 :root {
-  --bone: #e4ded2;
-  --bone-dim: #a39a94;
-  --gold: #e6b765;
-  --blood: #c4282e;
-  --title: "Pirata One", "Manuale", serif;
-  --text: "Manuale", Georgia, serif;
+  --bone: #dccfb7;
+  --bone-dim: #a4967f;
+  --gold: #e3a45c;
+  --blood: #b3261e;
+  --title: "Grenze Gotisch", "Alegreya", serif;
+  --text: "Alegreya", Georgia, serif;
+  --caps: "Alegreya SC", "Alegreya", Georgia, serif;
 }
 
 * {
@@ -22,18 +24,23 @@ html {
   height: 100%;
   font-size: clamp(min(13px, 1.0156vw, 1.8056vh), min(0.8334vw, 1.4815vh), 48px);
 }
+/* The equipment needs the whole height, so in small windows everything on it shrinks. */
+html:has([data-whole]) {
+  font-size: min(0.8334vw, 1.4815vh, 48px);
+}
 body {
   height: 100%;
   background: #050304;
   overflow: hidden;
   color: var(--bone);
-  font: 500 max(min(15px, 1.154rem), 1.1rem) / 1.4 var(--text);
+  font: 500 max(min(16px, 1.231rem), 1.16rem) / 1.4 var(--text);
   font-variant-numeric: lining-nums;
   user-select: none;
   -webkit-user-select: none;
 }
 #game,
 #ui {
+  font-variant-numeric: lining-nums;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -86,6 +93,75 @@ body {
 .number.heal {
   color: #86e88f;
 }
+.number.alert {
+  font-size: 2.6rem;
+  color: #ffb648;
+}
+.number.gold {
+  color: #ffd37c;
+}
+/* What a key does here. It hangs in the world, above the thing it belongs to. */
+.use-prompt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.14s;
+  font: 700 1.3rem / 1 var(--caps);
+  color: #fff2da;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 10px #000;
+}
+.use-prompt kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2em;
+  height: 1.9em;
+  padding: 0 0.5em;
+  border-image: var(--art-tag) 14 fill / 0.75em;
+  font: 700 0.95em / 1 var(--caps);
+}
+/* Names of things on the ground */
+.loot-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  padding: 0.12rem 0.6rem 0.2rem;
+  white-space: nowrap;
+  font: 700 1.08rem / 1 var(--caps);
+  color: var(--tone);
+  background: rgba(9, 6, 5, 0.72);
+  border-bottom: 1px solid color-mix(in srgb, var(--tone) 60%, transparent);
+  will-change: transform;
+}
+.loot-tag.common {
+  --tone: var(--common);
+}
+.loot-tag.uncommon {
+  --tone: var(--uncommon);
+}
+.loot-tag.rare {
+  --tone: var(--rare);
+}
+.loot-tag.epic {
+  --tone: var(--epic);
+}
+.loot-tag.legendary {
+  --tone: var(--legendary);
+  font-size: 1.3rem;
+}
+.loot-tag.better::after {
+  content: "▲";
+  margin-left: 0.4rem;
+  font-size: 0.75em;
+  color: #86e88f;
+}
 /* Lasting effects in their own colours */
 .number.fire {
   color: #ff9a4a;
@@ -124,8 +200,7 @@ body {
   background: #0b0506;
   box-shadow:
     0 0 0 1px rgba(8, 4, 5, 0.9),
-    0 -2px 0 0 rgba(150, 141, 146, 0.85),
-    0 2px 0 0 rgba(112, 24, 28, 0.9);
+    0 -2px 0 0 rgba(132, 121, 110, 0.75);
   will-change: transform;
 }
 .enemy-bar > * {
@@ -140,7 +215,7 @@ body {
   background: #f0d3a4;
 }
 .enemy-bar b {
-  background: linear-gradient(#e03a34, #a5161b);
+  background: linear-gradient(#cc3227, #8c1816);
 }
 .enemy-bar u {
   height: 45%;

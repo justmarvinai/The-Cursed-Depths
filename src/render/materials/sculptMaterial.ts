@@ -35,6 +35,16 @@ vec3 gBlend;
 float triplanar(vec3 p, vec4 mask){
   return dot(texture2D(uDetail,p.zy),mask)*gBlend.x+dot(texture2D(uDetail,p.xz),mask)*gBlend.y+dot(texture2D(uDetail,p.xy),mask)*gBlend.z;
 }
+/* Iron rings, row over row. From far away they melt into one even surface. */
+float rings(vec3 p){
+  vec2 q=gBlend.x>gBlend.y&&gBlend.x>gBlend.z?p.zy:gBlend.y>gBlend.z?p.xz:p.xy;
+  q*=vec2(78.,92.);
+  float far=smoothstep(.35,.9,max(length(dFdx(q)),length(dFdy(q))));
+  q.x+=.5*mod(floor(q.y),2.);
+  vec2 f=fract(q)-.5;
+  float ring=smoothstep(.17,.03,abs(length(f*vec2(1.,.86))-.36));
+  return mix(ring,.45,far);
+}
 vec3 bump(vec3 pos, vec3 n, vec2 dh, float face){
   vec3 sx=dFdx(pos), sy=dFdy(pos); vec3 r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1)*face;
   vec3 g=sign(det)*(dh.x*r1+dh.y*r2); vec3 b=abs(det)*n-g; float l=dot(b,b);
@@ -72,7 +82,14 @@ export function createSculptMaterial(
       VERTEX_HEAD +
       s.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvTint=aColor; vSurf=aSurface; vDet=aDetail;',
+        `#include <begin_vertex>
+        vTint=aColor; vSurf=aSurface; vDet=aDetail;
+        #ifdef USE_INSTANCING
+          vDet*=length(instanceMatrix[1].xyz);
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+          vTint.rgb*=instanceColor;
+        #endif`,
       );
     s.fragmentShader =
       FRAGMENT_HEAD +
@@ -87,6 +104,11 @@ export function createSculptMaterial(
           vec3 dp=vDet*scale, dpx=dFdx(dp), dpy=dFdy(dp);
           gBlend=normalize(cross(dpx,dpy)+1e-9); gBlend=pow(abs(gBlend),vec3(4.)); gBlend/=gBlend.x+gBlend.y+gBlend.z;
           gDetail=.5; gSlope=vec2(0.);
+          if(kind>6.5){
+            float h=rings(vDet);
+            gDetail=h*.85;
+            gSlope=(vec2(rings(vDet+dpx/scale),rings(vDet+dpy/scale))-h)*.0035;
+          }
           if(amount>0.){
             float h=triplanar(dp,mask);
             gDetail=h+(1.-amount)*.5;
