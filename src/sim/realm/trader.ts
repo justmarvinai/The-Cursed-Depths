@@ -74,8 +74,12 @@ export class Trader {
           : 'epic'
         : undefined;
       const slot = slots[i];
+      // From his second visit on he brings a weapon of the kind the hero carries. Nobody has to give up
+      // a favourite because the mine never gave a newer one.
+      const base = i === 0 && visit > 0 ? world.player.gear.worn.weapon?.base : undefined;
       const item = rollItem(rng, world.loot.nextId++, level + (special ? 1 : 0), 'trader', {
         ...(slot && { slot }),
+        ...(base && { base }),
         ...(rarity && { rarity }),
       });
       delete item.fresh;

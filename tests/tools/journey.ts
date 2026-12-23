@@ -1,4 +1,5 @@
 import { Bot } from '../../src/app/bot.ts';
+import { UPGRADES, type Upgrade } from '../../src/content/realm.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import type { Fallen } from '../../src/sim/items/loot.ts';
 import { STEP, type World } from '../../src/sim/world.ts';
@@ -241,6 +242,12 @@ export class Traveller {
     if (this.tried < 2.5) return;
     this.skipped.add(it.item.id);
     this.tried = 0;
+  }
+
+  /** Spends the gold at a fire, as everybody does. */
+  spend(): void {
+    const { world } = this;
+    for (const u of Object.keys(UPGRADES) as Upgrade[]) while (world.realm?.buy(world, u));
   }
 
   /** Goes to one goal. Wakes up at the last fire after every death. */

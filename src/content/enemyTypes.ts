@@ -25,7 +25,13 @@ export interface EnemyAttack {
     /** Sends a crack through the ground. */
     | 'crack'
     /** Blows itself up. */
-    | 'detonate';
+    | 'detonate'
+    /** Turns around itself with the weapon stretched out and follows the player. */
+    | 'spin'
+    /** Throws several bundles of dynamite. */
+    | 'hurl'
+    /** Jumps out of reach. */
+    | 'hop';
   windup: number;
   active: number;
   recovery: number;

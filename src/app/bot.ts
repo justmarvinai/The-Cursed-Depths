@@ -79,8 +79,59 @@ export class Bot {
       away(s.x, s.z, s.angle, along < s.far + 2.4);
       return true;
     }
+    for (const s of w.shocks.rings) {
+      const d = Math.hypot(p.x - s.x, p.z - s.z);
+      if (s.hit || d < s.far || d > s.far + 1.1 || !this.sees(`o${s.id}`)) continue;
+      // Through it, towards the middle.
+      input.moveX = (s.x - p.x) / (d || 1);
+      input.moveZ = (s.z - p.z) / (d || 1);
+      if (p.dashCooldown <= 0) input.dash = true;
+      else {
+        input.moveX *= -1;
+        input.moveZ *= -1;
+      }
+      return true;
+    }
     const fight = w.realm?.bosses.find((b) => b.active);
     const body = fight?.body;
+    if (body?.goesOn && body.state === 'recover') {
+      const d = Math.hypot(p.x - body.x, p.z - body.z);
+      if (d < 5.6 && this.sees(`g${Math.round((w.time - body.t) * 2)}`)) {
+        const a = angleOf(p.x - body.x, p.z - body.z) + (w.field.distance(p.x, p.z) < 1.2 ? 1.3 : 0.2);
+        input.moveX = Math.sin(a);
+        input.moveZ = Math.cos(a);
+        return true;
+      }
+    }
+    if (body?.attack && (body.state === 'windup' || body.state === 'attack')) {
+      const { kind, reach } = body.attack;
+      const start = Math.round(w.time - body.t - (body.state === 'attack' ? body.windup : 0));
+      const d = Math.hypot(p.x - body.x, p.z - body.z);
+      const angle = angleOf(p.x - body.x, p.z - body.z);
+      // Lines: to the side as soon as he has made up his mind.
+      if (kind === 'line' && body.t > body.windup * body.attack.trackUntil && this.sees(`n${start}`)) {
+        if (Math.abs(angleDelta(body.facing, angle)) < (d < 4 ? 1.2 : 0.25))
+          away(body.x, body.z, body.facing, d < 5);
+        return true;
+      }
+      // Never back into a blow that is still on its way.
+      if (kind === 'swing' && body.state === 'attack' && d < reach + 2.4 && this.sees(`a${start}`)) {
+        input.moveX = Math.sin(angle);
+        input.moveZ = Math.cos(angle);
+        return true;
+      }
+    }
+    if (body?.attack?.kind === 'spin' && (body.state === 'windup' || body.state === 'attack')) {
+      const start = body.t + (body.state === 'attack' ? body.windup : 0);
+      const d = Math.hypot(p.x - body.x, p.z - body.z);
+      if (d < body.attack.reach + 2 && this.sees(`w${Math.round(w.time - start)}`)) {
+        const a = angleOf(p.x - body.x, p.z - body.z) + (w.field.distance(p.x, p.z) < 1.2 ? 0.9 : 0.25);
+        input.moveX = Math.sin(a);
+        input.moveZ = Math.cos(a);
+        input.dash = d < body.attack.reach + 0.6 && body.state === 'attack' && p.dashCooldown <= 0;
+        return true;
+      }
+    }
     if (!fight || !body || body.attack?.kind !== 'charge') return false;
     if (body.state !== 'windup' && body.state !== 'attack') return false;
     if (!this.sees(`r${Math.round(w.time - body.t - (body.state === 'attack' ? body.windup : 0))}`))
@@ -125,6 +176,7 @@ export class Bot {
     let best = 1e9;
     /** Somebody is about to run through here. */
     let aside: number | null = null;
+    let back: number | null = null;
     /** Spots where somebody comes down or goes off. */
     const jumps: [number, number, number, number][] = [];
     for (const e of w.enemies) {
@@ -184,6 +236,8 @@ export class Bot {
       if (swoop && Math.abs(angleDelta(e.facing, angleOf(p.x - e.x, p.z - e.z))) > 0.25) continue;
       if (d < e.attack.reach + e.attack.lunge + 0.6 && this.sees(`e${e.id}${Math.round(w.time - e.t)}`)) {
         const left = e.windup - e.t + (swoop ? Math.max(0, d - 2) / 13 : 0);
+        // No dash left in time: walk out of his reach.
+        if (e.def.role === 'boss' && p.dashCooldown > left) back = angleOf(p.x - e.x, p.z - e.z);
         if (left < 0.08 && p.dashCooldown <= 0) {
           const a = angleOf(p.x - e.x, p.z - e.z) + (e.x > p.x ? 1 : -1) * (swoop ? 1.5 : 0.9);
           input.moveX = Math.sin(a);
@@ -192,6 +246,7 @@ export class Bot {
         }
       }
     }
+    aside ??= back;
     if (aside !== null) {
       input.moveX = Math.sin(aside);
       input.moveZ = Math.cos(aside);

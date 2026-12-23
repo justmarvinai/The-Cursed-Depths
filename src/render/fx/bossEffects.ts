@@ -1,5 +1,5 @@
 import { ENEMIES } from '../../content/enemies.ts';
-import { BOSS } from '../../content/foreman.ts';
+import { BOSS, MOVES } from '../../content/foreman.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
@@ -19,6 +19,10 @@ export class BossEffects {
   private timer = 0;
   private steps = 0;
   private rung = 0;
+  /** Quarter turns of the whirl that have been drawn. */
+  private turned = 0;
+  /** How far each ring has been drawn. */
+  private readonly waves = new Map<number, number>();
   private fallen = false;
   private shaken = 0;
 
@@ -29,6 +33,7 @@ export class BossEffects {
 
   clear(): void {
     this.drawn.clear();
+    this.waves.clear();
     this.view.clear();
     this.fallen = false;
   }
@@ -43,15 +48,17 @@ export class BossEffects {
     const angle = body.facing;
     if (a.kind === 'line') {
       const phase = world.realm?.bosses.find((b) => b.body === body)?.body?.phase ?? 0;
-      const { half, length, spread } = BOSS.line;
-      for (const off of phase === 0 ? [0] : [-spread, 0, spread])
+      const { half, length } = BOSS.line;
+      for (const off of (a.id === 'groundSlam' ? BOSS.gaps : BOSS.fan)[phase])
         marks.add(MARK.lane, e.x, e.z, half, e.duration, DANGER, {
           angle,
           offset: off,
           length: length / 2,
           owner,
         });
-    } else if (a.kind === 'charge')
+    } else if (a.kind === 'spin')
+      marks.add(MARK.sector, e.x, e.z, a.reach, e.duration, DANGER, { owner, power: 1.1 });
+    else if (a.kind === 'charge')
       marks.add(MARK.lane, e.x, e.z, BOSS.run.reach, e.duration, DANGER, {
         angle,
         length: 13,
@@ -106,10 +113,36 @@ export class BossEffects {
         for (let i = 0; i < 9; i++)
           this.view.burst(e.x + dirX(i * 0.7) * 2.1, e.z + dirZ(i * 0.7) * 2.1, i * 0.7, r(0.5, 0.8));
         break;
+      case 'haftShove': {
+        const [x, z] = ahead(1.7);
+        fx.sparks(x, 1.5, z, e.facing, 0.7, 14, 8, STEEL);
+        fx.dust(x, 0.1, z, 7, 0.4, 2.4, 0.4, DUST, 0.5, 0.8);
+        marks.add(MARK.ring, x, z, 1.5, 0.3, 0xff9050, { power: 0.9 });
+        camera.shake(0.3);
+        break;
+      }
+      case 'bossLeap':
+      case 'hop':
+        fx.dust(e.x, 0.05, e.z, e.attack === 'hop' ? 10 : 24, 0.7, 2.8, 0.5, DUST, 0.6, 1.1);
+        marks.add(MARK.crack, e.x, e.z, e.attack === 'hop' ? 0.9 : 1.6, 9, 0x0c090b);
+        fx.chunks(fx.debris, e.x, 0.2, e.z, r(0, 6), e.attack === 'hop' ? 4 : 10, 3.6, 0.8);
+        camera.shake(e.attack === 'hop' ? 0.15 : 0.4);
+        break;
+      case 'whirl':
+        this.turned = 0;
+        fx.dust(e.x, 0.05, e.z, 16, 1, 3, 0.5, DUST, 0.6, 1.1);
+        camera.shake(0.3);
+        break;
+      case 'groundSlam': {
+        const [x, z] = ahead(2.6);
+        this.crash(x, z, 1.6, e.facing);
+        break;
+      }
       case 'bell':
         this.rung = 0;
         break;
       case 'charge':
+      case 'chargeAgain':
         fx.dust(e.x, 0.05, e.z, 18, 0.8, 2.8, 0.6, DUST, 0.6, 1.2);
         camera.shake(0.3);
         break;
@@ -154,6 +187,15 @@ export class BossEffects {
         this.drawn.delete(e.shock);
         fx.dust(e.x, 0.1, e.z, 9, 0.5, 2, 0.45, DUST, 0.55, 1);
         fx.chunks(fx.debris, e.x, 0.3, e.z, r(0, 6), 5, 3.6, 0.8);
+        break;
+      case 'ring':
+        marks.add(MARK.ring, e.x, e.z, BOSS.ring.reach * 1.06, BOSS.ring.reach / BOSS.ring.speed, 0xff6a38, {
+          power: 2.4,
+        });
+        break;
+      case 'land':
+        if (e.kind !== 'foreman') break;
+        this.crash(e.x + dirX(e.facing) * 1.2, e.z + dirZ(e.facing) * 1.2, 2.3, e.facing);
         break;
       case 'pillar':
         for (const y of [0.6, 1.4, 2.2, 3]) {
@@ -226,6 +268,7 @@ export class BossEffects {
       this.drawn.set(s.id, far);
       fx.camera.shake(dt * 1.4 * size ** 3);
     }
+    this.runRings(world);
     this.shaken = Math.max(0, this.shaken - dt);
     if (this.shaken > 0) fx.camera.shake(dt * 1.6);
 
@@ -239,6 +282,7 @@ export class BossEffects {
       const near = Math.hypot(body.x - world.player.x, body.z - world.player.z) < 14;
       if (near && fight.active) fx.camera.shake(run ? 0.22 : 0.1);
     }
+    if (body.state === 'attack' && body.attack?.kind === 'spin') this.whirl(body);
     // Rings of sound around the bell
     if (body.state === 'attack' && body.attack?.kind === 'call') {
       const n = Math.floor(body.t / 0.1) + 1;
@@ -316,6 +360,49 @@ export class BossEffects {
       );
     if (body.state === 'idle' && Math.random() < 0.2)
       fx.motes(body.x, 1.8, body.z, 1, 0.7, 0.5, PALE, 1.2, 0.03);
+  }
+
+  /** Stones jump up all around where the wave runs through. */
+  private runRings(world: World): void {
+    const { fx, view } = this;
+    for (const s of world.shocks.rings) {
+      let far = this.waves.get(s.id) ?? s.far;
+      for (; far < s.far; far += 0.62) {
+        const n = Math.round(6 + far * 4.5);
+        const turn = r(0, 6.28);
+        for (let i = 0; i < n; i++) {
+          const a = turn + (i / n) * 6.28;
+          const x = s.x + dirX(a) * far;
+          const z = s.z + dirZ(a) * far;
+          view.burst(x, z, a, r(0.42, 0.7), 0.55);
+          if (i % 2) fx.dust(x, 0.05, z, 1, 0.2, 1.1, 0.36, DUST, 0.5, 0.6);
+          if (i % 3 === 0) fx.sparks(x, 0.15, z, a, 0.8, 1, 5, STEEL);
+        }
+        fx.camera.shake(0.05);
+      }
+      this.waves.set(s.id, far);
+    }
+    for (const id of this.waves.keys())
+      if (!world.shocks.rings.some((s) => s.id === id)) this.waves.delete(id);
+  }
+
+  /** The head of the hammer draws a circle of dust and sparks around him. */
+  private whirl(body: { x: number; z: number; t: number }): void {
+    const { fx } = this;
+    const n = Math.floor(body.t / (BOSS.spin.turn / 4)) + 1;
+    if (n <= this.turned) return;
+    this.turned = n;
+    const reach = MOVES.whirl.reach - 0.3;
+    for (let i = 0; i < 4; i++) {
+      const a = -n * 1.571 + i * 0.4;
+      const x = body.x + dirX(a) * reach;
+      const z = body.z + dirZ(a) * reach;
+      fx.dust(x, 0.05, z, 2, 0.3, 2.2, 0.42, DUST, 0.5, 0.8);
+      fx.sparks(x, 0.9, z, a - 1.57, 0.4, 3, 8, STEEL);
+    }
+    if (n % 2)
+      fx.marks.add(MARK.ring, body.x, body.z, MOVES.whirl.reach * 1.12, 0.42, 0xff5a30, { power: 1.5 });
+    fx.camera.shake(0.09);
   }
 
   /** The hammer hits the crystal while he works. */

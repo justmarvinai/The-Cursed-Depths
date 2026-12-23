@@ -33,6 +33,10 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 | Powder Man     | ranged      |     26 |     16 |  2.5 |    3 | Throws dynamite with a ground marker. A hit knocks it back at them.           |
 | Timber Guard   | defender    |     70 |     14 |    4 |    6 | Blocks from the front with a mine door. A heavy attack breaks the block.      |
 | Lantern Bearer | support     |     40 |      6 |  3.5 |    6 | Cursed light makes nearby enemies faster and stronger. Flees from the player. |
+| Fuse Rat       | swarm melee |     10 |      8 | 1.25 |    2 | Runs up with a burning bundle on its back and blows up.                       |
+| Shard Crawler  | assassin    |     21 |     10 | 1.75 |    2 | A spider of curse crystal. Leaps from afar, stabs when close.                 |
+| Driller        | bruiser     |     46 |     13 | 2.75 |    4 | Charges behind a hand drill. Hits rock and is stuck for a moment.             |
+| Dowser         | ranged      |     28 |     11 |  2.5 |    5 | Strikes the ground with a rod: crystals break out under the player.           |
 
 **Traps:** floor spikes (click, pause, strike), mine cart (rails hum, then a cart crosses the room), collapsing ceiling (dust falls first), powder kegs (explode when hit).
 
@@ -44,6 +48,25 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 | Powder Man     | match and chuckle, red circle where it lands | Leave the circle, or hit the dynamite: it flies where you aim and does double damage.    |
 | Timber Guard   | groaning wood, raised door                   | Heavy attack, explosion or trap breaks the guard for 3.2 s. Or get behind it.            |
 | Lantern Bearer | backwards choir, red circle around it        | Kill it first. It is slower than you. Its circle of purple light shows whom it supports. |
+| Fuse Rat       | hissing fuse, red circle                     | Kill it early: the bundle stays among its friends and hurts them too.                    |
+| Shard Crawler  | clicking legs, red circle where it lands     | Leave the circle. After a leap it stands still for a moment.                             |
+| Driller        | rising motor, long red lane                  | Step aside in front of a wall. It gets stuck there.                                      |
+| Dowser         | humming rod, chain of circles on the ground  | Keep moving to the side, then get close. It can do nothing at close range.               |
+
+**Hordes.** Groups are 1.5 to 2 times as large as in 0.5. Only eight enemies stand around at once. The others lie in the ground and climb out during the fight, four at a time, as soon as half of the first ones are gone. The map stays open: whoever runs far enough gets away.
+
+**Champions** (`src/content/champions.ts`). Eight enemies with a name live in corners of their own, marked with a skull on the map once they have been seen. They have two powers, call for help twice, guard good loot (Rare or better) and stay dead for the rest of the game.
+
+| Champion      | Is a          | Powers               | Place            |
+| ------------- | ------------- | -------------------- | ---------------- |
+| Grettle       | Cave Rat      | Swift, Commanding    | Rail Hub         |
+| Old Fuse      | Powder Man    | Volatile, Shielded   | Powder Store     |
+| The Weaver    | Shard Crawler | Splitting, Swift     | Spike Gallery    |
+| Brakeman Till | Driller       | Enraged, Vampiric    | Cart Crossing    |
+| Hollow Anna   | Dowser        | Defiling, Shielded   | Fallen Hall      |
+| Warden Krail  | Timber Guard  | Vampiric, Commanding | Drowned Quarters |
+| Ashwing       | Gloom Bat     | Volatile, Swift      | Deep Shaft       |
+| Jost          | Cursed Miner  | Enraged, Splitting   | Crystal Vein     |
 
 **The ten places** (all in `src/content/mine`):
 
@@ -64,24 +87,31 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 
 **Before the mine: Ashfold** (`src/content/village`). A small village at night with three people: Odo, the tenth miner, who turned back; Karin, mother of Mats; and Lene, whose father promised to come up on Sunday. The boards in front of the mine take three blows or one heavy and one light blow. They say something else to a player who has been here before, and again after a victory.
 
-**Boss: The Cursed Foreman.** 2500 health, which depth 10 turns into about 6600. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works.
+**Boss: The Cursed Foreman.** 3400 health, which depth 10 turns into about 12750. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
 
-1. _Shift start (100 to 68 %)._ Three-hit hammer combo with a delayed third hit. The ground breaks open in a line. Whoever stays behind him gets a stomp.
-2. _Overtime (68 to 36 %)._ Rings his bell, and mine carts cross the arena on marked rails. A cart that hits him dazes him for 3.4 seconds. The ground now breaks in three lines.
-3. _Cave-in (36 to 0 %)._ Charges across the arena. If he hits a pillar he is dazed for 4.2 seconds, and part of the ceiling falls. Four pillars mean four chances. A bare wall stops him only for a moment.
+He never stands still for long. He runs after the hero, leaps at whoever keeps away or drinks, pushes away whoever stands too close, jumps back when he has lost much health, and joins blows to strings that differ from fight to fight. The openings are at the end of a string, after a leap, after a whirl and whenever he is dazed.
 
-| Attack        | Warning | Sign on the ground         | Answer                                      |
-| ------------- | ------: | -------------------------- | ------------------------------------------- |
-| Hammer, right |  0.72 s | half circle                | Dash through or step back                   |
-| Hammer, left  |  0.52 s | half circle                | The same, right after the first             |
-| Hammer, slam  |   1.2 s | wedge, with a pause before | Wait. Then 1.5 seconds to hit him           |
-| Broken ground |     1 s | long lane, later three     | Step sideways, between the lanes            |
-| Stomp         |  0.62 s | circle around him          | Do not stay behind him                      |
-| Bell          |   0.9 s | glowing rails              | Leave the rails, let him stand on them      |
-| Charge        |  1.45 s | wide lane                  | Stand in front of a pillar, then dash aside |
-| Roar          |   0.8 s | ring                       | Pushes away without damage                  |
+1. _Shift start (100 to 70 %)._ Strings of two or three hammer blows, the leap with its shock ring, the broken ground, two bundles of dynamite.
+2. _Overtime (70 to 38 %)._ Rings his bell: mine carts cross the arena on marked rails, and every second bell also calls the dead of his shift. A cart that hits him dazes him for 2.8 seconds. New: the whirl. The ground breaks in three lines, then in the two gaps between them.
+3. _Cave-in (38 to 0 %)._ Charges across the arena up to three times in a row. If he hits a pillar he is dazed for 3.6 seconds, and part of the ceiling falls. Four pillars mean four chances. A bare wall stops him only for a moment.
 
-While he is dazed he takes 30 % more damage. Blows alone throw him off balance once every nine seconds at most. Reward: the Foreman's Maul, two more pieces, 220 gold and the First Grave Seal, which opens the gate behind him. After a death the fight starts again from the beginning.
+| Attack        | Warning | Sign on the ground             | Answer                                                     |
+| ------------- | ------: | ------------------------------ | ---------------------------------------------------------- |
+| Hammer, right |  0.64 s | half circle                    | Dash through or step back                                  |
+| Hammer, left  |  0.48 s | half circle                    | The same, right after the first                            |
+| Hammer, slam  |  1.15 s | wedge, with a pause before     | Wait. The string is often over now                         |
+| Haft          |  0.42 s | short wedge                    | Pushes away, hurts little. Do not stand on his feet        |
+| Leap          |  0.78 s | circle where he lands          | Leave the circle, then dash through the ring that runs out |
+| Whirl         |  0.85 s | circle around him              | Run away, he is slower. Afterwards he is dizzy             |
+| Dynamite      |   0.7 s | circles where it lands         | Leave them, or knock a bundle back at him                  |
+| Broken ground |  0.95 s | one lane, later a fan          | Step between the lanes, then back: the gaps break next     |
+| Stomp         |   0.6 s | circle around him              | Do not stay behind him                                     |
+| Jump back     |  0.36 s | none                           | Follow him. It does not hurt, but a leap comes next        |
+| Bell          |   0.8 s | glowing rails                  | Leave the rails, let him stand on them                     |
+| Charge        |  1.35 s | wide lane, 0.8 s when he turns | Stand in front of a pillar, then dash aside                |
+| Roar          |   0.8 s | ring                           | Pushes away without damage                                 |
+
+The ring of the leap stops at pillars. While he is dazed he takes 35 % more damage. Blows alone throw him off balance once every twelve seconds at most. Reward: the Foreman's Maul, two more pieces, 220 gold and the First Grave Seal, which opens the gate behind him. After a death the fight starts again from the beginning.
 
 Teaches: delayed attacks, positioning, using the environment. Key: First Grave Seal.
 

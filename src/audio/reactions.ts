@@ -46,6 +46,13 @@ const WARNING: Readonly<Record<string, SoundName>> = {
   bell: 'warnBell',
   charge: 'warnCharge',
   roar: 'warnRoar',
+  haftShove: 'warnHaft',
+  bossLeap: 'warnBossLeap',
+  whirl: 'warnWhirl',
+  hurl: 'warnHurl',
+  hop: 'warnHop',
+  groundSlam: 'warnGroundSlam',
+  chargeAgain: 'warnChargeAgain',
 };
 const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   leap: ['leap'],
@@ -69,6 +76,13 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   bell: ['bossBell'],
   charge: ['bossRun'],
   roar: ['bossRoar'],
+  haftShove: ['bossHaft'],
+  bossLeap: ['bossJump'],
+  whirl: ['bossWhirl'],
+  hurl: ['bossThrow'],
+  hop: ['bossJump', { pitch: 1.25, gain: 0.7 }],
+  groundSlam: ['bossSlam', { pitch: 1.1 }],
+  chargeAgain: ['bossRun', { pitch: 1.08 }],
 };
 const BOSS_CUE = {
   start: 'bossStart',
@@ -204,7 +218,8 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     }
     case 'land':
-      out.play('land', { x: e.x, pitch: 1.1 - Math.min(0.4, e.radius * 0.1) });
+      if (e.kind === 'foreman') out.play('bossSlam', { x: e.x, pitch: 0.86 });
+      else out.play('land', { x: e.x, pitch: 1.1 - Math.min(0.4, e.radius * 0.1) });
       break;
     case 'boss':
       out.play(BOSS_CUE[e.event], { x: e.x });
@@ -212,6 +227,9 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'shock':
       out.play(e.big ? 'shockwave' : 'crackRuns', { x: e.x });
+      break;
+    case 'ring':
+      out.play('ringRuns', { x: e.x });
       break;
     case 'pillar':
       out.play('pillarBreak', { x: e.x });

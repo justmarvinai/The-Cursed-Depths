@@ -82,7 +82,9 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 - Packs live at fixed spots. They wake up before they come into the picture and wait until they notice the hero: they see to the front, and hear what is close.
 - Whoever notices the hero calls the others nearby. It takes a moment until they run, marked by a sound and a sign above the head.
+- A group is larger than it looks. Reserves climb out of the ground while the fight goes on **[feedback after 0.5]**.
 - They give up when the hero is far from their home, walk back and recover.
+- **Champions** are enemies with a name, two powers and good loot, about eight in a layer, each in a corner of its own. They stay dead once they are beaten, and the map counts them. Nobody has to fight them.
 - Resting or falling brings all packs back. The new pack at the same spot is not the same as before.
 
 ### Doors
@@ -125,7 +127,9 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 
 ### Heavy attack
 
-0.38 s wind-up, 220 % damage, strong knockback, wide arc, breaks guards and cracked walls. It can end a light combo. It cannot be cancelled except by dashing.
+0.38 s wind-up, 270 % damage, strong knockback, wide arc, breaks guards and cracked walls. It can end a light combo. It cannot be cancelled except by dashing.
+
+Afterwards it needs a pause **[feedback after 0.5]**: 3.2 seconds for the longsword, 2.6 to 4.6 for the others. The symbol next to the health shows it. Attack speed does not shorten it.
 
 ### Potions
 
@@ -215,7 +219,7 @@ There are no classes and no skill tree. Abilities come from equipment.
 
 A rare, memorable encounter: a hooded trader with a mole-drawn cart. Nobody knows how they got in. They sell equipment, accessories, one special item and up to 2 potions, and buy items for gold. Prices make the player choose one good thing, not everything.
 
-The first meeting is always near the entrance, in the Rail Hub or on the way into the Powder Store. After three rests the trader is somewhere else with new goods. A teal cart on the map shows the place, once the hero has been there. Enemies do not follow the hero to the cart, as at a burning fire.
+The first meeting is always near the entrance, in the Rail Hub or on the way into the Powder Store. After three rests the trader is somewhere else with new goods. From then on one of them is always a weapon of the kind the hero carries, so nobody has to give up a favourite. A teal cart on the map shows the place, once the hero has been there. Enemies do not follow the hero to the cart, as at a burning fire.
 
 ## 11. Death, gold and saving
 

@@ -128,3 +128,13 @@ The GDD asks for a simple story. Everything important can be heard in under a mi
 
 _Accepted, 2026-12-23._
 The first boss is hard. A guaranteed reward makes sure that nobody wins after eight attempts and finds three things for another way of playing. The Foreman's Maul also shows in the hand what was beaten. The two other pieces are random, Rare or better.
+
+## D26. Hordes come out of the ground
+
+_Accepted, 2026-12-23. Feedback after 0.5: "you really have to fight through hordes"._
+Twice as many enemies standing in a cave would call each other, end in one big heap at the first door and cost too much drawing time. So only eight of a group stand around, and the rest climbs out near the hero while the fight goes on. The picture never shows more than fourteen, every wave has its own warning, and running away still works. Crowds are drawn with simpler figures, which nobody notices from the height of the camera.
+
+## D27. Champions instead of more bosses
+
+_Accepted, 2026-12-23._
+"Tough challenges in every corner" needs rewards for looking into corners. Eight named enemies with two powers use the models and powers we have, but fight in a way of their own. They stay dead, so beating one is progress, and they are never on the way, so nobody is stuck.

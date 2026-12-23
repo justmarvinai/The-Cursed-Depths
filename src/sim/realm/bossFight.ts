@@ -3,6 +3,8 @@ import type { BossSpot } from '../../content/map.ts';
 import { XP } from '../../content/progress.ts';
 import { GRAVE_SEAL, PACK } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
+import { TICK } from '../combat/hitSource.ts';
+import type { Enemy } from '../entities/enemy.ts';
 import { Foreman } from '../entities/foreman.ts';
 import { gainXp } from '../items/actions.ts';
 import { Loot } from '../items/loot.ts';
@@ -48,6 +50,8 @@ export class BossFight {
   readonly pillars: { x: number; z: number; standing: boolean; since: number; angle: number }[];
   /** Where the grave seal lies, and for how long. */
   readonly seal = { x: 0, z: 0, t: -1 };
+  /** Those who came when he rang. */
+  private readonly shift: Enemy[] = [];
   private timer = 0;
   private readonly tracks: { id: number; z: number }[];
   private readonly seed: number;
@@ -138,6 +142,32 @@ export class BossFight {
     }
   }
 
+  /** The dead of his shift climb out of the ground. */
+  callShift(world: World, phase: number): void {
+    const { most, count, kinds } = BOSS.shift;
+    const { shift } = this;
+    for (let i = shift.length - 1; i >= 0; i--) if (shift[i].state === 'dead') shift.splice(i, 1);
+    const kind = kinds[phase];
+    const [x0, z0, x1, z1] = this.spot.hall;
+    const p = world.player;
+    for (let i = 0; i < count[phase] && shift.length < most; i++) {
+      for (let tries = 0; tries < 20; tries++) {
+        const x = world.encounterRng.range(x0 + 1, x1 - 1);
+        const z = world.encounterRng.range(z0 + 1, z1 - 1);
+        if (world.field.distance(x, z) < 0.8 || Math.hypot(p.x - x, p.z - z) < 4) continue;
+        shift.push(world.spawn(kind, x, z, { floor: this.depth, rises: true }));
+        break;
+      }
+    }
+  }
+
+  /** Without him nobody has to work any more. */
+  private endShift(world: World): void {
+    for (const e of this.shift)
+      if (e.state !== 'dead') e.takeHit(world, e.health * 9, false, TICK, e.facing, 'hazard');
+    this.shift.length = 0;
+  }
+
   /** A pillar gives way under him. */
   breakPillar(world: World, i: number, angle: number): void {
     const p = this.pillars[i];
@@ -159,6 +189,8 @@ export class BossFight {
     this.timer = BOSS.outro;
     world.shocks.clear();
     world.hazards.clear();
+    world.bombs.clear();
+    this.endShift(world);
     const at = { x: body.x, z: body.z };
     // Away from the walls, so the seal can always be reached.
     world.field.resolve(at, 1.2);
@@ -193,7 +225,8 @@ export class BossFight {
   /** The player fell. He goes back to work, and the hall is whole again. */
   reset(world: World): void {
     if (this.phase === 'won') return;
-    world.dismiss((e) => e === this.body);
+    world.dismiss((e) => e === this.body || this.shift.includes(e));
+    this.shift.length = 0;
     this.body = null;
     this.phase = 'wait';
     world.shocks.clear();

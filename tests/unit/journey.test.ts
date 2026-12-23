@@ -12,7 +12,9 @@ describe('the whole way', () => {
     const style = new Style('sword');
     const traveller = new Traveller(world, 0.85, 1, style);
     for (const goal of ROUTE) {
-      traveller.visit(goal);
+      // He is meant to be learned, so he may take a few tries.
+      traveller.visit(goal, goal === 'boss-foreman' ? 1500 : 400);
+      if (goal.startsWith('camp')) traveller.spend();
       if (world.player.gold > 150) style.shop(world);
     }
     const { realm } = world;

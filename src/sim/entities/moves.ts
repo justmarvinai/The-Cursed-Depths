@@ -61,7 +61,7 @@ export function stepJump(world: World, e: Enemy, a: EnemyAttack, dt: number): vo
   e.z = e.goal.z;
   world.field.resolve(e, e.radius);
   const radius = a.reach * e.size;
-  world.emit({ type: 'land', enemy: e.id, kind: e.def.kind, x: e.x, z: e.z, radius });
+  world.emit({ type: 'land', enemy: e.id, kind: e.def.kind, x: e.x, z: e.z, facing: e.facing, radius });
   const p = world.player;
   const d = Math.hypot(p.x - e.x, p.z - e.z);
   if (d < radius + PLAYER.radius * 0.7)

@@ -157,7 +157,9 @@ export type SimEvent =
   /** The ground breaks open in a line. */
   | { type: 'shock'; shock: number; x: number; z: number; angle: number; big: boolean }
   /** Somebody comes down after a jump. */
-  | { type: 'land'; enemy: number; kind: EnemyKind; x: number; z: number; radius: number }
+  | { type: 'land'; enemy: number; kind: EnemyKind; x: number; z: number; facing: number; radius: number }
+  /** A ring runs away from where the Foreman came down. */
+  | { type: 'ring'; x: number; z: number }
   | { type: 'shockEnd'; shock: number; x: number; z: number; big: boolean }
   | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
   | { type: 'graveSeal'; boss: string; x: number; z: number }

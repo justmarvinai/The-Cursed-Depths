@@ -11,7 +11,7 @@ import { groundHeight } from './ground.ts';
 
 const PILLARS = 4;
 const PIECES = 9;
-const FANGS = 54;
+const FANGS = 190;
 /** Seconds until a broken pillar lies on the ground. */
 const TOPPLE = 0.75;
 const FANG_LIFE = 0.85;
@@ -40,7 +40,8 @@ export class BossView {
     size: 0,
     turn: 0,
     lean: 0,
-    age: 9,
+    age: 99,
+    life: FANG_LIFE,
   }));
   private next = 0;
   private readonly gone = new Map<number, number>();
@@ -81,20 +82,20 @@ export class BossView {
       return mesh;
     };
     this.pieces = many('splinter', PILLARS * PIECES, this.hall);
-    this.fangs = many('rockB', FANGS, this.group);
+    this.fangs = many('fang', FANGS, this.group);
     this.group.name = 'boss';
     this.group.add(this.hall);
   }
 
   /** A fang of rock bursts out of the floor here. */
-  burst(x: number, z: number, angle: number, size: number): void {
+  burst(x: number, z: number, angle: number, size: number, life = FANG_LIFE): void {
     const f = this.grown[this.next];
     this.next = (this.next + 1) % FANGS;
-    Object.assign(f, { x, z, size, turn: angle, lean: 0.35 + Math.random() * 0.4, age: 0 });
+    Object.assign(f, { x, z, size, turn: angle, lean: 0.35 + Math.random() * 0.4, age: 0, life });
   }
 
   clear(): void {
-    for (const f of this.grown) f.age = 9;
+    for (const f of this.grown) f.age = 99;
     this.gone.clear();
   }
 
@@ -187,9 +188,9 @@ export class BossView {
   private showFangs(dt: number): void {
     let n = 0;
     for (const f of this.grown) {
-      if (f.age > FANG_LIFE) continue;
+      if (f.age > f.life) continue;
       f.age += dt;
-      const t = f.age / FANG_LIFE;
+      const t = f.age / f.life;
       const out = Math.min(1, t / 0.1) * (1 - smoothstep(0.55, 1, t));
       if (out <= 0.01) continue;
       this.at.set(f.x, groundHeight(f.x, f.z) - 0.55 * f.size * (1 - out), f.z);
@@ -199,7 +200,7 @@ export class BossView {
       this.matrix.compose(
         this.at,
         this.turn,
-        this.size.set(0.42 * f.size, 1.5 * f.size * out, 0.42 * f.size),
+        this.size.set(0.56 * f.size, 1.75 * f.size * out, 0.56 * f.size),
       );
       this.fangs.setMatrixAt(n++, this.matrix);
     }

@@ -4,6 +4,23 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+### Added
+
+- Four new enemies in the Old Mine: the Fuse Rat with a burning bundle on its back, the Shard Crawler that leaps, the Driller that charges and gets stuck in walls, and the Dowser who lets crystals break out of the ground
+- Eight champions: enemies with a name, two powers and good loot, each in a corner of its own. The map counts them, and they stay dead
+- Hordes: groups are up to twice as large, and reserves climb out of the ground during the fight
+
+### Changed
+
+- The Foreman is a real first challenge. He runs, leaps with a shock ring, whirls, throws dynamite, pushes away, jumps back, punishes drinking, joins his blows to changing strings, calls his dead shift and charges up to three times in a row. He has about twice the health
+- Enemies grow faster with the depth, so a few good pieces of equipment no longer end every fight
+- From his second visit on, the merchant always brings a weapon of the kind you carry
+- The heavy attack of every weapon has a pause of 2.6 to 4.6 seconds, shown next to the health. It hits harder for that
+
+### Fixed
+
+- The hero no longer disappears in the equipment window after some time
+
 ## [0.5.1] - 2026-12-23
 
 ### Fixed

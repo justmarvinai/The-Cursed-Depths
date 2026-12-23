@@ -44,6 +44,8 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
 
 const size = new THREE.Vector3();
 
+const RAD = Math.PI / 180;
+
 /** Every enemy with two arms and two legs. */
 export class HumanEnemyActor implements EnemyActor {
   readonly group = new THREE.Group();
@@ -174,7 +176,16 @@ export class HumanEnemyActor implements EnemyActor {
     if (e.status.frozen <= 0 || e.state === 'dead') this.animator.update(i, dt);
     const pose = this.animator.current;
     const { solver } = this.animator;
-    placeRoot(this.root, i.x, i.z, i.yaw, style.scale * this.build, pose[P.lift], pose[P.tip], pose[P.tilt]);
+    placeRoot(
+      this.root,
+      i.x,
+      i.z,
+      i.yaw + pose[P.spin] * RAD,
+      style.scale * this.build,
+      pose[P.lift],
+      pose[P.tip],
+      pose[P.tilt],
+    );
     this.body.matrix.copy(this.root);
     this.body.matrixWorldNeedsUpdate = true;
     this.weapon.matrix.multiplyMatrices(this.root, solver.weapon);

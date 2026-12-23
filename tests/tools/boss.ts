@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Bot } from '../../src/app/bot.ts';
-import { UPGRADES } from '../../src/content/realm.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
 import { openOldMine } from '../../src/sim/realm/oldMine.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
@@ -30,9 +29,7 @@ function heroes(): Record<string, RunState> {
       const t = new Traveller(world, 0.5, seed, style);
       for (const goal of ROUTE) {
         t.visit(goal, 1500);
-        if (goal.startsWith('camp'))
-          for (const u of Object.keys(UPGRADES) as (keyof typeof UPGRADES)[])
-            while (world.realm?.buy(world, u));
+        if (goal.startsWith('camp')) t.spend();
         if (world.player.gold > 150) style.shop(world);
         if (goal === 'camp-foreman') break;
       }
@@ -87,7 +84,8 @@ function fight(run: RunState, skill: number, seed: number): Result {
   return out;
 }
 
-const list = Object.entries(heroes());
+const only = process.env.HEROES;
+const list = Object.entries(heroes()).filter(([name]) => !only || new RegExp(only).test(name));
 for (const skill of skills) {
   const hits: Record<string, number[]> = {};
   let won = 0;

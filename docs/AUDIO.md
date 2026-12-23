@@ -18,7 +18,7 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 
 **Loot:** every rarity has its own sound when a piece falls. The better it is, the longer and brighter, so a legendary piece can be heard with closed eyes. Each weapon class has its own swing. Putting on metal sounds different from leather.
 
-**The Foreman** has a voice for each of his eight attacks. His steps shake the ground, and before the fight his hammer can be heard from outside the hall.
+**The Foreman** has a voice for each of his thirteen attacks. His steps shake the ground, and before the fight his hammer can be heard from outside the hall.
 
 **Ashfold:** somebody works behind the nailed boards. Three dull blows, then a rest. The boards tremble with every blow.
 

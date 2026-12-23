@@ -174,7 +174,8 @@ export class Effects {
         break;
       }
       case 'land':
-        this.land(e.x, e.z, e.radius);
+        if (e.kind === 'foreman') this.boss.handle(e, world);
+        else this.land(e.x, e.z, e.radius);
         break;
       case 'wallSlam': {
         const x = e.x + dirX(e.angle) * 0.4;
@@ -339,7 +340,7 @@ export class Effects {
     const ahead = (d: number): [number, number] => [e.x + dirX(e.facing) * d, e.z + dirZ(e.facing) * d];
     if (e.kind === 'foreman') {
       this.boss.strike(e);
-      if (/^hammer|Line$/.test(e.attack)) this.redTrail(e.enemy, 1.5);
+      if (/^hammer|^ground|Leap$|^whirl$/.test(e.attack)) this.redTrail(e.enemy, 1.5);
       return;
     }
     switch (e.attack) {

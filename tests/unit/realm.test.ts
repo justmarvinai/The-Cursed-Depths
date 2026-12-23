@@ -448,6 +448,20 @@ describe('the trader', () => {
     expect(field.isClosed(first)).toBe(false);
   });
 
+  it('brings a newer weapon of the kind that the hero carries', () => {
+    const w = open();
+    const { trader } = w.realm ?? {};
+    const hand = w.player.gear.worn.weapon;
+    if (!trader || !hand) throw new Error('no trader, or bare hands');
+    for (let visit = 1; visit < 8; visit++) {
+      trader.arrive(w, TRADER.stays * visit);
+      expect(trader.goods[0].item.base).toBe(hand.base);
+    }
+    w.player.gear.worn.weapon = { ...hand, base: 'hammer' };
+    trader.arrive(w, TRADER.stays * 9);
+    expect(trader.goods[0].item.base).toBe('hammer');
+  });
+
   it('sells for gold, takes things back, and pays less than he asks', () => {
     const w = open();
     const { trader } = w.realm ?? {};
