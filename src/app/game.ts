@@ -31,6 +31,7 @@ import { Overlay } from '../ui/overlay.ts';
 import { announce, type Hud, hint, type Saved, type Screen, showFind, useUi } from '../ui/store.ts';
 import { Ledger } from './ledger.ts';
 import { Lessons } from './lessons.ts';
+import { menuSounds } from './menuSounds.ts';
 import { Opening } from './opening.ts';
 import { Saver } from './saver.ts';
 import { speech, tell } from './story.ts';
@@ -145,6 +146,10 @@ export class Game {
     });
     window.addEventListener('pagehide', () => this.save());
     window.addEventListener('resize', () => this.view?.stage.resize());
+    // The first click or key anywhere wakes the sound, so the title has its music.
+    for (const type of ['pointerdown', 'keydown'] as const)
+      window.addEventListener(type, () => this.audio.unlock(), { capture: true });
+    menuSounds(ui, this.audio);
     useUi.subscribe((now, before) => {
       if (now.settings !== before.settings) this.apply(now.settings, before.settings);
     });
@@ -251,7 +256,7 @@ export class Game {
     this.input.keys = s.keys;
     this.overlay.numbersOn = s.damageNumbers;
     this.overlay.useKey = s.keys.interact;
-    this.audio.setVolumes(s.master, s.effects, s.ambience);
+    this.audio.setVolumes(s);
     if (!this.view) return;
     this.view.camera.shakeScale = s.shake;
     if (before && !before.hints && s.hints) this.lessons.forget();
@@ -337,7 +342,7 @@ export class Game {
     this.lessons.clear();
     this.ledger.open(this.world);
     this.audio.setPaused(false);
-    this.audio.setMood('fight');
+    this.audio.setStage('play');
     useUi.getState().set({
       screen: 'playing',
       summary: null,
@@ -769,7 +774,7 @@ export class Game {
     this.overlay.clear();
     this.input.enabled = false;
     this.fadeTarget = 1;
-    this.audio.setMood('title');
+    this.audio.setStage('title');
     useUi.getState().set({
       screen: 'title',
       saved: this.savedGame(),
@@ -876,7 +881,14 @@ export class Game {
       calm ? player.z : this.aim.z,
     );
     if (screen === 'hero') view.portraits.update(player, dt);
-    if (playing) this.audio.follow(this.world, view.hero.animator.footfalls, view.giant);
+    this.audio.update(this.world, dt);
+    if (playing)
+      this.audio.follow(this.world, {
+        footfalls: view.hero.animator.footfalls,
+        giant: view.giant,
+        knocks: view.village.knocks,
+        ear: this.opening && view.camera.focus,
+      });
     this.overlay.visible = (playing && !this.opening) || screen === 'paused';
     this.overlay.update(this.world, view, time);
     if (playing && this.later) {
@@ -996,7 +1008,7 @@ export class Game {
     const { realm, kills, time } = world;
     const { set, records } = useUi.getState();
     this.fadeTarget = 0.42;
-    this.audio.setMood('death');
+    this.audio.setStage('death');
     if (realm) {
       if (realm.hard) this.saver.erase();
       else this.saver.fallen(world);

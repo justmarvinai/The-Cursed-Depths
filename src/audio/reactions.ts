@@ -1,4 +1,5 @@
 import type { Rarity } from '../content/items/types.ts';
+import type { VillagerId } from '../content/map.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import type { SoundName } from './sounds.ts';
@@ -11,6 +12,8 @@ export interface PlayOptions {
   pitch?: number;
   /** Seconds to wait. */
   delay?: number;
+  /** Belongs to the menus and follows their own volume. */
+  menu?: boolean;
 }
 
 export interface Player {
@@ -70,6 +73,9 @@ const DROP: Readonly<Record<Rarity, SoundName>> = {
   legendary: 'dropLegendary',
 };
 const ELEMENT = { frost: 'chill', fire: 'ignite', poison: 'venom', shadow: 'shadowMark' } as const;
+
+/** How deep somebody's breath sounds before they speak. */
+const MOUTH: Readonly<Record<VillagerId, number>> = { odo: 0.72, karin: 1, lene: 1.45 };
 
 /** Decides which sound belongs to what just happened. */
 export function react(out: Player, e: SimEvent, world: World): void {
@@ -324,6 +330,21 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'descend':
       out.play('descend');
+      break;
+
+    case 'boards':
+      out.play(e.left > 0 ? 'boardHit' : 'boardsBreak', { x: e.x });
+      if (e.left === 0) out.push(0.7, 1.2);
+      break;
+    case 'talk':
+      out.play('menuTalk', { pitch: MOUTH[e.who] });
+      break;
+    case 'enterMine':
+      out.play('mineWakes');
+      break;
+    case 'collapse':
+      out.play('collapse');
+      out.push(0.9, 4);
       break;
 
     case 'waveStart':

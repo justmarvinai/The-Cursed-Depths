@@ -19,6 +19,7 @@ import {
 } from './dsp.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
+import { VILLAGE_SOUNDS } from './villageSounds.ts';
 import { WORLD_SOUNDS } from './worldSounds.ts';
 
 export type { SoundDef };
@@ -28,6 +29,7 @@ export const SOUNDS = {
   ...BOSS_SOUNDS,
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,
+  ...VILLAGE_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,
@@ -420,16 +422,6 @@ export const SOUNDS = {
       for (const [i, f] of [196, 294, 392].entries())
         mix(out, pluck(ring(2.3, f, BELL, 2.2, r, 0.5), 0.01, 2.2), 0.7, i * 0.12);
       return out;
-    },
-  },
-  ui: {
-    variants: 2,
-    gain: 0.2,
-    echo: 0.1,
-    make: (r) => {
-      const out = silence(0.09);
-      mix(out, click(r, 1800, 0.012), 0.6);
-      return mix(out, ring(0.09, 620 + r() * 40, STEEL, 0.07, r, 0.5), 0.7);
     },
   },
 } satisfies Record<string, SoundDef>;

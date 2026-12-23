@@ -1,0 +1,333 @@
+import {
+  drive,
+  filter,
+  finish,
+  loop,
+  makeRandom,
+  mix,
+  pluck,
+  RATE,
+  ring,
+  type Signal,
+  silence,
+  swell,
+  tone,
+  whiteNoise,
+} from '../dsp.ts';
+import { BELL, click, knock, STEEL, thud } from '../parts.ts';
+
+type Random = () => number;
+
+/** Frequency of a note. 69 is the A that orchestras tune to. */
+export const hertz = (note: number): number => 440 * 2 ** ((note - 69) / 12);
+
+interface Instrument {
+  /** Notes that are really made. All others are played a little faster or slower. */
+  notes: readonly number[];
+  variants: number;
+  /** A held note runs in a circle until it ends. Everything else rings out by itself. */
+  held: boolean;
+  gain: number;
+  /** Share sent into the echo of the hall. */
+  echo: number;
+  /** Seconds a held note takes to rise and to fade. */
+  rise?: number;
+  fall?: number;
+  make: (r: Random, note: number) => Signal;
+}
+
+/** Several players on the same note. Nobody hits it exactly, and everybody trembles in their own way. */
+function section(
+  r: Random,
+  length: number,
+  f: number,
+  players: number,
+  spread: number,
+  tremble: number,
+): Signal {
+  const out = silence(length);
+  for (let i = 0; i < players; i++) {
+    const off = 2 ** (((i / (players - 1) - 0.5) * 2 * spread + (r() - 0.5) * 3) / 1200);
+    const [speed, start, slow] = [4.7 + r() * 1.1, r() * 6.28, r() * 6.28];
+    const deep = (tremble * (0.7 + r() * 0.6)) / 1731;
+    mix(
+      out,
+      tone(
+        length,
+        (t) => f * off * (1 + Math.sin(t * speed * 6.28 + start) * deep + Math.sin(t * 0.9 + slow) * 0.0009),
+        'saw',
+        r(),
+      ),
+      1 / Math.sqrt(players),
+    );
+  }
+  return out;
+}
+
+/** The resonances of a mouth. */
+function mouth(source: Signal, tones: readonly (readonly [number, number, number])[]): Signal {
+  const out = new Float32Array(source.length);
+  for (const [f, q, gain] of tones) mix(out, filter(source, 'band', f, q), gain);
+  return out;
+}
+
+const LOOP = 1.3;
+
+export const INSTRUMENTS = {
+  /** Celli and basses with long bows. */
+  strings: {
+    notes: [38, 43, 48, 53, 58, 63, 70],
+    variants: 1,
+    held: true,
+    gain: 0.3,
+    echo: 0.5,
+    rise: 0.9,
+    fall: 1.3,
+    make: (r, note) => {
+      const f = hertz(note);
+      const raw = section(r, 5.2, f, 6, 9, 7);
+      mix(raw, filter(whiteNoise(5.2, r), 'band', 2600, 1.2), 0.05);
+      const body = filter(raw, 'low', Math.min(3600, 900 + f * 6), 0.6);
+      mix(body, filter(raw, 'band', 310, 3), 0.35);
+      mix(body, filter(raw, 'band', 1250, 3), 0.3);
+      return loop(filter(body, 'high', f * 0.6), LOOP);
+    },
+  },
+  /** People far away who only sing one vowel. */
+  choir: {
+    notes: [50, 57, 62, 67, 72],
+    variants: 1,
+    held: true,
+    gain: 0.26,
+    echo: 0.85,
+    rise: 1.4,
+    fall: 1.8,
+    make: (r, note) => {
+      const raw = section(r, 5.4, hertz(note), 7, 13, 16);
+      mix(raw, filter(whiteNoise(5.4, r), 'high', 1500), 0.12);
+      return loop(
+        mouth(raw, [
+          [420, 5, 1],
+          [780, 6, 0.8],
+          [2500, 7, 0.34],
+          [3300, 7, 0.16],
+        ]),
+        LOOP,
+      );
+    },
+  },
+  /** The mountain itself. */
+  drone: {
+    notes: [26, 33],
+    variants: 1,
+    held: true,
+    gain: 0.5,
+    echo: 0.25,
+    rise: 3,
+    fall: 3.5,
+    make: (r, note) => {
+      const f = hertz(note);
+      const out = silence(9);
+      // Small speakers cannot play the root, so the ear gets it from the tones above.
+      mix(out, tone(9, f), 0.3);
+      mix(out, tone(9, f * 1.0045, 'sine', r()), 0.2);
+      mix(out, tone(9, f * 2.003, 'sine', r()), 0.5);
+      const rough = mix(tone(9, f * 1.002, 'saw'), tone(9, f * 1.497, 'saw', 0.3), 0.6);
+      mix(
+        out,
+        filter(rough, 'low', (t) => 330 + Math.sin(t * 0.7) * 130, 1.4),
+        0.75,
+      );
+      return loop(out, 2);
+    },
+  },
+  /** Short bows that push forward. */
+  bows: {
+    notes: [38, 43, 48, 53, 58],
+    variants: 2,
+    held: false,
+    gain: 0.42,
+    echo: 0.22,
+    make: (r, note) => {
+      const f = hertz(note);
+      const raw = section(r, 0.62, f, 5, 8, 2);
+      mix(raw, whiteNoise(0.62, r), 0.3);
+      const out = filter(raw, 'low', (t) => 1000 + f * 3 + 4200 * Math.exp(-t * 15), 0.9);
+      mix(out, filter(raw, 'band', 300, 3), 0.3);
+      return pluck(out, 0.012, 0.46, 0.05);
+    },
+  },
+  /** Low brass, almost a growl. */
+  horn: {
+    notes: [38, 43, 48, 53],
+    variants: 1,
+    held: false,
+    gain: 0.36,
+    echo: 0.5,
+    make: (r, note) => {
+      const f = hertz(note);
+      const raw = section(r, 3.4, f, 4, 7, 3);
+      const open = (t: number): number =>
+        f * (3 + 9 * Math.min(1, t / 0.16) * Math.exp(-Math.max(0, t - 0.2) * 0.75));
+      const out = drive(filter(raw, 'low', open, 1.1), 2.2);
+      return pluck(filter(out, 'high', f * 0.7), 0.05, 3.1, 0.5);
+    },
+  },
+  /** One bell in an empty tower. */
+  bell: {
+    notes: [62, 69, 76],
+    variants: 1,
+    held: false,
+    gain: 0.3,
+    echo: 0.8,
+    make: (r, note) => {
+      const f = hertz(note);
+      const out = pluck(ring(5.5, f, BELL, 5, r, 0.68), 0.002, 5);
+      return mix(out, click(r, f * 5, 0.02), 0.15);
+    },
+  },
+  bigDrum: {
+    notes: [38],
+    variants: 3,
+    held: false,
+    gain: 0.6,
+    echo: 0.3,
+    make: (r) => {
+      const out = silence(1.6);
+      mix(out, thud(1.5, 165 + r() * 16, 58, 0.85), 1.4);
+      mix(out, pluck(filter(whiteNoise(0.2, r), 'low', 2100 + r() * 400, 0.8), 0.001, 0.12), 1.1);
+      mix(out, pluck(tone(0.4, 172 + r() * 8), 0.001, 0.26), 0.35);
+      return drive(out, 1.5);
+    },
+  },
+  skin: {
+    notes: [50],
+    variants: 4,
+    held: false,
+    gain: 0.5,
+    echo: 0.2,
+    make: (r) => {
+      const out = silence(0.5);
+      mix(out, thud(0.45, 260 + r() * 30, 138, 0.26), 1);
+      mix(out, pluck(filter(whiteNoise(0.12, r), 'band', 2400 + r() * 700, 0.8), 0.0006, 0.09), 1.4);
+      return out;
+    },
+  },
+  /** The ground gives way under a whole army. */
+  boom: {
+    notes: [26],
+    variants: 2,
+    held: false,
+    gain: 0.95,
+    echo: 0.6,
+    make: (r) => {
+      const out = silence(3);
+      mix(out, thud(3, 78, 34, 2.4), 1.6);
+      mix(out, pluck(filter(whiteNoise(0.9, r), 'low', 260, 1), 0.002, 0.7), 1);
+      return drive(out, 1.7);
+    },
+  },
+  /** A hammer on iron, the heartbeat of the mine. */
+  anvil: {
+    notes: [74],
+    variants: 3,
+    held: false,
+    gain: 0.42,
+    echo: 0.75,
+    make: (r) => {
+      const out = pluck(ring(1.7, hertz(74), STEEL, 1.5, r, 0.72), 0.0006, 1.5);
+      mix(out, click(r, 2600, 0.02), 0.8);
+      return mix(out, thud(0.2, 210, 90, 0.12), 0.7);
+    },
+  },
+  /** A pick on stone. */
+  pick: {
+    notes: [86],
+    variants: 4,
+    held: false,
+    gain: 0.3,
+    echo: 0.7,
+    make: (r) => {
+      const out = pluck(ring(0.4, 1500 + r() * 260, STEEL, 0.24, r, 0.6), 0.0005, 0.26);
+      return mix(out, click(r, 1700, 0.03), 1.1);
+    },
+  },
+  timber: {
+    notes: [50],
+    variants: 4,
+    held: false,
+    gain: 0.4,
+    echo: 0.6,
+    make: (r) => knock(r, 170 + r() * 70, 0.16),
+  },
+  chain: {
+    notes: [86],
+    variants: 4,
+    held: false,
+    gain: 0.27,
+    echo: 0.3,
+    make: (r) => {
+      const out = silence(0.2);
+      for (let i = 0; i < 3; i++)
+        mix(out, pluck(ring(0.12, 2300 + r() * 2200, STEEL, 0.07, r, 0.6), 0.0005, 0.07), 0.6, i * 0.016);
+      return mix(out, pluck(filter(whiteNoise(0.1, r), 'high', 5200), 0.001, 0.05), 0.5);
+    },
+  },
+  /** Air and metal that grow towards the next bar. */
+  rise: {
+    notes: [62],
+    variants: 1,
+    held: false,
+    gain: 0.3,
+    echo: 0.5,
+    make: (r) => {
+      const out = filter(whiteNoise(3.2, r), 'band', (t) => 500 + t * t * 460, 1.1);
+      mix(out, ring(3.2, 587, STEEL, 9, r, 0.8), 0.3);
+      return swell(out, 0.94, 2.6);
+    },
+  },
+} satisfies Record<string, Instrument>;
+
+export type InstrumentName = keyof typeof INSTRUMENTS;
+export const instrument = (name: InstrumentName): Instrument => INSTRUMENTS[name];
+
+/** One note of one instrument, always the same on every computer. */
+export function makeNote(name: InstrumentName, note: number, variant: number): Signal {
+  let seed = 31 + variant * 211 + note * 17;
+  for (let i = 0; i < name.length; i++) seed = (seed * 33 + name.charCodeAt(i)) >>> 0;
+  const { held, make } = instrument(name);
+  const raw = make(makeRandom(seed), note);
+  return held ? level(raw) : finish(raw);
+}
+
+/** A held note has no ends, so only its loudness is set: the same for all of them. */
+function level(s: Signal): Signal {
+  let energy = 0;
+  let mean = 0;
+  for (const v of s) mean += v;
+  mean /= s.length;
+  for (const v of s) energy += (v - mean) ** 2;
+  const k = 0.28 / Math.sqrt(energy / s.length || 1);
+  for (let i = 0; i < s.length; i++) s[i] = Math.max(-1, Math.min(1, (s[i] - mean) * k));
+  return s;
+}
+
+/** The echo of a hall that is much larger than any cave: long, dark and wide. */
+export function makeHall(side: 0 | 1): Signal {
+  const r = makeRandom(640 + side * 7);
+  const length = 4.2;
+  const out = filter(
+    filter(whiteNoise(length, r), 'low', (t) => 3600 * Math.exp(-t * 0.95) + 300, 0.7),
+    'high',
+    170,
+  );
+  let energy = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / RATE;
+    out[i] *= Math.exp(-t * 1.75) * Math.min(1, t / 0.03);
+    energy += out[i] ** 2;
+  }
+  const k = 1 / Math.sqrt(energy);
+  for (let i = 0; i < out.length; i++) out[i] *= k;
+  return out;
+}

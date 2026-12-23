@@ -117,6 +117,9 @@ interface Board {
   blow: number;
 }
 
+/** Seconds between the blows from inside: three, then a rest. */
+const KNOCK_RHYTHM = [1.05, 1.05, 3.6];
+
 /** Height, tilt in degrees and side shift of the boards in front of the mine. */
 const BOARDS: readonly (readonly [number, number, number, number])[] = [
   [0.34, 3, 0.02, 3],
@@ -199,12 +202,16 @@ class Villager {
 /** The night in the village: people, the boards in front of the mine, and the end of the way back. */
 export class VillageView {
   readonly group = new THREE.Group();
+  /** Counts the blows that come from behind the boards, for the ears. */
+  knocks = 0;
   private readonly people: Record<VillagerId, Villager>;
   private readonly boards: Board[] = [];
   private readonly falls: Fall[] = [];
   private readonly embers: THREE.Mesh;
   private shown: Prologue | null = null;
   private time = 0;
+  private nextKnock = 2;
+  private sinceKnock = 9;
 
   constructor(library: ModelLibrary, detail: THREE.Texture, material: THREE.Material) {
     const cloth = createSculptMaterial(detail, 0.25);
@@ -282,8 +289,19 @@ export class VillageView {
       who.mesh.visible = Math.hypot(v.x - p.x, v.z - p.z) < FAR || dt === 0;
       who.update(world, story.speaker?.id === v.id, v.id === 'odo', this.time, dt);
     }
+    this.knock(story, dt);
     this.moveBoards(story, dt);
     this.fall(story);
+  }
+
+  /** Somebody works on the other side. He stops for good when the boards are gone. */
+  private knock(story: Prologue, dt: number): void {
+    this.sinceKnock += dt;
+    this.nextKnock -= dt;
+    if (this.nextKnock > 0 || story.boards <= 0) return;
+    this.nextKnock = KNOCK_RHYTHM[this.knocks % KNOCK_RHYTHM.length];
+    this.sinceKnock = 0;
+    this.knocks++;
   }
 
   /** Every blow shakes them and knocks some off. The last one takes the rest. */
@@ -291,6 +309,7 @@ export class VillageView {
     const { boards } = story.data;
     const hits = 3 - story.boards;
     const shake = Math.exp(-story.struck * 9) * 0.05;
+    const tremble = Math.exp(-this.sinceKnock * 11) * 0.016;
     for (const [i, b] of this.boards.entries()) {
       const { mesh } = b;
       if (!b.loose && b.blow <= hits) {
@@ -302,9 +321,12 @@ export class VillageView {
       }
       if (!b.loose) {
         mesh.position.set(
-          boards.x + b.home.x + Math.sin(story.struck * 70 + i) * shake,
+          boards.x +
+            b.home.x +
+            Math.sin(story.struck * 70 + i) * shake +
+            Math.sin(this.sinceKnock * 85 + i * 2) * tremble,
           groundHeight(boards.x, boards.z) + b.home.y,
-          boards.z + b.home.z - shake * 0.8,
+          boards.z + b.home.z - shake * 0.8 + tremble * 1.5,
         );
         continue;
       }
