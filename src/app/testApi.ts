@@ -1,7 +1,7 @@
-import { dirX, dirZ } from '../shared/math.ts';
-import { idleInput, type PlayerInput } from '../sim/core/input.ts';
+import { idleInput } from '../sim/core/input.ts';
 import type { World } from '../sim/world.ts';
 import { useUi } from '../ui/store.ts';
+import { Bot } from './bot.ts';
 import type { Game } from './game.ts';
 
 /**
@@ -12,11 +12,13 @@ import type { Game } from './game.ts';
 export interface TestApi {
   game: Game;
   ui: typeof useUi;
-  /** Plays some seconds with a simple fighter at the controls, then draws one picture. */
+  /** Plays some seconds with a bot at the controls, then draws one picture. */
   play(seconds: number, options?: { fight?: boolean; until?: (world: World) => boolean }): void;
   /** The same without drawing. */
   bot: TestApi['play'];
   draw(): void;
+  /** Goes to another room and waits until the hero stands in it. */
+  visit(room: string): Promise<void>;
 }
 
 declare global {
@@ -25,51 +27,15 @@ declare global {
   }
 }
 
-/** A fighter that is good enough for tests and pictures. */
-function fight(world: World, input: PlayerInput, tick: number): void {
-  Object.assign(input, idleInput());
-  const p = world.player;
-  let best = 99;
-  let target = null;
-  for (const e of world.enemies) {
-    if (e.state === 'dead' || e.state === 'spawn') continue;
-    const d = Math.hypot(e.x - p.x, e.z - p.z);
-    if (d < best) {
-      best = d;
-      target = e;
-    }
-  }
-  if (!target) {
-    input.aimX = p.x + dirX(p.facing);
-    input.aimZ = p.z + dirZ(p.facing);
-    input.moveX = -p.x * 0.4;
-    input.moveZ = (1 - p.z) * 0.4;
-    return;
-  }
-  input.aimX = target.x;
-  input.aimZ = target.z;
-  if (best > 1.8) {
-    input.moveX = (target.x - p.x) / best;
-    input.moveZ = (target.z - p.z) / best;
-  } else if (tick % 170 === 0) input.heavy = true;
-  else input.attack = tick % 6 === 0;
-  if (target.state === 'windup' && target.t > target.def.attacks[0].windup * 0.55 && best < 2.6)
-    input.dash = true;
-}
-
 export function installTestApi(game: Game, params: URLSearchParams): void {
   if (params.has('manual')) game.manual = true;
   game.drawEvery = Number(params.get('draw') ?? 0);
-  let tick = 0;
-  const input = idleInput();
+  const bot = new Bot(0.85);
   const read = game.input.read.bind(game.input);
-  let auto = false;
+  let auto: 'off' | 'fight' | 'stand' = 'off';
   game.input.read = (out, x, z) => {
-    if (!auto) read(out, x, z);
-    else {
-      fight(game.world, input, tick++);
-      Object.assign(out, input);
-    }
+    if (auto === 'off') read(out, x, z);
+    else Object.assign(out, auto === 'fight' ? bot.play(game.world) : { ...idleInput(), aimX: x, aimZ: z });
   };
   window.__cd = {
     game,
@@ -79,14 +45,22 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
       game.view.render(1 / 60);
     },
     bot(seconds, options = {}) {
-      auto = options.fight ?? true;
+      auto = (options.fight ?? true) ? 'fight' : 'stand';
       const dt = 1 / 60;
       for (let t = 0; t < seconds; t += dt) {
         game.tick(dt);
         if (options.until?.(game.world)) break;
       }
-      auto = false;
+      auto = 'off';
     },
     draw: () => game.view.render(1 / 60),
+    async visit(room) {
+      game.visit(room);
+      while (game.world.template.id !== room) {
+        await new Promise((done) => setTimeout(done, 20));
+        if (game.manual) game.tick(1 / 60);
+      }
+      if (game.manual) this.bot(0.6, { fight: false });
+    },
   };
 }

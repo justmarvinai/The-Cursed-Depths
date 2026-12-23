@@ -75,6 +75,9 @@ export function disposeRoom(room: BuiltRoom): void {
   for (const o of room.group.children) if (o instanceof THREE.Mesh) o.geometry.dispose();
 }
 
+/** Lets the game draw a picture between two pieces of work. */
+const breathe = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+
 export async function buildRoom(
   template: RoomTemplate,
   field: RoomField,
@@ -86,6 +89,8 @@ export async function buildRoom(
   const rail = template.rails ? new RailPath(template.rails) : null;
   const railPoints = rail?.points ?? [];
   const zones = zoneTexture(template, field, railPoints);
+
+  await breathe();
 
   // ---- Floor
   const floorGeometry = new THREE.PlaneGeometry(32, 21, 96, 63).rotateX(-Math.PI / 2);
@@ -175,6 +180,8 @@ export async function buildRoom(
       });
   }
 
+  await breathe();
+
   // ---- Loose stones, thick along the walls and thin in the open
   const rng = new Rng(88 + roomSeed(template.id), 2);
   for (let i = 0; i < 1500; i++) {
@@ -197,10 +204,12 @@ export async function buildRoom(
       true,
     );
   }
+  await breathe();
   const props = new THREE.Mesh(mergeStatic(pieces), look.sculpt);
   props.castShadow = props.receiveShadow = true;
   castSimpleShadow(props);
   props.name = 'props';
+  await breathe();
   const ground = new THREE.Mesh(mergeStatic(clutter), look.sculpt);
   ground.receiveShadow = true;
   ground.name = 'clutter';

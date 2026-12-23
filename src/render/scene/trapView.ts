@@ -141,12 +141,6 @@ export class TrapView {
     for (const o of this.group.children) o.visible = false;
   }
 
-  /** Shows one of each, so their first real appearance needs no preparation. */
-  showSamples(): void {
-    for (const o of this.group.children) o.visible = o !== this.track || this.hazards?.rail != null;
-    this.track.material.uniforms.uPower.value = 1;
-  }
-
   /** Prepares the traps of another room. */
   place(template: RoomTemplate, hazards: Hazards): void {
     this.hazards = hazards;
@@ -266,6 +260,9 @@ export class TrapView {
       v.copy(UP).applyQuaternion(mesh.quaternion).multiplyScalar(-0.44);
       mesh.position.set(x + v.x * part.tip, y + lerp(0, 0.36, part.tip) + v.y * part.tip, z + v.z * part.tip);
       const lit = k.state === 'lit';
+      // A faint red edge, so powder is never mistaken for an ordinary barrel.
+      const breath = 0.75 + 0.25 * Math.sin(this.time * 2.4 + k.id);
+      material.u.uAura.value.setRGB(0.62 * breath, 0.07 * breath, 0.03);
       const left = clamp(k.fuse / KEG.fuse, 0, 1);
       material.u.uCharge.value = lit ? (0.6 + 0.4 * Math.sin(this.time * lerp(60, 18, left))) * 1.5 : 0;
       if (!lit) return;

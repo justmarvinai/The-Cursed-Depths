@@ -214,9 +214,9 @@ export class Game {
     const { trip } = this;
     if (!trip) return;
     trip.wait -= dt;
-    if (trip.wait > 0) return;
+    if (trip.wait > 0 || !trip.room) return;
     this.fadeTarget = 0;
-    if (!trip.room || this.view.fade > 0.001) return;
+    if (this.view.fade > 0.001) return;
     this.trip = null;
     this.room = trip.template;
     this.view.enter(trip.template, trip.room);

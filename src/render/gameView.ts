@@ -105,31 +105,20 @@ export class GameView {
     ENEMY_KINDS.forEach((kind, i) => {
       world.spawn(kind, -5 + i * 2, (i % 2) * 2);
     });
-    this.effects.handle({ type: 'swing', attack: 'slash', weight: 'light', x: 0, z: 0, facing: 0 }, world);
-    this.effects.handle(
-      {
-        type: 'hit',
-        enemy: 1,
-        kind: 'miner',
-        x: 1,
-        z: 1,
-        angle: 0,
-        amount: 1,
-        crit: true,
-        weight: 'heavy',
-        killed: true,
-        elite: false,
-        by: 'player',
-        element: null,
-        shielded: false,
-      },
-      world,
-    );
-    this.effects.handle({ type: 'blast', kind: 'keg', x: 0, z: 0, radius: 2 }, world);
     this.camera.snap(0, 0);
     this.update(world, 1, 1 / 60, 0, 0);
-    this.traps.showSamples();
+    // Whatever is hidden now will be needed at some point. Drawing it once prepares its shader.
+    const hidden: THREE.Object3D[] = [];
+    const culled: THREE.Object3D[] = [];
+    this.stage.scene.traverse((o) => {
+      if (!o.visible) hidden.push(o);
+      if (o.frustumCulled) culled.push(o);
+    });
+    for (const o of hidden) o.visible = true;
+    for (const o of culled) o.frustumCulled = false;
     this.stage.render(1 / 60);
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
     this.reset();
   }
 
