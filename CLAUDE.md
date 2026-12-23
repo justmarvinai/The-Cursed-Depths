@@ -55,6 +55,12 @@
 - Fire that hurts a little adds up to more than all blows together. `hurts.ts` and `boss.ts` show what really costs health.
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
 
+- The names of models are unique over all files in `art/models`. Parts that touch when modelled but move apart later need a `piece` of their own, or they are welded together.
+- Flashes of light only fade while pictures are drawn. After many steps without pictures the first one is far too bright.
+- `fight.body` of a boss stays after the victory. Ask for `phase`, not for the body.
+- A lane on the ground gets `until`, then it is measured again while the enemy turns (`freeWay` in `groundMarks.ts`).
+- Dark plants become black holes on the screen. A glow of 0.1 in their own colour is enough.
+
 **Interface facts learned so far:**
 
 - `z-index: -1` children cover the `border-image` of their parent. Put the background on the parent itself.
@@ -78,7 +84,7 @@
 - A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
 
 - Do not run balance tools next to browser tests. Six of them failed only because the machine was busy.
-- After changes in layer 3 only the files `3-*` in `cursed-heroes` have to go.
+- After changes in layer 4 only the files `4-*` in `cursed-heroes` have to go, and so on for the others.
 
 **Sound facts learned so far:**
 

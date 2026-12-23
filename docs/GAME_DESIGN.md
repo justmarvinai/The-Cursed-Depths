@@ -101,6 +101,9 @@ The First Grave Seal opens the shaft at the end of the mine. Every layer is a wo
 - **Lava** (layer 3): it burns, and it slows down. A dash carries over a stream. Whoever is thrown in takes a lot of damage, except for those who are made of fire.
 - **Burning ground** (layer 3): grows for a moment before it hurts, and is gone after two to three seconds.
 - **Safe ground that changes** (layer 3): slabs in the lava sink under the hero after a second, and the lake of the third boss rises over parts of the platform. What will drown glows long before.
+- **Poison** (layer 4): it takes the green part of the health bar slowly, never kills by itself, and can be washed out: in clear ponds, with a dewcup or with a potion. Green water and puddles poison whoever stands in them.
+- **Ground that holds** (layer 4): vines and roots grab the feet. Every swing and every press of the dash key tears at them. For a short time afterwards nothing can catch the hero again.
+- **Things that hide** (layer 4): bushes, plants with teeth and hunters that nobody sees. All of them give themselves away, and whoever strikes them first gets a stronger blow.
 - **Cover:** some attacks stop at pillars and rocks. Bosses have such attacks from layer 2 on, and their hall has something to hide behind.
 
 ## 5. Camera

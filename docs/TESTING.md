@@ -21,7 +21,7 @@ CI runs on every push. A milestone is not finished while anything is red.
 
 Seven measurements are separate commands:
 
-- `node tests/tools/balance.ts 0.55 3 lancer`: health, gold and deaths at every goal for a player of that skill, seed and style (`styles.ts`). With `short` after the style it prints one line. A `2` or `3` after that plays the Frost Caverns or the Lava Chambers, with a hero who really walked through everything before (`heroes.ts` keeps these heroes)
+- `node tests/tools/balance.ts 0.55 3 lancer`: health, gold and deaths at every goal for a player of that skill, seed and style (`styles.ts`). With `short` after the style it prints one line. A `2`, `3` or `4` after that plays the Frost Caverns, the Lava Chambers or the Enchanted Jungle, with a hero who really walked through everything before (`heroes.ts` keeps these heroes)
 - `node tests/tools/weapons.ts`: how far a bot gets with each of the seven weapon classes
 - `node tests/tools/deaths.ts lancer 2 0.6 3`: who kills a traveller, and where. The last number is the layer
 - `node tests/tools/hurts.ts lancer 2 0.6 3`: what costs a traveller their health, in the same way

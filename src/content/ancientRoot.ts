@@ -73,7 +73,7 @@ const grip = attack({
 const walls = attack({
   id: 'rootWalls',
   kind: 'rootWalls',
-  windup: 0.5,
+  windup: 0.7,
   active: 1.5,
   recovery: 0.3,
   damage: 1,

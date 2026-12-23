@@ -4,6 +4,35 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
+Milestone 8 "Enchanted Jungle". The fourth of five layers is complete.
+
+### Added
+
+**The Enchanted Jungle**
+
+- A fourth open world below the fire: ten places with seven fires, twenty chests, nine keepsakes, three seals, two shortcuts, secret chambers, a trader and a map of its own
+- Poison takes the green part of your health bar slowly. It never kills by itself, and clear water, a dewcup or a potion washes it out
+- Roots and vines hold your feet. Strike or press the dash key to get free
+- Things that hide: bushes that are none, and hunters that nobody sees. Leaves rustle under their feet, and the first blow against them counts twice
+- Six enemies: Thornling, Rootwalker, Spitting Bloom, Blade Mantis, Horned Beetle and Spore Mother, each with its own answer
+- Eight champions of the jungle, and new dangers: grabbing vines, snapping plants, puffballs and a lake of poison with islands in it. One plant is on your side
+- The Ancient Root, the fourth boss: a tree that never moves and still reaches every corner of its clearing. Walls of roots divide the ground, three nodes feed its closed heart, and in the end poison rises from the edges while it blooms
+- Eight unique pieces, among them Whisper, which hides you until you strike, Heart and Root, whose roots hold everybody you hit, and the Gardener's Ring that lets flowers grow where enemies fall
+- The equipment has a fourth look: from item level 31 on, all fifteen pieces of armour are grown over with bark, thorns, leaves and glowing mushrooms, and have new names
+- Music for the jungle and for the Ancient Root, played by four new instruments, almost 80 new sounds, and surroundings for each place
+- Five more steps for weapon and armour at the fires
+
+### Changed
+
+- The map and the minimap show lava, ice, green water and ponds
+- The ending page tells what happened in the first four layers
+
+### Fixed
+
+- The red lane of a charge or a shot follows an enemy that still turns, and always ends at the wall in front of it. Before, it could stay very short
+
 ## [0.7.1] - 2026-12-23
 
 ### Fixed

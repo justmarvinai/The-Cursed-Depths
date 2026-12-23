@@ -39,8 +39,10 @@ Every place has its own air (`surroundings.ts`): endless backgrounds that fade i
 | Crystals   | Crystal Vein, a little in the last hall  |
 | Lava       | wherever it flows in the Lava Chambers   |
 | Forge      | foundry, slag works and chapel           |
+| Jungle     | everywhere in the Enchanted Jungle       |
+| Bog        | the Green Mire                           |
 
-Calls: a pick, falling stones, creaking timber, a voice without words, in the village an owl and two crickets, and below the ice under tension that sings through the whole lake.
+Calls: a pick, falling stones, creaking timber, a voice without words, in the village an owl and two crickets, and below the ice under tension that sings through the whole lake. In the jungle birds that nobody has ever seen, frogs, a branch that breaks, and very deep the groan of the Ancient Root.
 
 ## Music
 
@@ -53,16 +55,17 @@ Calls: a pick, falling stones, creaking timber, a voice without words, in the vi
 | The Frost Warden | glass, choir and drums, colder in each phase  | done    |
 | Lava Chambers    | heavy drums, distorted low brass              | done    |
 | Flame Colossus   | organ, gongs and drums, one voice each phase  | done    |
-| Enchanted Jungle | wooden percussion, odd rhythm, flutes         | planned |
+| Enchanted Jungle | wooden percussion, odd rhythm, flutes         | done    |
+| The Ancient Root | log drums, deep strings, a choir at the end   | done    |
 | Origin           | the title melody, reversed and broken         | planned |
-| Two more bosses  | one per boss, intensity rises with each phase | planned |
+| The Unquiet One  | intensity rises with each phase               | planned |
 | Ending           | the title melody, complete for the first time | planned |
 
 **One melody holds the game together.** `SEALS` in `scores.ts` is the melody of the four grave seals. The title plays it on a bell, somebody hums pieces of it in the mine, and the last phase of the Foreman sings it with a full choir.
 
 **How it works.** There are no audio files. The game plays its own scores live (`src/audio/music`):
 
-- `instruments.ts`: 23 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about four seconds in the background, the surroundings nearly as long, both next to each other. All notes together stay below 160 seconds of sound, a test watches that.
+- `instruments.ts`: 24 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about four seconds in the background, the surroundings nearly as long, both next to each other. All notes together stay below 190 seconds of sound, a test watches that.
 - `scores.ts`: tempo, chords, melodies and beats as short text, for example `D5:3 A4:1` or `X..x..x.`.
 - `player.ts`: prepares the next half second. Each track has layers with their own volume.
 - `conductor.ts`: watches the game and decides which layers are heard.

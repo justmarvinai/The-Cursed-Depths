@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 to 6 are merged. Milestone 7 (0.7, Lava Chambers) is finished and waits for the owner's test.** Milestone 8 starts only after the approval. Update this section when that changes.
+**Milestones 1 to 7 are merged. Milestone 8 (0.8, Enchanted Jungle) is finished and waits for the owner's test.** Milestone 9 starts only after the approval. Update this section when that changes.
 
 ## What we are building
 
@@ -49,7 +49,7 @@ npm run format       # fix formatting
 npm run build        # production build, same as Vercel
 ```
 
-Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`, `?anim=hero&level=11&uniques=pale-gloves` for equipment from the ice, `level=21` from the fire. `?room=mine-cart-crossing` shows another room. In the game, F1 opens the developer menu.
+Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`, `?anim=hero&level=11&uniques=pale-gloves` for equipment from the ice, `level=21` from the fire, `level=31` from the jungle. `?room=mine-cart-crossing` shows another room. In the game, F1 opens the developer menu.
 
 Pictures of the real game at an exact moment. A bot plays, `cd` is the test access from `src/app/testApi.ts`:
 
