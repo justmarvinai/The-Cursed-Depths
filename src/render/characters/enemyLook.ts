@@ -8,6 +8,7 @@ import type { WeaponSample } from './placement.ts';
 /** What every enemy body can do, whatever its anatomy. */
 export interface EnemyActor {
   readonly group: THREE.Group;
+  readonly look: EnemyLook;
   readonly material: SculptMaterial;
   /** Path of a dangerous weapon, if it leaves a visible arc. */
   readonly trail?: WeaponSample;
@@ -33,6 +34,8 @@ const goal = new THREE.Color();
 /** Parts all enemies share: flash when hit, glow when committed, elite light, ice, crumbling to dust. */
 export class EnemyLook {
   readonly material: SculptMaterial;
+  /** One of many: drawn with fewer triangles. */
+  simple = false;
   private flash = 0;
   private charge = 0;
   private time = Math.random() * 9;
@@ -84,7 +87,7 @@ export class EnemyLook {
     if (!dead) {
       const s = e.status;
       if (e.elite) {
-        const c = ELITE_COLOR[e.elite.modifier];
+        const c = ELITE_COLOR[e.elite.modifiers[0]];
         const k = (e.elite.enraged ? 1.6 : 0.8) * pulse;
         goal.setRGB(c[0] * k, c[1] * k, c[2] * k);
       } else if (e.auraSpeed > 1 || e.auraDamage > 1) goal.setRGB(0.42 * pulse, 0.08, 1.15 * pulse);

@@ -15,20 +15,9 @@ export interface EncounterOrder {
   /** Must be part of it, for example a kind the player meets for the first time. */
   lead?: EnemyKind;
   elite?: boolean;
+  /** Hordes may have more of the same kind. 1 is normal. */
+  crowd?: number;
 }
-
-/** How likely a kind is chosen when it is affordable. */
-const WEIGHT: Record<EnemyKind, number> = {
-  rat: 1,
-  miner: 1.25,
-  bat: 0.85,
-  powder: 0.75,
-  guard: 0.6,
-  lantern: 0.4,
-  foreman: 0,
-};
-/** These hold the player's attention. Throwers and supports never come without them. */
-const FRONT: readonly EnemyKind[] = ['rat', 'miner', 'guard'];
 
 export const groupCost = (g: Group): number => {
   const def = ENEMIES[g.kind];
@@ -41,27 +30,21 @@ export const groupCost = (g: Group): number => {
  */
 export function planEncounter(rng: Rng, order: EncounterOrder): Group[] {
   const groups: Group[] = [];
-  const count: Record<EnemyKind, number> = {
-    rat: 0,
-    miner: 0,
-    bat: 0,
-    powder: 0,
-    guard: 0,
-    lantern: 0,
-    foreman: 0,
-  };
+  const count = new Map<EnemyKind, number>();
+  const has = (k: EnemyKind): number => count.get(k) ?? 0;
+  const most = (k: EnemyKind): number => Math.round(ENEMIES[k].most * (order.crowd ?? 1));
   let left = order.budget;
   const add = (kind: EnemyKind, elite?: EliteModifier): void => {
     const g: Group = { kind, count: elite ? 1 : ENEMIES[kind].packSize, ...(elite ? { elite } : {}) };
     groups.push(g);
-    count[kind] += g.count;
+    count.set(kind, has(kind) + g.count);
     left -= groupCost(g);
   };
 
   if (order.lead) add(order.lead);
   if (order.elite) {
     const able = order.kinds.filter(
-      (k) => k !== 'lantern' && ENEMIES[k].cost * ELITE.cost <= order.budget * 0.75,
+      (k) => !ENEMIES[k].plain && ENEMIES[k].cost * ELITE.cost <= order.budget * 0.75,
     );
     const kind = able.length > 0 ? rng.pick(able) : 'rat';
     // Bodies that hardly walk make poor use of modifiers that need walking.
@@ -70,9 +53,9 @@ export function planEncounter(rng: Rng, order: EncounterOrder): Group[] {
     );
     add(kind, rng.pick(fitting));
   }
-  if (!groups.some((g) => FRONT.includes(g.kind))) {
-    const front = FRONT.filter(
-      (k) => order.kinds.includes(k) && ENEMIES[k].cost * ENEMIES[k].packSize <= left,
+  if (!groups.some((g) => ENEMIES[g.kind].front)) {
+    const front = order.kinds.filter(
+      (k) => ENEMIES[k].front && ENEMIES[k].cost * ENEMIES[k].packSize <= left,
     );
     if (front.length > 0) add(rng.pick(front));
   }
@@ -80,14 +63,12 @@ export function planEncounter(rng: Rng, order: EncounterOrder): Group[] {
     const able = ENEMY_KINDS.filter((k) => {
       const def = ENEMIES[k];
       return (
-        order.kinds.includes(k) &&
-        def.cost * def.packSize <= left + 0.01 &&
-        count[k] + def.packSize <= def.most
+        order.kinds.includes(k) && def.cost * def.packSize <= left + 0.01 && has(k) + def.packSize <= most(k)
       );
     });
     if (able.length === 0) break;
     // What is already there often becomes less likely, so groups stay mixed.
-    const weights = able.map((k) => WEIGHT[k] / (1 + count[k] / ENEMIES[k].packSize));
+    const weights = able.map((k) => ENEMIES[k].weight / (1 + has(k) / ENEMIES[k].packSize));
     let roll = rng.range(
       0,
       weights.reduce((a, b) => a + b, 0),

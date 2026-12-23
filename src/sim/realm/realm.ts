@@ -1,4 +1,5 @@
 import { PLAYER } from '../../content/balance.ts';
+import { CHAMPION, type ChampionId } from '../../content/champions.ts';
 import { BOSS } from '../../content/foreman.ts';
 import { POTION } from '../../content/hazards.ts';
 import { TRADER } from '../../content/items/loot.ts';
@@ -119,6 +120,8 @@ export class Realm {
   readonly upgrades: Record<Upgrade, number>;
   readonly trader: Trader | null;
   readonly visited: Set<string>;
+  /** Champions that will never come back. */
+  readonly beaten: Set<ChampionId>;
   readonly hard: boolean;
   place: Place;
   /** What the player would use now. */
@@ -149,6 +152,7 @@ export class Realm {
     this.keepsakes = mark(data.keepsakes, run.keepsakes);
     this.upgrades = { ...run.upgrades };
     this.visited = new Set(run.places);
+    this.beaten = new Set(run.champions);
     this.camp = run.camp;
     this.night = run.night;
     this.deaths = run.deaths;
@@ -163,7 +167,16 @@ export class Realm {
     for (const g of this.gates) field.setClosed(g.spot.id, !g.done);
     for (const c of this.cracks) field.setClosed(c.spot.id, !c.done);
     for (const a of data.ambushes) for (const i of a.bars.keys()) field.setClosed(barId(a.id, i), false);
-    this.packs = data.packs.map((p) => new Pack(p, this.placeAt(p.x, p.z).depth, run.seed, run.night));
+    this.packs = data.packs.map(
+      (p) =>
+        new Pack(
+          p,
+          this.placeAt(p.x, p.z).depth,
+          run.seed,
+          run.night,
+          p.champion !== undefined && run.champions.includes(p.champion),
+        ),
+    );
     for (const p of this.packs) {
       const left = run.packs[p.spot.id];
       if (left) p.restore(left);
@@ -247,6 +260,7 @@ export class Realm {
       cracks: done(this.cracks),
       keepsakes: done(this.keepsakes),
       ambushes: this.ambushes.filter((a) => a.phase === 'won').map((a) => a.spot.id),
+      champions: [...this.beaten],
       places: [...this.visited],
       bosses: Object.fromEntries(this.bosses.map((b) => [b.spot.id, { ...b.record }])),
       // Whoever stands in the mine has walked in.
@@ -314,7 +328,7 @@ export class Realm {
     const p = world.player;
     for (const list of [this.camps, this.chests, this.gates, this.cracks, this.keepsakes])
       for (const t of list) if (t.done) t.since += dt;
-    for (const pack of this.packs) pack.step(world);
+    for (const pack of this.packs) pack.step(world, dt);
     for (const a of this.ambushes) a.step(world, dt);
     for (const b of this.bosses) b.step(world, dt);
     this.stepCoins(world, dt);
@@ -640,17 +654,32 @@ export class Realm {
   onKill(world: World, e: Enemy): void {
     for (const b of this.bosses) if (b.body === e) b.win(world);
     if (e.def.role === 'boss') return;
+    const champion = e.elite?.champion;
+    if (champion) this.beat(world, champion, e);
     const rng = world.lootRng;
     if (!e.elite && !rng.chance(GOLD.chance)) return;
     const depth = 1 + (e.floor - 1) * GOLD.perDepth;
     const amount =
-      GOLD.enemy[e.def.kind] *
+      e.def.gold *
       rng.range(0.7, 1.4) *
       depth *
-      (e.elite ? GOLD.elite : 1) *
+      (champion ? GOLD.champion : e.elite ? GOLD.elite : 1) *
       world.player.stats.goldFound;
     this.coins.push({ id: this.nextCoin++, x: e.x, z: e.z, amount: Math.max(1, Math.round(amount)), t: 0 });
     world.emit({ type: 'coins', x: e.x, z: e.z, amount: Math.round(amount) });
+  }
+
+  private beat(world: World, champion: ChampionId, e: Enemy): void {
+    this.beaten.add(champion);
+    for (const p of this.packs) if (p.champion === champion) p.champion = null;
+    world.slowDown(CHAMPION.slow);
+    world.emit({ type: 'champion', champion, x: e.x, z: e.z, left: this.championsLeft });
+    world.dropPotion(e.x, e.z + 0.8);
+  }
+
+  /** Named enemies of this layer that are still alive. */
+  get championsLeft(): number {
+    return this.packs.filter((p) => p.champion !== null).length;
   }
 
   /** So much gold that it falls in several heaps. */

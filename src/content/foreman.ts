@@ -1,4 +1,4 @@
-import type { EnemyAttack, EnemyDef } from './enemies.ts';
+import type { EnemyAttack, EnemyDef } from './enemyTypes.ts';
 
 const DEG = Math.PI / 180;
 
@@ -113,6 +113,8 @@ export const FOREMAN: EnemyDef = {
   packSize: 1,
   most: 1,
   fromWave: Number.POSITIVE_INFINITY,
+  weight: 0,
+  gold: 0,
   radius: 0.82,
   mass: 14,
   speed: 2.5,

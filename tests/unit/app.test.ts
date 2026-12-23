@@ -141,6 +141,7 @@ describe('models', () => {
         name: 'x',
         vertices: n,
         indices: (n - 2) * 3,
+        crowd: 3,
         shadow: 6,
         min: [0, 1, 2],
         size: 2,
@@ -154,6 +155,7 @@ describe('models', () => {
       skinIndex: wild(new Uint8Array(bones.length ? n * 4 : 0), 0, 255) as Uint8Array,
       skinWeight: wild(new Uint8Array(bones.length ? n * 4 : 0), 0, 255) as Uint8Array,
       index: new Uint32Array(index.flat()),
+      crowd: new Uint32Array([2, 0, n - 1]),
       shadow: new Uint32Array([0, n - 1, 5, n - 2, 0, 1]),
     };
   };

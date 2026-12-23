@@ -164,7 +164,8 @@ export class World {
   onEnemyKilled(e: Enemy): void {
     this.kills++;
     e.status.spread(this, e);
-    if (e.elite?.modifier === 'splitting') this.split(e);
+    if (e.elite?.has('splitting')) this.split(e);
+    if (e.def.kind === 'fuseRat' && !e.spent) this.bombs.leave(this, e.x, e.z);
     this.realm?.onKill(this, e);
     const { stats } = this.player;
     if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
@@ -182,9 +183,16 @@ export class World {
         e.def.cost *
         XP.layer[this.layer - 1] *
         (1 + XP.perDepth * (e.floor - 1)) *
-        (e.elite ? XP.elite : 1),
+        (e.elite?.champion ? XP.champion : e.elite ? XP.elite : 1),
     );
-    this.loot.from(this, this.lootRng, e.elite ? 'elite' : 'enemy', e.x, e.z, e.floor);
+    this.loot.from(
+      this,
+      this.lootRng,
+      e.elite?.champion ? 'champion' : e.elite ? 'elite' : 'enemy',
+      e.x,
+      e.z,
+      e.floor,
+    );
   }
 
   private split(e: Enemy): void {
@@ -195,8 +203,8 @@ export class World {
       const at = { x: e.x + Math.sin(a) * 0.8, z: e.z + Math.cos(a) * 0.8 };
       this.field.resolve(at, e.def.radius, e.def.flying);
       const copy = this.spawn(e.def.kind, at.x, at.z, {
-        size,
-        health,
+        size: size * (e.elite?.champion ? 1.2 : 1),
+        health: health * (e.elite?.champion ? 2 : 1),
         floor: e.floor,
         ...(e.home ? { home: e.home } : {}),
       });
@@ -266,7 +274,7 @@ export class World {
     for (const s of this.enemies) {
       if (s.state === 'dead' || s.state === 'spawn' || s.status.frozen > 0) continue;
       const aura = s.def.aura;
-      const commands = s.elite?.modifier === 'commander';
+      const commands = s.elite?.has('commander');
       if (!aura && !commands) continue;
       for (const e of this.enemies) {
         if (e === s || e.state === 'dead') continue;
@@ -305,7 +313,8 @@ export class World {
       if (a.state === 'dead' || a.state === 'spawn') continue;
       const flies = a.def.flying ?? false;
       if (!flies) this.hazards.blockBodies(a, a.radius);
-      const leaping = a.state === 'attack' && (a.def.role === 'swarm' || flies);
+      const leaping =
+        a.state === 'attack' && (a.def.role === 'swarm' || flies || a.attack?.kind === 'pounce');
       for (let j = i + 1; j < this.enemies.length; j++) {
         const b = this.enemies[j];
         if (b.state === 'dead' || b.state === 'spawn' || leaping) continue;

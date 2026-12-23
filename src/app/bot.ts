@@ -1,4 +1,3 @@
-import { BOSS } from '../content/foreman.ts';
 import { BLAST, ROCKFALL, SPIKES } from '../content/hazards.ts';
 import { angleDelta, angleOf } from '../shared/math.ts';
 import { FlowField } from '../sim/ai/flow.ts';
@@ -76,8 +75,7 @@ export class Bot {
     for (const s of w.shocks.list) {
       const along = (p.x - s.x) * Math.sin(s.angle) + (p.z - s.z) * Math.cos(s.angle);
       const side = Math.abs((p.x - s.x) * Math.cos(s.angle) - (p.z - s.z) * Math.sin(s.angle));
-      if (side > BOSS.line.half + 0.7 || along < s.far || along > s.far + 5 || !this.sees(`l${s.id}`))
-        continue;
+      if (side > s.shape.half + 0.7 || along < s.far || along > s.far + 5 || !this.sees(`l${s.id}`)) continue;
       away(s.x, s.z, s.angle, along < s.far + 2.4);
       return true;
     }
@@ -125,6 +123,10 @@ export class Bot {
     if (this.sidestep(w, input)) return input;
     let near = null;
     let best = 1e9;
+    /** Somebody is about to run through here. */
+    let aside: number | null = null;
+    /** Spots where somebody comes down or goes off. */
+    const jumps: [number, number, number, number][] = [];
     for (const e of w.enemies) {
       if (e.state === 'dead') continue;
       const d = Math.hypot(e.x - p.x, e.z - p.z);
@@ -132,7 +134,52 @@ export class Bot {
         best = d;
         near = e;
       }
-      if (e.state !== 'windup' || !e.attack || e.attack.kind === 'throw' || e.attack.reach === 0) continue;
+      if (e.attack?.kind === 'pounce' && (e.state === 'windup' || e.state === 'attack')) {
+        if (this.sees(`p${e.id}${Math.round(w.time - e.t - (e.state === 'attack' ? e.windup : 0))}`))
+          jumps.push([
+            e.goal.x,
+            e.goal.z,
+            e.attack.reach * e.size,
+            e.state === 'attack' ? e.attack.active - e.t : e.windup - e.t + e.attack.active,
+          ]);
+        continue;
+      }
+      if (e.attack?.kind === 'rush' && (e.state === 'windup' || e.state === 'attack')) {
+        const a = angleDelta(e.facing, angleOf(p.x - e.x, p.z - e.z));
+        const away = Math.sin(a) * d;
+        const seen = this.sees(`r${e.id}${Math.round(w.time - e.t - (e.state === 'attack' ? e.windup : 0))}`);
+        if (seen && Math.abs(a) < 1.4 && Math.abs(away) < 1.7 && d < 9.5) {
+          aside = e.facing + (away < 0 ? -1 : 1) * 1.57;
+          if (
+            p.dashCooldown <= 0 &&
+            Math.abs(away) < 1.3 &&
+            (e.state === 'attack' ? d < 4 : e.windup - e.t < 0.05)
+          )
+            input.dash = true;
+        }
+        continue;
+      }
+      if (e.attack?.kind === 'swoop' && e.state === 'attack') {
+        // It comes in a straight line, so one jump to the side is enough, but only at the right moment.
+        const off = Math.abs(angleDelta(e.facing, angleOf(p.x - e.x, p.z - e.z)));
+        if (
+          d < 3 &&
+          off < 0.6 &&
+          p.dashCooldown <= 0 &&
+          this.sees(`e${e.id}${Math.round(w.time - e.t - e.windup)}`)
+        ) {
+          input.moveX = Math.cos(e.facing);
+          input.moveZ = -Math.sin(e.facing);
+          input.dash = true;
+        }
+        continue;
+      }
+      if (e.state !== 'windup' || !e.attack || e.attack.reach === 0) continue;
+      if (e.attack.kind === 'throw' || e.attack.kind === 'crack') continue;
+      if (e.attack.kind === 'detonate') {
+        if (this.sees(`d${e.id}`)) jumps.push([e.x, e.z, e.attack.reach, e.windup - e.t]);
+        continue;
+      }
       const swoop = e.attack.kind === 'swoop';
       if (swoop && Math.abs(angleDelta(e.facing, angleOf(p.x - e.x, p.z - e.z))) > 0.25) continue;
       if (d < e.attack.reach + e.attack.lunge + 0.6 && this.sees(`e${e.id}${Math.round(w.time - e.t)}`)) {
@@ -145,6 +192,11 @@ export class Bot {
         }
       }
     }
+    if (aside !== null) {
+      input.moveX = Math.sin(aside);
+      input.moveZ = Math.cos(aside);
+      return input;
+    }
     for (const { cart, rail, id } of w.hazards.tracks) {
       if (!cart || cart.state === 'away' || !this.sees(`c${id}/${Math.round(w.time / 4)}`)) continue;
       // Step off the rails.
@@ -156,7 +208,7 @@ export class Bot {
         return input;
       }
     }
-    for (const [x, z, r, left] of this.dangers(w)) {
+    for (const [x, z, r, left] of [...jumps, ...this.dangers(w)]) {
       const d = Math.hypot(p.x - x, p.z - z);
       if (d > r + 0.5) continue;
       const a = d > 0.1 ? angleOf(p.x - x, p.z - z) : 1;

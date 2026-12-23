@@ -162,6 +162,69 @@ export const FOREMAN: HumanProportions = {
   foot: [0.215, 0.1, -0.02],
 };
 
+/** Wide shoulders, long arms, bent over his machine. */
+export const DRILLER: HumanProportions = {
+  hips: [0, 0.9, 0],
+  spine: [0, 1.03, 0.01],
+  chest: [0, 1.23, 0.03],
+  head: [0, 1.49, 0.13],
+  arm: [0.31, 1.42, 0.02],
+  elbow: [0.5, 1.13, 0],
+  hand: [0.62, 0.85, 0.08],
+  leg: [0.14, 0.87, 0],
+  knee: [0.17, 0.48, 0.025],
+  foot: [0.18, 0.1, -0.02],
+};
+
+/** An old woman, small and thin, with her head far in front. */
+export const DOWSER: HumanProportions = {
+  hips: [0, 0.86, 0],
+  spine: [0, 0.97, 0],
+  chest: [0, 1.13, 0.03],
+  head: [0, 1.36, 0.13],
+  arm: [0.17, 1.27, 0.03],
+  elbow: [0.31, 1.03, 0.01],
+  hand: [0.42, 0.81, 0.07],
+  leg: [0.09, 0.83, 0],
+  knee: [0.1, 0.46, 0.02],
+  foot: [0.105, 0.085, -0.02],
+};
+
+export interface SpiderProportions {
+  /** Height of the body above the ground. */
+  body: number;
+  /** Distance of hips, knees and feet from the middle, and the height of the knees. */
+  hip: number;
+  knee: readonly [number, number];
+  foot: number;
+}
+/** Direction of each pair of legs, in degrees from straight ahead. */
+export const SPIDER_LEGS = [38, 72, 106, 144] as const;
+
+/** Body, belly, head, two jaws, then for each side four legs of two parts. */
+export function spiderRig(name: string, p: SpiderProportions): Rig {
+  const bones: { name: string; at: V3 }[] = [
+    { name: 'body', at: [0, p.body, 0] },
+    { name: 'belly', at: [0, p.body + 0.02, -0.12] },
+    { name: 'head', at: [0, p.body - 0.01, 0.13] },
+    { name: 'jawR', at: [-0.035, p.body - 0.03, 0.2] },
+    { name: 'jawL', at: [0.035, p.body - 0.03, 0.2] },
+  ];
+  for (const side of [-1, 1])
+    SPIDER_LEGS.forEach((deg, i) => {
+      const a = (deg * Math.PI) / 180;
+      const [sx, cz] = [Math.sin(a) * side, Math.cos(a)];
+      const tag = `${side < 0 ? 'R' : 'L'}${i}`;
+      bones.push(
+        { name: `leg${tag}`, at: [sx * p.hip, p.body - 0.01, cz * p.hip] },
+        { name: `shin${tag}`, at: [sx * p.knee[0], p.knee[1], cz * p.knee[0]] },
+      );
+    });
+  return { name, bones };
+}
+
+export const CRAWLER: SpiderProportions = { body: 0.3, hip: 0.13, knee: [0.4, 0.5], foot: 0.68 };
+
 /** An old miner. Most of the time he sits. */
 export const ODO: HumanProportions = {
   hips: [0, 0.9, 0],
@@ -211,6 +274,9 @@ export const RIGS = {
   timberGuard: humanRig('timberGuard', GUARD),
   foreman: humanRig('foreman', FOREMAN),
   lanternBearer: humanRig('lanternBearer', LANTERN),
+  driller: humanRig('driller', DRILLER),
+  dowser: humanRig('dowser', DOWSER),
+  crawler: spiderRig('crawler', CRAWLER),
   trader: humanRig('trader', TRADER),
   odo: humanRig('odo', ODO),
   karin: humanRig('karin', KARIN),

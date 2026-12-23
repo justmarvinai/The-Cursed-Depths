@@ -1,3 +1,4 @@
+import { CHAMPIONS, type ChampionId } from '../content/champions.ts';
 import { UPGRADES } from '../content/realm.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { Growth } from '../sim/entities/growth.ts';
@@ -8,7 +9,7 @@ import { cleanBelongings } from './items.ts';
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 3;
+export const RUN_VERSION = 4;
 
 type Raw = Record<string, unknown>;
 /** One step per old version. Each turns the data of that version into the next one. */
@@ -26,6 +27,11 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     if (typeof data.fog === 'string') data.fog = widen(data.fog, 44, 60, 80);
     data.entered = true;
     data.finished = false;
+  },
+  // 0.6 put hordes and champions into the depths. Who lives where is new, so everybody is back.
+  3: (data) => {
+    data.packs = {};
+    data.champions = [];
   },
 };
 
@@ -98,6 +104,7 @@ function clean(raw: Raw): RunState | null {
     cracks: words(raw.cracks),
     keepsakes: words(raw.keepsakes),
     ambushes: words(raw.ambushes),
+    champions: words(raw.champions).filter((c): c is ChampionId => c in CHAMPIONS),
     places: words(raw.places),
     bosses: bosses(raw.bosses),
     entered: flag(raw.entered),

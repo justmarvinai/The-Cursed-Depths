@@ -1,5 +1,6 @@
 import type { QualityLevel } from '../../render/quality.ts';
 import type { Action, KeyPreset } from '../../save/settings.ts';
+import type { ChampionId } from '../champions.ts';
 import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
 import { ITEM_TEXT } from './items.ts';
@@ -176,6 +177,7 @@ export const TEXT = {
     crack: 'Loose stones',
     seal: 'Seal',
     boss: 'Someone strong',
+    champion: 'Champion',
     keepsake: 'Keepsake',
     exit: 'Way down',
     trader: 'Trader',
@@ -183,6 +185,7 @@ export const TEXT = {
     seals: (left: number): string => (left === 0 ? 'All seals broken' : `Seals left: ${left}`),
     keepsakes: (n: number, all: number): string => `Keepsakes ${n} / ${all}`,
     chests: (n: number, all: number): string => `Chests ${n} / ${all}`,
+    champions: (n: number, all: number): string => `Champions ${n} / ${all}`,
   },
   ending: {
     title: 'The Way Down',
@@ -250,6 +253,10 @@ export const TEXT = {
     bat: 'Gloom Bat',
     powder: 'Powder Man',
     guard: 'Timber Guard',
+    fuseRat: 'Fuse Rat',
+    driller: 'Driller',
+    dowser: 'Dowser',
+    crawler: 'Shard Crawler',
     lantern: 'Lantern Bearer',
     foreman: 'The Cursed Foreman',
   } satisfies Record<EnemyKind, string>,
@@ -263,12 +270,24 @@ export const TEXT = {
     commander: 'Commanding',
     cursedGround: 'Defiling',
   } satisfies Record<EliteModifier, string>,
+  champion: {
+    grettle: { name: 'Grettle', title: 'Mother of Rats' },
+    oldFuse: { name: 'Old Fuse', title: 'Who Never Let Go' },
+    weaver: { name: 'The Weaver', title: 'Patient in the Dark' },
+    brakeman: { name: 'Brakeman Till', title: 'The Runaway' },
+    hollowAnna: { name: 'Hollow Anna', title: 'Who Heard It First' },
+    wardenKrail: { name: 'Warden Krail', title: 'Keeper of the Flooded Gate' },
+    ashwing: { name: 'Ashwing', title: 'The Shadow under the Lamps' },
+    jost: { name: 'Jost', title: 'The Sleepless' },
+  } satisfies Record<ChampionId, { name: string; title: string }>,
+  championBeaten: (name: string): string => `${name} is no more`,
+  championsLeft: (left: number): string =>
+    left === 0 ? 'The last champion of these depths' : `Champions left: ${left}`,
   blocked: 'Blocked',
   guardBroken: 'Guard broken',
   frozen: 'Frozen',
   noPotion: 'No potion',
   kills: (kills: number): string => (kills === 1 ? '1 slain' : `${kills} slain`),
-  dash: 'Dash',
   health: 'Health',
   potions: (n: number): string => (n === 1 ? '1 potion' : `${n} potions`),
   paused: 'Paused',

@@ -18,6 +18,7 @@ import { addRun } from '../save/records.ts';
 import type { Settings } from '../save/settings.ts';
 import { damp } from '../shared/math.ts';
 import { idleInput } from '../sim/core/input.ts';
+import type { Enemy } from '../sim/entities/enemy.ts';
 import { isBetter, lendWeapon } from '../sim/items/actions.ts';
 import { openOldMine } from '../sim/realm/oldMine.ts';
 import { lostGold, placeOf } from '../sim/realm/realm.ts';
@@ -987,7 +988,9 @@ export class Game {
       else words();
       // Later the mark beside the health bar is enough.
       if (e.charLevel === 2) hint(TEXT.item.levelUpHint(points, TEXT.keyName(this.input.keys.inventory)));
-    } else if (e.type === 'talk') {
+    } else if (e.type === 'champion')
+      announce(TEXT.championBeaten(TEXT.champion[e.champion].name), 'cleared', TEXT.championsLeft(e.left));
+    else if (e.type === 'talk') {
       const { records } = useUi.getState();
       const won = Object.keys(records.bosses).length > 0;
       const words = speech(e.who, e.line, won ? 'won' : records.games > 1 ? 'again' : 'first');
@@ -1056,12 +1059,20 @@ export class Game {
     });
   }
 
+  /** The named enemy that is after the player. */
+  private champion(): Enemy | undefined {
+    const { enemies, player: p } = this.world;
+    return enemies.find((e) => e.elite?.champion && e.engaged && Math.hypot(e.x - p.x, e.z - p.z) < 24);
+  }
+
   /** Hands the numbers to the interface, but only when one of them changed. */
   private publish(): void {
     const { world } = this;
     const p = world.player;
     const { hud, set } = useUi.getState();
     const boss = world.realm?.bosses.find((b) => b.active);
+    const champion = boss ? undefined : this.champion();
+    const foe = boss?.body ?? champion;
     const next: Hud = {
       health: Math.max(0, Math.ceil(p.health)),
       maxHealth: p.maxHealth,
@@ -1076,8 +1087,8 @@ export class Game {
       charLevel: p.growth.charLevel,
       xp: Math.round((p.growth.xp / p.growth.needed) * 200) / 200,
       points: p.growth.points,
-      boss: boss ? boss.spot.id : '',
-      bossHealth: boss?.body ? Math.ceil(Math.max(0, boss.body.health / boss.body.maxHealth) * 400) / 400 : 1,
+      boss: boss ? boss.spot.id : (champion?.elite?.champion ?? ''),
+      bossHealth: foe ? Math.ceil(Math.max(0, foe.health / foe.maxHealth) * 400) / 400 : 1,
       bossOpen: boss?.body?.state === 'stagger',
     };
     for (const k of Object.keys(next) as (keyof Hud)[])

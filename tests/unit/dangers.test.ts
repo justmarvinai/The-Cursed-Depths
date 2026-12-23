@@ -430,7 +430,8 @@ describe('encounters', () => {
       expect(cost).toBeGreaterThan(budget * 0.4);
       const count = (k: EnemyKind) => groups.filter((g) => g.kind === k).reduce((n, g) => n + g.count, 0);
       for (const k of ENEMY_KINDS) expect(count(k)).toBeLessThanOrEqual(ENEMIES[k].most + 1);
-      expect(count('rat') + count('miner') + count('guard'), JSON.stringify(groups)).toBeGreaterThan(0);
+      const front = ENEMY_KINDS.filter((k) => ENEMIES[k].front).reduce((n, k) => n + count(k), 0);
+      expect(front, JSON.stringify(groups)).toBeGreaterThan(0);
       if (elite) expect(groups.some((g) => g.elite)).toBe(true);
     }
   });

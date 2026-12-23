@@ -38,6 +38,10 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   bat: { bar: 2.15, number: 1.8, width: 2.4 },
   powder: { bar: 2.5, number: 2.2, width: 3.4 },
   guard: { bar: 2.75, number: 2.4, width: 4.8 },
+  fuseRat: { bar: 1.05, number: 1, width: 2.4 },
+  driller: { bar: 2.55, number: 2.3, width: 3.8 },
+  dowser: { bar: 2.25, number: 2, width: 3.2 },
+  crawler: { bar: 1.35, number: 1.25, width: 2.8 },
   lantern: { bar: 2.6, number: 2.2, width: 3.6 },
   foreman: { bar: 3.6, number: 3, width: 6 },
 };
@@ -64,6 +68,12 @@ const PROMPT: Record<Use, number> = {
   seal: 1.5,
   exit: 1.2,
   talk: 2.05,
+};
+
+/** What an elite is called. A champion has its name at the top of the screen, so here it says what it can do. */
+const eliteName = (e: Enemy): string => {
+  const words = e.elite?.modifiers.map((m) => TEXT.elite[m]) ?? [];
+  return e.elite?.champion ? words.join(' · ') : `${words.join(' ')} ${TEXT.enemy[e.def.kind]}`;
 };
 
 /** Damage numbers, health bars and names that follow things in the room. Plain elements, reused all the time. */
@@ -152,7 +162,7 @@ export class Overlay {
       b.slow = 1;
       b.el.className = `enemy-bar ${e.elite ? 'elite' : ''}`;
       b.el.style.setProperty('--wide', String(e.elite ? ELITE_BAR : LABEL[e.def.kind].width));
-      b.name.textContent = e.elite ? `${TEXT.elite[e.elite.modifier]} ${TEXT.enemy[e.def.kind]}` : '';
+      b.name.textContent = e.elite ? eliteName(e) : '';
     }
     b.shown = shown;
   }

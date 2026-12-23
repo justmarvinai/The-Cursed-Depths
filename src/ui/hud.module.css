@@ -329,6 +329,27 @@
     linear-gradient(90deg, #6d1a4a, #b62a34);
   transition: transform 0.09s linear;
 }
+/* A champion: the same bar, narrower. */
+.champion {
+  width: min(40rem, 40vw);
+}
+.champion h2 {
+  font-size: 1.9rem;
+}
+.champion h2 small {
+  margin-left: 0.7rem;
+  font: italic 400 1.25rem / 1 var(--body);
+  color: #c9b391;
+}
+.champion > div {
+  height: 2.3rem;
+}
+.champion > div::before {
+  border-image-width: 0 2.5rem;
+}
+.champion > div > span {
+  inset: 0.8rem 1.8rem;
+}
 /* Small amber stones where the next phase begins. */
 .boss b {
   position: absolute;

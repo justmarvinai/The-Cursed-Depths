@@ -24,6 +24,8 @@ interface Bars {
 /** What stands, breaks and lies in the hall of a boss: pillars, bars, the grave seal, spikes of broken ground. */
 export class BossView {
   readonly group = new THREE.Group();
+  /** Only visible near a hall. Broken ground can appear everywhere. */
+  private readonly hall = new THREE.Group();
   private readonly pillars: THREE.Mesh[] = [];
   private readonly stumps: THREE.Mesh[] = [];
   private readonly pieces: THREE.InstancedMesh;
@@ -57,7 +59,7 @@ export class BossView {
       const mesh = new THREE.Mesh(library.get(model).geometry, m);
       mesh.castShadow = mesh.receiveShadow = true;
       castSimpleShadow(mesh);
-      this.group.add(mesh);
+      this.hall.add(mesh);
       return mesh;
     };
     for (let i = 0; i < PILLARS; i++) {
@@ -67,7 +69,7 @@ export class BossView {
     this.bars.push({ mesh: add('bars'), open: 1 });
     this.sealLook = createSculptMaterial(detail, 0.6);
     this.seal = add('graveSeal', this.sealLook);
-    const many = (model: string, count: number): THREE.InstancedMesh => {
+    const many = (model: string, count: number, to: THREE.Group): THREE.InstancedMesh => {
       const mesh = new THREE.InstancedMesh(library.get(model).geometry, material, count);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3).fill(1), 3);
@@ -75,12 +77,13 @@ export class BossView {
       mesh.castShadow = mesh.receiveShadow = true;
       castSimpleShadow(mesh);
       mesh.count = 0;
-      this.group.add(mesh);
+      to.add(mesh);
       return mesh;
     };
-    this.pieces = many('splinter', PILLARS * PIECES);
-    this.fangs = many('rockB', FANGS);
+    this.pieces = many('splinter', PILLARS * PIECES, this.hall);
+    this.fangs = many('rockB', FANGS, this.group);
     this.group.name = 'boss';
+    this.group.add(this.hall);
   }
 
   /** A fang of rock bursts out of the floor here. */
@@ -100,12 +103,12 @@ export class BossView {
     this.time += dt;
     // One fight can be near at a time, so one set of pillars is enough.
     const fight = world.realm?.bosses.find((b) => Math.hypot(b.spot.x - p.x, b.spot.z - p.z) < 60) ?? null;
-    this.group.visible = fight !== null;
+    this.showFangs(dt);
+    this.hall.visible = fight !== null;
     if (!fight) return;
     if (fight !== this.shown) this.place(fight);
     this.showPillars(fight);
     this.showSeal(fight, beams);
-    this.showFangs(dt);
     const closed =
       fight.active ||
       (fight.phase === 'won' && world.field.distance(fight.spot.bars[0][0], fight.spot.bars[0][1]) < 0.4);

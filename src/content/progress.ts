@@ -32,8 +32,9 @@ export const xpFor = (charLevel: number): number => Math.round(30 * charLevel **
 
 export const XP = {
   /** For each point of an enemy's cost. */
-  perCost: 3,
+  perCost: 2.1,
   elite: 3,
+  champion: 14,
   /** Added for every depth. */
   perDepth: 0.05,
   layer: [1, 1.5, 2.1, 2.8, 3.6],
@@ -55,4 +56,4 @@ export const CAPS = {
 } as const;
 
 /** Share of a blow that armour holds off. The deeper, the more of it is needed. */
-export const armourShare = (armour: number, depth: number): number => armour / (armour + 60 + 3 * depth);
+export const armourShare = (armour: number, depth: number): number => armour / (armour + 60 + 14 * depth);

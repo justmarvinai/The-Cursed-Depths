@@ -69,14 +69,13 @@ function build(buffer: ArrayBuffer): LoadedModel {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(m.skinIndex.slice(), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight.slice(), 4, true));
   }
-  // Both sets of triangles share one buffer. Only the first is drawn, except into shadow maps.
-  const all =
-    n < 65536
-      ? new Uint16Array(m.index.length + m.shadow.length)
-      : new Uint32Array(m.index.length + m.shadow.length);
+  // All sets of triangles share one buffer. Only the first is drawn, except in crowds and into shadow maps.
+  const count = m.index.length + m.shadow.length + m.crowd.length;
+  const all = n < 65536 ? new Uint16Array(count) : new Uint32Array(count);
   all.set(m.index);
   all.set(m.shadow, m.index.length);
+  all.set(m.crowd, m.index.length + m.shadow.length);
   g.setIndex(new THREE.BufferAttribute(all, 1));
-  markShadowRange(g, m.index.length);
+  markShadowRange(g, m.index.length, m.shadow.length, m.crowd.length);
   return { geometry: g, bones: m.header.bones };
 }

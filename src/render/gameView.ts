@@ -9,7 +9,8 @@ import { CameraRig } from './cameraRig.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
 import { HeroActor } from './characters/heroActor.ts';
-import { ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
+import { DrillerActor, ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
+import { RatActor } from './characters/ratActor.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
@@ -41,6 +42,9 @@ const KINDS = Object.keys(ENEMIES) as EnemyKind[];
 /** The camera follows everywhere except in the small practice rooms. */
 const roomy = (map: GameMap): boolean => map.realm !== undefined || map.village !== undefined;
 
+/** With more enemies than this around, each is drawn with fewer triangles. */
+const CROWD = 4;
+
 /** Draws one simulated world: actors, effects and camera. It never changes the simulation. */
 export class GameView {
   readonly stage: Stage;
@@ -58,15 +62,10 @@ export class GameView {
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
-  private readonly free: Record<EnemyKind, EnemyActor[]> = {
-    rat: [],
-    miner: [],
-    bat: [],
-    powder: [],
-    guard: [],
-    lantern: [],
-    foreman: [],
-  };
+  private readonly frustum = new THREE.Frustum();
+  private readonly sight = new THREE.Matrix4();
+  private readonly ball = new THREE.Sphere();
+  private readonly free = new Map<EnemyKind, EnemyActor[]>();
   private readonly active = new Map<number, { actor: EnemyActor; kind: EnemyKind }>();
   private readonly seen = new Set<number>();
   private readonly projected = new THREE.Vector3();
@@ -116,7 +115,10 @@ export class GameView {
       this.debug.mesh,
     );
     for (const kind of KINDS)
-      for (let i = 0; i < poolSize(kind); i++) this.free[kind].push(this.createActor(kind));
+      this.free.set(
+        kind,
+        Array.from({ length: poolSize(kind) }, () => this.createActor(kind)),
+      );
     const crystal = new THREE.MeshStandardMaterial({
       color: 0x5a2a99,
       emissive: 0x7a2cff,
@@ -201,7 +203,7 @@ export class GameView {
 
   private release(id: number, a: { actor: EnemyActor; kind: EnemyKind }): void {
     a.actor.group.visible = false;
-    this.free[a.kind].push(a.actor);
+    this.free.get(a.kind)?.push(a.actor);
     this.active.delete(id);
   }
 
@@ -231,6 +233,11 @@ export class GameView {
     this.stage.lights.hero.position.set(x, 3.7, z + 1.9);
 
     this.seen.clear();
+    this.stage.camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(
+      this.sight.multiplyMatrices(this.stage.camera.projectionMatrix, this.stage.camera.matrixWorldInverse),
+    );
+    const crowd = world.enemies.length > CROWD;
     const { cursed } = this.stage.lights;
     cursed.intensity = 0;
     let steps = 0;
@@ -238,15 +245,25 @@ export class GameView {
       this.seen.add(e.id);
       let slot = this.active.get(e.id);
       if (!slot) {
-        const actor = this.free[e.def.kind].pop() ?? this.createActor(e.def.kind);
+        const actor = this.free.get(e.def.kind)?.pop() ?? this.createActor(e.def.kind);
         slot = { actor, kind: e.def.kind };
         actor.begin(e);
         actor.group.visible = true;
         this.active.set(e.id, slot);
       }
       const { actor } = slot;
+      const { trail } = actor;
       actor.update(e, alpha, dt);
+      // The shadow of somebody just outside may still fall into the picture.
+      this.ball.center.set(e.x, 1.2, e.z);
+      this.ball.radius = 2.6 * e.size;
+      actor.group.visible = this.frustum.intersectsSphere(this.ball);
+      actor.look.simple = crowd && e.def.role !== 'boss';
       if (actor instanceof PowderManActor && actor.burning) this.effects.fuse(actor.fuse, dt);
+      else if (actor instanceof RatActor && actor.fused && e.state !== 'dead')
+        this.effects.fuse(actor.fuse, dt);
+      else if (actor instanceof DrillerActor && actor.power > 0.5)
+        this.effects.drill(actor.point, actor.power, e.state === 'attack', dt);
       if (actor instanceof LanternBearerActor && e.state !== 'dead' && e.state !== 'spawn') {
         this.effects.soul(actor.light);
         cursed.position.set(actor.light.x, actor.light.y + 0.2, actor.light.z + 0.4);
@@ -261,12 +278,8 @@ export class GameView {
         cursed.position.set(e.x, 2.9, e.z + 0.9);
         cursed.intensity = actor.glow;
       }
-      if (actor.trail)
-        this.effects.enemyTrail(
-          e.id,
-          e.state === 'attack' || (e.state === 'recover' && e.t < 0.05),
-          actor.trail,
-        );
+      if (trail)
+        this.effects.enemyTrail(e.id, e.state === 'attack' || (e.state === 'recover' && e.t < 0.05), trail);
     }
     for (const [id, a] of this.active) if (!this.seen.has(id)) this.release(id, a);
 

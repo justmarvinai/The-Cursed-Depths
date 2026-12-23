@@ -32,6 +32,12 @@ const WARNING: Readonly<Record<string, SoundName>> = {
   bash: 'warnBash',
   shove: 'warnShove',
   burst: 'warnBurst',
+  blowUp: 'warnBundle',
+  drillRun: 'warnDrill',
+  drillJab: 'warnJab',
+  crack: 'warnRod',
+  pounce: 'warnPounce',
+  legStab: 'warnStab',
   hammerRight: 'warnHammerRight',
   hammerLeft: 'warnHammerLeft',
   hammerSlam: 'warnHammerSlam',
@@ -50,6 +56,11 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   bash: ['slamWood'],
   shove: ['swingBig', { pitch: 0.8 }],
   burst: ['cursedBlast'],
+  drillRun: ['drillRun'],
+  drillJab: ['swingBig', { pitch: 1.25, gain: 0.8 }],
+  crack: ['strikeGround', { pitch: 1.2 }],
+  pounce: ['leap', { pitch: 0.75, gain: 1.3 }],
+  legStab: ['swing', { pitch: 1.3 }],
   hammerRight: ['bossSwing'],
   hammerLeft: ['bossSwing', { pitch: 1.08 }],
   hammerSlam: ['bossSlam'],
@@ -177,7 +188,8 @@ export function react(out: Player, e: SimEvent, world: World): void {
         out.push(0.6, 0.8);
       }
       if (e.kind === 'bat') out.play('swoop', { x: e.x, pitch: 0.8 });
-      else if (e.kind === 'rat') out.play('digSmall', { x: e.x });
+      else if (e.kind === 'rat' || e.kind === 'fuseRat' || e.kind === 'crawler')
+        out.play('digSmall', { x: e.x });
       else out.play('dig', { x: e.x, pitch: e.kind === 'guard' ? 0.78 : e.kind === 'lantern' ? 1.15 : 1 });
       break;
     case 'windup':
@@ -185,16 +197,21 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.push(e.kind === 'foreman' ? 0.5 : 0.35, 0.3);
       break;
     case 'strike': {
+      // The explosion has its own voice.
+      if (e.attack === 'blowUp') break;
       const [name, options] = STRIKE[e.attack] ?? ['swingBig'];
       out.play(name, { x: e.x, ...options });
       break;
     }
+    case 'land':
+      out.play('land', { x: e.x, pitch: 1.1 - Math.min(0.4, e.radius * 0.1) });
+      break;
     case 'boss':
       out.play(BOSS_CUE[e.event], { x: e.x });
       out.push(0.8, e.event === 'won' ? 3.5 : 1.2);
       break;
     case 'shock':
-      out.play('shockwave', { x: e.x });
+      out.play(e.big ? 'shockwave' : 'crackRuns', { x: e.x });
       break;
     case 'pillar':
       out.play('pillarBreak', { x: e.x });
@@ -206,7 +223,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'stagger':
       if (e.kind === 'foreman') out.play('bossDazed', { x: e.x });
-      else if (e.kind !== 'rat' && e.kind !== 'bat')
+      else if (e.kind !== 'rat' && e.kind !== 'fuseRat' && e.kind !== 'bat')
         out.play('stagger', { x: e.x, pitch: e.kind === 'guard' ? 0.75 : 1 });
       break;
     case 'block':
@@ -221,6 +238,16 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'shield':
       out.play(e.up ? 'shieldUp' : 'shieldBreak', { x: e.x });
+      break;
+    case 'call':
+      out.play('call', {
+        x: e.x,
+        pitch: e.kind === 'rat' || e.kind === 'bat' || e.kind === 'crawler' ? 1.5 : 1,
+      });
+      out.push(0.7, 0.8);
+      break;
+    case 'champion':
+      out.play('championFalls', { x: e.x });
       break;
     case 'enrage':
       out.play('enrage', { x: e.x });

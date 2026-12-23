@@ -5,9 +5,9 @@ export const LAYER_HEALTH = [1, 1.85, 3, 4.4, 6.2] as const;
 export const LAYER_DAMAGE = [1.15, 1.35, 1.75, 2.2, 2.7] as const;
 
 export const enemyHealthScale = (layer: number, floor: number): number =>
-  LAYER_HEALTH[layer - 1] * (1 + 0.75 * (FLOOR_FACTOR[floor - 1] - 1));
+  LAYER_HEALTH[layer - 1] * (1 + 1.25 * (FLOOR_FACTOR[floor - 1] - 1));
 export const enemyDamageScale = (layer: number, floor: number): number =>
-  LAYER_DAMAGE[layer - 1] * (1 + 0.9 * (FLOOR_FACTOR[floor - 1] - 1));
+  LAYER_DAMAGE[layer - 1] * (1 + 1.6 * (FLOOR_FACTOR[floor - 1] - 1));
 
 export const PLAYER = {
   radius: 0.42,
@@ -43,11 +43,18 @@ export const HIT_STOP = {
 } as const;
 
 export const TOKENS = {
-  /** Bats, guards, miners and rats share these. Throwers have their own. */
-  melee: 2,
-  ranged: 2,
+  /** How many may attack at the same time, up to these depths. Throwers have their own share. */
+  melee: [
+    [1, 2],
+    [4, 3],
+    [99, 4],
+  ],
+  ranged: [
+    [5, 2],
+    [99, 3],
+  ],
   /** Two enemies never start their attacks closer together than this. */
-  minGap: 0.28,
+  minGap: 0.24,
 } as const;
 
 /** Endless practice waves. Milestone 3 replaces this with real floors. */
@@ -59,9 +66,9 @@ export const WAVES = {
   healBetween: 0.1,
   maxActive: 10,
   spawnGap: 0.28,
-  budget: (wave: number): number => 3.5 + wave * 2,
-  /** Every room is one depth further down. Nobody grows in practice, so it has to be gentle. */
-  perDepth: 4,
+  budget: (wave: number): number => 3.5 + wave * 1.6,
+  /** Every room is one depth further down. Nobody finds equipment in practice, so it has to be gentle. */
+  perDepth: 5,
   /** From this wave on, every second wave brings an elite. */
   eliteFrom: 5,
   /** The fight moves to another room after this many waves, with a potion as reward. */

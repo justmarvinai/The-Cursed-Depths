@@ -209,11 +209,13 @@ export class BossEffects {
     const { fx, view } = this;
     for (const s of world.shocks.list) {
       let far = this.drawn.get(s.id) ?? s.far;
+      // A small crack throws up small stones.
+      const size = s.shape.half / BOSS.line.half;
       for (; far < s.far; far += 0.52) {
-        const side = r(-0.42, 0.42);
+        const side = r(-0.42, 0.42) * size;
         const x = s.x + dirX(s.angle) * far + dirZ(s.angle) * side;
         const z = s.z + dirZ(s.angle) * far - dirX(s.angle) * side;
-        view.burst(x, z, s.angle, r(0.6, 1.05));
+        view.burst(x, z, s.angle, r(0.6, 1.05) * size ** 1.6);
         fx.dust(x, 0.05, z, 3, 0.4, 1.4, 0.42, DUST, 0.55, 0.9);
         fx.sparks(x, 0.2, z, s.angle, 1.6, 3, 6, STEEL);
         if (Math.floor(far / 0.52) % 3 === 0) {
@@ -222,7 +224,7 @@ export class BossEffects {
         }
       }
       this.drawn.set(s.id, far);
-      fx.camera.shake(dt * 1.4);
+      fx.camera.shake(dt * 1.4 * size ** 3);
     }
     this.shaken = Math.max(0, this.shaken - dt);
     if (this.shaken > 0) fx.camera.shake(dt * 1.6);

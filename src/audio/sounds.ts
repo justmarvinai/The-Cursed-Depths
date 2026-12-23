@@ -18,6 +18,7 @@ import {
   whiteNoise,
 } from './dsp.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
+import { MINE_SOUNDS } from './mineSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
 import { VILLAGE_SOUNDS } from './villageSounds.ts';
 import { WORLD_SOUNDS } from './worldSounds.ts';
@@ -26,6 +27,7 @@ export type { SoundDef };
 
 export const SOUNDS = {
   ...DANGER_SOUNDS,
+  ...MINE_SOUNDS,
   ...BOSS_SOUNDS,
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,

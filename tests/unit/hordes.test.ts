@@ -1,0 +1,213 @@
+import { describe, expect, it } from 'vitest';
+import { CHAMPION, CHAMPIONS, type ChampionId } from '../../src/content/champions.ts';
+import { ENEMIES } from '../../src/content/enemies.ts';
+import { BLAST, CRACK_LINE } from '../../src/content/hazards.ts';
+import { HORDE } from '../../src/content/realm.ts';
+import { TEXT } from '../../src/content/text/en.ts';
+import { LONGSWORD } from '../../src/content/weapons.ts';
+import type { SimEvent } from '../../src/sim/core/events.ts';
+import type { Enemy } from '../../src/sim/entities/enemy.ts';
+import { openOldMine } from '../../src/sim/realm/oldMine.ts';
+import { newRun } from '../../src/sim/realm/state.ts';
+import { World } from '../../src/sim/world.ts';
+import { emptyWorld, run } from './helpers.ts';
+
+const has = (events: readonly SimEvent[], type: SimEvent['type']): boolean =>
+  events.some((e) => e.type === type);
+
+/** Ready to attack at once. */
+const eager = (w: World, kind: Enemy['def']['kind'], dz: number): Enemy => {
+  const e = w.spawn(kind, w.player.x, w.player.z + dz);
+  e.state = 'approach';
+  e.cooldown = 0;
+  e.facing = Math.PI;
+  return e;
+};
+
+describe('fuse rat', () => {
+  it('goes off next to the player and dies with it', () => {
+    const w = emptyWorld();
+    const rat = eager(w, 'fuseRat', 1.4);
+    const events = run(w, 2.5);
+    expect(has(events, 'blast')).toBe(true);
+    expect(rat.state === 'dead' || !w.enemies.includes(rat)).toBe(true);
+    expect(w.player.health).toBeLessThan(w.player.maxHealth);
+  });
+
+  it('leaves its bundle among its friends when it is killed in time', () => {
+    const w = emptyWorld();
+    w.player.place(0, -4);
+    const rat = w.spawn('fuseRat', 0, 3);
+    const friend = w.spawn('miner', 0.8, 3);
+    rat.state = friend.state = 'approach';
+    rat.cooldown = friend.cooldown = 99;
+    rat.takeHit(w, 999, false, LONGSWORD.combo[0], 0);
+    let blast = false;
+    for (let i = 0; i < 150; i++) {
+      // It would walk on to the player otherwise.
+      friend.x = friend.px = 0.8;
+      friend.z = friend.pz = 3;
+      blast ||= has(run(w, 1 / 60), 'blast');
+    }
+    expect(blast).toBe(true);
+    expect(friend.health).toBeLessThan(friend.maxHealth);
+    expect(BLAST.dynamite.radius).toBeGreaterThan(1);
+  });
+});
+
+describe('driller', () => {
+  it('runs through whoever stays in front of it', () => {
+    const w = emptyWorld();
+    eager(w, 'driller', 5.5);
+    const events = run(w, 2.6);
+    expect(events.some((e) => e.type === 'strike' && e.attack === 'drillRun')).toBe(true);
+    expect(w.player.health).toBeLessThan(w.player.maxHealth);
+  });
+
+  it('is stunned for a long moment when it meets a wall', () => {
+    const w = emptyWorld();
+    w.cheats.godMode = true;
+    const e = eager(w, 'driller', 5.5);
+    let stunned = 0;
+    for (let i = 0; i < 60 * 4 && stunned === 0; i++) {
+      // Steps aside at the last moment. The room ends behind the player.
+      if (e.state === 'windup' && e.t > e.windup * 0.8) w.player.place(3.5, w.player.z);
+      if (e.state === 'windup' && e.t > e.windup * 0.8) e.z = e.pz = -4;
+      run(w, 1 / 60);
+      if (e.state === 'stagger') stunned = e.staggerFor;
+    }
+    expect(stunned).toBeGreaterThan(1.2);
+  });
+});
+
+describe('dowser', () => {
+  it('lets the ground break open in a line that a step to the side avoids', () => {
+    const hurtAt = (aside: number): number => {
+      const w = emptyWorld();
+      eager(w, 'dowser', 6);
+      let moved = false;
+      for (let i = 0; i < 60 * 2.4; i++) {
+        const events = run(w, 1 / 60);
+        if (!moved && has(events, 'strike')) {
+          w.player.place(w.player.x + aside, w.player.z);
+          moved = true;
+        }
+      }
+      return w.player.maxHealth - w.player.health;
+    };
+    expect(hurtAt(0)).toBeGreaterThan(0);
+    expect(hurtAt(CRACK_LINE.half + 0.8)).toBe(0);
+  });
+});
+
+describe('shard crawler', () => {
+  it('lands where the ring was, not where the player is now', () => {
+    const w = emptyWorld();
+    const e = eager(w, 'crawler', 5);
+    let goal = { x: 0, z: 0 };
+    for (let i = 0; i < 60 * 3; i++) {
+      const events = run(w, 1 / 60);
+      if (has(events, 'strike')) {
+        goal = { ...e.goal };
+        w.player.place(w.player.x + 3.5, w.player.z);
+      }
+      if (has(events, 'land')) break;
+    }
+    expect(Math.hypot(e.x - goal.x, e.z - goal.z)).toBeLessThan(0.3);
+    expect(w.player.health).toBe(w.player.maxHealth);
+    expect(e.state).toBe('recover');
+  });
+});
+
+const { map, field } = openOldMine();
+const open = (seed = 5): World => new World(seed, map, field, newRun(seed, false, 'camp-adit', 20, 20));
+
+describe('hordes', () => {
+  it('climb out of the ground when many have fallen', () => {
+    const w = open();
+    w.cheats.godMode = true;
+    const pack = w.realm?.packs.find((p) => p.spot.id === 'crystal-west');
+    if (!pack) throw new Error('no pack');
+    w.player.place(pack.spot.x, pack.spot.z + 1);
+    run(w, 1);
+    const standing = pack.members.filter((m) => m.body).length;
+    expect(standing).toBe(Math.min(HORDE.standing, pack.members.length));
+    const waiting = pack.reserve;
+    expect(waiting).toBeGreaterThan(2);
+    let fell = 0;
+    for (const m of pack.members)
+      if (m.body && fell < standing * 0.6) {
+        m.body.takeHit(w, 1e5, false, LONGSWORD.combo[0], 0);
+        fell++;
+      }
+    const events = run(w, HORDE.gap + 1);
+    expect(has(events, 'spawn')).toBe(true);
+    expect(pack.reserve).toBeLessThan(waiting);
+    let most = 0;
+    for (let i = 0; i < 20; i++) {
+      run(w, 0.5);
+      most = Math.max(most, w.enemies.filter((e) => e.engaged && e.home?.pack === pack.spot.id).length);
+    }
+    expect(most).toBeLessThanOrEqual(HORDE.most);
+  });
+
+  it('are bigger further down', () => {
+    const w = open();
+    const count = (id: string): number => w.realm?.packs.find((p) => p.spot.id === id)?.members.length ?? 0;
+    expect(count('adit-rats')).toBeLessThan(count('shaft-floor'));
+    const all = w.realm?.packs.reduce((n, p) => n + p.members.length, 0) ?? 0;
+    expect(all).toBeGreaterThan(200);
+  });
+});
+
+describe('champions', () => {
+  const lair = (w: World, id: ChampionId) => {
+    const pack = w.realm?.packs.find((p) => p.spot.champion === id);
+    if (!pack) throw new Error(`${id} lives nowhere`);
+    return pack;
+  };
+
+  it('live in the mine once each, with a name and a title', () => {
+    const w = open();
+    const homes = w.realm?.packs.flatMap((p) => p.spot.champion ?? []) ?? [];
+    expect(new Set(homes).size).toBe(homes.length);
+    for (const id of homes) {
+      expect(TEXT.champion[id].name.length).toBeGreaterThan(3);
+      expect(TEXT.champion[id].title.length).toBeGreaterThan(3);
+      const def = CHAMPIONS[id];
+      expect(def.health * ENEMIES[def.kind].health).toBeGreaterThan(200);
+    }
+    expect(homes.length).toBe(8);
+  });
+
+  it('call for help twice, leave rare loot and never come back', () => {
+    const w = open();
+    w.cheats.godMode = true;
+    const pack = lair(w, 'brakeman');
+    w.player.place(pack.spot.x, pack.spot.z + 1.5);
+    run(w, 1);
+    const boss = w.enemies.find((e) => e.elite?.champion === 'brakeman');
+    if (!boss) throw new Error('not at home');
+    expect(boss.elite?.modifiers).toEqual(CHAMPIONS.brakeman.modifiers);
+    const calls: number[] = [];
+    for (const share of CHAMPION.calls) {
+      boss.health = boss.maxHealth * share - 1;
+      calls.push(run(w, 0.3).filter((e) => e.type === 'call').length);
+    }
+    expect(calls).toEqual([1, 1]);
+    const before = w.loot.list.length;
+    boss.takeHit(w, 1e5, false, LONGSWORD.combo[0], 0);
+    const events = run(w, 0.1);
+    expect(events.some((e) => e.type === 'champion' && e.champion === 'brakeman')).toBe(true);
+    const found = w.loot.list.slice(before).map((f) => f.item.rarity);
+    expect(found.length).toBeGreaterThanOrEqual(2);
+    for (const r of found) expect(['rare', 'epic', 'legendary']).toContain(r);
+
+    const saved = w.realm?.snapshot(w);
+    expect(saved?.champions).toEqual(['brakeman']);
+    const again = new World(5, map, field, saved);
+    expect(again.realm?.championsLeft).toBe(7);
+    expect(lair(again, 'brakeman').members.some((m) => m.champion)).toBe(false);
+    expect(lair(again, 'brakeman').members.length).toBeGreaterThan(0);
+  });
+});

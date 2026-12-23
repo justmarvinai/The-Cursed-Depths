@@ -1,3 +1,4 @@
+import type { ChampionId } from './champions.ts';
 import type { EnemyKind } from './enemies.ts';
 import type { Rarity, Slot } from './items/types.ts';
 import type { PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
@@ -61,6 +62,8 @@ export interface PackSpot extends Marked {
   budget: number;
   kinds: readonly EnemyKind[];
   elite?: boolean;
+  /** Lives here until it is beaten once. */
+  champion?: ChampionId;
 }
 
 export interface ChestSpot extends Marked {

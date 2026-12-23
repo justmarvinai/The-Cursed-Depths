@@ -40,6 +40,8 @@ export interface Sculpt {
   /** Size of the smallest detail, in metres. */
   cell: number;
   vertices: number;
+  /** Share of the triangles that is enough when many of them stand on the screen. */
+  crowd?: number;
   rig?: Rig;
 }
 
@@ -214,18 +216,37 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
   for (const i of indices) alive[i] = 1;
   const [remap, used] = MeshoptEncoder.reorderMesh(indices, true, false);
   const packed = new Float32Array(used * 3);
+  const looks = new Float32Array(used * 7);
   const packedLayer = new Uint8Array(used);
   for (let i = 0; i < count; i++) {
     if (alive[i] === 0) continue;
     const to = remap[i];
     packed.set(position.subarray(i * 3, i * 3 + 3), to * 3);
     packedLayer[to] = layerOf[i];
+    looks.set(attributes.subarray(i * 7, i * 7 + 7), to * 7);
   }
   position = packed;
   layerOf = packedLayer;
   count = used;
   const rough = Math.max(36, Math.floor(indices.length * 0.16));
   const [shadow] = MeshoptSimplifier.simplify(indices, position, 3, rough - (rough % 3), 0.03);
+
+  let crowd: Uint32Array = new Uint32Array(0);
+  if (s.crowd) {
+    const fewer = Math.floor(indices.length * s.crowd);
+    [crowd] = MeshoptSimplifier.simplifyWithAttributes(
+      indices,
+      position,
+      3,
+      looks,
+      7,
+      [0.2, 0.2, 0.2, 0.4, 0.4, 0.4, 0.4],
+      null,
+      fewer - (fewer % 3),
+      0.08,
+      [],
+    );
+  }
 
   const size = Math.max(s.max[0] - s.min[0], s.max[1] - s.min[1], s.max[2] - s.min[2]);
   const steps = Math.min(32767, Math.ceil(size / Math.max(PRECISION, s.cell / STEPS_PER_CELL)));
@@ -235,6 +256,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
       name: s.name,
       vertices: count,
       indices: indices.length,
+      crowd: crowd.length,
       shadow: shadow.length,
       min: s.min,
       size,
@@ -248,6 +270,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
     skinIndex: new Uint8Array(bones.length ? count * 4 : 0),
     skinWeight: new Uint8Array(bones.length ? count * 4 : 0),
     index: indices,
+    crowd,
     shadow,
   };
   const q = (v: number): number => Math.round(clamp(v / size, 0, 1) * steps);

@@ -1,3 +1,4 @@
+import type { ChampionId } from '../../content/champions.ts';
 import type { Item } from '../../content/items/types.ts';
 import type { Upgrade } from '../../content/realm.ts';
 import { type Attributes, noAttributes, type Worn } from '../items/stats.ts';
@@ -31,6 +32,8 @@ export interface RunState {
   cracks: string[];
   keepsakes: string[];
   ambushes: string[];
+  /** Named enemies that were beaten. */
+  champions: ChampionId[];
   places: string[];
   /** What happened with each boss, by its id. */
   bosses: Record<string, BossRecord>;
@@ -77,6 +80,7 @@ export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: 
   cracks: [],
   keepsakes: [],
   ambushes: [],
+  champions: [],
   places: [],
   bosses: {},
   entered: false,

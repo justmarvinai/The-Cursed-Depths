@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ENEMIES } from '../../content/enemies.ts';
+import { CRACK_LINE } from '../../content/hazards.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
@@ -172,6 +173,9 @@ export class Effects {
         camera.hit(0.035);
         break;
       }
+      case 'land':
+        this.land(e.x, e.z, e.radius);
+        break;
       case 'wallSlam': {
         const x = e.x + dirX(e.angle) * 0.4;
         const z = e.z + dirZ(e.angle) * 0.4;
@@ -206,7 +210,7 @@ export class Effects {
       fx.marks.add(MARK.ring, e.x, e.z, 1.1, e.duration, 0x8a34ff, { power: 0.8 });
       return;
     }
-    const small = e.kind === 'rat';
+    const small = size < 0.8;
     const radius = (small ? 0.95 : 1.5) * Math.max(1, size) * (e.elite ? 1.3 : 1);
     fx.marks.add(MARK.curse, e.x, e.z, radius, e.duration + 0.5, 0x8a34ff, { power: e.elite ? 1.9 : 1.2 });
     fx.dust(e.x, 0.05, e.z, small ? 6 : 12, radius * 0.45, 1, 0.42, DUST, 0.5, 1.2);
@@ -296,9 +300,22 @@ export class Effects {
         owner: e.enemy,
         power: 0.85,
       });
-    else if (attack.kind === 'burst')
+    else if (attack.kind === 'burst' || attack.kind === 'detonate')
       fx.marks.add(MARK.sector, e.x, e.z, reach, e.duration, DANGER, { owner: e.enemy, power: 1.1 });
-    else if (attack.kind === 'swing' && e.heavy && e.kind !== 'foreman')
+    else if (attack.kind === 'pounce')
+      fx.marks.add(MARK.sector, enemy.goal.x, enemy.goal.z, reach, e.duration + attack.active, DANGER, {
+        owner: e.enemy,
+        power: 1.1,
+      });
+    else if (attack.kind === 'rush' || attack.kind === 'crack') {
+      const long = attack.kind === 'rush' ? attack.lunge + reach : CRACK_LINE.length;
+      fx.marks.add(MARK.lane, e.x, e.z, reach, e.duration, DANGER, {
+        angle: enemy.facing,
+        length: long / 2,
+        owner: e.enemy,
+        power: 1,
+      });
+    } else if (attack.kind === 'swing' && e.heavy && e.kind !== 'foreman')
       fx.marks.add(MARK.sector, e.x, e.z, reach + attack.lunge, e.duration, DANGER, {
         angle: enemy.facing,
         arc: attack.arc,
@@ -363,6 +380,24 @@ export class Effects {
       case 'throw':
         fx.dust(e.x, 1.6, e.z, 3, 0.2, 0.8, 0.24, DUST, 0.35, 0.5);
         break;
+      case 'crack': {
+        const [x, z] = ahead(0.7);
+        marks.add(MARK.ring, x, z, 1.4, 0.35, 0xb060ff, { power: 1.2 });
+        fx.dust(x, 0.05, z, 9, 0.35, 2.2, 0.36, DUST, 0.5, 0.8);
+        fx.sparks(x, 0.3, z, e.facing, 0.8, 14, 8, CURSE);
+        lights.flash(x, 0.8, z, 0x9a4cff, 16, 0.25);
+        camera.shake(0.16);
+        break;
+      }
+      case 'drillRun':
+        fx.dust(e.x, 0.05, e.z, 14, 0.5, 2.4, 0.46, DUST, 0.6, 1);
+        camera.shake(0.18);
+        break;
+      case 'pounce':
+        fx.dust(e.x, 0.05, e.z, 8, 0.4, 1.8, 0.32, DUST, 0.5, 0.7);
+        break;
+      case 'blowUp':
+        break;
       case 'swoop':
         fx.dust(e.x, 0.9, e.z, 5, 0.3, 1.5, 0.3, SOOT, 0.45, 0.5);
         camera.shake(0.06);
@@ -380,6 +415,17 @@ export class Effects {
         fx.dust(x, 0.05, z, 6, 0.4, 1.8, 0.32);
       }
     }
+  }
+
+  /** Somebody heavy comes down. */
+  private land(x: number, z: number, radius: number): void {
+    const { fx } = this;
+    fx.marks.add(MARK.crack, x, z, radius * 0.85, 9, 0x0c090b);
+    fx.marks.add(MARK.ring, x, z, radius * 1.3, 0.35, 0xff9050, { power: 1 });
+    fx.dust(x, 0.05, z, 11 * radius, 0.4 * radius, 2.6, 0.42, DUST, 0.55, 0.9);
+    fx.chunks(fx.debris, x, 0.2, z, r(0, 6), 6 * radius, 3.6, 0.6);
+    fx.sparks(x, 0.2, z, r(0, 6), 3, 9 * radius, 6, CURSE);
+    fx.camera.shake(0.16 * radius);
   }
 
   private redTrail(owner: number, power: number): void {
@@ -411,6 +457,13 @@ export class Effects {
     this.fx.flare(at.x, at.y, at.z, r(0.14, 0.24), [3.4, 1.7, 0.5], 0.06, 0.8);
   }
 
+  /** Sparks and dust in front of a screaming drill. */
+  drill(at: THREE.Vector3, power: number, running: boolean, dt: number): void {
+    if (Math.random() < dt * 40 * power)
+      this.fx.sparks(at.x, at.y, at.z, r(0, 6.3), 2.4, running ? 4 : 2, running ? 6 : 3.4, STEEL);
+    if (running && Math.random() < dt * 30) this.fx.dust(at.x, 0.05, at.z, 2, 0.3, 1.2, 0.4, DUST, 0.5, 0.8);
+  }
+
   /** Light around a lantern bearer. */
   soul(at: THREE.Vector3): void {
     this.fx.flare(at.x, at.y, at.z, 0.85, [0.75, 0.28, 1.6], 0.05, 0.5);
@@ -424,7 +477,11 @@ export class Effects {
   }
 
   update(world: World, hero: HeroActor, traps: TrapView, alpha: number, dt: number): void {
-    for (const e of world.enemies) if (e.state === 'windup') this.fx.marks.follow(e.id, e.x, e.z, e.facing);
+    for (const e of world.enemies) {
+      if (e.state !== 'windup') continue;
+      const at = e.attack?.kind === 'pounce' ? e.goal : e;
+      this.fx.marks.follow(e.id, at.x, at.z, e.facing);
+    }
     if (world.player.state === 'dash') {
       this.ghostTimer -= dt;
       if (this.ghostTimer <= 0) {

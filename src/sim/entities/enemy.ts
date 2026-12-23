@@ -1,4 +1,5 @@
 import { enemyDamageScale, enemyHealthScale, HIT_STOP, PLAYER } from '../../content/balance.ts';
+import { CHAMPION, CHAMPIONS, type ChampionId } from '../../content/champions.ts';
 import { ELITE, type EliteModifier } from '../../content/elites.ts';
 import {
   ENEMIES,
@@ -10,13 +11,13 @@ import {
 import { type Element, WALL_SLAM } from '../../content/hazards.ts';
 import { angleDelta, angleOf, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import { steer } from '../ai/movement.ts';
-import { Bombs } from '../combat/bombs.ts';
 import { type HitSource, TICK } from '../combat/hitSource.ts';
 import { StatusSet } from '../combat/status.ts';
 import type { HitBy } from '../core/events.ts';
 import type { World } from '../world.ts';
 import { EliteState } from './elite.ts';
 import { Mind } from './mind.ts';
+import { aimJump, crash, stepJump, strikeNow, wayIsFree } from './moves.ts';
 
 export type EnemyState =
   'spawn' | 'idle' | 'alert' | 'return' | 'approach' | 'windup' | 'attack' | 'recover' | 'stagger' | 'dead';
@@ -29,6 +30,8 @@ const LOST = { step: 0.5, near: 4, time: 4 } as const;
 
 export interface SpawnOptions {
   elite?: EliteModifier;
+  /** A named one. It brings everything else with it. */
+  champion?: ChampionId;
   /** Size and health compared to a normal one of its kind. */
   size?: number;
   health?: number;
@@ -36,6 +39,8 @@ export interface SpawnOptions {
   floor?: number;
   /** Lives here and does not know about the player yet. */
   home?: Home;
+  /** Climbs out of the ground and knows everything already. */
+  rises?: boolean;
 }
 
 /** Where an enemy of the open world belongs. */
@@ -87,6 +92,10 @@ export class Enemy {
   hasToken = false;
   cooldown: number;
   waited = 0;
+  /** Where a jump will end. */
+  readonly goal = { x: 0, z: 0 };
+  /** It has used up what it would leave behind. */
+  spent = false;
   orbit: 1 | -1;
   orbitTimer = 0;
   /** Effect of lantern bearers and commanders nearby. The world sets both before each step. */
@@ -106,10 +115,11 @@ export class Enemy {
   constructor(world: World, id: number, kind: EnemyKind, x: number, z: number, options: SpawnOptions = {}) {
     this.id = id;
     this.def = ENEMIES[kind];
-    const elite = options.elite;
-    this.size = (options.size ?? 1) * (elite ? ELITE.size : 1);
+    const champion = options.champion ? CHAMPIONS[options.champion] : null;
+    const elite = champion?.modifiers ?? (options.elite ? [options.elite] : null);
+    this.size = (options.size ?? 1) * (champion?.size ?? (elite ? ELITE.size : 1));
     this.radius = this.def.radius * this.size;
-    this.mass = this.def.mass * (elite ? ELITE.mass : 1);
+    this.mass = this.def.mass * (champion ? CHAMPION.mass : elite ? ELITE.mass : 1);
     this.floor = options.floor ?? world.floor;
     this.home = options.home ?? null;
     this.mind = this.home ? new Mind() : null;
@@ -118,16 +128,18 @@ export class Enemy {
     this.facing = this.pfacing = this.home
       ? world.aiRng.range(-3, 3)
       : angleOf(world.player.x - x, world.player.z - z);
-    const share = (options.health ?? 1) * (elite ? ELITE.health : 1);
+    const share = (options.health ?? 1) * (champion?.health ?? (elite ? ELITE.health : 1));
     this.maxHealth = Math.round(this.def.health * share * enemyHealthScale(world.layer, this.floor));
     this.health = this.maxHealth;
-    this.elite = elite ? new EliteState(elite, this.maxHealth) : null;
+    this.elite = elite ? new EliteState(elite, this.maxHealth, options.champion) : null;
     this.baseDamage =
-      this.def.damage * (elite ? ELITE.damage : 1) * enemyDamageScale(world.layer, this.floor);
-    this.maxPoise = this.poise = this.def.poise * (elite ? ELITE.poise : 1);
+      this.def.damage *
+      (champion?.damage ?? (elite ? ELITE.damage : 1)) *
+      enemyDamageScale(world.layer, this.floor);
+    this.maxPoise = this.poise = this.def.poise * (champion ? CHAMPION.poise : elite ? ELITE.poise : 1);
     this.cooldown = world.aiRng.range(0.2, this.def.cooldown[1] * 0.7);
     this.orbit = world.aiRng.sign();
-    if (this.home || this.def.role === 'boss') {
+    if ((this.home && !options.rises) || this.def.role === 'boss') {
       this.state = 'idle';
       return;
     }
@@ -142,7 +154,7 @@ export class Enemy {
       x: this.x,
       z: this.z,
       duration: this.def.spawnTime,
-      elite: this.elite?.modifier ?? null,
+      elite: this.elite?.modifiers[0] ?? null,
     });
   }
 
@@ -161,7 +173,7 @@ export class Enemy {
   }
 
   get speed(): number {
-    const swift = this.elite?.modifier === 'swift' ? ELITE.swift.speed : 1;
+    const swift = this.elite?.has('swift') ? ELITE.swift.speed : 1;
     return this.def.speed * swift * this.auraSpeed * this.status.pace * (this.elite?.enraged ? 1.2 : 1);
   }
 
@@ -313,7 +325,8 @@ export class Enemy {
       this.brake(dt);
       return;
     }
-    const attack = this.attack ?? this.chooseAttack(world);
+    if (this.attack && dist < (this.attack.from ?? 0)) this.attack = null;
+    const attack = this.attack ?? this.chooseAttack(world, dist);
     this.attack = attack;
     // A support only defends itself, so it needs nobody's permission.
     const allowed = this.hasToken || (this.def.role === 'support' && this.cooldown <= 0);
@@ -321,7 +334,8 @@ export class Enemy {
       allowed &&
       dist < attack.range + PLAYER.radius &&
       Math.abs(angleDelta(this.facing, toPlayer)) < 0.5 &&
-      world.director.mayStart()
+      world.director.mayStart() &&
+      wayIsFree(world, this, attack)
     ) {
       this.startWindup(world, attack);
       return;
@@ -368,8 +382,10 @@ export class Enemy {
     }
   }
 
-  private chooseAttack(world: World): EnemyAttack {
+  private chooseAttack(world: World, dist: number): EnemyAttack {
     const list = this.def.attacks;
+    // Some moves need room.
+    if (list.length > 1 && list[0].from !== undefined) return dist < list[0].from ? list[1] : list[0];
     // The first attack in the list is the signature move and comes up most often.
     return list.length > 1 && world.aiRng.chance(0.35) ? list[1] : list[0];
   }
@@ -384,6 +400,7 @@ export class Enemy {
     this.struck = false;
     this.vx = 0;
     this.vz = 0;
+    if (attack.kind === 'pounce') aimJump(world, this, attack, this.goal);
     world.director.started();
     world.emit({
       type: 'windup',
@@ -406,6 +423,7 @@ export class Enemy {
     if (this.t < this.windup * a.trackUntil) {
       const aim = angleOf(world.player.x - this.x, world.player.z - this.z);
       this.facing = turnTowards(this.facing, aim, this.def.turnRate * 0.8 * dt);
+      if (a.kind === 'pounce') aimJump(world, this, a, this.goal);
     }
     if (this.t < this.windup) return;
     this.enter('attack');
@@ -419,16 +437,18 @@ export class Enemy {
       facing: this.facing,
       heavy: a.heavy,
     });
-    if (a.kind === 'throw') {
-      const at = Bombs.aim(world, this.x, this.z, a.range);
-      world.bombs.throwAt(world, this.x, this.z, at.x, at.z);
-    }
+    strikeNow(world, this, a);
   }
 
   protected stepAttack(world: World, dt: number): void {
     const a = this.attack;
     if (!a) {
       this.enter('approach');
+      return;
+    }
+    if (a.kind === 'pounce') {
+      stepJump(world, this, a, dt);
+      if (this.t >= a.active) this.enter('recover');
       return;
     }
     const step = (a.lunge / a.active) * dt;
@@ -442,7 +462,7 @@ export class Enemy {
         this.def.flying,
       );
     const p = world.player;
-    if (!this.struck && a.kind !== 'throw') {
+    if (!this.struck && a.kind !== 'throw' && a.kind !== 'crack' && a.kind !== 'detonate') {
       const dx = p.x - this.x;
       const dz = p.z - this.z;
       const dist = Math.hypot(dx, dz);
@@ -454,13 +474,18 @@ export class Enemy {
         const hit = p.takeHit(world, amount, dist > 0.05 ? angle : this.facing, a.heavy, {
           ...(a.element && { element: a.element }),
         });
-        if (hit && this.elite?.modifier === 'vampiric') this.heal(world, amount * ELITE.vampiric.heal);
+        if (hit && this.elite?.has('vampiric')) this.heal(world, amount * ELITE.vampiric.heal);
       }
     }
     // A bat that misses and meets the rock is an easy target for a moment.
     if (wall && a.kind === 'swoop' && this.t > a.active * 0.3) {
       this.vx = this.vz = 0;
       this.daze(world, this.def.staggerTime * 2);
+      return;
+    }
+    if (wall && a.crash && this.t > a.active * 0.15) {
+      this.vx = this.vz = 0;
+      crash(world, this, a.crash * (this.elite ? ELITE.stagger : 1));
       return;
     }
     if (this.t >= a.active) {

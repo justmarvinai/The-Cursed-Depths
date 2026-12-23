@@ -1,3 +1,4 @@
+import type { ChampionId } from '../../content/champions.ts';
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
@@ -105,6 +106,10 @@ export type SimEvent =
   | { type: 'wallSlam'; enemy: number; kind: EnemyKind; x: number; z: number; angle: number }
   | { type: 'shield'; enemy: number; x: number; z: number; up: boolean }
   | { type: 'enrage'; enemy: number; x: number; z: number }
+  /** A champion shouts for help. */
+  | { type: 'call'; enemy: number; kind: EnemyKind; x: number; z: number }
+  /** A champion is dead. `left` others still live in this layer. */
+  | { type: 'champion'; champion: ChampionId; x: number; z: number; left: number }
   | { type: 'enemyHeal'; enemy: number; x: number; z: number; amount: number }
   | { type: 'split'; x: number; z: number }
   | { type: 'status'; enemy: number; element: Element; x: number; z: number; frozen: boolean }
@@ -150,8 +155,10 @@ export type SimEvent =
       phase: number;
     }
   /** The ground breaks open in a line. */
-  | { type: 'shock'; shock: number; x: number; z: number; angle: number }
-  | { type: 'shockEnd'; shock: number; x: number; z: number }
+  | { type: 'shock'; shock: number; x: number; z: number; angle: number; big: boolean }
+  /** Somebody comes down after a jump. */
+  | { type: 'land'; enemy: number; kind: EnemyKind; x: number; z: number; radius: number }
+  | { type: 'shockEnd'; shock: number; x: number; z: number; big: boolean }
   | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
   | { type: 'graveSeal'; boss: string; x: number; z: number }
   // The open world
