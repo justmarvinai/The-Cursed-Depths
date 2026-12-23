@@ -66,8 +66,9 @@ export class Sculptor {
 
 const BLOCK = 6;
 const DEFAULT_K = 0.025;
-/** Metres. Finer steps would only make the files bigger. */
+/** Metres, for figures. Finer steps would only make the files bigger. Large things take larger steps. */
 const PRECISION = 0.0002;
+const STEPS_PER_CELL = 45;
 
 interface Active {
   layer: Layer;
@@ -227,7 +228,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
   const [shadow] = MeshoptSimplifier.simplify(indices, position, 3, rough - (rough % 3), 0.03);
 
   const size = Math.max(s.max[0] - s.min[0], s.max[1] - s.min[1], s.max[2] - s.min[2]);
-  const steps = Math.min(32767, Math.ceil(size / PRECISION));
+  const steps = Math.min(32767, Math.ceil(size / Math.max(PRECISION, s.cell / STEPS_PER_CELL)));
   const bones = s.rig?.bones.map((b) => b.name) ?? [];
   const out: ModelData = {
     header: {
