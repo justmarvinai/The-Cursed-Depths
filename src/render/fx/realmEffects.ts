@@ -10,6 +10,7 @@ const GOLD: Rgb = [4.6, 3.1, 1.1];
 const FIRE: Rgb = [1.35, 0.36, 0.06];
 const EMBER: Rgb = [1.7, 0.72, 0.17];
 const SPARK: Rgb = [5, 2.2, 0.5];
+const SMOKE: Rgb = [0.24, 0.27, 0.34];
 /** Farther away than this nothing can be seen. */
 const FAR = 21;
 
@@ -74,6 +75,17 @@ export class RealmEffects {
       case 'ambush':
         this.ambush(e, world);
         break;
+      case 'boards':
+        this.boards(e.x, e.z, e.angle, e.left === 0);
+        break;
+      case 'enterMine':
+        camera.shake(0.4);
+        for (let i = 0; i < 5; i++)
+          fx.dust(e.x + r(-1.4, 1.4), 3.4, e.z + r(-1.6, 0.4), 6, 0.5, 0.5, 0.5, DUST, 0.5, 1.2);
+        break;
+      case 'collapse':
+        this.collapse(e.x, e.z);
+        break;
       default:
         break;
     }
@@ -103,6 +115,74 @@ export class RealmEffects {
     fx.camera.hit(0.03);
   }
 
+  private boards(x: number, z: number, angle: number, broken: boolean): void {
+    const { fx } = this;
+    fx.chunks(fx.debris, x, 1.2, z, angle, broken ? 26 : 9, broken ? 5.5 : 3.6, 0.7);
+    fx.dust(x, 1.1, z, broken ? 26 : 9, broken ? 1.5 : 0.6, 1.6, 0.46, DUST, 0.5, 1.3);
+    fx.sparks(x, 1.3, z, angle + Math.PI, 1.2, 10, 6, STEEL);
+    fx.camera.kick(angle, 0.12);
+    fx.camera.shake(broken ? 0.5 : 0.26);
+    if (!broken) return;
+    // What was behind them breathes out.
+    fx.motes(x, 0.9, z - 0.8, 60, 1.3, 1.8, CURSE, 2.4, 0.07);
+    fx.lights.flash(x, 1.5, z - 1.2, 0x8a3cff, 34, 1.2);
+    fx.camera.hit(0.03);
+  }
+
+  private collapse(x: number, z: number): void {
+    const { fx } = this;
+    for (let i = 0; i < 8; i++) {
+      const [ox, oz] = [r(-1.6, 1.6), r(-1.2, 1)];
+      fx.dust(x + ox, r(0.2, 2.6), z + oz, 14, 1, 2.6, 0.95, DUST, 0.7, 2.4);
+      fx.chunks(fx.debris, x + ox, r(1.5, 3.2), z + oz, r(0, 6), 9, 4, 1.6);
+    }
+    fx.camera.shake(1);
+  }
+
+  /** The night above: a fire, smoke from the chimneys, and what leaks through the boards. */
+  private village(world: World): void {
+    const { prologue } = world;
+    if (!prologue) return;
+    const { fire, boards } = prologue.data;
+    this.fire(fire[0], fire[1]);
+    // The way in keeps coming down until nothing can be seen any more.
+    if (prologue.inside > 0.9 && this.beat % 3 === 0) {
+      this.fx.dust(
+        boards.x + r(-1.6, 1.6),
+        r(0.4, 2.8),
+        boards.z + r(-1.8, 0.8),
+        7,
+        0.9,
+        1.6,
+        0.9,
+        DUST,
+        0.65,
+        2.4,
+      );
+      this.fx.camera.shake(0.12);
+    }
+    if (this.beat % 4 !== 0) return;
+    this.fx.motes(boards.x, r(0.3, 1.6), boards.z - 0.5, 1, 1.2, 0.5, CURSE, 2, 0.045);
+    if (this.beat % 16 !== 0) return;
+    for (const p of world.map.props) {
+      if (p.kind !== 'house') continue;
+      const a = ((p.turn ?? 0) * Math.PI) / 180;
+      const [cx, cz] = [1.35, -0.62];
+      this.fx.dust(
+        p.x + cx * Math.cos(a) + cz * Math.sin(a),
+        4.8,
+        p.z - cx * Math.sin(a) + cz * Math.cos(a),
+        1,
+        0.06,
+        0.35,
+        0.6,
+        SMOKE,
+        0.34,
+        5.5,
+      );
+    }
+  }
+
   private ambush(e: Extract<SimEvent, { type: 'ambush' }>, world: World): void {
     const { fx } = this;
     const { marks, lights, camera } = fx;
@@ -125,8 +205,8 @@ export class RealmEffects {
 
   /** Small things that never stop. They run at a fixed beat, whatever the frame rate. */
   update(world: World, dt: number): void {
-    const { realm, player: p } = world;
-    if (!realm) return;
+    const { realm, prologue, player: p } = world;
+    if (!realm && !prologue) return;
     this.timer += dt;
     const step = 1 / 30;
     let n = Math.min(3, Math.floor(this.timer / step));
@@ -134,6 +214,8 @@ export class RealmEffects {
     const near = (x: number, z: number): boolean => Math.abs(x - p.x) < FAR && Math.abs(z - p.z) < FAR * 0.7;
     for (; n > 0; n--) {
       this.beat++;
+      this.village(world);
+      if (!realm) continue;
       for (const { spot, done } of realm.camps) if (done && near(spot.x, spot.z)) this.fire(spot.x, spot.z);
       if (this.beat % 3 !== 0) continue;
       for (const a of realm.ambushes)

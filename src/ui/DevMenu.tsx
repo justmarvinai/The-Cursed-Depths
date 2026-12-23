@@ -142,6 +142,10 @@ export function DevMenu({ game }: { game: Game }) {
           ))}
         </select>
       </label>
+      <div className={css.row}>
+        {button('Opening', () => game.stage('opening'))}
+        {button('Village', () => game.stage('village'))}
+      </div>
       {realm ? (
         <>
           <label className={css.row}>

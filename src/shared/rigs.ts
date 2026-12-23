@@ -162,6 +162,48 @@ export const FOREMAN: HumanProportions = {
   foot: [0.215, 0.1, -0.02],
 };
 
+/** An old miner. Most of the time he sits. */
+export const ODO: HumanProportions = {
+  hips: [0, 0.9, 0],
+  spine: [0, 1.02, 0.01],
+  chest: [0, 1.19, 0.03],
+  head: [0, 1.44, 0.09],
+  arm: [0.22, 1.35, 0.02],
+  elbow: [0.38, 1.1, 0],
+  hand: [0.49, 0.86, 0.075],
+  leg: [0.115, 0.87, 0],
+  knee: [0.135, 0.48, 0.025],
+  foot: [0.145, 0.1, -0.02],
+};
+
+/** A grown woman in a long dress. */
+export const KARIN: HumanProportions = {
+  hips: [0, 0.92, 0],
+  spine: [0, 1.03, 0],
+  chest: [0, 1.19, 0.005],
+  head: [0, 1.46, 0.03],
+  arm: [0.18, 1.35, 0],
+  elbow: [0.32, 1.12, -0.01],
+  hand: [0.43, 0.9, 0.055],
+  leg: [0.1, 0.89, 0],
+  knee: [0.11, 0.49, 0.02],
+  foot: [0.115, 0.09, -0.02],
+};
+
+/** A child of nine. */
+export const LENE: HumanProportions = {
+  hips: [0, 0.6, 0],
+  spine: [0, 0.68, 0],
+  chest: [0, 0.8, 0.005],
+  head: [0, 0.99, 0.02],
+  arm: [0.125, 0.92, 0],
+  elbow: [0.21, 0.765, -0.01],
+  hand: [0.275, 0.62, 0.04],
+  leg: [0.066, 0.58, 0],
+  knee: [0.074, 0.33, 0.014],
+  foot: [0.08, 0.075, -0.012],
+};
+
 export const RIGS = {
   hero: humanRig('hero', HERO),
   miner: humanRig('miner', MINER),
@@ -170,6 +212,9 @@ export const RIGS = {
   foreman: humanRig('foreman', FOREMAN),
   lanternBearer: humanRig('lanternBearer', LANTERN),
   trader: humanRig('trader', TRADER),
+  odo: humanRig('odo', ODO),
+  karin: humanRig('karin', KARIN),
+  lene: humanRig('lene', LENE),
   bat: {
     name: 'bat',
     bones: [

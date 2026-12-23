@@ -1,12 +1,14 @@
 import { clamp, damp, dirX, dirZ } from '../shared/math.ts';
 import { noise3 } from '../shared/noise.ts';
-import type { Stage } from './stage.ts';
+import { type Stage, TILT } from './stage.ts';
 
 /** Follows the hero, looks a little ahead to where the player aims, and shakes with every impact. */
 export class CameraRig {
   /** 0 to 1, from the settings. */
   shakeScale = 1;
   zoom = 1;
+  /** How steep the camera looks down, in radians. The opening scene comes closer to the ground. */
+  tilt = TILT;
   /** A fixed view, used behind the title. Null follows the hero. */
   focus: { x: number; z: number } | null = null;
   /** Something so important that the camera looks at it as well. */
@@ -81,6 +83,7 @@ export class CameraRig {
       noise3(t, 0, 3) * 0.75 * s,
       noise3(0, t, 9) * 0.6 * s,
       noise3(7, 2, t) * 0.03 * s,
+      this.tilt,
     );
   }
 }

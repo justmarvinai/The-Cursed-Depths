@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { react } from '../../src/audio/reactions.ts';
 import { makeAmbience, makeSound, SOUNDS, type SoundName } from '../../src/audio/sounds.ts';
 import { ENEMIES } from '../../src/content/enemies.ts';
-import type { SaveStorage } from '../../src/platform/storage.ts';
-import { addRun, loadRecords, NO_RECORDS } from '../../src/save/records.ts';
+import { addRun, bestOf, loadRecords, NO_RECORDS } from '../../src/save/records.ts';
 import {
   ACTIONS,
   DEFAULT_SETTINGS,
@@ -16,17 +15,9 @@ import {
 import { decodeModel, encodeModel, type ModelData } from '../../src/shared/modelFormat.ts';
 import { Rng } from '../../src/shared/rng.ts';
 import { World } from '../../src/sim/world.ts';
+import { memory } from './helpers.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
-
-function memory(start: Record<string, string> = {}): SaveStorage {
-  const map = new Map(Object.entries(start));
-  return {
-    read: (k) => map.get(k) ?? null,
-    write: (k, v) => void map.set(k, v),
-    remove: (k) => void map.delete(k),
-  };
-}
 
 const filesIn = (dir: string): string[] =>
   readdirSync(join(ROOT, dir), { recursive: true, encoding: 'utf8' })
@@ -106,7 +97,35 @@ describe('records', () => {
     expect(addRun(s, { wave: 4, kills: 20, time: 90 }).best).toBe(true);
     expect(addRun(s, { wave: 3, kills: 31, time: 70 }).best).toBe(false);
     expect(addRun(s, { wave: 4, kills: 32, time: 95 }).best).toBe(true);
-    expect(loadRecords(s)).toEqual({ bestWave: 4, bestKills: 32, bestTime: 95, runs: 3 });
+    expect(loadRecords(s)).toEqual({
+      ...NO_RECORDS,
+      bestWave: 4,
+      bestKills: 32,
+      bestTime: 95,
+      runs: 3,
+    });
+  });
+
+  it('from before 0.5 are kept', () => {
+    const old = '{"version":1,"data":{"bestWave":9,"bestKills":80,"bestTime":400,"runs":12}}';
+    expect(loadRecords(memory({ records: old }))).toEqual({
+      ...NO_RECORDS,
+      bestWave: 9,
+      bestKills: 80,
+      bestTime: 400,
+      runs: 12,
+    });
+  });
+
+  it('remember the best of all victories over a boss', () => {
+    const first = bestOf(undefined, { fight: 120, time: 9000, deaths: 7, hard: false });
+    expect(bestOf(first, { fight: 95, time: 9900, deaths: 0, hard: true })).toEqual({
+      wins: 2,
+      fight: 95,
+      time: 9000,
+      deaths: 0,
+      hard: true,
+    });
   });
 });
 

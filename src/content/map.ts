@@ -137,7 +137,33 @@ export interface Realm {
   exit: Spot;
 }
 
-/** One connected world without loading screens: a practice room or a whole layer. */
+export type VillagerId = 'odo' | 'karin' | 'lene';
+
+export interface VillagerSpot extends Marked {
+  id: VillagerId;
+  /** Where they look while nobody talks to them, in degrees. */
+  turn: number;
+}
+
+/**
+ * Open land under the night sky, where the story begins. Rock is only the cliff behind it,
+ * woods close the clearing.
+ */
+export interface Village {
+  mood: Mood;
+  /** Where people can walk. Everything around it is forest. */
+  clearing: readonly Carve[];
+  /** Trodden earth between the houses. */
+  roads: readonly { points: readonly Spot[]; half: number }[];
+  villagers: readonly VillagerSpot[];
+  /** The boards in front of the mine: middle, direction, half width and half depth. */
+  boards: { x: number; z: number; turn: number; w: number; d: number };
+  /** Whoever goes further north than this has stepped into the mine. */
+  threshold: number;
+  fire: Spot;
+}
+
+/** One connected world without loading screens: a practice room, the village or a whole layer. */
 export interface GameMap {
   id: string;
   /** Left, top, right and bottom edge. */
@@ -150,6 +176,7 @@ export interface GameMap {
   start: Spot;
   spawns: readonly Spot[];
   realm?: Realm;
+  village?: Village;
 }
 
 /** A single handmade room as a map of its own, for practice. */

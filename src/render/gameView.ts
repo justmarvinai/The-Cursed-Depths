@@ -23,6 +23,7 @@ import { LootView } from './scene/lootView.ts';
 import { RealmView } from './scene/realmView.ts';
 import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
+import { VillageView } from './scene/villageView.ts';
 import type { WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
@@ -37,6 +38,9 @@ const RAGE: readonly Partial<Mood>[] = [
 ];
 const KINDS = Object.keys(ENEMIES) as EnemyKind[];
 
+/** The camera follows everywhere except in the small practice rooms. */
+const roomy = (map: GameMap): boolean => map.realm !== undefined || map.village !== undefined;
+
 /** Draws one simulated world: actors, effects and camera. It never changes the simulation. */
 export class GameView {
   readonly stage: Stage;
@@ -49,6 +53,7 @@ export class GameView {
   loot!: LootView;
   trader!: TraderView;
   boss!: BossView;
+  village!: VillageView;
   portraits!: Portraits;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
@@ -90,7 +95,7 @@ export class GameView {
   /** Builds everything. The surroundings of the point come first. */
   async load(map: GameMap, field: RoomField, particles: number, x: number, z: number): Promise<void> {
     const { stage } = this;
-    this.camera.roomy = map.realm !== undefined;
+    this.camera.roomy = roomy(map);
     await stage.load(map, field, x, z);
     const { library, detail } = stage;
     this.hero = new HeroActor(library, detail);
@@ -99,6 +104,7 @@ export class GameView {
     this.loot = new LootView(library, detail);
     this.trader = new TraderView(library, detail, stage.lights);
     this.boss = new BossView(library, stage.look.sculpt, detail);
+    this.village = new VillageView(library, detail, stage.look.sculpt);
     stage.scene.add(
       this.hero.group,
       this.traps.group,
@@ -106,6 +112,7 @@ export class GameView {
       this.loot.group,
       this.trader.group,
       this.boss.group,
+      this.village.group,
       this.debug.mesh,
     );
     for (const kind of KINDS)
@@ -138,7 +145,7 @@ export class GameView {
 
   /** Moves into a map that is ready. */
   enter(map: GameMap, field: RoomField, mesh: WorldMesh): void {
-    this.camera.roomy = map.realm !== undefined;
+    this.camera.roomy = roomy(map);
     this.stage.show(map, field, mesh);
     this.reset();
   }
@@ -266,6 +273,7 @@ export class GameView {
     this.traps.update(world, alpha, dt);
     this.realm.update(world, dt);
     this.trader.update(world, dt);
+    this.village.update(world, dt);
     this.effects.beams.begin(dt);
     this.loot.update(world, this.effects.beams, this.stage.time.value);
     this.boss.update(world, this.effects.beams, dt);
@@ -275,8 +283,8 @@ export class GameView {
     this.effects.update(world, this.hero, this.traps, alpha, dt);
     this.effects.beams.end();
     if (this.debug.mesh.visible) this.debug.update(world);
-    const boss = world.realm?.bosses.find((b) => b.phase === 'intro')?.spot ?? null;
-    this.camera.drawn = boss;
+    this.camera.drawn =
+      world.realm?.bosses.find((b) => b.phase === 'intro')?.spot ?? world.prologue?.speaker ?? null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;
@@ -291,9 +299,9 @@ export class GameView {
   private breathe(world: World): void {
     const place = world.realm?.place;
     const rage = world.realm?.bosses.find((b) => b.active)?.body?.phase ?? 0;
-    const id = `${place?.id ?? 'none'}${rage}`;
+    const id = `${place?.id ?? world.map.id}${rage}`;
     if (id === this.place) return;
-    const mood = { ...(place?.mood ?? PLAIN_MOOD), ...RAGE[rage] };
+    const mood = { ...(place?.mood ?? world.map.village?.mood ?? PLAIN_MOOD), ...RAGE[rage] };
     const now = this.place === '';
     this.stage.lights.setMood(mood, now);
     this.stage.atmosphere.setMist(mood.mist, now);

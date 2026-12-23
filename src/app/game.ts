@@ -6,6 +6,7 @@ import type { GameMap, Realm as RealmData } from '../content/map.ts';
 import type { Upgrade } from '../content/realm.ts';
 import { RAIL_HUB, ROOM_LIST, ROOMS } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
+import { VILLAGE_TEXT } from '../content/text/village.ts';
 import type { WeaponClass } from '../content/weapons.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
@@ -13,6 +14,7 @@ import { GameView } from '../render/gameView.ts';
 import { ModelLibrary } from '../render/models/library.ts';
 import { QUALITY, type QualityLevel } from '../render/quality.ts';
 import type { WorldMesh } from '../render/scene/worldMesh.ts';
+import { TILT } from '../render/stage.ts';
 import { addRun } from '../save/records.ts';
 import type { Settings } from '../save/settings.ts';
 import { damp } from '../shared/math.ts';
@@ -22,12 +24,16 @@ import { openOldMine } from '../sim/realm/oldMine.ts';
 import { lostGold, placeOf } from '../sim/realm/realm.ts';
 import { newRun, type RunState } from '../sim/realm/state.ts';
 import { RoomField } from '../sim/room/field.ts';
+import { openAshfold } from '../sim/village/ashfold.ts';
 import { STEP, World } from '../sim/world.ts';
 import { MapPainter } from '../ui/mapPainter.ts';
 import { Overlay } from '../ui/overlay.ts';
 import { announce, type Hud, hint, type Saved, type Screen, showFind, useUi } from '../ui/store.ts';
+import { Ledger } from './ledger.ts';
+import { Lessons } from './lessons.ts';
+import { Opening } from './opening.ts';
 import { Saver } from './saver.ts';
-import { tell } from './story.ts';
+import { speech, tell } from './story.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
@@ -54,6 +60,9 @@ const CALM: ReadonlySet<Screen> = new Set(['title', 'passage', 'camp', 'trader',
 /** What happens in a menu stays there: these effects would only burst out after it was closed. */
 const INDOORS: ReadonlySet<string> = new Set(['equip', 'attribute', 'broken']);
 
+/** Where a new game begins. Tests start right inside the mine. */
+export type Beginning = 'opening' | 'village' | 'mine';
+
 interface PracticeOptions {
   seed?: number;
   weapon?: WeaponClass;
@@ -65,6 +74,8 @@ interface Passage {
   wait: number;
   ready: boolean;
   go: () => void;
+  /** Starts the same way once more, for a new graphics card context. */
+  again: () => void;
 }
 
 /** Ties everything together: loads, runs the clock, and moves between the screens. */
@@ -96,6 +107,13 @@ export class Game {
   /** The open world on the graphics card. */
   private mineMesh: WorldMesh | null = null;
   private readonly saver = new Saver(storage);
+  private readonly ledger = new Ledger(storage);
+  private readonly lessons = new Lessons(storage);
+  private opening: Opening | null = null;
+  /** The village, built when it is needed for the first time. */
+  private village: { map: GameMap; field: RoomField } | null = null;
+  /** The game that begins as soon as the hero has entered the mine. */
+  private pending: RunState | null = null;
   private readonly overlay: Overlay;
   private readonly control = idleInput();
   private readonly aim = new THREE.Vector3(0, 0, 3);
@@ -212,9 +230,7 @@ export class Game {
     set({ screen: this.screenBefore });
     this.busy = false;
     // Whoever was on the way arrives now: the old destination was built for the old graphics context.
-    const { world } = this;
-    if (this.passage && !world.realm) this.travelPractice(world.waves.goal, 0.3);
-    else if (this.passage) this.arrive(this.world.player.x, this.world.player.z, this.passage.go);
+    this.passage?.again();
   }
 
   /** The driver restarted or the computer slept. Everything on the graphics card is gone, so build it again. */
@@ -238,6 +254,9 @@ export class Game {
     this.audio.setVolumes(s.master, s.effects, s.ambience);
     if (!this.view) return;
     this.view.camera.shakeScale = s.shake;
+    if (before && !before.hints && s.hints) this.lessons.forget();
+    this.lessons.on = s.hints;
+    if (!s.hints) this.lessons.clear();
     this.view.flashScale = s.flash;
     if (before && before.quality !== s.quality) void this.rebuild(s.quality).catch((e) => this.fail(e));
   }
@@ -252,8 +271,8 @@ export class Game {
 
   // ---- On the way to somewhere else
 
-  private pass(ready: Promise<unknown>, go: () => void, wait = 0): void {
-    const passage: Passage = { wait, ready: false, go };
+  private pass(ready: Promise<unknown>, go: () => void, again: () => void, wait = 0): void {
+    const passage: Passage = { wait, ready: false, go, again };
     this.passage = passage;
     ready.then(
       () => {
@@ -295,6 +314,7 @@ export class Game {
           view.enter(mine.map, mine.field, this.mineMesh);
         go();
       },
+      () => this.arrive(x, z, go),
     );
   }
 
@@ -313,6 +333,9 @@ export class Game {
     this.slow.left = 0;
     this.deadTime = 0;
     this.later = null;
+    this.opening = null;
+    this.lessons.clear();
+    this.ledger.open(this.world);
     this.audio.setPaused(false);
     this.audio.setMood('fight');
     useUi.getState().set({
@@ -321,6 +344,9 @@ export class Game {
       banner: null,
       toast: null,
       finds: [],
+      scene: null,
+      talk: null,
+      lesson: null,
       settingsOpen: false,
     });
     this.publish();
@@ -339,16 +365,110 @@ export class Game {
     });
   }
 
-  newGame(hard: boolean, seed = Math.floor(Math.random() * 1e9)): void {
+  newGame(hard: boolean, seed = Math.floor(Math.random() * 1e9), where: Beginning = 'opening'): void {
     const { map, realm } = this.mine;
     this.saver.erase();
+    useUi.getState().set({ records: this.ledger.started() });
     const run = newRun(seed, hard, realm.camps[0].id, map.start[0], map.start[1]);
-    this.startWorld(run, () => this.save());
+    if (where === 'mine') {
+      this.startWorld(run, () => this.save());
+      return;
+    }
+    // Written down at once: whoever closes the page now still finds the game.
+    this.saver.write(run);
+    this.enterVillage(run, where === 'opening');
+  }
+
+  /** The night before: the village, with or without the scene that leads to it. */
+  enterVillage(run: RunState, scene: boolean): void {
+    this.audio.unlock();
+    this.village ??= openAshfold();
+    const { map, field } = this.village;
+    this.fields.set(map.id, field);
+    this.pending = run;
+    this.input.enabled = false;
+    this.input.release();
+    useUi.getState().set({ screen: 'passage', settingsOpen: false });
+    this.enterRoom(
+      map,
+      () => {
+        this.world = new World(run.seed, map, field);
+        this.begin();
+        if (scene) this.startScene();
+        else announce(TEXT.places[map.id] ?? '', 'place');
+      },
+      0,
+    );
+  }
+
+  /** Shows the beginning again without ending the saved game (developer menu). */
+  stage(where: 'opening' | 'village'): void {
+    if (this.passage) return;
+    const { map, realm } = this.mine;
+    const run = newRun(1, false, realm.camps[0].id, map.start[0], map.start[1]);
+    this.enterVillage(this.world.realm?.snapshot(this.world) ?? this.pending ?? run, where === 'opening');
+  }
+
+  private startScene(): void {
+    this.opening = new Opening();
+    this.input.enabled = false;
+    useUi.getState().set({ screen: 'opening', scene: { line: '', out: false } });
+  }
+
+  skipScene(): void {
+    this.opening?.skip();
+  }
+
+  /** Camera, captions and darkness of the opening scene. */
+  private stepScene(scene: Opening, dt: number): void {
+    const { camera } = this.view;
+    const { set } = useUi.getState();
+    const cut = scene.step(this.world, dt);
+    this.view.fade = this.fadeTarget = scene.fade;
+    this.showZoom = scene.zoom;
+    camera.focus = scene.focus;
+    camera.tilt = (scene.tilt * Math.PI) / 180;
+    if (cut) {
+      set({ scene: { line: VILLAGE_TEXT.opening[scene.shot], out: false } });
+      this.view.jump(scene.focus.x, scene.focus.z);
+    }
+    if (!scene.done) return;
+    this.opening = null;
+    this.fadeTarget = 1;
+    camera.focus = null;
+    // After a skipped scene the camera is somewhere else in the village.
+    if (scene.fade === 0) this.view.jump(this.world.player.x, this.world.player.z);
+    this.input.release();
+    this.input.enabled = true;
+    set({ screen: 'playing', scene: { line: '', out: true } });
+  }
+
+  /** The way in has come down. The game goes on inside. */
+  private swallowed(): void {
+    const run = this.pending;
+    if (!run) return;
+    this.startWorld(run, () => {
+      this.pending = null;
+      hint(VILLAGE_TEXT.shut);
+      this.save();
+    });
+  }
+
+  /** After the boards have broken, the hero walks in and turns around when the roof comes down. */
+  private walkIn(inside: number): void {
+    const { control } = this;
+    const { x, z } = this.world.player;
+    Object.assign(control, idleInput(), { aimX: x, aimZ: inside < 0.85 ? z - 3 : z + 3 });
+    if (inside < 0.85) control.moveZ = -0.8;
   }
 
   continueGame(): void {
     const run = this.saver.load();
     if (!run) return;
+    if (!run.entered) {
+      this.enterVillage(run, false);
+      return;
+    }
     this.startWorld(run, () => {
       const place = this.world.realm?.place.id ?? '';
       announce(TEXT.places[place] ?? '', 'place');
@@ -433,10 +553,11 @@ export class Game {
       return true;
     }
     if (screen !== 'playing' && screen !== 'camp' && screen !== 'trader') return false;
-    if (this.world.player.state === 'dead' || this.passage) return false;
+    if (this.world.player.state === 'dead' || this.passage || this.world.prologue) return false;
     this.below = screen;
     this.input.enabled = false;
     this.input.release();
+    this.lessons.learn('inventory');
     set({ screen: 'hero', settingsOpen: false });
     return true;
   }
@@ -449,6 +570,7 @@ export class Game {
       this.input.enabled = false;
       this.input.release();
       this.audio.setPaused(true);
+      this.lessons.learn('map');
       set({ screen: 'map' });
     } else return false;
     return true;
@@ -459,6 +581,13 @@ export class Game {
     if (!this.world?.realm || screen === 'title' || screen === 'loading' || screen === 'dead') return;
     if (this.passage && screen === 'passage') return;
     this.saver.now(this.world);
+    this.count();
+  }
+
+  /** Adds what has happened since the last time to the records. */
+  private count(death = false): void {
+    const records = this.ledger.note(this.world, death);
+    if (records) useUi.getState().set({ records });
   }
 
   /** Jumps to a point of the open world (developer menu and tests). */
@@ -482,7 +611,7 @@ export class Game {
   practice({ seed = Math.floor(Math.random() * 1e9), weapon = this.trained }: PracticeOptions = {}): void {
     this.trained = weapon;
     this.audio.unlock();
-    const here = this.world.realm ? null : this.world.map;
+    const here = this.world.realm || this.world.prologue ? null : this.world.map;
     const room = here ?? RAIL_HUB;
     const go = (): void => {
       const world = new World(seed, room, this.field(room));
@@ -513,6 +642,7 @@ export class Game {
         if (mesh) this.view.enter(room, field, mesh);
         go();
       },
+      () => this.enterRoom(room, go, 0.3),
       wait,
     );
   }
@@ -534,7 +664,7 @@ export class Game {
 
   /** Goes to another practice room right away (developer menu). */
   visit(id: string): void {
-    if (!ROOMS.has(id) || this.passage || this.world.realm) return;
+    if (!ROOMS.has(id) || this.passage || this.world.realm || this.world.prologue) return;
     this.world.waves.startAt(id);
     this.world.waves.phase = 'travel';
     this.travelPractice(id, 0);
@@ -551,6 +681,10 @@ export class Game {
     }
     if (screen === 'dead' && (code === 'KeyR' || code === 'Enter' || code === 'Space')) {
       if (this.deadTime > 0.9) this.again();
+      return true;
+    }
+    if (screen === 'opening') {
+      if (code === keys.pause || ['Escape', 'Space', 'Enter'].includes(code)) this.skipScene();
       return true;
     }
     if (code === keys.map && !settingsOpen && this.toggleMap()) return true;
@@ -626,6 +760,9 @@ export class Game {
     this.world = this.titleWorld();
     this.world.drainEvents();
     this.view.hero.resting = false;
+    this.opening = null;
+    this.pending = null;
+    this.lessons.clear();
     this.view.camera.focus = { x, z: gateZ + TITLE_VIEW };
     this.view.reset();
     this.showZoom = ZOOM.title ?? 1;
@@ -641,12 +778,17 @@ export class Game {
       summary: null,
       banner: null,
       toast: null,
+      scene: null,
+      talk: null,
+      lesson: null,
     });
   }
 
   private savedGame(): Saved | null {
     const run = this.saver.load();
-    return run && { place: placeOf(this.mine.realm, run.x, run.z).id, time: run.time, hard: run.hard };
+    if (!run) return null;
+    const place = run.entered ? placeOf(this.mine.realm, run.x, run.z).id : 'ashfold';
+    return { place, time: run.time, hard: run.hard };
   }
 
   fail(error: unknown): void {
@@ -695,7 +837,7 @@ export class Game {
   /** Moves everything forward by `dt` seconds, without drawing. */
   tick(dt: number): void {
     const { screen } = useUi.getState();
-    const playing = screen === 'playing' || screen === 'dead';
+    const playing = screen === 'playing' || screen === 'dead' || screen === 'opening';
     const calm = CALM.has(screen);
     let time = dt * this.timeScale;
     if (this.slow.left > 0) {
@@ -708,6 +850,7 @@ export class Game {
       while (this.accumulator >= STEP) {
         this.accumulator -= STEP;
         this.input.read(this.control, this.aim.x, this.aim.z);
+        this.direct();
         this.world.step(this.control);
         this.react();
         // An event may have opened another screen.
@@ -716,8 +859,11 @@ export class Game {
     } else time = calm ? dt : 0;
 
     const { view } = this;
-    const zoom = ZOOM[screen] ?? (this.world.realm ? WORLD_ZOOM : FIGHT_ZOOM);
+    const wide = this.world.realm || this.world.prologue;
+    const zoom = ZOOM[screen] ?? (wide ? WORLD_ZOOM : FIGHT_ZOOM);
     this.showZoom += (zoom - this.showZoom) * damp(3.2, dt);
+    if (this.opening) this.stepScene(this.opening, time);
+    else view.camera.tilt += (TILT - view.camera.tilt) * damp(1.6, dt);
     view.camera.zoom = this.showZoom;
     const speed = dt / FADE_TIME;
     view.fade += Math.max(-speed, Math.min(speed, this.fadeTarget - view.fade));
@@ -731,7 +877,7 @@ export class Game {
     );
     if (screen === 'hero') view.portraits.update(player, dt);
     if (playing) this.audio.follow(this.world, view.hero.animator.footfalls, view.giant);
-    this.overlay.visible = playing || screen === 'paused';
+    this.overlay.visible = (playing && !this.opening) || screen === 'paused';
     this.overlay.update(this.world, view, time);
     if (playing && this.later) {
       this.later.time -= dt;
@@ -742,10 +888,19 @@ export class Game {
     }
     if (screen === 'playing') {
       this.saver.tick(this.world, time);
+      this.lessons.update(this.world, dt);
       this.publish();
     }
     if (screen !== 'paused' && screen !== 'map') this.stepPassage(time);
     if (this.world.player.state === 'dead') this.afterDeath(dt);
+  }
+
+  /** In a few moments the hero does not listen to the player. */
+  private direct(): void {
+    const { opening, control, world } = this;
+    const inside = world.prologue?.inside ?? 0;
+    if (opening) opening.control(world, Object.assign(control, idleInput()));
+    else if (inside > 0) this.walkIn(inside);
   }
 
   /** Passes everything that just happened to picture, sound and interface. */
@@ -758,6 +913,8 @@ export class Game {
     if (screen !== 'hero' || !INDOORS.has(e.type)) this.view.handle(e, this.world);
     if (e.type === 'equip' && e.slot === 'weapon' && screen === 'hero') this.view.portraits.flourish();
     this.audio.handle(e, this.world);
+    // The first big blow comes slowly, so there is time to read how to escape it.
+    if (this.lessons.handle(e, this.world)) this.slow = { left: 0.9, scale: 0.3 };
     this.overlay.handle(e, this.world);
     switch (tell(e, this.world)) {
       case 'camp':
@@ -779,6 +936,7 @@ export class Game {
         break;
       case 'triumph':
         this.slow = { left: 1.7, scale: 0.22 };
+        if (e.type === 'boss') this.triumph(e.boss);
         this.saver.soon();
         break;
       case 'save':
@@ -808,13 +966,25 @@ export class Game {
       else words();
       // Later the mark beside the health bar is enough.
       if (e.charLevel === 2) hint(TEXT.item.levelUpHint(points, TEXT.keyName(this.input.keys.inventory)));
-    } else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
+    } else if (e.type === 'talk') {
+      const { records } = useUi.getState();
+      const won = Object.keys(records.bosses).length > 0;
+      const words = speech(e.who, e.line, won ? 'won' : records.games > 1 ? 'again' : 'first');
+      useUi.getState().set({ talk: { who: e.who, line: e.line, ...words } });
+    } else if (e.type === 'talkEnd' || e.type === 'enterMine') useUi.getState().set({ talk: null });
+    else if (e.type === 'swallowed') this.swallowed();
+    else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
     else if (e.type === 'gameOver') {
       this.slow = { left: 0.9, scale: 0.28 };
       // Whoever falls in the last explosion stays here.
       this.passage = null;
       this.fadeTarget = 1;
     }
+  }
+
+  private triumph(boss: string): void {
+    const records = this.ledger.beaten(this.world, boss);
+    if (records) useUi.getState().set({ records });
   }
 
   private afterDeath(dt: number): void {
@@ -830,6 +1000,7 @@ export class Game {
     if (realm) {
       if (realm.hard) this.saver.erase();
       else this.saver.fallen(world);
+      this.count(true);
       const lost = lostGold(world.player.gold);
       const { hard, deaths, place } = realm;
       set({
@@ -865,7 +1036,7 @@ export class Game {
       wave: world.waves.wave,
       kills: world.kills,
       gold: p.gold,
-      place: world.realm?.place.id ?? '',
+      place: world.realm?.place.id ?? (world.prologue ? world.map.id : ''),
       charLevel: p.growth.charLevel,
       xp: Math.round((p.growth.xp / p.growth.needed) * 200) / 200,
       points: p.growth.points,
@@ -876,7 +1047,10 @@ export class Game {
     for (const k of Object.keys(next) as (keyof Hud)[])
       if (hud[k] !== next[k]) {
         set({ hud: next });
-        return;
+        break;
       }
+    const { lesson } = useUi.getState();
+    const { now } = this.lessons;
+    if (lesson?.id !== now?.id) set({ lesson: now && { id: now.id, keys: now.keys } });
   }
 }

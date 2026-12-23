@@ -423,6 +423,7 @@ export class Player {
     if (world.bombs.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
     if (world.hazards.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
     if (world.realm?.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
+    if (world.prologue?.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
     if (hits > 0) this.freeze = Math.max(this.freeze, stop);
   }
 

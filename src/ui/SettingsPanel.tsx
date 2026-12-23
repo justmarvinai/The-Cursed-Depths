@@ -8,8 +8,8 @@ import { useUi } from './store.ts';
 import css from './ui.module.css';
 
 type Tab = keyof typeof TEXT.tabs;
-type NumberSetting = 'master' | 'effects' | 'ambience' | 'shake' | 'flash';
-type FlagSetting = 'damageNumbers' | 'showFps';
+type NumberSetting = 'master' | 'music' | 'effects' | 'ambience' | 'interface' | 'shake' | 'flash';
+type FlagSetting = 'damageNumbers' | 'showFps' | 'hints';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -229,14 +229,17 @@ export function SettingsPanel() {
           {tab === 'sound' && (
             <>
               <Slider name="master" label={TEXT.master} />
+              <Slider name="music" label={TEXT.music} />
               <Slider name="effects" label={TEXT.effects} />
               <Slider name="ambience" label={TEXT.ambience} />
+              <Slider name="interface" label={TEXT.interface} />
             </>
           )}
           {tab === 'play' && (
             <>
               <Slider name="shake" label={TEXT.shake} />
               <Flag name="damageNumbers" label={TEXT.numbers} />
+              <Flag name="hints" label={TEXT.hints} hint={TEXT.hintsHint} />
             </>
           )}
           {tab === 'keys' && <Keys />}

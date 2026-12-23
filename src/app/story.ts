@@ -1,7 +1,17 @@
+import type { VillagerId } from '../content/map.ts';
 import { TEXT } from '../content/text/en.ts';
+import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
+
+/** What somebody in the village says. The first line depends on what they have already seen. */
+export function speech(who: VillagerId, line: number, fame: Fame): { text: string; more: boolean } {
+  const own = VILLAGE_TEXT.talk[who];
+  const lines = fame === 'first' ? own : [VILLAGE_TEXT.greeting[fame][who], ...own.slice(1)];
+  const last = lines.length - 1;
+  return { text: lines[Math.min(line, last)], more: line < last };
+}
 
 /** What the game has to do after an event, beyond showing a message. */
 export type Consequence = 'camp' | 'trader' | 'found' | 'ending' | 'save' | 'victory' | 'triumph' | null;

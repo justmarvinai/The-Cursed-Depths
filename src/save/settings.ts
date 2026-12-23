@@ -55,28 +55,36 @@ export interface Settings {
   quality: QualityLevel;
   /** All from 0 to 1. */
   master: number;
+  music: number;
   effects: number;
   ambience: number;
+  /** Sounds of menus and buttons. */
+  interface: number;
   shake: number;
   flash: number;
   damageNumbers: boolean;
   showFps: boolean;
+  /** Lessons at the moment they are needed. */
+  hints: boolean;
   keys: KeyMap;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   quality: 'high',
   master: 0.8,
+  music: 0.7,
   effects: 1,
   ambience: 0.7,
+  interface: 0.8,
   shake: 1,
   flash: 1,
   damageNumbers: true,
   showFps: false,
+  hints: true,
   keys: KEY_PRESETS.standard,
 };
 
-const VERSION = 4;
+const VERSION = 5;
 
 /** Gives a new action its key. Whoever already uses that key for something else gets the next free one. */
 function addKey(data: Record<string, unknown>, action: Action, wishes: readonly string[]): void {
@@ -86,7 +94,8 @@ function addKey(data: Record<string, unknown>, action: Action, wishes: readonly 
   keys[action] = wishes.find((k) => !used.has(k)) ?? wishes[0];
 }
 
-/** Version 2 added the potion, version 3 the keys for using things and for the map, version 4 the inventory. */
+/** Version 2 added the potion, version 3 the keys for using things and for the map, version 4 the inventory,
+ * version 5 music, the interface volume and hints, which start with their normal values. */
 const MIGRATIONS = {
   1: (data: Record<string, unknown>) => addKey(data, 'potion', ['KeyQ', 'KeyE', 'KeyF', 'KeyR', 'KeyC']),
   2: (data: Record<string, unknown>) => {
@@ -95,6 +104,7 @@ const MIGRATIONS = {
   },
   3: (data: Record<string, unknown>) =>
     addKey(data, 'inventory', ['KeyI', 'KeyC', 'Tab', 'KeyB', 'KeyG', 'KeyV']),
+  4: () => {},
 };
 
 export const loadSettings = (storage: SaveStorage): Settings =>
@@ -113,12 +123,15 @@ function clean(raw: Record<string, unknown>, d: Settings): Settings {
   return {
     quality: q === 'low' || q === 'medium' || q === 'high' || q === 'ultra' ? q : d.quality,
     master: share(raw.master, d.master),
+    music: share(raw.music, d.music),
     effects: share(raw.effects, d.effects),
     ambience: share(raw.ambience, d.ambience),
+    interface: share(raw.interface, d.interface),
     shake: share(raw.shake, d.shake),
     flash: share(raw.flash, d.flash),
     damageNumbers: flag(raw.damageNumbers, d.damageNumbers),
     showFps: flag(raw.showFps, d.showFps),
+    hints: flag(raw.hints, d.hints),
     keys,
   };
 }

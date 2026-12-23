@@ -11,6 +11,7 @@ import { nameOf } from './itemText.ts';
 import { Minimap } from './Minimap.tsx';
 import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
+import { Lesson, Talk } from './Scene.tsx';
 import { type Find, useUi } from './store.ts';
 import world from './world.module.css';
 
@@ -163,11 +164,10 @@ function Potions() {
   );
 }
 
-/** The keys as a list, only during the first runs. */
+/** The keys as a list, only in the first practice runs. In the mine they are explained one by one. */
 function Hints() {
   const keys = useUi((s) => s.settings.keys);
-  const open = useUi((s) => s.hud.place !== '');
-  const learned = useUi((s) => s.records.runs > 2) && !open;
+  const learned = useUi((s) => s.records.runs > 2 || !s.settings.hints || s.hud.place !== '');
   const kills = useUi((s) => s.hud.kills);
   const name = TEXT.keyName;
   if (learned) return null;
@@ -178,7 +178,6 @@ function Hints() {
     [[name(keys.heavy)], TEXT.action.heavy],
     [[name(keys.dash)], TEXT.action.dash],
   ];
-  if (open) items.push([[name(keys.map)], TEXT.action.map]);
   items.push([[name(keys.inventory)], TEXT.action.inventory]);
   return (
     <section className={css.hints} style={{ opacity: kills > 7 ? 0 : 1 }}>
@@ -289,11 +288,14 @@ export function Hud({ game }: { game: Game }) {
         </div>
         <Potions />
       </div>
-      {open ? <Minimap game={game} /> : <WaveCount />}
+      {!open && <WaveCount />}
+      {open && game.world.realm && <Minimap game={game} />}
       <BossBar />
       {showFps && <div className={css.fps}>{fps} fps</div>}
       <Banner />
       <Toast />
+      <Lesson />
+      <Talk />
       <div className={css.right}>
         <Finds game={game} />
         <Hints />

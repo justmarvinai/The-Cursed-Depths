@@ -38,39 +38,127 @@ export function saveRecord(storage: SaveStorage, key: string, version: number, d
 
 // ---- Statistics
 
+/** The best victories over one boss. Only true for bosses that were beaten at least once. */
+export interface BossBest {
+  wins: number;
+  /** Seconds of the shortest fight. */
+  fight: number;
+  /** Shortest playing time from the first step in the mine to the victory. */
+  time: number;
+  /** Fewest deaths in one game before the victory. */
+  deaths: number;
+  /** Beaten in a game with one life. */
+  hard: boolean;
+}
+
 export interface Records {
+  // Practice
   bestWave: number;
   bestKills: number;
   bestTime: number;
   runs: number;
+  // The mine, over all games
+  games: number;
+  slain: number;
+  deaths: number;
+  /** Seconds. */
+  played: number;
+  charLevel: number;
+  bosses: Readonly<Record<string, BossBest>>;
 }
 
-const RECORDS_VERSION = 1;
-export const NO_RECORDS: Records = { bestWave: 0, bestKills: 0, bestTime: 0, runs: 0 };
+/** Version 2 (0.5) added everything about the open world. */
+const RECORDS_VERSION = 2;
+export const NO_RECORDS: Records = {
+  bestWave: 0,
+  bestKills: 0,
+  bestTime: 0,
+  runs: 0,
+  games: 0,
+  slain: 0,
+  deaths: 0,
+  played: 0,
+  charLevel: 0,
+  bosses: {},
+};
+/** Missing numbers are filled in while cleaning. */
+const MIGRATIONS = { 1: (): void => {} };
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
 
 export const loadRecords = (storage: SaveStorage): Records =>
-  loadRecord(storage, 'records', RECORDS_VERSION, NO_RECORDS, (raw) => ({
-    bestWave: count(raw.bestWave),
-    bestKills: count(raw.bestKills),
-    bestTime: count(raw.bestTime),
-    runs: count(raw.runs),
-  }));
+  loadRecord(
+    storage,
+    'records',
+    RECORDS_VERSION,
+    NO_RECORDS,
+    (raw) => ({
+      bestWave: count(raw.bestWave),
+      bestKills: count(raw.bestKills),
+      bestTime: count(raw.bestTime),
+      runs: count(raw.runs),
+      games: count(raw.games),
+      slain: count(raw.slain),
+      deaths: count(raw.deaths),
+      played: count(raw.played),
+      charLevel: count(raw.charLevel),
+      bosses: bests(raw.bosses),
+    }),
+    MIGRATIONS,
+  );
+
+function bests(raw: unknown): Records['bosses'] {
+  const out: Record<string, BossBest> = {};
+  if (typeof raw !== 'object' || raw === null) return out;
+  for (const [id, b] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof b !== 'object' || b === null) continue;
+    const { wins, fight, time, deaths, hard } = b as Record<string, unknown>;
+    if (count(wins) === 0) continue;
+    out[id] = {
+      wins: count(wins),
+      fight: count(fight),
+      time: count(time),
+      deaths: count(deaths),
+      hard: hard === true,
+    };
+  }
+  return out;
+}
+
+/** Changes some of the numbers and writes them down. */
+export function updateRecords(storage: SaveStorage, change: (old: Records) => Partial<Records>): Records {
+  const old = loadRecords(storage);
+  const records = { ...old, ...change(old) };
+  saveRecord(storage, 'records', RECORDS_VERSION, records);
+  return records;
+}
+
+/** The better of two victories in every respect. */
+export function bestOf(old: BossBest | undefined, now: Omit<BossBest, 'wins'>): BossBest {
+  if (!old) return { ...now, wins: 1 };
+  return {
+    wins: old.wins + 1,
+    fight: Math.min(old.fight, now.fight),
+    time: Math.min(old.time, now.time),
+    deaths: Math.min(old.deaths, now.deaths),
+    hard: old.hard || now.hard,
+  };
+}
 
 /** Adds a finished run and says whether it was the best one so far. */
 export function addRun(
   storage: SaveStorage,
   run: { wave: number; kills: number; time: number },
 ): { records: Records; best: boolean } {
-  const old = loadRecords(storage);
-  const best = run.wave > old.bestWave || (run.wave === old.bestWave && run.kills > old.bestKills);
-  const records: Records = {
-    bestWave: Math.max(old.bestWave, run.wave),
-    bestKills: Math.max(old.bestKills, run.kills),
-    bestTime: Math.max(old.bestTime, run.time),
-    runs: old.runs + 1,
-  };
-  saveRecord(storage, 'records', RECORDS_VERSION, records);
+  let best = false;
+  const records = updateRecords(storage, (old) => {
+    best = run.wave > old.bestWave || (run.wave === old.bestWave && run.kills > old.bestKills);
+    return {
+      bestWave: Math.max(old.bestWave, run.wave),
+      bestKills: Math.max(old.bestKills, run.kills),
+      bestTime: Math.max(old.bestTime, run.time),
+      runs: old.runs + 1,
+    };
+  });
   return { records, best };
 }

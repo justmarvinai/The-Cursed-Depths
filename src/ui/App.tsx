@@ -8,6 +8,7 @@ import { Hud } from './Hud.tsx';
 import { MapScreen } from './MapScreen.tsx';
 import { useMenuKeys } from './menuKeys.ts';
 import { Embers, Panel } from './Ornaments.tsx';
+import { Scene } from './Scene.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
 import { Ending, Found } from './Story.tsx';
 import { useUi } from './store.ts';
@@ -96,6 +97,7 @@ export function App({ game }: { game: Game }) {
   return (
     <>
       {(screen === 'playing' || screen === 'paused') && <Hud game={game} />}
+      {(screen === 'opening' || screen === 'playing') && <Scene game={game} />}
       {screen === 'loading' && <Loading />}
       {screen === 'title' && !settingsOpen && <TitleMenu game={game} />}
       {screen === 'passage' && <div className={css.passage}>{TEXT.loading.room}</div>}

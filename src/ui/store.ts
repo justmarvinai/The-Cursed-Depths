@@ -1,12 +1,16 @@
 import { create } from 'zustand';
+import type { LessonId } from '../app/lessons.ts';
 import type { Item } from '../content/items/types.ts';
+import type { VillagerId } from '../content/map.ts';
 import { storage } from '../platform/storage.ts';
 import { loadRecords, type Records } from '../save/records.ts';
-import { loadSettings, type Settings, saveSettings } from '../save/settings.ts';
+import { type Action, loadSettings, type Settings, saveSettings } from '../save/settings.ts';
 
 export type Screen =
   | 'loading'
   | 'title'
+  /** The scene before a new game. */
+  | 'opening'
   /** Dark for a moment, on the way to somewhere else. */
   | 'passage'
   | 'playing'
@@ -82,6 +86,12 @@ export interface Saved {
 
 export type BannerKind = 'wave' | 'cleared' | 'room' | 'place' | 'danger';
 
+/** The caption of the opening scene. `out` while the black bars leave. */
+export interface Scene {
+  line: string;
+  out: boolean;
+}
+
 interface UiState {
   screen: Screen;
   /** Loading progress, 0 to 1, and what is being done. */
@@ -92,6 +102,11 @@ interface UiState {
   banner: { id: number; text: string; sub: string; kind: BannerKind } | null;
   /** One line that helps for a moment. */
   toast: { id: number; text: string } | null;
+  scene: Scene | null;
+  /** Somebody is speaking. `more` says whether there is something else to hear. */
+  talk: { who: VillagerId; line: number; text: string; more: boolean } | null;
+  /** What the player learns now. */
+  lesson: { id: LessonId; keys: readonly Action[] } | null;
   /** Counts up when the player wants to drink but has nothing left. */
   emptyPotion: number;
   found: { id: string; count: number; all: number } | null;
@@ -135,6 +150,9 @@ export const useUi = create<UiState>()((set, get) => ({
   emptyPotion: 0,
   banner: null,
   toast: null,
+  scene: null,
+  talk: null,
+  lesson: null,
   found: null,
   changes: 0,
   finds: [],

@@ -2,6 +2,7 @@ import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
 import type { Item, Rarity, Slot } from '../../content/items/types.ts';
+import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 
@@ -172,6 +173,15 @@ export type SimEvent =
   | { type: 'keepsake'; keepsake: string; x: number; z: number; found: number }
   | { type: 'ambush'; ambush: string; x: number; z: number; phase: 'start' | 'won' | 'reset' }
   | { type: 'upgrade'; upgrade: 'blade' | 'armour'; step: number }
+  // The village
+  | { type: 'talk'; who: VillagerId; line: number; x: number; z: number }
+  | { type: 'talkEnd' }
+  /** A blow against the boards in front of the mine. With none left they break. */
+  | { type: 'boards'; x: number; z: number; angle: number; left: number }
+  | { type: 'enterMine'; x: number; z: number }
+  | { type: 'collapse'; x: number; z: number }
+  /** Nothing but dust: time to go on inside the mine. */
+  | { type: 'swallowed' }
   // The run
   | { type: 'drop'; pickup: number; x: number; z: number }
   | { type: 'pickup'; pickup: number; x: number; z: number }

@@ -63,6 +63,7 @@ const PROMPT: Record<Use, number> = {
   trader: 2.3,
   seal: 1.5,
   exit: 1.2,
+  talk: 2.05,
 };
 
 /** Damage numbers, health bars and names that follow things in the room. Plain elements, reused all the time. */
@@ -213,7 +214,7 @@ export class Overlay {
 
   /** Says what the key does here. */
   private showPrompt(world: World, view: GameView): void {
-    const near = world.realm?.near ?? null;
+    const near = world.realm?.near ?? (world.prologue?.speaker ? null : world.prologue?.near) ?? null;
     const shown = near !== null && world.player.state !== 'dead';
     if (near && near !== this.target) {
       const cold = near.use === 'camp' && !world.realm?.camps.find((c) => c.spot.id === near.id)?.done;

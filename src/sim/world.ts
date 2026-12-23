@@ -22,6 +22,7 @@ import { newRun, type RunState } from './realm/state.ts';
 import { RoomField } from './room/field.ts';
 import { Hazards } from './room/hazards.ts';
 import { WaveDirector } from './run/waves.ts';
+import { Prologue } from './village/prologue.ts';
 
 export const STEP = 1 / 60;
 const SLOW_PACE = 0.3;
@@ -60,6 +61,8 @@ export class World {
   hazards: Hazards;
   /** The open world. Practice rooms have none. */
   readonly realm: Realm | null;
+  /** The village before the mine. */
+  readonly prologue: Prologue | null;
   layer = 1;
   floor = 1;
   time = 0;
@@ -88,7 +91,8 @@ export class World {
     this.realm = map.realm
       ? new Realm(this, map, map.realm, run ?? newRun(seed, false, map.realm.camps[0].id, x, z))
       : null;
-    if (this.realm) this.waves.enabled = false;
+    this.prologue = map.village ? new Prologue(field, map.village) : null;
+    if (this.realm || this.prologue) this.waves.enabled = false;
     this.flow.update(this.player.x, this.player.z);
   }
 
@@ -248,6 +252,7 @@ export class World {
     }
     this.waves.step(this, STEP);
     this.realm?.step(this, input, STEP);
+    this.prologue?.step(this, input, STEP);
     if (wasAlive && this.player.state === 'dead')
       this.emit({ type: 'gameOver', wave: this.waves.wave, kills: this.kills, time: this.time });
   }

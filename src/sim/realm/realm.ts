@@ -59,7 +59,7 @@ export interface Coin {
   t: number;
 }
 
-export type Use = 'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'trader' | 'seal' | 'exit';
+export type Use = 'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'trader' | 'seal' | 'exit' | 'talk';
 export interface Target {
   use: Use;
   id: string;
@@ -408,6 +408,8 @@ export class Realm {
       case 'exit':
         this.finished = true;
         world.emit({ type: 'descend' });
+        break;
+      default:
         break;
     }
   }

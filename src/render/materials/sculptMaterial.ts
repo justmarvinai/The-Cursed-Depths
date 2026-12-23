@@ -53,6 +53,14 @@ vec3 bump(vec3 pos, vec3 n, vec2 dh, float face){
 }
 `;
 
+/** Tall trees lean slowly, grass trembles. The foot stays where it is. */
+const WIND = /* glsl */ `
+#ifdef USE_INSTANCING
+  { vec2 at=vec2(instanceMatrix[3].x,instanceMatrix[3].z); float h=position.y*length(instanceMatrix[1].xyz); h*=h;
+    float gust=sin(uTime*.8+at.x*.2+at.y*.16)*.65+sin(uTime*2.3+at.x*.9-at.y*.7)*.35;
+    transformed.xz+=vec2(1.,.45)*gust*h*.24/(1.+h*3.2); }
+#endif`;
+
 /**
  * The one material for everything that is sculpted: characters, weapons, armour and props.
  * Colour, roughness, metal and glow come from the model itself.
@@ -61,6 +69,8 @@ export function createSculptMaterial(
   detail: THREE.Texture,
   rim = 0,
   shared?: SculptUniforms,
+  /** With a clock the model bends in the wind: grass and trees. */
+  wind?: THREE.IUniform<number>,
 ): SculptMaterial {
   const u: SculptUniforms = shared ?? {
     uFlash: { value: 0 },
@@ -75,11 +85,12 @@ export function createSculptMaterial(
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as SculptMaterial;
   m.u = u;
-  m.customProgramCacheKey = () => 'sculpt';
+  m.customProgramCacheKey = () => (wind ? 'leaves' : 'sculpt');
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { uDetail: { value: detail } });
+    Object.assign(s.uniforms, u, { uDetail: { value: detail } }, wind ? { uTime: wind } : {});
     s.vertexShader =
       VERTEX_HEAD +
+      (wind ? 'uniform float uTime;\n' : '') +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -89,7 +100,8 @@ export function createSculptMaterial(
         #endif
         #ifdef USE_INSTANCING_COLOR
           vTint.rgb*=instanceColor;
-        #endif`,
+        #endif
+        ${wind ? WIND : ''}`,
       );
     s.fragmentShader =
       FRAGMENT_HEAD +
