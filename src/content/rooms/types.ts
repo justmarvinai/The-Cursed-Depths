@@ -84,7 +84,29 @@ export type PropKind =
   | 'lavaStatue'
   | 'lavaKneeler'
   | 'lavaAltar'
-  | 'lavaRibs';
+  | 'lavaRibs'
+  // The Enchanted Jungle
+  | 'jungleFernA'
+  | 'jungleFernB'
+  | 'jungleLeaf'
+  | 'jungleGrass'
+  | 'jungleMoss'
+  | 'junglePads'
+  | 'jungleVines'
+  | 'jungleCapA'
+  | 'jungleCapB'
+  | 'jungleCapSmall'
+  | 'jungleBloom'
+  | 'jungleLantern'
+  | 'jungleRootA'
+  | 'jungleRootB'
+  | 'jungleRockA'
+  | 'jungleRockB'
+  | 'jungleStump'
+  | 'jungleTrunk'
+  | 'jungleStatue'
+  | 'jungleHeld'
+  | 'jungleHollow';
 
 export interface PropPlacement {
   kind: PropKind;
@@ -100,7 +122,7 @@ export interface PropPlacement {
 }
 
 export interface RoomLight {
-  kind: 'lantern' | 'crystal' | 'fire' | 'ice' | 'lava';
+  kind: 'lantern' | 'crystal' | 'fire' | 'ice' | 'lava' | 'glow' | 'bloom';
   x: number;
   y: number;
   z: number;
@@ -207,4 +229,16 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   lavaStatue: { r: 0.62 },
   lavaKneeler: { r: 0.42 },
   lavaAltar: { w: 1.05, d: 0.5 },
+  jungleCapA: { r: 0.34 },
+  jungleBloom: { r: 0.4 },
+  jungleLantern: { r: 0.26 },
+  jungleRootA: { r: 0.42 },
+  jungleRootB: { r: 0.4 },
+  jungleRockA: { r: 0.52 },
+  jungleRockB: { r: 0.48 },
+  jungleStump: { r: 0.44 },
+  jungleTrunk: { w: 1.7, d: 0.46 },
+  jungleStatue: { r: 0.56 },
+  jungleHeld: { r: 0.42 },
+  jungleHollow: { r: 2.5 },
 };

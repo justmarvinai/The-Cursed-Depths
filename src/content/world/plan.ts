@@ -34,6 +34,10 @@ export interface Style {
   /** Metres between two people of ash, and between two ovens or moulds of the old smelters. */
   kneelers?: number;
   works?: number;
+  /** Metres between two giant mushrooms, between two ferns, and between two people held by roots. */
+  caps?: number;
+  ferns?: number;
+  held?: number;
 }
 
 /** One place of the world. All positions count from its centre. */

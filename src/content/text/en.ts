@@ -70,6 +70,16 @@ export const TEXT = {
     'broken-causeway': 'The Broken Causeway',
     'slag-works': 'The Slag Works',
     'burning-lake': 'The Burning Lake',
+    'green-gate': 'The Green Gate',
+    'fern-hollow': 'Fern Hollow',
+    'mirror-ponds': 'The Mirror Ponds',
+    'hollow-tree': 'The Hollow Tree',
+    'mushroom-halls': 'The Mushroom Halls',
+    'snare-garden': 'The Snare Garden',
+    'hanging-gardens': 'The Hanging Gardens',
+    'green-mire': 'The Green Mire',
+    'thorn-court': 'The Court of Thorns',
+    heartwood: 'The Heartwood',
   } as Readonly<Record<string, string>>,
   /** By number, from top to bottom. */
   layers: [
@@ -83,6 +93,7 @@ export const TEXT = {
   descent: {
     2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
     3: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
+    4: 'The last steps are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
   camps: {
@@ -105,6 +116,13 @@ export const TEXT = {
     'camp-toll': 'The Toll Collector’s Fire',
     'camp-slag': 'The Quenching Room',
     'camp-hearth': 'Last Shade',
+    'camp-gate': 'Under the First Leaves',
+    'camp-tree': 'In the Shade of the Stump',
+    'camp-caps': 'The Soft Beds',
+    'camp-gardens': 'Below the Blossoms',
+    'camp-mire': 'The Dry Bank',
+    'camp-thorns': 'The Gardener’s Corner',
+    'camp-heart': 'Last Clearing',
   } as Readonly<Record<string, string>>,
   /** One line about each of those who never came home. Nine in every layer. */
   keepsakes: {
@@ -215,6 +233,42 @@ export const TEXT = {
     'keep-key': {
       name: 'Furnace Key',
       note: '“Old Veit put out one of the ovens, to have a quiet night. The whole mountain held its breath.”',
+    },
+    'keep-seedling': {
+      name: 'Pressed Seedling',
+      note: '“It was not there when I sat down. When I got up, it had my shape.”',
+    },
+    'keep-herbs': {
+      name: 'Bundle of Herbs',
+      note: '“Clear water helps against the green in the blood. Mint does not. I have tried a great deal of mint.”',
+    },
+    'keep-mirror': {
+      name: 'Shard of a Mirror',
+      note: '“In the pond we were all standing next to each other. Up here I was alone.”',
+    },
+    'keep-spoon': {
+      name: 'Carved Spoon',
+      note: '“The people in the tree gave us soup. In the morning there were no people. There was still soup.”',
+    },
+    'keep-pillow': {
+      name: 'Mossy Pillow',
+      note: '“Lie down, it says. Everybody lies down. It is so good at being quiet.”',
+    },
+    'keep-boot': {
+      name: 'Single Boot',
+      note: '“Do not look for the other one. Look at the ground, for as long as you have two feet.”',
+    },
+    'keep-petal': {
+      name: 'Dry Petal',
+      note: '“They only open when nobody watches. Hanna watched for three days. On the fourth she had petals.”',
+    },
+    'keep-oar': {
+      name: 'Broken Oar',
+      note: '“It was a clean lake once. Then somebody down there had a bad dream, and it has not been woken.”',
+    },
+    'keep-shears': {
+      name: 'Garden Shears',
+      note: '“I cut it back every day, so that it stays inside. If you read this, somebody has to go on cutting.”',
     },
   } as Readonly<Record<string, { name: string; note: string }>>,
   keepsakeGain: (health: number, found: number, all: number): string =>
