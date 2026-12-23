@@ -180,9 +180,9 @@ export class Game {
     const ui = useUi.getState();
     const breathe = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
     ui.set({ step: TEXT.loading.models, progress: 0.02 });
-    const sounds = this.audio.prepare();
     const saved = this.saver.load();
     const layer = saved?.layer ?? 1;
+    const sounds = this.audio.prepare(layer > 1);
     await this.library.need(1, (share) => ui.set({ progress: 0.02 + share * 0.33 }));
     // Whoever has been further down may carry things from there.
     const deepest = Math.max(layer, ...Object.keys(saved?.fogs ?? {}).map(Number));

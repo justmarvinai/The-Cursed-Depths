@@ -72,7 +72,8 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
           .getContext('2d')
           ?.getImageData(c.width * 0.35, c.height * 0.3, c.width * 0.3, 1).data;
         const light = Math.max(...(middle ?? [0]).filter((_, k) => k % 4 !== 3));
-        return c.width >= c.clientWidth - 1 && c.height >= c.clientHeight - 1 && light > 90;
+        // The lowest quality paints a little less. A canvas that was forgotten is only half as high.
+        return c.width > c.clientWidth * 0.85 && c.height > c.clientHeight * 0.85 && light > 90;
       });
     await expect.poll(sharp, { timeout: 20_000 }).toBe(true);
     await page.keyboard.press('KeyI');

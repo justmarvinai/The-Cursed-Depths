@@ -68,4 +68,7 @@ export const LESSON_TEXT = {
   camp: 'Rest here. You wake at your last fire when you fall.',
   map: 'The map shows where you have been',
   inventory: 'Look at what you have found',
+  cold: 'The cold makes you slow. Stay out of it for a moment, or you freeze.',
+  struggle: 'Frozen! Press again and again to break free.',
+  plates: 'Ice protects it. Heavy blows and the end of a combo break the plates.',
 } as const;

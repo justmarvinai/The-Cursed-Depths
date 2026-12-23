@@ -110,18 +110,18 @@ test('a lost graphics card pauses the game and the picture comes back', async ({
   await expect.poll(() => page.evaluate(() => window.__cd?.game.world.time)).toBeGreaterThan(before);
 });
 
-test('through all ten places, past the Foreman and down the shaft: no errors, never a black picture', async ({
-  page,
-}) => {
-  const problems = await open(page, '?manual');
-  const result = await page.evaluate(async () => {
+/** Lights every fire, wins every special fight, walks through every place and beats the boss. */
+const tour = (page: Page, layer: number) =>
+  page.evaluate(async (at) => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
-    await cd.begin();
+    await cd.begin(false, 7, at);
     const { world } = cd.game;
     const { realm } = world;
     if (!realm) throw new Error('no realm');
     world.cheats.godMode = true;
+    // A hero without equipment would need minutes for one fight down there.
+    world.cheats.oneHitKills = at > 1;
     const gl = cd.game.view.stage.renderer.getContext();
     const [w, h] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
     const pixels = new Uint8Array(w * h * 4);
@@ -145,31 +145,78 @@ test('through all ten places, past the Foreman and down the shaft: no errors, ne
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
       let sum = 0;
-      for (let k = 0; k < pixels.length; k += 4) sum += pixels[k];
-      darkest = Math.min(darkest, sum / (w * h));
+      for (let k = 0; k < pixels.length; k += 4) sum += pixels[k] + pixels[k + 2];
+      darkest = Math.min(darkest, sum / (w * h * 2));
     }
-    // The hall of the Foreman was the last place, so he is awake by now.
-    const [foreman] = realm.bosses;
-    await cd.go(foreman.spot.x, foreman.spot.z + 5);
-    if (foreman.body) foreman.body.health = 30;
-    cd.bot(60, { until: () => foreman.phase === 'won' });
+    // The hall of the boss was the last place, so the fight has begun.
+    const [boss] = realm.bosses;
+    await cd.go(boss.spot.x, boss.spot.z + 5);
+    if (boss.body) boss.body.health = 30;
+    cd.bot(60, { until: () => boss.phase === 'won' });
     cd.bot(3, { fight: false });
     const [ex, ez] = realm.data.exit;
     await cd.go(ex, ez + 2.4);
+    const squares = cd.game.view.stage.world?.covers(ex, ez);
     cd.use();
     cd.bot(0.2, { fight: false });
     return {
       darkest,
-      fallen,
+      fallen: fallen.length,
       places: realm.visited.size,
       cold: realm.camps.filter((c) => !c.done).length,
-      boss: foreman.phase,
+      boss: boss.phase,
       screen: cd.ui.getState().screen,
-      squares: cd.game.view.stage.world?.covers(ex, ez),
+      squares,
     };
+  }, layer);
+
+test('through the Old Mine, past the Foreman, down to the ice and back up again', async ({ page }) => {
+  const problems = await open(page, '?manual');
+  const result = await tour(page, 1);
+  expect(result).toMatchObject({ places: 10, cold: 0, boss: 'won', screen: 'passage', squares: true });
+  expect(result.fallen).toBe(3);
+  expect(result.darkest).toBeGreaterThan(10);
+  const trip = await page.evaluate(async () => {
+    const cd = window.__cd;
+    if (!cd) throw new Error('no test access');
+    const { game } = cd;
+    const seen = [];
+    await cd.settle();
+    for (const camp of ['camp-foreman', 'camp-landing']) {
+      const { world } = game;
+      seen.push({
+        layer: world.layer,
+        won: world.realm?.bosses[0].record.won,
+        level: world.player.growth.charLevel,
+      });
+      if (world.layer === 2) {
+        // The first fire below has to be found before anybody can travel back to it.
+        const fire = world.realm?.camps.find((c) => c.spot.id === 'camp-landing')?.spot;
+        if (!fire) throw new Error('no fire');
+        await cd.go(fire.x, fire.z + 1.7);
+        cd.use();
+        cd.bot(0.5, { fight: false });
+        game.resume();
+      }
+      game.travel(camp);
+      await cd.settle();
+    }
+    seen.push({ layer: game.world.layer, screen: cd.ui.getState().screen });
+    return seen;
   });
+  expect(trip[0]).toMatchObject({ layer: 2, won: false });
+  expect(trip[1]).toMatchObject({ layer: 1, won: true, level: trip[0].level });
+  expect(trip[2]).toMatchObject({ layer: 2, screen: 'playing' });
+  expect(problems).toEqual([]);
+});
+
+test('through the Frost Caverns and past the Frost Warden: no errors, never a black picture', async ({
+  page,
+}) => {
+  const problems = await open(page, '?manual');
+  const result = await tour(page, 2);
   expect(result).toMatchObject({ places: 10, cold: 0, boss: 'won', screen: 'ending', squares: true });
-  expect(result.fallen).toHaveLength(3);
+  expect(result.fallen).toBe(3);
   expect(result.darkest).toBeGreaterThan(10);
   expect(problems).toEqual([]);
 });

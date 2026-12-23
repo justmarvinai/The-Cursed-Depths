@@ -1,7 +1,17 @@
 import { smoothstep } from '../../src/shared/math.ts';
 import { fbm, noise3 } from '../../src/shared/noise.ts';
 import { MINER, RIGS } from '../../src/shared/rigs.ts';
-import { box, capsule, ellipsoid, place, shape, shell, sphere, torus } from '../../src/shared/sdf.ts';
+import {
+  box,
+  capsule,
+  ellipsoid,
+  place,
+  shape,
+  shell,
+  sphere,
+  torus,
+  type Vec3,
+} from '../../src/shared/sdf.ts';
 import { add, arms, legs, mix, side } from '../lib/body.ts';
 import { M, vary } from '../lib/materials.ts';
 import { type Sculpt, Sculptor } from '../lib/sculpt.ts';
@@ -171,10 +181,17 @@ function frostMiner(): Sculpt {
       'kneeL',
       0,
     );
-  // Snow lies where it can
-  s.layer(SNOW, { relief: (x, y, z) => fbm(x * 22, y * 22, z * 22, 2) * 0.008, reliefMax: 0.008 })
-    .add(ellipsoid(add(side(1, P.arm), [0.01, 0.092, 0]), [0.075, 0.024, 0.075]), 'armL', 0.02)
-    .add(ellipsoid([0.01, 1.745, 0.075], [0.09, 0.024, 0.09]), 'head', 0.02);
+  // Snow lies where it can: heaps with ragged edges that have begun to slide
+  const heap = (d: Vec3): Vec3 => add(side(1, P.arm), d);
+  s.layer(SNOW, {
+    relief: (x, y, z) => fbm(x * 13, y * 13, z * 13, 3) * 0.02 + fbm(x * 40, y * 40, z * 40, 2) * 0.005,
+    reliefMax: 0.024,
+  })
+    .add(ellipsoid(heap([-0.01, 0.078, 0.01]), [0.07, 0.03, 0.055]), 'armL', 0.03)
+    .add(ellipsoid(heap([0.045, 0.058, -0.035]), [0.05, 0.028, 0.045]), 'armL', 0.03)
+    .add(ellipsoid([0.02, 1.734, 0.1], [0.078, 0.032, 0.07]), 'head', 0.03)
+    .add(ellipsoid([-0.05, 1.722, 0.04], [0.055, 0.03, 0.055]), 'head', 0.03)
+    .add(ellipsoid([0.066, 1.712, 0.05], [0.042, 0.026, 0.05]), 'head', 0.03);
   return {
     name: 'frostMiner',
     layers: s.layers,

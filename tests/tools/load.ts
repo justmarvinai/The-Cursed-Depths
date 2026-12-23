@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 
 /**
- * How much the graphics card has to draw: node tests/tools/load.ts [size] [place]
+ * How much the graphics card has to draw: node tests/tools/load.ts [size] [place] [layer]
  * Triangles do not depend on the size of the picture, only on its shape, so a small one saves time.
  * Visits every place of the open world while a bot fights, and prints the highest and the average load.
  * Needs a running dev server on port 5199. Two browsers share the work.
@@ -18,10 +18,10 @@ async function measure(part: number): Promise<void> {
     timeout: 100_000,
   });
   await page.evaluate(
-    async ([odd, only]) => {
+    async ([odd, only, layer]) => {
       const cd = window.__cd;
       if (!cd) throw new Error('no test access');
-      await cd.begin();
+      await cd.begin(false, 7, layer);
       const { world } = cd.game;
       const { realm } = world;
       if (!realm) throw new Error('no realm');
@@ -53,13 +53,13 @@ async function measure(part: number): Promise<void> {
             `${calls} calls  ${near} enemies  ${info.memory.geometries} meshes  +${(info.programs?.length ?? 0) - shaders} shaders`,
         );
       }
-      if (odd || only) return;
+      if (odd || only || layer > 1) return;
       await cd.village();
       for (let k = 0; k < 6; k++) cd.draw();
       const { triangles, calls } = info.render;
       console.log(`load ashfold        ${(triangles / 1e6).toFixed(2)} M  ${calls} calls`);
     },
-    [part, process.argv[3] ?? ''] as const,
+    [part, process.argv[3] ?? '', Number(process.argv[4] ?? 1)] as const,
   );
   await page.close();
 }

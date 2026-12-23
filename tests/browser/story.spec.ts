@@ -138,6 +138,10 @@ for (const rate of [44_100, 48_000, 96_000])
     await page.getByRole('button', { name: 'Wanderer' }).click();
     await expect(page.getByText('Skip')).toBeVisible({ timeout: 40_000 });
     await expect.poll(() => track(page), { timeout: 20_000 }).toBe('title');
+    // Those of the Frost Caverns arrive a little later.
+    await expect
+      .poll(() => page.evaluate(() => window.__cd?.game.audio.missing), { timeout: 60_000 })
+      .toBe(0);
     expect(problems).toEqual([]);
   });
 
