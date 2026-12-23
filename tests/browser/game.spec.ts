@@ -37,6 +37,14 @@ test('starts, moves, attacks, dashes and pauses with real keys', async ({ page }
   const problems = await open(page, FEW_PICTURES);
   await page.keyboard.press('Enter');
   await expect(page.getByText('Wave 1').first()).toBeVisible({ timeout: 20_000 });
+  // The interface: every ornament is drawn, and the mouse pointer is our own.
+  await expect(page.getByRole('meter', { name: 'Health' })).toHaveAttribute('aria-valuenow', '100');
+  const look = await page.evaluate(() => ({
+    missing: [...document.querySelectorAll('img')].filter((i) => !i.complete || !i.naturalWidth).length,
+    pointer: getComputedStyle(document.getElementById('ui') as HTMLElement).cursor,
+  }));
+  expect(look.missing).toBe(0);
+  expect(look.pointer).toContain('url(');
 
   // An empty room: being hit rightly interrupts a swing, and this test is only about the keys.
   await page.evaluate(() => {
@@ -194,6 +202,10 @@ test('settings are kept, keys can be changed', async ({ page }) => {
   await page.keyboard.press('KeyF');
   await page.getByRole('tab', { name: 'Game' }).click();
   await page.getByRole('button', { name: 'Off' }).click();
+  // Both ways out: the round button and Escape.
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByText('Press any key')).toBeVisible();
   await page.reload({ waitUntil: 'commit' });

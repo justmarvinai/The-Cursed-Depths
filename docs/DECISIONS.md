@@ -72,7 +72,12 @@ The owner tests, merges and manages Vercel. Agents only push to GitHub.
 _Accepted, 2026-12-22._
 Sculpting creates far more triangles than needed. meshoptimizer reduces them without losing the shape, and also makes the simple versions for shadows. It runs only at build time, so players never download it.
 
-## D15. Grenze Gotisch and Alegreya as fonts
+## D15. Pirata One and Manuale as fonts
 
-_Accepted, 2026-12-22._
-Both are open source (SIL OFL), come from the `@fontsource` packages and are served by us, so no request leaves our own address. Grenze Gotisch gives headlines an old, carved look and stays readable. Alegreya is a calm book typeface for everything else.
+_Accepted, 2026-12-23. Replaces Grenze Gotisch and Alegreya._
+Both are open source (SIL OFL), come from the `@fontsource` packages and are served by us, so no request leaves our own address. They are the closest free match to the pictures behind D16. Pirata One is only for titles, because its digits and the letter v are hard to read quickly.
+
+## D16. Interface in the "Dark Fantasy HUD" style, drawn by our own forge
+
+_Accepted, 2026-12-23, owner._
+The owner sent pictures of a commercial interface pack and asked for the same look, but only for elements this game needs. The pack itself is not used: D9 says that we make all art, and its files may not be copied. Instead `src/ui/forge` builds small low-poly solids and writes them as vector pictures when the page opens. This costs no download (about 270 KB of text, made in roughly 50 milliseconds), stays sharp at every size, and later screens can reuse every part.

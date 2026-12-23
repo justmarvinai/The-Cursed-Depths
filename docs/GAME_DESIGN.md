@@ -255,9 +255,9 @@ The spirit is evil. There is no twist that excuses it.
 
 ## 13. Interface
 
-- HUD: health, potions, dash cooldown, gold, XP, minimap, depth, boss health bar. It stays in the corners so the room is clear.
+- HUD: health, potions, dash cooldown, gold, XP, minimap, depth, boss health bar. Health, potions and dash are in the middle of the bottom edge, the rest stays in the corners. The camera keeps the hero above the bar.
 - Screens: title, settings, inventory and character, map, merchant, pause, records, run summary, credits.
-- Style: worn iron, parchment and candlelight. Every text is readable at 1280 x 720.
+- Style: carved iron and bone with red light from below, see ART_DIRECTION.md. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.
 - Accessibility: key rebinding, shake and flash sliders, text size, high-contrast telegraphs, separate volume sliders.
 

@@ -1,37 +1,34 @@
-@import "@fontsource/grenze-gotisch/latin-600.css";
-@import "@fontsource/alegreya/latin-500.css";
-@import "@fontsource/alegreya/latin-700.css";
-@import "@fontsource/alegreya/latin-500-italic.css";
-@import "@fontsource/alegreya-sc/latin-700.css";
+@import "@fontsource/pirata-one/latin-400.css";
+@import "@fontsource/manuale/latin-500.css";
+@import "@fontsource/manuale/latin-700.css";
+@import "@fontsource/manuale/latin-500-italic.css";
 
 :root {
-  --ink: #0a0708;
-  --iron: #35302f;
-  --iron-light: #6d6460;
-  --bone: #d8cbb2;
-  --bone-dim: #9c8f7b;
-  --candle: #e3a45c;
-  --blood: #b3261e;
-  --blood-dark: #5c0f10;
-  --curse: #a77bff;
-  --title: "Grenze Gotisch", "Alegreya", serif;
-  --text: "Alegreya", Georgia, serif;
-  --caps: "Alegreya SC", "Alegreya", Georgia, serif;
+  --bone: #e4ded2;
+  --bone-dim: #a39a94;
+  --gold: #e6b765;
+  --blood: #c4282e;
+  --title: "Pirata One", "Manuale", serif;
+  --text: "Manuale", Georgia, serif;
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
 }
-html,
-body {
+/* Everything is measured in rem, so the whole interface grows and shrinks with the window. Down to 1280 x 720 the
+   text stays at a readable size. In smaller windows it shrinks too, so that every button can still be reached. */
+html {
   height: 100%;
-  background: #050406;
-  overflow: hidden;
+  font-size: clamp(min(13px, 1.0156vw, 1.8056vh), min(0.8334vw, 1.4815vh), 48px);
 }
 body {
+  height: 100%;
+  background: #050304;
+  overflow: hidden;
   color: var(--bone);
-  font: 500 clamp(16px, 0.95vw, 22px) / 1.45 var(--text);
+  font: 500 max(min(15px, 1.154rem), 1.1rem) / 1.4 var(--text);
+  font-variant-numeric: lining-nums;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -51,9 +48,12 @@ body {
 /* The crosshair is a real mouse pointer, so it never lags behind the game. */
 #ui[data-screen="playing"] {
   cursor:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.75' stroke-width='4.5'%3E%3Cpath d='M18 4v8M18 24v8M4 18h8M24 18h8'/%3E%3C/g%3E%3Cg fill='none' stroke='%23f0e2c6' stroke-width='2'%3E%3Cpath d='M18 4.5v7M18 24.5v7M4.5 18h7M24.5 18h7'/%3E%3C/g%3E%3Cpath d='M18 14.6l3.4 3.4-3.4 3.4-3.4-3.4z' fill='%23f0e2c6' stroke='%23000' stroke-opacity='.75'/%3E%3C/svg%3E")
-    18 18,
+    var(--art-reticle) 18 18,
     crosshair;
+}
+
+#ui:is([data-screen="dead"], [data-screen="error"]) .overlay {
+  visibility: hidden;
 }
 
 /* Numbers and bars that follow the fighters */
@@ -69,9 +69,9 @@ body {
   top: 0;
   opacity: 0;
   will-change: transform;
-  font: 700 25px / 1 var(--caps);
+  font: 700 1.55rem / 1 var(--text);
   color: #fff4e0;
-  -webkit-text-stroke: 4px rgba(12, 6, 6, 0.86);
+  -webkit-text-stroke: 4px rgba(12, 5, 6, 0.9);
   paint-order: stroke fill;
 }
 .number.strong {
@@ -81,7 +81,7 @@ body {
   color: #ffb648;
 }
 .number.hurt {
-  color: #ff5a48;
+  color: #ff5148;
 }
 .number.heal {
   color: #86e88f;
@@ -106,11 +106,10 @@ body {
   color: #7fb4ff;
 }
 .number.word {
-  font-size: 19px;
-  letter-spacing: 0.02em;
+  font-size: 1.2rem;
 }
 .number.dull {
-  color: #b9aea0;
+  color: #b9b0aa;
 }
 .number.good {
   color: #ffd9a0;
@@ -119,45 +118,73 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  height: 7px;
+  width: calc(var(--wide) * 1rem);
+  height: 0.55rem;
   opacity: 0;
-  padding: 1px;
-  background: rgba(8, 5, 6, 0.86);
-  outline: 1px solid rgba(120, 104, 96, 0.5);
+  background: #0b0506;
+  box-shadow:
+    0 0 0 1px rgba(8, 4, 5, 0.9),
+    0 -2px 0 0 rgba(150, 141, 146, 0.85),
+    0 2px 0 0 rgba(112, 24, 28, 0.9);
   will-change: transform;
 }
 .enemy-bar > * {
   position: absolute;
-  inset: 1px;
+  inset: 0;
   transform-origin: left;
 }
 .enemy-bar span {
   display: none;
 }
+.enemy-bar i {
+  background: #f0d3a4;
+}
+.enemy-bar b {
+  background: linear-gradient(#e03a34, #a5161b);
+}
 .enemy-bar u {
-  height: 3px;
+  height: 45%;
   background: #6fa8ff;
   transform: scaleX(0);
 }
+/* Elites: an iron bar with points, a skull mark and a name. */
 .enemy-bar.elite {
-  height: 11px;
-  outline-color: #c9a05e;
+  height: 1.05rem;
+  background: none;
+  box-shadow: none;
+}
+.enemy-bar.elite::before,
+.enemy-bar.elite::after {
+  content: "";
+  position: absolute;
+}
+.enemy-bar.elite::before {
+  inset: 0;
+  border-image: var(--art-barFrame) 0 40 fill / 0 0.98rem;
+  scale: 1 1.25;
+}
+.enemy-bar.elite::after {
+  width: 2.3rem;
+  height: 2.3rem;
+  left: -1.2rem;
+  top: -0.62rem;
+  background: var(--art-eliteMark) center / contain no-repeat;
+}
+.enemy-bar.elite :is(i, b, u) {
+  inset: 0.31rem 0.42rem 0.31rem 0.5rem;
+}
+.enemy-bar.elite u {
+  height: 0.16rem;
 }
 .enemy-bar.elite span {
   display: block;
   inset: auto;
   left: 50%;
-  bottom: 11px;
+  bottom: 1.35rem;
   transform: translateX(-50%);
   white-space: nowrap;
-  font: 700 17px / 1 var(--caps);
-  color: #f2d9a8;
-  -webkit-text-stroke: 3px rgba(12, 6, 6, 0.86);
+  font: 700 1.12rem / 1 var(--text);
+  color: var(--bone);
+  -webkit-text-stroke: 3px rgba(12, 5, 6, 0.9);
   paint-order: stroke fill;
-}
-.enemy-bar i {
-  background: #e8cfa0;
-}
-.enemy-bar b {
-  background: linear-gradient(#cf3a2c, #8a1714);
 }

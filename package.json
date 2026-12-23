@@ -21,9 +21,8 @@
     "shots": "node tests/shots/shots.ts"
   },
   "dependencies": {
-    "@fontsource/alegreya": "^5.3.1",
-    "@fontsource/alegreya-sc": "^5.3.1",
-    "@fontsource/grenze-gotisch": "^5.3.1",
+    "@fontsource/manuale": "^5.3.1",
+    "@fontsource/pirata-one": "^5.3.1",
     "n8ao": "^2.1.2",
     "postprocessing": "^6.39.6",
     "react": "^19.3.1",

@@ -42,6 +42,7 @@ src/
     materials/  shaders and procedural textures
   audio/      sound recipes, which event makes which sound, mixer
   ui/         React: HUD, inventory, menus, dialogs
+    forge/      draws all ornaments of the interface as vector pictures
   input/      keyboard and mouse to actions, rebinding
   platform/   storage, fullscreen, quit. Browser now, Electron later.
   app/        start-up, screens, loading, room changes, the test bot

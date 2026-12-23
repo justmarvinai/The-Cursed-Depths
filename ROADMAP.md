@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestone 2 is finished and waits for your test. Milestone 3 starts after your approval.**
+**Status: milestone 2 is finished, now with the new interface look, and waits for your test. Milestone 3 starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 

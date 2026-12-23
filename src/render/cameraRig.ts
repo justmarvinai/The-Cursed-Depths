@@ -42,8 +42,9 @@ export class CameraRig {
     return clamp(x, -3.4, 3.4);
   }
 
+  /** Far enough down that the hero never stands behind the bar at the bottom of the screen. */
   private clampZ(z: number): number {
-    return clamp(z, -2.4, 1.9);
+    return clamp(z, -2.4, 3.4);
   }
 
   update(stage: Stage, x: number, z: number, aimX: number, aimZ: number, dt: number): void {

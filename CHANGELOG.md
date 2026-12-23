@@ -4,6 +4,29 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+### Changed
+
+The whole interface has a new look, following pictures chosen by the owner: carved iron and bone, red light from below, skulls, thorns and spears.
+
+- Health and dash are two glass orbs in the middle of the bottom edge. The skull below the health orb opens red eyes when health is low
+- Each potion on the belt has its own slot with a golden flask, which runs empty while drinking
+- The wave number sits in a red diamond with a horned skull, the slain enemies stand below
+- Banners hang between two spears. Elites have an iron bar with a skull mark
+- Title, loading, pause, settings, death, error and developer screens are rebuilt in the same style
+- New fonts: Pirata One for titles, Manuale for text
+- The interface grows with the window, also above Full HD, and shrinks in very small windows so that every button stays in reach
+- The camera goes a little further down, so the bar never hides the hero
+- The mouse pointer in a fight is a golden mark
+
+### Added
+
+- The forge (`src/ui/forge`): draws all ornaments as low-poly vector art when the page opens. `node tests/shots/sheet.ts` shows them on one sheet
+- A round button closes the settings
+
+### Fixed
+
+- The pictures in the README were missing on GitHub, because the folder was ignored by git
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

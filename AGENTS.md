@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestone 1 is approved and merged. Milestone 2 is finished and waits for the owner's test. Do not start milestone 3 before the owner approves it.** Update this section when that changes.
+**Milestone 1 is approved and merged. Milestone 2 is finished and merged, and gets a new interface look on request of the owner. Both wait for the owner's test. Do not start milestone 3 before the owner approves it.** Update this section when that changes.
 
 ## What we are building
 
@@ -36,6 +36,7 @@ npm run bake         # generate models (cached), or: node art/bake.ts hero
 npm run check        # types, lint, unit tests: run before every commit
 npm run test:browser # Playwright against dist, so build first
 npm run shots        # screenshots of models and the room
+node tests/shots/sheet.ts out.png  # all ornaments of the interface
 npm run format       # fix formatting
 npm run build        # production build, same as Vercel
 ```

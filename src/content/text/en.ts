@@ -58,6 +58,7 @@ export const TEXT = {
   restart: 'Start over',
   settings: 'Settings',
   back: 'Back',
+  close: 'Close',
   toTitle: 'Leave the mine',
   death: {
     title: 'You have fallen',

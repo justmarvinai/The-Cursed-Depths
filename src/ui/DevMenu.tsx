@@ -5,8 +5,8 @@ import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
 import { ELEMENTS } from '../content/hazards.ts';
 import { ROOM_LIST } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
+import css from './dev.module.css';
 import { useUi } from './store.ts';
-import css from './ui.module.css';
 
 /** Tools for testing. Not part of the finished game, so its words live here and not in the text file. */
 export function DevMenu({ game }: { game: Game }) {
@@ -27,7 +27,7 @@ export function DevMenu({ game }: { game: Game }) {
     refresh((n) => n + 1);
   };
   const button = (label: string, action: () => void, on?: boolean) => (
-    <button key={label} type="button" className={css.choice} aria-pressed={on} onClick={action}>
+    <button key={label} type="button" aria-pressed={on} onClick={action}>
       {label}
     </button>
   );
@@ -60,7 +60,7 @@ export function DevMenu({ game }: { game: Game }) {
         <dt>Seed</dt>
         <dd>{world.seed}</dd>
       </dl>
-      <div className={css.devRow}>
+      <div className={css.row}>
         {button(
           'God mode',
           cheat(() => {
@@ -87,10 +87,10 @@ export function DevMenu({ game }: { game: Game }) {
           world.cheats.endlessPotions,
         )}
       </div>
-      <div className={css.devGrid}>
+      <div className={css.grid}>
         {ENEMY_KINDS.map((k) => button(TEXT.enemy[k], spawn(k, elite ? 1 : ENEMIES[k].packSize)))}
       </div>
-      <label className={css.devRow}>
+      <label className={css.row}>
         Spawn as
         <select value={elite} onChange={(e) => setElite(e.target.value as EliteModifier | '')}>
           <option value="">normal</option>
@@ -101,7 +101,7 @@ export function DevMenu({ game }: { game: Game }) {
           ))}
         </select>
       </label>
-      <label className={css.devRow}>
+      <label className={css.row}>
         Room
         <select value={world.template.id} onChange={(e) => cheat(() => game.visit(e.target.value))()}>
           {ROOM_LIST.map((r) => (
@@ -111,7 +111,7 @@ export function DevMenu({ game }: { game: Game }) {
           ))}
         </select>
       </label>
-      <div className={css.devRow}>
+      <div className={css.row}>
         {ELEMENTS.map((el) =>
           button(
             el,
@@ -122,7 +122,7 @@ export function DevMenu({ game }: { game: Game }) {
           ),
         )}
       </div>
-      <div className={css.devRow}>
+      <div className={css.row}>
         {button(
           'Waves',
           cheat(() => {
@@ -144,7 +144,7 @@ export function DevMenu({ game }: { game: Game }) {
           view.debug.mesh.visible,
         )}
       </div>
-      <div className={css.devRow}>
+      <div className={css.row}>
         <input
           type="number"
           min={1}
@@ -161,7 +161,7 @@ export function DevMenu({ game }: { game: Game }) {
           }),
         )}
       </div>
-      <div className={css.devRow}>
+      <div className={css.row}>
         <input
           type="number"
           value={seed}
@@ -171,7 +171,7 @@ export function DevMenu({ game }: { game: Game }) {
         />
         {button('Start seed', () => game.start(Number(seed) || 1))}
       </div>
-      <div className={css.devRow}>
+      <div className={css.row}>
         {[0.1, 0.25, 0.5, 1].map((t) =>
           button(
             `${t}×`,

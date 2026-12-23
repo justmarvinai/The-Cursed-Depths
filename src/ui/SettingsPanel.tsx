@@ -2,6 +2,8 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { TEXT } from '../content/text/en.ts';
 import { isFullscreen, onFullscreenChange, toggleFullscreen } from '../platform/display.ts';
 import { ACTIONS, type Action, KEY_PRESETS, type KeyPreset, type Settings } from '../save/settings.ts';
+import { Art } from './art.tsx';
+import { Embers, Panel } from './Ornaments.tsx';
 import { useUi } from './store.ts';
 import css from './ui.module.css';
 
@@ -194,10 +196,19 @@ function Keys() {
 export function SettingsPanel() {
   const set = useUi((s) => s.set);
   const [tab, setTab] = useState<Tab>('picture');
+  const close = (): void => set({ settingsOpen: false });
   return (
-    <div className={`${css.screen} ${css.shade}`}>
-      <section className={css.panel} role="dialog" aria-label={TEXT.settings}>
-        <h2>{TEXT.settings}</h2>
+    <div className={`${css.screen} ${css.dusk}`}>
+      <Embers />
+      <Panel
+        title={TEXT.settings}
+        className={css.settings}
+        corner={
+          <button type="button" className={css.closer} aria-label={TEXT.close} onClick={close}>
+            <Art name="closer" />
+          </button>
+        }
+      >
         <div className={css.tabs} role="tablist">
           {(Object.keys(TEXT.tabs) as Tab[]).map((t) => (
             <button
@@ -212,6 +223,7 @@ export function SettingsPanel() {
             </button>
           ))}
         </div>
+        <hr className={css.divider} />
         <div className={css.rows}>
           {tab === 'picture' && <Picture />}
           {tab === 'sound' && (
@@ -230,15 +242,11 @@ export function SettingsPanel() {
           {tab === 'keys' && <Keys />}
         </div>
         <div className={css.panelFoot}>
-          <button
-            type="button"
-            className={`${css.button} ${css.small}`}
-            onClick={() => set({ settingsOpen: false })}
-          >
+          <button type="button" className={css.button} onClick={close}>
             {TEXT.back}
           </button>
         </div>
-      </section>
+      </Panel>
     </div>
   );
 }
