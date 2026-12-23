@@ -6,6 +6,7 @@ import { ModelLibrary } from '../render/models/library.ts';
 
 /**
  * Developer page for judging models: `?view=hero`. Several models: `?view=rat,miner`.
+ * Pieces that belong together: `?view=hero+hood+chain-chest`.
  * Shows each from the front, side, back and from the game camera.
  */
 export async function startViewer(params: URLSearchParams): Promise<void> {
@@ -25,17 +26,26 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   scene.environmentIntensity = 0.9;
   const material = createSculptMaterial(detail, 0.4);
 
-  const names = (params.get('view') ?? '').split(',').filter((n) => library.has(n));
+  const names = (params.get('view') ?? '')
+    .split(',')
+    .map((group) => group.split(/[+ ]/).filter((n) => library.has(n)))
+    .filter((group) => group.length > 0);
   const views = names.length > 1 ? [0.5] : [0, -Math.PI / 2, Math.PI, 0.6];
   const items = names.flatMap((n) => views.map((yaw) => ({ n, yaw })));
   const box = new THREE.Box3();
   let height = 0.1;
   let width = 0.1;
+  const boundsOf = (group: string[]): THREE.Box3 => {
+    const all = new THREE.Box3();
+    for (const n of group) {
+      const g = library.get(n).geometry;
+      g.computeBoundingBox();
+      if (g.boundingBox) all.union(g.boundingBox);
+    }
+    return all;
+  };
   for (const n of names) {
-    const g = library.get(n).geometry;
-    g.computeBoundingBox();
-    if (!g.boundingBox) continue;
-    box.copy(g.boundingBox);
+    box.copy(boundsOf(n));
     height = Math.max(height, box.max.y - box.min.y);
     width = Math.max(width, Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) * 0.86);
   }
@@ -44,10 +54,13 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   const renderAll = (): void => {
     renderer.setScissorTest(true);
     items.forEach((item, i) => {
-      const g = library.get(item.n).geometry;
-      const b = g.boundingBox ?? box;
-      const mesh = new THREE.Mesh(g, material);
-      mesh.castShadow = mesh.receiveShadow = true;
+      const b = boundsOf(item.n);
+      const mesh = new THREE.Group();
+      for (const n of item.n) {
+        const part = new THREE.Mesh(library.get(n).geometry, material);
+        part.castShadow = part.receiveShadow = true;
+        mesh.add(part);
+      }
       mesh.rotation.y = item.yaw;
       const world = scene.clone(false);
       world.environment = scene.environment;

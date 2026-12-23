@@ -40,7 +40,7 @@ const RAD = Math.PI / 180;
 /** Decides how a human body moves: gait, foot placement, attacks, blending and reactions. */
 export class HumanAnimator {
   readonly solver: HumanSolver;
-  readonly style: HumanStyle;
+  style: HumanStyle;
   private readonly pose: Pose = makePose({});
   private readonly walk: Pose = makePose({});
   private readonly clipPose: Pose = makePose({});
@@ -69,6 +69,7 @@ export class HumanAnimator {
   constructor(style: HumanStyle) {
     this.style = style;
     this.solver = new HumanSolver(style.proportions, style.gripLength);
+    this.solver.dual = style.dual ?? false;
     this.shown.set(style.stance);
     const foot = (side: 1 | -1, out: FootTarget): Foot => ({
       side,
@@ -82,6 +83,15 @@ export class HumanAnimator {
       out,
     });
     this.feet = [foot(-1, this.solver.footR), foot(1, this.solver.footL)];
+  }
+
+  /** Another weapon: another way to stand, run and strike. The body blends over. */
+  change(style: HumanStyle): void {
+    if (style === this.style) return;
+    this.style = style;
+    this.solver.gripLength = style.gripLength;
+    this.solver.dual = style.dual ?? false;
+    this.key = '';
   }
 
   /** Forget the past. Used when a body from the pool gets a new life. */
@@ -130,6 +140,10 @@ export class HumanAnimator {
     sampleClip(this.scratch, c, phase);
     this.addLegs(this.scratch);
     this.solver.solve(this.scratch);
+  }
+  /** How far the body had turned on its heel at that moment. */
+  spinAt(): number {
+    return this.scratch[P.spin];
   }
 
   update(input: HumanInput, dt: number): void {

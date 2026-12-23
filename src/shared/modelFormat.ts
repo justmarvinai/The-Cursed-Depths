@@ -1,6 +1,15 @@
 /** How baked models are stored: a small JSON header followed by the raw vertex data. */
 
-export const DETAIL = { stone: 0, cloth: 1, leather: 2, wood: 3, metal: 4, skin: 5, none: 6 } as const;
+export const DETAIL = {
+  stone: 0,
+  cloth: 1,
+  leather: 2,
+  wood: 3,
+  metal: 4,
+  skin: 5,
+  none: 6,
+  mail: 7,
+} as const;
 export type DetailKind = keyof typeof DETAIL;
 
 export interface ModelHeader {

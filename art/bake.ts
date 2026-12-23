@@ -70,7 +70,10 @@ async function main(): Promise<void> {
   for (const file of list('art/models')) {
     const path = join(ROOT, file);
     const { MODELS } = (await import(path)) as { MODELS: Record<string, () => Sculpt> };
-    const hash = createHash('sha1').update(baseHash).update(read(file)).digest('hex').slice(0, 12);
+    const text = read(file);
+    const key = createHash('sha1').update(baseHash).update(text);
+    for (const [, part] of text.matchAll(/from '\.\.\/(parts\/\w+\.ts)'/g)) key.update(read(`art/${part}`));
+    const hash = key.digest('hex').slice(0, 12);
     for (const name of Object.keys(MODELS)) {
       wanted.add(`${name}.bin`);
       if (only.length > 0 && !only.includes(name)) continue;

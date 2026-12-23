@@ -8,6 +8,7 @@ const LIFE = 0.26;
 
 interface Ghost {
   mesh: THREE.SkinnedMesh;
+  head: THREE.SkinnedMesh;
   matrices: Float32Array;
   material: THREE.ShaderMaterial;
   age: number;
@@ -19,7 +20,7 @@ export class Ghosts {
   private readonly ghosts: Ghost[] = [];
   private next = 0;
 
-  constructor(model: LoadedModel) {
+  constructor(model: LoadedModel, hood: LoadedModel) {
     for (let i = 0; i < COUNT; i++) {
       const matrices = new Float32Array(model.bones.length * 16);
       const material = new THREE.ShaderMaterial({
@@ -49,8 +50,13 @@ export class Ghosts {
       mesh.matrixAutoUpdate = false;
       mesh.visible = false;
       mesh.renderOrder = 7;
-      this.group.add(mesh);
-      this.ghosts.push({ mesh, matrices, material, age: LIFE });
+      const head = createSkinned(hood, material, matrices, mesh.skeleton);
+      head.castShadow = head.receiveShadow = false;
+      head.matrixAutoUpdate = false;
+      head.visible = false;
+      head.renderOrder = 7;
+      this.group.add(mesh, head);
+      this.ghosts.push({ mesh, head, matrices, material, age: LIFE });
     }
   }
 
@@ -58,8 +64,10 @@ export class Ghosts {
     const g = this.ghosts[this.next];
     this.next = (this.next + 1) % COUNT;
     hero.copyPose(g.matrices, g.mesh.matrix);
-    g.mesh.matrixWorldNeedsUpdate = true;
-    g.mesh.visible = true;
+    g.head.geometry = hero.wardrobe.head.geometry;
+    g.head.matrix.copy(g.mesh.matrix);
+    g.mesh.matrixWorldNeedsUpdate = g.head.matrixWorldNeedsUpdate = true;
+    g.mesh.visible = g.head.visible = true;
     g.age = 0;
   }
 
@@ -67,7 +75,7 @@ export class Ghosts {
     for (const g of this.ghosts) {
       if (!g.mesh.visible) continue;
       g.age += dt;
-      g.mesh.visible = g.age < LIFE;
+      g.mesh.visible = g.head.visible = g.age < LIFE;
       g.material.uniforms.uPower.value = (1 - g.age / LIFE) ** 1.5;
     }
   }

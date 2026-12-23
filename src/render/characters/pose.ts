@@ -4,10 +4,11 @@
  * Angles are in degrees, 0 looks forward, negative is the character's right. Heights are metres.
  */
 const KEYS = [
-  /** Whole body: lift, tip forward, tip sideways. */
+  /** Whole body: lift, tip forward, tip sideways, turn on the heel. */
   'lift',
   'tip',
   'tilt',
+  'spin',
   'hipX',
   'hipY',
   'hipZ',
@@ -33,6 +34,9 @@ const KEYS = [
   'leftA',
   'leftR',
   'leftH',
+  /** Direction of a second weapon in the left hand. */
+  'offA',
+  'offE',
   /** Where the feet want to stand. */
   'footRX',
   'footRZ',
@@ -45,7 +49,7 @@ export type PoseValues = Partial<Record<PoseKey, number>>;
 export type Pose = Float32Array;
 export const P = Object.fromEntries(KEYS.map((k, i) => [k, i])) as Record<PoseKey, number>;
 export const POSE_SIZE = KEYS.length;
-const WRAPPED: ReadonlySet<number> = new Set([P.bladeA, P.handA]);
+const WRAPPED: ReadonlySet<number> = new Set([P.bladeA, P.handA, P.offA, P.spin]);
 
 export const makePose = (values: PoseValues, base?: Pose): Pose => {
   const pose = base ? base.slice() : new Float32Array(POSE_SIZE);

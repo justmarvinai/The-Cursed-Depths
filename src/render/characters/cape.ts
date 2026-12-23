@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp } from '../../shared/math.ts';
+import { angleDelta, clamp } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
 
 const COLS = 9;
@@ -120,23 +120,44 @@ export class Cape {
     }
     const first = this.anchors[4];
     if (!this.ready || first.distanceTo(this.lastAnchors[4]) > 2.5) this.drop();
-    // The cloth takes part in the body's movement. Without this, a sudden stop would throw it over the head.
-    const share = 0.5;
-    const mx = (first.x - this.lastAnchors[4].x) * share;
-    const mz = (first.z - this.lastAnchors[4].z) * share;
-    if (Math.hypot(mx, mz) < 1)
-      for (let i = COLS; i < COLS * ROWS; i++) {
-        this.now[i * 3] += mx;
-        this.now[i * 3 + 2] += mz;
-        this.old[i * 3] += mx;
-        this.old[i * 3 + 2] += mz;
-      }
+    this.follow();
     this.carry = Math.min(this.carry + dt, 1 / 20);
     const h = 1 / 120;
     const count = Math.floor(this.carry / h);
     this.carry -= count * h;
     for (let s = 1; s <= count; s++) this.substep(h, s / count, body);
     this.refine();
+  }
+
+  /**
+   * The cloth takes part in the body's movement. Without this, a sudden stop would throw it over
+   * the head, and a turn on the heel would wrap it around the face.
+   */
+  private follow(): void {
+    const { now, old } = this;
+    const a = this.lastAnchors[4];
+    const b = this.anchors[4];
+    const mx = (b.x - a.x) * 0.5;
+    const my = (b.y - a.y) * 0.75;
+    const mz = (b.z - a.z) * 0.5;
+    if (Math.hypot(mx, mz) > 1) return;
+    const [l0, r0] = [this.lastAnchors[0], this.lastAnchors[COLS - 1]];
+    const [l1, r1] = [this.anchors[0], this.anchors[COLS - 1]];
+    const turn = angleDelta(Math.atan2(r0.x - l0.x, r0.z - l0.z), Math.atan2(r1.x - l1.x, r1.z - l1.z));
+    // Small turns stay soft, quick ones carry the cloth along.
+    const k = turn * clamp(Math.abs(turn) * 9 - 0.35, 0, 0.86);
+    const sin = Math.sin(k);
+    const cos = Math.cos(k);
+    for (let i = COLS; i < COLS * ROWS; i++) {
+      const o = i * 3;
+      for (const p of [now, old]) {
+        const x = p[o] - a.x;
+        const z = p[o + 2] - a.z;
+        p[o] = a.x + x * cos + z * sin + mx;
+        p[o + 1] += my;
+        p[o + 2] = a.z - x * sin + z * cos + mz;
+      }
+    }
   }
 
   private drop(): void {

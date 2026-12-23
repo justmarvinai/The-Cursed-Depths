@@ -28,6 +28,7 @@ export class Effects {
   private readonly realm: RealmEffects;
   private readonly bubbles = new Bubbles();
   private readonly trail = new SwordTrail();
+  private readonly offTrail = new SwordTrail();
   private readonly enemyTrails = [new SwordTrail(), new SwordTrail(), new SwordTrail()];
   private readonly trailOwners = [-1, -1, -1];
   private readonly ghosts: Ghosts;
@@ -46,8 +47,8 @@ export class Effects {
     this.fx = new Emitter(library, material, crystal, lights, camera, amount);
     this.hazards = new HazardEffects(this.fx);
     this.realm = new RealmEffects(this.fx);
-    this.ghosts = new Ghosts(library.get('hero'));
-    this.group.add(this.fx.group, this.trail.mesh, this.ghosts.group, this.bubbles.group);
+    this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
+    this.group.add(this.fx.group, this.trail.mesh, this.offTrail.mesh, this.ghosts.group, this.bubbles.group);
     for (const t of this.enemyTrails) this.group.add(t.mesh);
   }
 
@@ -55,6 +56,7 @@ export class Effects {
     this.fx.clear();
     this.hazards.clear();
     this.trail.clear();
+    this.offTrail.clear();
     for (const t of this.enemyTrails) t.clear();
     this.trailOwners.fill(-1);
   }
@@ -66,10 +68,10 @@ export class Effects {
       case 'swing': {
         this.freshSwing = true;
         const heavy = e.weight === 'heavy';
-        this.trail.start(
-          heavy ? 0xffe2b0 : e.weight === 'finisher' ? 0xf4ecff : 0xcfe0ff,
-          heavy ? 1.7 : e.weight === 'finisher' ? 1.35 : 1,
-        );
+        const color = heavy ? 0xffe2b0 : e.weight === 'finisher' ? 0xf4ecff : 0xcfe0ff;
+        const power = heavy ? 1.7 : e.weight === 'finisher' ? 1.35 : 1;
+        this.trail.start(color, power);
+        this.offTrail.start(color, power);
         if (heavy) {
           camera.kick(e.facing, 0.12);
           fx.dust(e.x, 0.05, e.z, 6, 0.5, 2.2, 0.3);
@@ -342,6 +344,7 @@ export class Effects {
 
   heroTrail(hero: HeroActor): void {
     this.trail.add(hero.trail, hero.trailCount, this.freshSwing);
+    if (hero.dual) this.offTrail.add(hero.offTrail, hero.trailCount, this.freshSwing);
     if (hero.trailCount > 0) this.freshSwing = false;
   }
 
@@ -387,6 +390,7 @@ export class Effects {
     this.bubbles.update(world, alpha, dt);
     this.fx.update(dt);
     this.trail.update(dt);
+    this.offTrail.update(dt);
     for (const t of this.enemyTrails) t.update(dt);
     this.ghosts.update(dt);
   }
