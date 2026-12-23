@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FEW_PICTURES, open, playing } from './helpers.ts';
+import { FEW_PICTURES, mine, open, playing } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
 
@@ -7,9 +7,7 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
   page,
 }) => {
   const problems = await open(page, FEW_PICTURES);
-  await page.getByRole('button', { name: 'New game' }).click();
-  await page.getByRole('button', { name: 'Wanderer' }).click();
-  await playing(page);
+  await mine(page);
 
   // The developer menu lays exact pieces in front of the hero.
   const drop = async (piece: string, rarity: string): Promise<void> => {
@@ -73,9 +71,7 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
 
 test('the trader sells and buys, and says goodbye', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);
-  await page.getByRole('button', { name: 'New game' }).click();
-  await page.getByRole('button', { name: 'Wanderer' }).click();
-  await playing(page);
+  await mine(page);
   await page.evaluate(async () => {
     const cd = window.__cd;
     const spot = cd?.game.world.realm?.trader?.spot;

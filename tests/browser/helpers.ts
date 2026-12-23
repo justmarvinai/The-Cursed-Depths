@@ -36,6 +36,12 @@ export const playing = (page: Page) =>
     .poll(() => page.evaluate(() => window.__cd?.ui.getState().screen), { timeout: 40_000 })
     .toBe('playing');
 
+/** A new game at the first camp. The village before it has a test of its own. */
+export async function mine(page: Page, hard = false): Promise<void> {
+  await page.evaluate((h) => window.__cd?.begin(h), hard);
+  await playing(page);
+}
+
 /** Waves in a small room, chosen in the title menu. */
 export async function practice(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Practice' }).click();

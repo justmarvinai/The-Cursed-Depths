@@ -1,16 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
-import { FEW_PICTURES, open, player, playing } from './helpers.ts';
+import { FEW_PICTURES, mine, open, player, playing } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
-
-/** With the keyboard alone: the first entry of every menu is ready. */
-async function newGame(page: Page, hard = false): Promise<void> {
-  await page.getByRole('button', { name: 'New game' }).focus();
-  await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: hard ? 'One life' : 'Wanderer' }).focus();
-  await page.keyboard.press('Enter');
-  await playing(page);
-}
 
 /** Puts the hero somewhere and waits until the surroundings are built. */
 const go = (page: Page, x: number, z: number) =>
@@ -22,7 +13,7 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
   page,
 }) => {
   const problems = await open(page, FEW_PICTURES);
-  await newGame(page);
+  await mine(page);
   await expect(page.getByText('Old Adit').first()).toBeVisible();
   const before = await player(page);
   await page.keyboard.down('KeyD');
@@ -83,7 +74,7 @@ test('death: a wanderer wakes at the last fire, one life is really over', async 
     });
     await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeVisible({ timeout: 45_000 });
   };
-  await newGame(page);
+  await mine(page);
   await fall();
   await expect(page.getByText('The mine keeps 25 gold.')).toBeVisible();
   await page.waitForTimeout(600);
@@ -96,7 +87,7 @@ test('death: a wanderer wakes at the last fire, one life is really over', async 
 
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Leave the mine' }).click();
-  await newGame(page, true);
+  await mine(page, true);
   await fall();
   await page.getByRole('button', { name: 'Back to the title' }).click();
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 30_000 });
@@ -106,7 +97,7 @@ test('death: a wanderer wakes at the last fire, one life is really over', async 
 
 test('a lost graphics card pauses the game and the picture comes back', async ({ page }) => {
   await open(page);
-  await newGame(page);
+  await mine(page);
   await page.evaluate(() => {
     const gl = window.__cd?.game.view.stage.renderer.getContext();
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
@@ -119,7 +110,9 @@ test('a lost graphics card pauses the game and the picture comes back', async ({
   await expect.poll(() => page.evaluate(() => window.__cd?.game.world.time)).toBeGreaterThan(before);
 });
 
-test('through all nine places and down to the shaft: no errors, never a black picture', async ({ page }) => {
+test('through all ten places, past the Foreman and down the shaft: no errors, never a black picture', async ({
+  page,
+}) => {
   const problems = await open(page, '?manual');
   const result = await page.evaluate(async () => {
     const cd = window.__cd;
@@ -155,6 +148,12 @@ test('through all nine places and down to the shaft: no errors, never a black pi
       for (let k = 0; k < pixels.length; k += 4) sum += pixels[k];
       darkest = Math.min(darkest, sum / (w * h));
     }
+    // The hall of the Foreman was the last place, so he is awake by now.
+    const [foreman] = realm.bosses;
+    await cd.go(foreman.spot.x, foreman.spot.z + 5);
+    if (foreman.body) foreman.body.health = 30;
+    cd.bot(60, { until: () => foreman.phase === 'won' });
+    cd.bot(3, { fight: false });
     const [ex, ez] = realm.data.exit;
     await cd.go(ex, ez + 2.4);
     cd.use();
@@ -163,12 +162,13 @@ test('through all nine places and down to the shaft: no errors, never a black pi
       darkest,
       fallen,
       places: realm.visited.size,
-      fires: realm.camps.filter((c) => c.done).length,
+      cold: realm.camps.filter((c) => !c.done).length,
+      boss: foreman.phase,
       screen: cd.ui.getState().screen,
       squares: cd.game.view.stage.world?.covers(ex, ez),
     };
   });
-  expect(result).toMatchObject({ places: 9, fires: 5, screen: 'ending', squares: true });
+  expect(result).toMatchObject({ places: 10, cold: 0, boss: 'won', screen: 'ending', squares: true });
   expect(result.fallen).toHaveLength(3);
   expect(result.darkest).toBeGreaterThan(10);
   expect(problems).toEqual([]);

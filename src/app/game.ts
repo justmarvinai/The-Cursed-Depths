@@ -446,6 +446,8 @@ export class Game {
     this.input.release();
     this.input.enabled = true;
     set({ screen: 'playing', scene: { line: '', out: true } });
+    // The black bars leave first.
+    this.later = { time: 0.8, go: () => announce(TEXT.places.ashfold, 'place') };
   }
 
   /** The way in has come down. The game goes on inside. */

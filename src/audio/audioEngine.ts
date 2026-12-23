@@ -5,6 +5,7 @@ import { Air } from './air.ts';
 import { Mixer, type Volumes, type Weather } from './mixer.ts';
 import { Conductor, type Stage } from './music/conductor.ts';
 import { Music } from './music/player.ts';
+import type { TrackName } from './music/scores.ts';
 import { type PlayOptions, react } from './reactions.ts';
 import { Samples } from './samples.ts';
 import { SOUNDS, type SoundDef, type SoundName } from './sounds.ts';
@@ -104,6 +105,11 @@ export class AudioEngine {
     this.stage = stage;
     this.weather.dull = stage === 'death';
     this.level(0.5);
+  }
+
+  /** The piece of music that plays now. */
+  get playing(): TrackName | null {
+    return this.music?.track ?? null;
   }
 
   private level(time: number): void {
