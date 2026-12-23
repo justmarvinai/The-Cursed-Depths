@@ -4,7 +4,7 @@ import type { World } from '../sim/world.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 
 /** What the game has to do after an event, beyond showing a message. */
-export type Consequence = 'camp' | 'found' | 'ending' | 'save' | 'victory' | null;
+export type Consequence = 'camp' | 'trader' | 'found' | 'ending' | 'save' | 'victory' | null;
 
 /** Turns what happens in the open world into words for the player. */
 export function tell(e: SimEvent, world: World): Consequence {
@@ -19,6 +19,13 @@ export function tell(e: SimEvent, world: World): Consequence {
       return 'save';
     case 'rest':
       return 'camp';
+    case 'trader':
+      return 'trader';
+    case 'lootTaken':
+    case 'levelUp':
+    case 'bought':
+    case 'sold':
+      return 'save';
     case 'travel':
       announce(TEXT.camps[e.camp] ?? '', 'place', TEXT.places[realm.place.id] ?? '');
       return 'save';
@@ -49,8 +56,8 @@ export function tell(e: SimEvent, world: World): Consequence {
     case 'descend':
       return 'ending';
     case 'upgrade': {
-      const { set, trades } = useUi.getState();
-      set({ trades: trades + 1 });
+      const { set, changes } = useUi.getState();
+      set({ changes: changes + 1 });
       return 'save';
     }
     default:

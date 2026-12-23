@@ -16,10 +16,10 @@ import { CAPS, LEVEL, xpFor } from '../../src/content/progress.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { Rng } from '../../src/shared/rng.ts';
 import { Growth } from '../../src/sim/entities/growth.ts';
-import { breakDown, equip, isUpgrade, raise, statsWith, takeOff } from '../../src/sim/items/actions.ts';
+import { breakDown, equip, isBetter, raise, statsWith, takeOff } from '../../src/sim/items/actions.ts';
 import { Gear } from '../../src/sim/items/gear.ts';
 import { makeUnique, priceOf, rollItem } from '../../src/sim/items/roll.ts';
-import { reductionOf, strengthOf, toughnessOf } from '../../src/sim/items/stats.ts';
+import { reductionOf } from '../../src/sim/items/stats.ts';
 import { emptyWorld } from './helpers.ts';
 
 let next = 1000;
@@ -224,11 +224,11 @@ describe('what equipment does', () => {
 
   it('finds out whether something is better', () => {
     const w = emptyWorld();
-    expect(isUpgrade(w, piece('longsword', { level: 5 }), strengthOf)).toBe(true);
-    expect(
-      isUpgrade(w, piece('ring', { affixes: [{ stat: 'armour', value: 30 }] }), (s) => toughnessOf(s, 1)),
-    ).toBe(true);
-    expect(isUpgrade(w, piece('charm'), strengthOf)).toBe(false);
+    expect(isBetter(w, piece('longsword', { level: 5 }))).toBe(true);
+    expect(isBetter(w, piece('ring', { affixes: [{ stat: 'armour', value: 30 }] }))).toBe(true);
+    expect(isBetter(w, piece('charm'))).toBe(false);
+    // Harder blows are no gain if they cost most of the armour.
+    expect(isBetter(w, piece('leather-chest', { level: 1 }))).toBe(false);
   });
 
   it('knows a fixed bonus for every unique piece', () => {

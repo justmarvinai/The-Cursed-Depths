@@ -45,4 +45,6 @@ export const POWERS = {
   canary: { slow: 0.6 },
   /** Finishers leave a small charge that hurts only enemies. */
   powder: { fuse: 0.9, damage: 0.8 },
+  /** Metres around the hero in which the map shows hidden things. */
+  lamp: { reach: 40 },
 } as const;

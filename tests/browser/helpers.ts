@@ -39,5 +39,6 @@ export const playing = (page: Page) =>
 /** Waves in a small room, chosen in the title menu. */
 export async function practice(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Practice' }).click();
+  await page.getByRole('button', { name: 'Longsword' }).click();
   await playing(page);
 }

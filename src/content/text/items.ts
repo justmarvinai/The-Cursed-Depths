@@ -114,7 +114,7 @@ export const ITEM_TEXT = {
     resistPoison: 'poison resistance',
     resistShadow: 'shadow resistance',
     guard: 'less damage taken',
-    lowGuard: 'less damage below 30 % health',
+    lowGuard: 'less damage below 30% health',
     moveSpeed: 'movement speed',
     dashCooldown: 'faster dash recovery',
     potion: 'potion strength',
@@ -127,7 +127,7 @@ export const ITEM_TEXT = {
   unique: {
     'boots-of-the-wind': {
       name: 'Boots of the Wind',
-      effect: 'The first hit after a dash deals 25 % more damage.',
+      effect: 'The first hit after a dash deals 25% more damage.',
       story: 'The messenger ran so fast that the bad news never caught up.',
     },
     'ring-of-blood': {
@@ -137,7 +137,7 @@ export const ITEM_TEXT = {
     },
     'gloves-of-rage': {
       name: 'Gloves of Rage',
-      effect: 'An unbroken combo adds up to 15 % more attack speed.',
+      effect: 'An unbroken combo adds up to 15% more attack speed.',
       story: 'He hit the rock until the rock gave up.',
     },
     'helm-of-the-guardian': {
@@ -176,22 +176,21 @@ export const ITEM_TEXT = {
   empty: 'Empty',
   wornNow: 'Worn now',
   difference: 'If you wear this',
+  instead: (name: string): string => `Instead of ${name}`,
   attack: 'Attack',
   toughness: 'Toughness',
-  same: 'No change',
-  equip: 'Put on',
-  takeOff: 'Take off',
-  breakOne: (gold: number): string => `Break down for ${gold} gold`,
-  drop: 'Leave it here',
+  same: 'the same',
   sort: 'Sort',
-  breakCommon: 'Break down all common pieces',
+  breakCommon: 'Break down common pieces',
   breakConfirm: (count: number, gold: number): string => `Break down ${count} for ${gold} gold?`,
   nothingCommon: 'No common pieces',
   bagFull: 'Your bag is full',
   better: 'Better than what you wear',
   hints: {
     equip: 'click to put on',
-    break: 'Shift and click to break down',
+    second: 'right click for the second place',
+    break: (gold: number): string => `Shift and click to break down for ${gold} gold`,
+    ground: 'drag out of the window to leave it here',
     off: 'click to take off',
     sell: 'click to sell',
     buy: 'click to buy',
@@ -202,13 +201,14 @@ export const ITEM_TEXT = {
   levelUpHint: (points: number, key: string): string =>
     `${points === 1 ? '1 point' : `${points} points`} to spend, press ${key}`,
   xp: (xp: number, needed: number): string => `${xp} of ${needed} experience`,
+  attributes: 'Attributes',
   points: (n: number): string => (n === 1 ? '1 point to spend' : `${n} points to spend`),
   attribute: {
-    strength: { name: 'Strength', effect: '+3 % damage' },
-    vitality: { name: 'Vitality', effect: '+5 % health' },
-    agility: { name: 'Agility', effect: '+0.8 % movement speed' },
-    dexterity: { name: 'Dexterity', effect: '+0.6 % critical chance' },
-    resistance: { name: 'Resistance', effect: '0.6 % less damage taken' },
+    strength: { name: 'Strength', effect: '+3% damage' },
+    vitality: { name: 'Vitality', effect: '+5% health' },
+    agility: { name: 'Agility', effect: '+0.8% movement speed' },
+    dexterity: { name: 'Dexterity', effect: '+0.6% critical chance' },
+    resistance: { name: 'Resistance', effect: '0.6% less damage taken' },
   } satisfies Record<Attribute, { name: string; effect: string }>,
   sheet: {
     hit: 'Damage per hit',
@@ -224,6 +224,8 @@ export const ITEM_TEXT = {
     seconds: (s: number): string => `${s.toFixed(1)} s`,
   },
   forget: 'Take all points back',
+  forgetHint: 'Only next to a burning fire',
+  turn: 'Drag to turn',
 
   trader: {
     title: 'The Trader',
@@ -241,6 +243,8 @@ export const ITEM_TEXT = {
     soldOut: 'Everything is sold. “Come back when I am somewhere else.”',
     potion: 'Healing potion',
     potionFull: 'You carry all you can',
+    left: (n: number): string => `${n} left`,
+    none: 'Sold out',
     tooPoor: 'Not enough gold',
     leave: 'Goodbye',
   },

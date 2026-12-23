@@ -107,7 +107,7 @@ export function createSculptMaterial(
           if(kind>6.5){
             float h=rings(vDet);
             gDetail=h*.85;
-            gSlope=vec2(dFdx(h),dFdy(h))*.0035;
+            gSlope=(vec2(rings(vDet+dpx/scale),rings(vDet+dpy/scale))-h)*.0035;
           }
           if(amount>0.){
             float h=triplanar(dp,mask);

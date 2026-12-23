@@ -39,7 +39,8 @@ export type SimEvent =
   // Growing stronger
   | { type: 'xp'; amount: number }
   | { type: 'levelUp'; charLevel: number; x: number; z: number }
-  | { type: 'attribute'; attribute: Attribute }
+  /** Raised by one, or `null` when all points were taken back. */
+  | { type: 'attribute'; attribute: Attribute | null }
   | { type: 'lootFell'; loot: number; x: number; z: number; rarity: Rarity }
   | { type: 'lootTaken'; loot: number; x: number; z: number; item: Item }
   | { type: 'bagFull'; x: number; z: number }

@@ -407,7 +407,7 @@ export class Realm {
       return;
     }
     const p = world.player;
-    p.facing = angleOf(x - p.x, z - p.z);
+    p.facing = p.pfacing = angleOf(x - p.x, z - p.z);
     const first = !this.dealt;
     this.dealt = true;
     world.emit({ type: 'trader', x, z, first });

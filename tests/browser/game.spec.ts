@@ -209,7 +209,7 @@ test('two minutes of fighting through several rooms: no errors, never a black pi
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
     const rooms = new Set<string>();
-    cd.game.practice(77);
+    cd.game.practice({ seed: 77 });
     await cd.settle();
     cd.game.world.cheats.godMode = true;
     const gl = cd.game.view.stage.renderer.getContext();

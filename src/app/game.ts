@@ -6,6 +6,7 @@ import type { GameMap, Realm as RealmData } from '../content/map.ts';
 import type { Upgrade } from '../content/realm.ts';
 import { RAIL_HUB, ROOM_LIST, ROOMS } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
+import type { WeaponClass } from '../content/weapons.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
 import { GameView } from '../render/gameView.ts';
@@ -16,6 +17,7 @@ import { addRun } from '../save/records.ts';
 import type { Settings } from '../save/settings.ts';
 import { damp } from '../shared/math.ts';
 import { idleInput } from '../sim/core/input.ts';
+import { isBetter, lendWeapon } from '../sim/items/actions.ts';
 import { openOldMine } from '../sim/realm/oldMine.ts';
 import { lostGold, placeOf } from '../sim/realm/realm.ts';
 import { newRun, type RunState } from '../sim/realm/state.ts';
@@ -23,7 +25,7 @@ import { RoomField } from '../sim/room/field.ts';
 import { STEP, World } from '../sim/world.ts';
 import { MapPainter } from '../ui/mapPainter.ts';
 import { Overlay } from '../ui/overlay.ts';
-import { announce, type Hud, type Saved, type Screen, useUi } from '../ui/store.ts';
+import { announce, type Hud, hint, type Saved, type Screen, showFind, useUi } from '../ui/store.ts';
 import { Saver } from './saver.ts';
 import { tell } from './story.ts';
 
@@ -32,7 +34,13 @@ const FADE_TIME = 0.28;
 /** Behind the title: the hero stands before the last gate. Distances from the gate. */
 const TITLE_VIEW = 3.15;
 const TITLE_HERO = 4.65;
-const ZOOM: Partial<Record<Screen, number>> = { title: 1.42, camp: 1.4, found: 1.7, ending: 1.3 };
+const ZOOM: Partial<Record<Screen, number>> = {
+  title: 1.42,
+  camp: 1.4,
+  trader: 1.6,
+  found: 1.7,
+  ending: 1.3,
+};
 const FIGHT_ZOOM = 1.1;
 /** The open world shows a little more of the surroundings. */
 const WORLD_ZOOM = 1.02;
@@ -40,8 +48,16 @@ const WORLD_ZOOM = 1.02;
 const LEAVE_AFTER = 2.3;
 /** Metres from the fire to the middle of the picture while resting. */
 const CAMP_VIEW = 3.1;
+const TRADE_VIEW = 3.2;
 /** Screens on which the rules stand still but fires keep burning. */
-const CALM: ReadonlySet<Screen> = new Set(['title', 'passage', 'camp', 'found', 'ending']);
+const CALM: ReadonlySet<Screen> = new Set(['title', 'passage', 'camp', 'trader', 'found', 'ending']);
+/** What happens in a menu stays there: these effects would only burst out after it was closed. */
+const INDOORS: ReadonlySet<string> = new Set(['equip', 'attribute', 'broken']);
+
+interface PracticeOptions {
+  seed?: number;
+  weapon?: WeaponClass;
+}
 
 /** The way to somewhere else: the picture fades, everything is swapped in the dark, the picture returns. */
 interface Passage {
@@ -67,7 +83,14 @@ export class Game {
   painter!: MapPainter;
   private lastDrawn = 0;
   private canvas: HTMLCanvasElement;
+  /** Where the equipment screen shows the hero, while it is open. */
+  niche: HTMLCanvasElement | null = null;
+  /** The weapon of the last practice. */
+  private trained: WeaponClass = 'longsword';
+  /** The screen below the equipment. */
+  private below: Screen = 'playing';
   private readonly library = new ModelLibrary();
+  private readonly icons = new Map<string, string>();
   private readonly fields = new Map<string, RoomField>();
   private passage: Passage | null = null;
   /** The open world on the graphics card. */
@@ -152,7 +175,7 @@ export class Game {
       // Our own cleanup also ends in a lost context. Only the canvas on screen matters.
       if (canvas === this.canvas && this.view && !this.busy) void this.recover();
     });
-    const view = new GameView(canvas, this.library, QUALITY[quality]);
+    const view = new GameView(canvas, this.library, QUALITY[quality], this.icons);
     view.stage.onError = (e) => {
       if (!view.stage.renderer.getContext().isContextLost()) this.fail(e);
     };
@@ -293,6 +316,7 @@ export class Game {
       summary: null,
       banner: null,
       toast: null,
+      finds: [],
       settingsOpen: false,
     });
     this.publish();
@@ -374,6 +398,49 @@ export class Game {
     });
   }
 
+  /** Next to the cart. The trader moves to the left half of the picture. */
+  private openTrader(): void {
+    const spot = this.world.realm?.trader?.spot;
+    if (!spot) return;
+    this.input.enabled = false;
+    this.input.release();
+    this.view.camera.focus = { x: spot.x + TRADE_VIEW, z: spot.z + 0.1 };
+    this.publish();
+    useUi.getState().set({ screen: 'trader' });
+  }
+
+  /** Does what the player decided in a menu, and lets everybody know. */
+  act(action: (world: World) => unknown): void {
+    action(this.world);
+    this.react();
+    this.publish();
+    const { set, changes } = useUi.getState();
+    set({ changes: changes + 1 });
+    this.saver.soon();
+  }
+
+  /** Equipment and character. Opens over the game, a camp or the trader, and leads back there. */
+  toggleHero(): boolean {
+    const { screen, set } = useUi.getState();
+    if (screen === 'hero') {
+      this.world.player.gear.seen();
+      if (this.below === 'playing') this.resume();
+      else {
+        this.audio.setPaused(false);
+        set({ screen: this.below });
+      }
+      return true;
+    }
+    if (screen !== 'playing' && screen !== 'camp' && screen !== 'trader') return false;
+    if (this.world.player.state === 'dead' || this.passage) return false;
+    this.below = screen;
+    this.input.enabled = false;
+    this.input.release();
+    this.audio.setPaused(true);
+    set({ screen: 'hero', settingsOpen: false });
+    return true;
+  }
+
   /** Where the map can be opened, and what closes again with the same key. */
   toggleMap(): boolean {
     const { screen, set } = useUi.getState();
@@ -412,7 +479,8 @@ export class Game {
   // ---- Practice
 
   /** Endless waves in small rooms. Trying again after a death takes well under a second. */
-  practice(seed = Math.floor(Math.random() * 1e9)): void {
+  practice({ seed = Math.floor(Math.random() * 1e9), weapon = this.trained }: PracticeOptions = {}): void {
+    this.trained = weapon;
     this.audio.unlock();
     const here = this.world.realm ? null : this.world.map;
     const room = here ?? RAIL_HUB;
@@ -420,6 +488,7 @@ export class Game {
       const world = new World(seed, room, this.field(room));
       world.waves.route = ROOM_LIST.map((r) => r.id);
       world.waves.startAt(room.id);
+      lendWeapon(world, weapon);
       this.world = world;
       this.begin();
     };
@@ -485,18 +554,20 @@ export class Game {
       return true;
     }
     if (code === keys.map && !settingsOpen && this.toggleMap()) return true;
+    if (code === keys.inventory && !settingsOpen && this.toggleHero()) return true;
     if (screen === 'found' && (code === keys.interact || code === 'Enter' || code === 'Space')) {
       this.resume();
       return true;
     }
-    if (screen === 'camp' && code === keys.interact) {
+    if ((screen === 'camp' || screen === 'trader') && code === keys.interact) {
       this.resume();
       return true;
     }
     if (code === keys.pause || code === 'Escape') {
       if (settingsOpen) set({ settingsOpen: false });
       else if (screen === 'playing') this.pause();
-      else if (['paused', 'camp', 'map', 'found', 'ending'].includes(screen)) this.resume();
+      else if (screen === 'hero') this.toggleHero();
+      else if (['paused', 'camp', 'trader', 'map', 'found', 'ending'].includes(screen)) this.resume();
       else return false;
       return true;
     }
@@ -596,12 +667,21 @@ export class Game {
     try {
       this.tick(dt);
       if (now - this.lastDrawn < this.drawEvery * 1000) return;
-      this.view.render(dt);
+      this.draw(dt);
       this.lastDrawn = performance.now();
     } catch (e) {
       this.fail(e);
     }
   };
+
+  /** Paints the picture, and the hero in the equipment screen. */
+  draw(dt: number): void {
+    const { portraits } = this.view;
+    const { screen } = useUi.getState();
+    if (this.niche && screen === 'hero') portraits.show(this.niche);
+    else if (screen !== 'playing') portraits.prepare();
+    this.view.render(dt);
+  }
 
   private countFrames(dt: number): void {
     this.fpsTime += dt;
@@ -649,6 +729,7 @@ export class Game {
       calm ? player.x : this.aim.x,
       calm ? player.z : this.aim.z,
     );
+    if (screen === 'hero') view.portraits.update(player, dt);
     if (playing) this.audio.follow(this.world, view.hero.animator.footfalls);
     this.overlay.visible = playing || screen === 'paused';
     this.overlay.update(this.world, view, time);
@@ -666,12 +747,17 @@ export class Game {
   }
 
   private handle(e: ReturnType<World['drainEvents']>[number]): void {
-    this.view.handle(e, this.world);
+    const { screen } = useUi.getState();
+    if (screen !== 'hero' || !INDOORS.has(e.type)) this.view.handle(e, this.world);
+    if (e.type === 'equip' && e.slot === 'weapon' && screen === 'hero') this.view.portraits.flourish();
     this.audio.handle(e, this.world);
     this.overlay.handle(e, this.world);
     switch (tell(e, this.world)) {
       case 'camp':
         this.openCamp();
+        break;
+      case 'trader':
+        this.openTrader();
         break;
       case 'found':
       case 'ending':
@@ -700,6 +786,12 @@ export class Game {
     } else if (e.type === 'noPotion') {
       const { set, emptyPotion } = useUi.getState();
       set({ emptyPotion: emptyPotion + 1 });
+    } else if (e.type === 'lootTaken') showFind(e.item, isBetter(this.world, e.item));
+    else if (e.type === 'bagFull') hint(TEXT.item.bagFull);
+    else if (e.type === 'levelUp') {
+      const { points } = this.world.player.growth;
+      announce(TEXT.item.charLevel(e.charLevel), 'place', TEXT.item.levelUp);
+      hint(TEXT.item.levelUpHint(points, TEXT.keyName(this.input.keys.inventory)));
     } else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
     else if (e.type === 'gameOver') {
       this.slow = { left: 0.9, scale: 0.28 };
@@ -757,6 +849,9 @@ export class Game {
       kills: world.kills,
       gold: p.gold,
       place: world.realm?.place.id ?? '',
+      charLevel: p.growth.charLevel,
+      xp: Math.round((p.growth.xp / p.growth.needed) * 200) / 200,
+      points: p.growth.points,
     };
     for (const k of Object.keys(next) as (keyof Hud)[])
       if (hud[k] !== next[k]) {

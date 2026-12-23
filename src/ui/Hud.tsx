@@ -1,13 +1,16 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
 import { POTION } from '../content/hazards.ts';
+import type { Rarity } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
 import { Art } from './art.tsx';
 import css from './hud.module.css';
+import { rarityStyle } from './Item.tsx';
+import { nameOf } from './itemText.ts';
 import { Minimap } from './Minimap.tsx';
 import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
-import { useUi } from './store.ts';
+import { type Find, useUi } from './store.ts';
 import world from './world.module.css';
 
 /** Passes a level to the styles: 0 is empty, 1 is full. */
@@ -37,6 +40,74 @@ function Health() {
         {health} / {most}
       </span>
     </div>
+  );
+}
+
+/** Level and experience, in a thin line below the health. */
+function Growth() {
+  const charLevel = useUi((s) => s.hud.charLevel);
+  const xp = useUi((s) => s.hud.xp);
+  const points = useUi((s) => s.hud.points);
+  const key = useUi((s) => s.settings.keys.inventory);
+  return (
+    <div className={css.growth}>
+      <div className={css.xp} role="img" aria-label={TEXT.item.charLevel(charLevel)} style={level(xp)}>
+        <i />
+      </div>
+      <span>{TEXT.item.charLevel(charLevel)}</span>
+      {points > 0 && (
+        <b className={css.points}>
+          {TEXT.item.points(points)} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
+        </b>
+      )}
+    </div>
+  );
+}
+
+/** Seconds that a picked up piece stays on the screen. Better ones a little longer. */
+const STAY: Readonly<Record<Rarity, number>> = {
+  common: 2.6,
+  uncommon: 3.2,
+  rare: 4.2,
+  epic: 5.5,
+  legendary: 7,
+};
+
+function FindCard({ game, find }: { game: Game; find: Find }) {
+  const [gone, setGone] = useState(false);
+  const { item, better } = find;
+  const stay = STAY[item.rarity];
+  useEffect(() => {
+    const timer = setTimeout(() => setGone(true), stay * 1000);
+    return () => clearTimeout(timer);
+  }, [stay]);
+  if (gone) return null;
+  return (
+    <li
+      style={{ ...rarityStyle(item.rarity), animationDuration: `${stay}s` }}
+      className={item.rarity === 'legendary' ? css.legend : ''}
+    >
+      <span className={css.frame}>
+        <img src={game.view.portraits.icon(item)} alt="" />
+      </span>
+      <strong>{nameOf(item)}</strong>
+      <small>
+        {TEXT.item.rarity[item.rarity]}
+        {better && <b>{TEXT.item.better}</b>}
+      </small>
+    </li>
+  );
+}
+
+/** The last pieces that were picked up. */
+function Finds({ game }: { game: Game }) {
+  const finds = useUi((s) => s.finds);
+  return (
+    <ul className={css.finds} aria-live="polite">
+      {finds.map((f) => (
+        <FindCard key={f.id} game={game} find={f} />
+      ))}
+    </ul>
   );
 }
 
@@ -107,6 +178,7 @@ function Hints() {
     [[name(keys.dash)], TEXT.action.dash],
   ];
   if (open) items.push([[name(keys.map)], TEXT.action.map]);
+  items.push([[name(keys.inventory)], TEXT.action.inventory]);
   return (
     <section className={css.hints} style={{ opacity: kills > 7 ? 0 : 1 }}>
       <h3>{TEXT.controls}</h3>
@@ -179,14 +251,20 @@ export function Hud({ game }: { game: Game }) {
     <div className={css.hud}>
       <div className={css.vitals}>
         <Dash />
-        <Health />
+        <div>
+          <Health />
+          <Growth />
+        </div>
         <Potions />
       </div>
       {open ? <Minimap game={game} /> : <WaveCount />}
       {showFps && <div className={css.fps}>{fps} fps</div>}
       <Banner />
       <Toast />
-      <Hints />
+      <div className={css.right}>
+        <Finds game={game} />
+        <Hints />
+      </div>
     </div>
   );
 }

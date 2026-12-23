@@ -1,10 +1,13 @@
 import type { EnemyKind } from '../content/enemies.ts';
+import type { Item } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
 import type { GameView } from '../render/gameView.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Enemy } from '../sim/entities/enemy.ts';
+import { isBetter } from '../sim/items/actions.ts';
 import type { Target, Use } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
+import { nameOf } from './itemText.ts';
 
 interface NumberSlot {
   el: HTMLElement;
@@ -38,6 +41,16 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   lantern: { bar: 2.6, number: 2.2, width: 3.6 },
 };
 
+interface TagSlot {
+  el: HTMLElement;
+  item: Item | null;
+  gear: number;
+}
+/** Names of things on the ground: how many, how far away, and how high above the floor. */
+const TAGS = 12;
+const TAG_REACH = 10.5;
+const TAG_HEIGHT = 1.05;
+
 const ELITE_BAR = 9;
 /** Height of the words above the things that can be used, in metres. */
 const PROMPT: Record<Use, number> = {
@@ -61,6 +74,7 @@ export class Overlay {
   private target: Target | null = null;
   private readonly numbers: NumberSlot[] = [];
   private readonly bars: BarSlot[] = [];
+  private readonly tags: TagSlot[] = [];
   private next = 0;
   private readonly root: HTMLElement;
 
@@ -72,6 +86,12 @@ export class Overlay {
     this.prompt.className = 'use-prompt';
     this.prompt.append(this.promptKey, this.promptText);
     this.root.append(this.prompt);
+    for (let i = 0; i < TAGS; i++) {
+      const el = document.createElement('div');
+      el.className = 'loot-tag';
+      this.root.append(el);
+      this.tags.push({ el, item: null, gear: -1 });
+    }
     for (let i = 0; i < 14; i++) {
       const el = document.createElement('div');
       const [name, lag, fill, shield] = ['span', 'i', 'b', 'u'].map((tag) => document.createElement(tag));
@@ -204,8 +224,40 @@ export class Overlay {
     this.prompt.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -100%)`;
   }
 
+  /** The names of everything that lies near the hero, in the colour of its rarity. */
+  private showTags(world: World, view: GameView): void {
+    const { player: p, loot } = world;
+    let n = 0;
+    const placed: { x: number; y: number }[] = [];
+    for (const it of loot.list) {
+      if (n >= TAGS) break;
+      if (Math.hypot(it.x - p.x, it.z - p.z) > TAG_REACH || it.t < 0.4) continue;
+      const tag = this.tags[n++];
+      if (tag.item !== it.item || tag.gear !== p.gear.version) {
+        tag.item = it.item;
+        tag.gear = p.gear.version;
+        tag.el.textContent = nameOf(it.item);
+        tag.el.className = `loot-tag ${it.item.rarity} ${isBetter(world, it.item) ? 'better' : ''}`;
+      }
+      const at = view.project(it.x, TAG_HEIGHT, it.z);
+      const x = at.x;
+      let { y } = at;
+      // Names never lie on top of each other.
+      for (const q of placed) if (Math.abs(q.x - x) < 170 && Math.abs(q.y - y) < 21) y = q.y - 21;
+      placed.push({ x, y });
+      tag.el.style.opacity = String(Math.min(1, (it.t - 0.4) * 5));
+      tag.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
+    }
+    for (let i = n; i < TAGS; i++)
+      if (this.tags[i].item) {
+        this.tags[i].item = null;
+        this.tags[i].el.style.opacity = '0';
+      }
+  }
+
   update(world: World, view: GameView, dt: number): void {
     this.showPrompt(world, view);
+    this.showTags(world, view);
     for (const n of this.numbers) {
       if (n.age >= n.life) continue;
       n.age += dt;

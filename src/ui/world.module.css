@@ -189,6 +189,16 @@
   font: 700 1.25rem / 1 var(--text);
   color: #f2cf92;
 }
+.open {
+  align-self: center;
+  margin-top: 0.7rem;
+  font-size: 1.3em;
+}
+.open small {
+  margin-left: 0.8rem;
+  font: 500 0.8em / 1 var(--text);
+  color: #ffcf7d;
+}
 .steps {
   display: flex;
   gap: 0.3rem;

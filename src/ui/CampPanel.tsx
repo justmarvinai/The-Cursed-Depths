@@ -45,9 +45,11 @@ function Craft({ game, upgrade, name, gain }: { game: Game; upgrade: Upgrade; na
 /** At the fire: better gear for gold, and the way to other fires. */
 export function CampPanel({ game }: { game: Game }) {
   // Buying changes the world, not the store. This number says that it is time to look again.
-  useUi((s) => s.trades);
+  useUi((s) => s.changes);
   const gold = useUi((s) => s.hud.gold);
   const key = useUi((s) => s.settings.keys.interact);
+  const bagKey = useUi((s) => s.settings.keys.inventory);
+  const points = useUi((s) => s.hud.points);
   const ref = useMenuKeys<HTMLDivElement>(false);
   const { realm } = game.world;
   if (!realm) return null;
@@ -76,6 +78,10 @@ export function CampPanel({ game }: { game: Game }) {
           name={TEXT.camp.armour}
           gain={TEXT.camp.armourStep(percent('armour'))}
         />
+        <button type="button" className={`${ui.button} ${css.open}`} onClick={() => game.toggleHero()}>
+          {TEXT.item.inventory} <kbd className={shared.key}>{TEXT.keyName(bagKey)}</kbd>
+          {points > 0 && <small>{TEXT.item.points(points)}</small>}
+        </button>
         <h3>{TEXT.camp.travel}</h3>
         {fires.length < 2 && <p className={css.rested}>{TEXT.camp.alone}</p>}
         <nav className={css.fires}>

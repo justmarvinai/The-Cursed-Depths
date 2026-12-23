@@ -9,6 +9,8 @@ import { hash } from './packs.ts';
 export interface Ware {
   item: Item;
   price: number;
+  /** The one that everybody looks at. */
+  special?: true;
 }
 export interface TraderState {
   /** Counts how often he has moved on. */
@@ -77,7 +79,7 @@ export class Trader {
         ...(rarity && { rarity }),
       });
       delete item.fresh;
-      this.goods.push({ item, price: priceOf(item) });
+      this.goods.push({ item, price: priceOf(item), ...(special && { special }) });
     }
   }
 

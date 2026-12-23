@@ -14,6 +14,7 @@ import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
+import { Portraits } from './portraits.ts';
 import type { Quality } from './quality.ts';
 import { groundHeight } from './scene/ground.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
@@ -38,6 +39,7 @@ export class GameView {
   realm!: RealmView;
   loot!: LootView;
   trader!: TraderView;
+  portraits!: Portraits;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
@@ -55,12 +57,20 @@ export class GameView {
   private readonly ray = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
   private readonly aimPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -AIM_HEIGHT);
+  private readonly icons: Map<string, string>;
   private hurt = 0;
   private slow = 0;
   /** The place whose light and air are shown. */
   private place = '';
 
-  constructor(canvas: HTMLCanvasElement, library: ModelLibrary, quality: Quality) {
+  /** `icons` holds the painted pictures of all pieces. They outlive a change of the quality. */
+  constructor(
+    canvas: HTMLCanvasElement,
+    library: ModelLibrary,
+    quality: Quality,
+    icons: Map<string, string>,
+  ) {
+    this.icons = icons;
     this.stage = new Stage(canvas, library, quality);
   }
 
@@ -101,6 +111,7 @@ export class GameView {
       particles,
     );
     stage.scene.add(this.effects.group);
+    this.portraits = new Portraits(stage.renderer, library, detail, stage.scene.environment, this.icons);
     this.warmUp(map, field);
   }
 
@@ -150,6 +161,7 @@ export class GameView {
     this.stage.render(1 / 60);
     for (const o of hidden) o.visible = false;
     for (const o of culled) o.frustumCulled = true;
+    this.portraits.warmUp(world.player);
     this.reset();
   }
 

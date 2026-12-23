@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
 import { Art } from './art.tsx';
+import { lampOf } from './mapPainter.ts';
 import { useUi } from './store.ts';
 import css from './world.module.css';
 
@@ -44,7 +45,7 @@ export function Minimap({ game }: { game: Game }) {
         ctx.arc(x, y, size * (e.elite ? 0.021 : 0.014), 0, 7);
         ctx.fill();
       }
-      for (const m of painter.marks(realm)) {
+      for (const m of painter.marks(realm, lampOf(p))) {
         if (Math.hypot(m.x - p.x, m.z - p.z) > REACH) continue;
         const [x, y] = at(m.x, m.z);
         painter.sign(ctx, m.kind, x, y, size * 0.036, 'dark');

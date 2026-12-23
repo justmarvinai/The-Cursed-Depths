@@ -1,6 +1,7 @@
 import { flask } from './flask.ts';
 import * as frames from './frames.ts';
 import * as hud from './hudArt.ts';
+import { slot, slotEmpty, xpFrame } from './slots.ts';
 
 /** Every picture of the interface. All of them are drawn by the forge when the page opens. */
 export const DRAWINGS = {
@@ -25,6 +26,13 @@ export const DRAWINGS = {
   knob: frames.knob,
   wingReady: () => frames.glyph('wing', 'pale'),
   wingSpent: () => frames.glyph('wing', 'dim'),
+  slotEmpty,
+  slotCommon: () => slot('common'),
+  slotUncommon: () => slot('uncommon'),
+  slotRare: () => slot('rare'),
+  slotEpic: () => slot('epic'),
+  slotLegendary: () => slot('legendary'),
+  xpFrame,
 } satisfies Record<string, () => string>;
 
 export type ArtName = keyof typeof DRAWINGS;

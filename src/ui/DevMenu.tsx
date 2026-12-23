@@ -3,8 +3,14 @@ import type { Game } from '../app/game.ts';
 import { ELITE_MODIFIERS, type EliteModifier } from '../content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
 import { ELEMENTS } from '../content/hazards.ts';
+import { BASES } from '../content/items/bases.ts';
+import { type BaseId, RARITIES, type Rarity, type UniqueId } from '../content/items/types.ts';
+import { UNIQUES } from '../content/items/uniques.ts';
 import { ROOM_LIST } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
+import { Rng } from '../shared/rng.ts';
+import { gainXp } from '../sim/items/actions.ts';
+import { makeUnique, rollItem } from '../sim/items/roll.ts';
 import css from './dev.module.css';
 import { useUi } from './store.ts';
 
@@ -15,6 +21,9 @@ export function DevMenu({ game }: { game: Game }) {
   const [wave, setWave] = useState(5);
   const [seed, setSeed] = useState('');
   const [elite, setElite] = useState<EliteModifier | ''>('');
+  const [base, setBase] = useState('');
+  const [rarity, setRarity] = useState<Rarity>('rare');
+  const [itemLevel, setItemLevel] = useState(5);
   useEffect(() => {
     const timer = setInterval(() => refresh((n) => n + 1), 250);
     return () => clearInterval(timer);
@@ -42,6 +51,17 @@ export function DevMenu({ game }: { game: Game }) {
         world.spawn(kind, at.x, at.z, elite ? { elite } : {});
       }
     });
+  const give = () => {
+    const rng = new Rng(Math.floor(Math.random() * 1e9), 3);
+    const id = world.loot.nextId++;
+    const level = Math.max(1, itemLevel);
+    const { x, z, facing } = world.player;
+    const options = { rarity, ...(base && { base: base as BaseId }) };
+    const item = UNIQUES.some((u) => u.id === base)
+      ? makeUnique(rng, id, base as UniqueId, level)
+      : rollItem(rng, id, level, 'rich', options);
+    world.loot.drop(world, item, x + Math.sin(facing) * 2, z + Math.cos(facing) * 2);
+  };
   const { realm } = world;
   const spots: [string, string][] = realm
     ? [
@@ -164,6 +184,50 @@ export function DevMenu({ game }: { game: Game }) {
         </label>
       )}
       <div className={css.row}>
+        <select value={base} aria-label="Piece" onChange={(e) => setBase(e.target.value)}>
+          <option value="">any piece</option>
+          {[...BASES.keys()].map((id) => (
+            <option key={id} value={id}>
+              {TEXT.item.base[id as BaseId]}
+            </option>
+          ))}
+          {UNIQUES.map(({ id }) => (
+            <option key={id} value={id}>
+              ★ {TEXT.item.unique[id].name}
+            </option>
+          ))}
+        </select>
+        <select value={rarity} aria-label="Rarity" onChange={(e) => setRarity(e.target.value as Rarity)}>
+          {RARITIES.map((r) => (
+            <option key={r} value={r}>
+              {TEXT.item.rarity[r]}
+            </option>
+          ))}
+        </select>
+        <input
+          type="number"
+          min={1}
+          max={50}
+          value={itemLevel}
+          aria-label="Level of the piece"
+          onChange={(e) => setItemLevel(Number(e.target.value))}
+        />
+        {button('Drop', cheat(give))}
+      </div>
+      <div className={css.row}>
+        {button(
+          '+1 level',
+          cheat(() => gainXp(world, world.player.growth.needed)),
+        )}
+        {button(
+          'To the trader',
+          cheat(() => {
+            const spot = realm?.trader?.spot;
+            if (spot) game.teleport(spot.x, spot.z + 2);
+          }),
+        )}
+      </div>
+      <div className={css.row}>
         {ELEMENTS.map((el) =>
           button(
             el,
@@ -222,7 +286,7 @@ export function DevMenu({ game }: { game: Game }) {
           aria-label="Seed"
           onChange={(e) => setSeed(e.target.value)}
         />
-        {button('Start seed', () => game.practice(Number(seed) || 1))}
+        {button('Start seed', () => game.practice({ seed: Number(seed) || 1 }))}
       </div>
       <div className={css.row}>
         {[0.1, 0.25, 0.5, 1].map((t) =>

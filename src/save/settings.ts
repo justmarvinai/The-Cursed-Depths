@@ -3,7 +3,18 @@ import type { QualityLevel } from '../render/quality.ts';
 import { loadRecord, saveRecord } from './records.ts';
 
 export type Action =
-  'up' | 'down' | 'left' | 'right' | 'attack' | 'heavy' | 'dash' | 'potion' | 'interact' | 'map' | 'pause';
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'attack'
+  | 'heavy'
+  | 'dash'
+  | 'potion'
+  | 'interact'
+  | 'map'
+  | 'inventory'
+  | 'pause';
 export type KeyMap = Record<Action, string>;
 export type KeyPreset = 'standard' | 'gdd';
 
@@ -20,6 +31,7 @@ export const KEY_PRESETS: Record<KeyPreset, KeyMap> = {
     potion: 'KeyQ',
     interact: 'KeyE',
     map: 'KeyM',
+    inventory: 'KeyI',
     pause: 'Escape',
   },
   gdd: {
@@ -33,6 +45,7 @@ export const KEY_PRESETS: Record<KeyPreset, KeyMap> = {
     potion: 'KeyQ',
     interact: 'KeyE',
     map: 'KeyM',
+    inventory: 'KeyI',
     pause: 'Escape',
   },
 };
@@ -63,7 +76,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keys: KEY_PRESETS.standard,
 };
 
-const VERSION = 3;
+const VERSION = 4;
 
 /** Gives a new action its key. Whoever already uses that key for something else gets the next free one. */
 function addKey(data: Record<string, unknown>, action: Action, wishes: readonly string[]): void {
@@ -73,13 +86,15 @@ function addKey(data: Record<string, unknown>, action: Action, wishes: readonly 
   keys[action] = wishes.find((k) => !used.has(k)) ?? wishes[0];
 }
 
-/** Version 2 added the potion, version 3 the keys for using things and for the map. */
+/** Version 2 added the potion, version 3 the keys for using things and for the map, version 4 the inventory. */
 const MIGRATIONS = {
   1: (data: Record<string, unknown>) => addKey(data, 'potion', ['KeyQ', 'KeyE', 'KeyF', 'KeyR', 'KeyC']),
   2: (data: Record<string, unknown>) => {
     addKey(data, 'interact', ['KeyE', 'KeyF', 'KeyR', 'KeyC', 'KeyG']);
     addKey(data, 'map', ['KeyM', 'Tab', 'KeyN', 'KeyB', 'KeyV']);
   },
+  3: (data: Record<string, unknown>) =>
+    addKey(data, 'inventory', ['KeyI', 'KeyC', 'Tab', 'KeyB', 'KeyG', 'KeyV']),
 };
 
 export const loadSettings = (storage: SaveStorage): Settings =>

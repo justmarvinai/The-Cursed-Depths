@@ -1,11 +1,12 @@
 import { baseOf } from '../../content/items/bases.ts';
 import { RESALE } from '../../content/items/loot.ts';
 import { STARTING_GEAR } from '../../content/items/start.ts';
-import { type Item, WORN_SLOTS, type WornSlot } from '../../content/items/types.ts';
+import type { Item, WornSlot } from '../../content/items/types.ts';
 import { type Attribute, LEVEL } from '../../content/progress.ts';
+import type { WeaponClass } from '../../content/weapons.ts';
 import type { World } from '../world.ts';
 import { priceOf } from './roll.ts';
-import { type Build, deriveStats, type Stats } from './stats.ts';
+import { type Build, deriveStats, type Stats, strengthOf, toughnessOf } from './stats.ts';
 
 /** What the player decides in the inventory. Each action checks itself and tells the world. */
 
@@ -62,6 +63,25 @@ export function raise(world: World, attribute: Attribute): boolean {
   return true;
 }
 
+/** Only next to a burning fire can the hero think everything over again. In practice rooms always. */
+export function canForget(world: World): boolean {
+  const { realm } = world;
+  const { attributes } = world.player.growth;
+  if (Object.values(attributes).every((n) => n === 0)) return false;
+  return (
+    !realm || (realm.near?.use === 'camp' && realm.camps.some((c) => c.done && c.spot.id === realm.near?.id))
+  );
+}
+
+export function forget(world: World): boolean {
+  if (!canForget(world)) return false;
+  world.player.growth.forget();
+  world.player.refresh();
+  world.player.gear.version++;
+  world.emit({ type: 'attribute', attribute: null });
+  return true;
+}
+
 export function gainXp(world: World, amount: number): void {
   const p = world.player;
   const real = Math.max(1, Math.round(amount * p.stats.xpFound));
@@ -82,6 +102,14 @@ export function dressForStart(world: World): void {
   world.player.refresh();
 }
 
+/** A plain weapon of the chosen kind, for practice. */
+export function lendWeapon(world: World, weapon: WeaponClass): void {
+  const { gear } = world.player;
+  gear.worn.weapon = { id: world.loot.nextId++, base: weapon, rarity: 'common', level: 1, affixes: [] };
+  gear.version++;
+  world.player.refresh();
+}
+
 /** What the hero would be able to do with this piece on, or without one in this slot. */
 export function statsWith(world: World, slot: WornSlot, item: Item | null): Stats {
   const p = world.player;
@@ -95,8 +123,9 @@ export function statsWith(world: World, slot: WornSlot, item: Item | null): Stat
   return deriveStats(build);
 }
 
-/** Is this piece clearly better in every way that counts? Marks good finds in the bag. */
-export function isUpgrade(world: World, item: Item, value: (s: Stats) => number): boolean {
-  const slot = world.player.gear.placeFor(item);
-  return WORN_SLOTS.includes(slot) && value(statsWith(world, slot, item)) > value(world.player.stats) * 1.005;
+/** Damage times toughness grows with this piece on. Marks good finds. */
+export function isBetter(world: World, item: Item): boolean {
+  const worth = (s: Stats): number => strengthOf(s) * toughnessOf(s, world.floor);
+  const then = statsWith(world, world.player.gear.placeFor(item), item);
+  return worth(then) > worth(world.player.stats) * 1.01;
 }

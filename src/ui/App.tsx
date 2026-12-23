@@ -3,6 +3,7 @@ import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
 import { CampPanel } from './CampPanel.tsx';
 import { Death } from './Death.tsx';
+import { HeroScreen } from './HeroScreen.tsx';
 import { Hud } from './Hud.tsx';
 import { MapScreen } from './MapScreen.tsx';
 import { useMenuKeys } from './menuKeys.ts';
@@ -11,6 +12,7 @@ import { SettingsPanel } from './SettingsPanel.tsx';
 import { Ending, Found } from './Story.tsx';
 import { useUi } from './store.ts';
 import { TitleMenu } from './TitleMenu.tsx';
+import { TraderPanel } from './TraderPanel.tsx';
 import css from './ui.module.css';
 
 const DevMenu = __DEV_TOOLS__
@@ -99,6 +101,8 @@ export function App({ game }: { game: Game }) {
       {screen === 'passage' && <div className={css.passage}>{TEXT.loading.room}</div>}
       {screen === 'paused' && !settingsOpen && <Pause game={game} />}
       {screen === 'camp' && <CampPanel game={game} />}
+      {screen === 'trader' && <TraderPanel game={game} />}
+      {screen === 'hero' && <HeroScreen game={game} />}
       {screen === 'map' && <MapScreen game={game} />}
       {screen === 'found' && <Found game={game} />}
       {screen === 'ending' && <Ending game={game} />}

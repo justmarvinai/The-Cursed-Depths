@@ -1,0 +1,68 @@
+.trader {
+  width: 44rem;
+  padding: 2rem 2.6rem 1.4rem;
+}
+.trader h2 {
+  margin-bottom: 0.3rem;
+  font-size: 3.6rem;
+}
+.greeting {
+  font-style: italic;
+  font-size: 1.15em;
+  line-height: 1.25;
+}
+.trader h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0.8rem 0 0.3rem;
+  font: 700 1.35rem / 1.2 var(--caps);
+  color: var(--gold);
+}
+.trader h3 small {
+  font: 500 1.1rem / 1 var(--text);
+  color: var(--bone-dim);
+}
+.goods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  min-height: 9.6rem;
+  max-height: 19.4rem;
+  overflow: hidden auto;
+}
+.ware {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: 7.2rem;
+}
+.ware > button {
+  width: 100%;
+}
+.ware small {
+  position: absolute;
+  top: -0.1rem;
+  padding: 0 0.5rem 0.1rem;
+  font: 700 0.92rem / 1.2 var(--caps);
+  color: #1a0f06;
+  background: var(--rarity);
+}
+.poor {
+  color: #c4735f;
+}
+.potion {
+  grid-template-columns: 2.6rem 1fr auto auto;
+  width: 100%;
+}
+.potion > img {
+  width: 2.2rem;
+  height: 2.6rem;
+  object-fit: contain;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin: 0 -0.3rem;
+}

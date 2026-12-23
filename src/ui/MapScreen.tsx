@@ -1,14 +1,24 @@
 import { useEffect, useRef } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
-import type { MapMark, MapPainter } from './mapPainter.ts';
+import { lampOf, type MapMark, type MapPainter } from './mapPainter.ts';
 import { Panel } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
 import { useUi } from './store.ts';
 import ui from './ui.module.css';
 import css from './world.module.css';
 
-const LEGEND: readonly MapMark[] = ['camp', 'coldCamp', 'chest', 'keepsake', 'gate', 'crack', 'seal', 'exit'];
+const LEGEND: readonly MapMark[] = [
+  'camp',
+  'coldCamp',
+  'trader',
+  'chest',
+  'keepsake',
+  'gate',
+  'crack',
+  'seal',
+  'exit',
+];
 
 function Sign({ kind, painter }: { kind: MapMark; painter: MapPainter }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -40,7 +50,7 @@ export function MapScreen({ game }: { game: Game }) {
       ctx.drawImage(painter.paper, 0, 0, canvas.width, canvas.height);
       ctx.drawImage(painter.view(realm, 'paper'), 0, 0, canvas.width, canvas.height);
       const size = canvas.width * 0.0095;
-      for (const m of painter.marks(realm)) {
+      for (const m of painter.marks(realm, lampOf(player))) {
         const [x, y] = painter.at(m.x, m.z);
         painter.sign(ctx, m.kind, x * k, y * k, size, 'paper');
       }

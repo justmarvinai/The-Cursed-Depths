@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
+import { WEAPON_CLASSES, type WeaponClass } from '../content/weapons.ts';
 import { clock } from './format.ts';
 import { useMenuKeys } from './menuKeys.ts';
 import { Twig } from './Ornaments.tsx';
@@ -34,7 +35,37 @@ function NewGame({ game, back }: { game: Game; back: () => void }) {
   );
 }
 
-function Start({ game, onNew }: { game: Game; onNew: () => void }) {
+/** Practice begins with a choice: all six kinds of weapons can be tried here. */
+function Practice({ game, back }: { game: Game; back: () => void }) {
+  const ref = useMenuKeys<HTMLElement>();
+  const { base, style } = TEXT.item;
+  const [over, setOver] = useState<WeaponClass | null>(null);
+  return (
+    <nav ref={ref} className={`${css.newGame} ${css.weapons}`} aria-label={TEXT.menu.practice}>
+      <p>{over ? style[over] : TEXT.menu.practiceWeapon}</p>
+      <div>
+        {WEAPON_CLASSES.map((w) => (
+          <button
+            key={w}
+            type="button"
+            className={css.mode}
+            onClick={() => game.practice({ weapon: w })}
+            onMouseEnter={() => setOver(w)}
+            onFocus={() => setOver(w)}
+          >
+            <img src={game.view.portraits.icon({ base: w })} alt="" draggable={false} />
+            <b>{base[w]}</b>
+          </button>
+        ))}
+      </div>
+      <button type="button" className={css.button} onClick={back}>
+        {TEXT.back}
+      </button>
+    </nav>
+  );
+}
+
+function Start({ game, onNew, onPractice }: { game: Game; onNew: () => void; onPractice: () => void }) {
   const saved = useUi((s) => s.saved);
   const best = useUi((s) => s.records.bestWave);
   const set = useUi((s) => s.set);
@@ -51,7 +82,7 @@ function Start({ game, onNew }: { game: Game; onNew: () => void }) {
       <button type="button" className={css.button} onClick={onNew}>
         {menu.newGame}
       </button>
-      <button type="button" className={css.button} title={menu.practiceHint} onClick={() => game.practice()}>
+      <button type="button" className={css.button} title={menu.practiceHint} onClick={onPractice}>
         {menu.practice}
         {best > 0 && <small>{TEXT.bestWave(best)}</small>}
       </button>
@@ -63,7 +94,8 @@ function Start({ game, onNew }: { game: Game; onNew: () => void }) {
 }
 
 export function TitleMenu({ game }: { game: Game }) {
-  const [choosing, choose] = useState(false);
+  const [page, open] = useState<'start' | 'new' | 'practice'>('start');
+  const back = (): void => open('start');
   return (
     <div className={`${css.screen} ${css.title}`}>
       <header>
@@ -72,10 +104,10 @@ export function TitleMenu({ game }: { game: Game }) {
         <p className={css.tagline}>{TEXT.tagline}</p>
       </header>
       <footer>
-        {choosing ? (
-          <NewGame game={game} back={() => choose(false)} />
-        ) : (
-          <Start game={game} onNew={() => choose(true)} />
+        {page === 'new' && <NewGame game={game} back={back} />}
+        {page === 'practice' && <Practice game={game} back={back} />}
+        {page === 'start' && (
+          <Start game={game} onNew={() => open('new')} onPractice={() => open('practice')} />
         )}
       </footer>
     </div>

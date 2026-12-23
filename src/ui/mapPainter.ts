@@ -1,13 +1,20 @@
+import { POWERS } from '../content/items/uniques.ts';
 import type { GameMap, Realm as RealmData } from '../content/map.ts';
 import { fbm, noise3 } from '../shared/noise.ts';
+import type { Player } from '../sim/entities/player.ts';
 import type { Realm } from '../sim/realm/realm.ts';
 import type { RoomField } from '../sim/room/field.ts';
 
 /** Pixels of the drawing for each metre of the world. */
 const DETAIL = 4;
 
-export type MapMark = 'camp' | 'coldCamp' | 'chest' | 'gate' | 'crack' | 'seal' | 'keepsake' | 'exit';
+export type MapMark =
+  'camp' | 'coldCamp' | 'trader' | 'chest' | 'gate' | 'crack' | 'seal' | 'keepsake' | 'exit';
 type Look = 'paper' | 'dark';
+
+/** The lamp of the world with everything it reveals, or null. */
+export const lampOf = (player: Player): Player | null =>
+  player.stats.powers.has('miners-last-lamp') ? player : null;
 
 const canvas = (w: number, h: number): HTMLCanvasElement =>
   Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -20,6 +27,8 @@ const pen = (c: HTMLCanvasElement): CanvasRenderingContext2D => {
 const SHAPES: Readonly<Record<MapMark, string>> = {
   camp: 'M0-10C5-5 7-1 6 3 5 8 2 10 0 10S-5 8-6 3C-6 0-4-2-3-4-2-2-1-1 0 0 1-3 1-7 0-10Z',
   coldCamp: 'M0-10C5-5 7-1 6 3 5 8 2 10 0 10S-5 8-6 3C-6 0-4-2-3-4-2-2-1-1 0 0 1-3 1-7 0-10Z',
+  trader:
+    'M-10-3L-7-9H7L10-3H7V5H-7V-3ZM-6 6A2.6 2.6 0 1 1-6 11.2 2.6 2.6 0 1 1-6 6ZM6 6A2.6 2.6 0 1 1 6 11.2 2.6 2.6 0 1 1 6 6Z',
   chest: 'M-9-1V8H9V-1ZM-9-3C-9-7-7-8-5-8H5C7-8 9-7 9-3ZM-2-2H2V3H-2Z',
   gate: 'M-9-9H9V-6H7V9H4V-6H1.5V9H-1.5V-6H-4V9H-7V-6H-9Z',
   crack: 'M-9 7L-5-4 0 1 3-9 9 7 4 3 0 8-4 3Z',
@@ -30,6 +39,7 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
 const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   camp: ['#c9441a', '#ffa54e'],
   coldCamp: ['#5b4632', '#8f8375'],
+  trader: ['#1f6b57', '#7fe0bd'],
   chest: ['#8a5a14', '#e8b45c'],
   gate: ['#3a2a1e', '#b9aea2'],
   crack: ['#4d3a29', '#a89a86'],
@@ -171,17 +181,23 @@ export class MapPainter {
     return this.known[look];
   }
 
-  /** Everything worth marking that the player has seen. */
-  marks(realm: Realm): { kind: MapMark; x: number; z: number }[] {
+  /**
+   * Everything worth marking that the player has seen. `lamp` is a point from where hidden things nearby
+   * show up as well: the gift of the Miner's Last Lamp.
+   */
+  marks(realm: Realm, lamp: { x: number; z: number } | null): { kind: MapMark; x: number; z: number }[] {
     const out: { kind: MapMark; x: number; z: number }[] = [];
-    const put = (kind: MapMark, x: number, z: number): void => {
-      if (realm.fog.at(x, z)) out.push({ kind, x, z });
+    const put = (kind: MapMark, x: number, z: number, hidden = false): void => {
+      const near = hidden && lamp !== null && Math.hypot(x - lamp.x, z - lamp.z) < POWERS.lamp.reach;
+      if (near || realm.fog.at(x, z)) out.push({ kind, x, z });
     };
     for (const g of realm.gates) if (!g.done) put('gate', g.spot.x, g.spot.z);
-    for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z);
-    for (const c of realm.chests) if (!c.done) put('chest', c.spot.x, c.spot.z);
-    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z);
+    for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z, true);
+    for (const c of realm.chests) if (!c.done) put('chest', c.spot.x, c.spot.z, true);
+    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true);
     for (const a of realm.ambushes) if (a.spot.seal && a.phase !== 'won') put('seal', a.spot.x, a.spot.z);
+    const { trader } = realm;
+    if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
     put('exit', this.data.exit[0], this.data.exit[1]);
     for (const c of realm.camps) put(c.done ? 'camp' : 'coldCamp', c.spot.x, c.spot.z);
     return out;

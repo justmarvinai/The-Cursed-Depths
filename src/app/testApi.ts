@@ -53,7 +53,7 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
     ui: useUi,
     play(seconds, options = {}) {
       this.bot(seconds, options);
-      game.view.render(1 / 60);
+      game.draw(1 / 60);
     },
     bot(seconds, options = {}) {
       auto = (options.fight ?? true) ? 'fight' : 'stand';
@@ -64,7 +64,7 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
       }
       auto = 'off';
     },
-    draw: () => game.view.render(1 / 60),
+    draw: () => game.draw(1 / 60),
     async settle() {
       // Real time passes here, because the workers build in real time.
       while (game.travelling || game.view.fade < 0.99) {
