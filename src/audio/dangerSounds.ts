@@ -628,6 +628,27 @@ export const DANGER_SOUNDS = {
       return out;
     },
   },
+  // The heavy attack: a dull grip while it is not ready, and a soft edge of steel when it is.
+  tooEarly: {
+    variants: 1,
+    gain: 0.3,
+    echo: 0.05,
+    make: (r) => {
+      const out = silence(0.2);
+      mix(out, knock(r, 190, 0.07), 0.8);
+      return mix(out, knock(r, 150, 0.08), 0.6, 0.07);
+    },
+  },
+  blowReady: {
+    variants: 1,
+    gain: 0.2,
+    echo: 0.25,
+    make: (r) => {
+      const out = silence(0.6);
+      mix(out, whoosh(r, 0.22, 900, 3200, 0.8, 0), 0.25);
+      return mix(out, ring(0.5, 880, STEEL, 0.3, r, 0.35), 0.4, 0.12);
+    },
+  },
   emptyBottle: {
     variants: 1,
     gain: 0.36,

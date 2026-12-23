@@ -29,6 +29,8 @@ export type SimEvent =
   | { type: 'heal'; amount: number; x: number; z: number }
   | { type: 'drink'; x: number; z: number; duration: number }
   | { type: 'noPotion' }
+  | { type: 'heavyNotReady' }
+  | { type: 'heavyReady'; x: number; z: number }
   /** The ground shakes under a blow of the player. */
   | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean }
   | { type: 'throwBlade'; blade: number; x: number; z: number; angle: number }

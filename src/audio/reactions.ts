@@ -157,6 +157,12 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'drink':
       out.play('drink', { x: e.x });
       break;
+    case 'heavyNotReady':
+      out.play('tooEarly');
+      break;
+    case 'heavyReady':
+      out.play('blowReady', { x: e.x });
+      break;
     case 'noPotion':
       out.play('emptyBottle');
       break;

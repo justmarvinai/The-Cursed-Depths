@@ -45,6 +45,8 @@ export class Player {
   attack: AttackDef | null = null;
   comboIndex = 0;
   dashCooldown = 0;
+  /** Seconds until the next heavy attack. */
+  heavyCooldown = 0;
   /** Remaining time without taking damage, from a dash or after a hit. */
   invulnerable = 0;
   mercy = 0;
@@ -122,7 +124,7 @@ export class Player {
   revive(): void {
     this.enter('free');
     this.health = this.maxHealth;
-    this.freeze = this.mercy = this.invulnerable = this.dashCooldown = 0;
+    this.freeze = this.mercy = this.invulnerable = this.dashCooldown = this.heavyCooldown = 0;
     this.rage = this.gust = this.guardianIn = 0;
     this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
   }
@@ -155,11 +157,18 @@ export class Player {
     this.bufferedDash = input.dash ? PLAYER.bufferTime : this.bufferedDash - dt;
     this.bufferedPotion = input.potion ? PLAYER.bufferTime : this.bufferedPotion - age;
 
+    // A press shortly before it is ready still counts.
+    if (input.heavy && this.heavyCooldown > PLAYER.bufferTime) world.emit({ type: 'heavyNotReady' });
+
     if (this.freeze > 0) {
       this.freeze -= dt;
       return;
     }
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    if (this.heavyCooldown > 0) {
+      this.heavyCooldown = Math.max(0, this.heavyCooldown - dt);
+      if (this.heavyCooldown === 0) world.emit({ type: 'heavyReady', x: this.x, z: this.z });
+    }
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     this.mercy = Math.max(0, this.mercy - dt);
     this.gust = Math.max(0, this.gust - dt);
@@ -267,7 +276,8 @@ export class Player {
   }
 
   private tryAttack(world: World, input: PlayerInput): boolean {
-    if (this.bufferedHeavy > 0) {
+    if (this.bufferedHeavy > 0 && this.heavyCooldown <= 0) {
+      this.heavyCooldown = this.weapon.heavyCooldown;
       this.startAttack(world, input, this.weapon.heavy);
       this.comboIndex = 0;
       return true;

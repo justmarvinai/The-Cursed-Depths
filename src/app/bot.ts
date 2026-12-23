@@ -182,7 +182,7 @@ export class Bot {
         input.moveZ = x;
       }
     } else if (this.clickGap <= 0) {
-      if (near.guarding || this.strongIn >= 1) {
+      if (p.heavyCooldown <= 0 && (near.guarding || this.strongIn >= 1)) {
         input.heavy = true;
         this.strongIn = 0;
       } else {

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { AudioEngine } from '../audio/audioEngine.ts';
-import { DASH } from '../content/balance.ts';
 import { POTION } from '../content/hazards.ts';
 import type { GameMap, Realm as RealmData } from '../content/map.ts';
 import type { Upgrade } from '../content/realm.ts';
@@ -53,6 +52,8 @@ const FIGHT_ZOOM = 1.1;
 const WORLD_ZOOM = 1.02;
 /** Time to breathe between the last enemy and the next practice room. */
 const LEAVE_AFTER = 2.3;
+/** Share of a pause that is over, in steps that are worth a new picture. */
+const ready = (left: number, whole: number): number => Math.round((1 - left / whole) * 40) / 40;
 /** Metres from the fire to the middle of the picture while resting. */
 const CAMP_VIEW = 3.1;
 const TRADE_VIEW = 3.2;
@@ -969,6 +970,9 @@ export class Game {
     } else if (e.type === 'roomDone') {
       announce(TEXT.roomCleared, 'cleared');
       this.travelPractice(e.next, LEAVE_AFTER);
+    } else if (e.type === 'heavyNotReady') {
+      const { set, tooEarly } = useUi.getState();
+      set({ tooEarly: tooEarly + 1 });
     } else if (e.type === 'noPotion') {
       const { set, emptyPotion } = useUi.getState();
       set({ emptyPotion: emptyPotion + 1 });
@@ -1061,7 +1065,8 @@ export class Game {
     const next: Hud = {
       health: Math.max(0, Math.ceil(p.health)),
       maxHealth: p.maxHealth,
-      dash: Math.round((1 - p.dashCooldown / DASH.cooldown) * 40) / 40,
+      dash: ready(p.dashCooldown, p.stats.dashCooldown),
+      heavy: ready(p.heavyCooldown, p.weapon.heavyCooldown),
       potions: p.potions,
       drinking: p.state === 'drink' ? Math.round((p.t / POTION.time) * 30) / 30 : -1,
       wave: world.waves.wave,

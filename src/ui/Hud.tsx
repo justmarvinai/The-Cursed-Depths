@@ -113,21 +113,25 @@ function Finds({ game }: { game: Game }) {
   );
 }
 
-function Dash() {
-  const share = useUi((s) => s.hud.dash);
-  const key = useUi((s) => s.settings.keys.dash);
+/** A move that needs a moment before it can be done again. Its ring fills until then. */
+function Move({ id }: { id: 'dash' | 'heavy' }) {
+  const share = useUi((s) => s.hud[id]);
+  const key = useUi((s) => s.settings.keys[id]);
+  const refused = useUi((s) => (id === 'heavy' ? s.tooEarly : 0));
   const ready = share >= 1;
+  const sign = id === 'dash' ? (ready ? 'wingReady' : 'wingSpent') : ready ? 'blowReady' : 'blowSpent';
   return (
     <div
-      className={`${css.dash} ${ready ? css.ready : ''}`}
+      key={refused}
+      className={`${css.move} ${css[id]} ${ready ? css.ready : refused > 0 ? css.refuse : ''}`}
       role="img"
-      aria-label={TEXT.dash}
+      aria-label={TEXT.action[id]}
       data-ready={ready}
       style={level(share)}
     >
       <Art name="medallion" />
-      <Art name={ready ? 'wingReady' : 'wingSpent'} className={css.wing} />
-      <kbd className={`${shared.key} ${css.dashKey}`}>{TEXT.keyName(key)}</kbd>
+      <Art name={sign} className={css.sign} />
+      <kbd className={`${shared.key} ${css.moveKey}`}>{TEXT.keyName(key)}</kbd>
     </div>
   );
 }
@@ -281,7 +285,8 @@ export function Hud({ game }: { game: Game }) {
   return (
     <div className={css.hud}>
       <div className={css.vitals}>
-        <Dash />
+        <Move id="heavy" />
+        <Move id="dash" />
         <div>
           <Health />
           <Growth />

@@ -114,6 +114,9 @@ export class Effects {
         fx.dust(e.x, 0.05, e.z, 9, 0.35, 1.8, 0.32, DUST, 0.5, 0.7);
         this.ghostTimer = 0;
         break;
+      case 'heavyReady':
+        fx.motes(e.x, 1.1, e.z, 7, 0.4, 0.9, [2.2, 1.4, 0.6], 0.45);
+        break;
       case 'dodge':
         marks.add(MARK.ring, e.x, e.z, 1.7, 0.45, 0x9cc4ff, { power: 1.4 });
         fx.motes(e.x, 0.6, e.z, 14, 0.5, 1.2, PALE, 0.6);

@@ -52,11 +52,14 @@ export interface WeaponDef {
   comboReset: number;
   combo: readonly AttackDef[];
   heavy: AttackDef;
+  /** Seconds after a heavy attack until the next one. Attack speed does not change it. */
+  heavyCooldown: number;
 }
 
 export const LONGSWORD: WeaponDef = {
   id: 'longsword',
   baseDamage: 10,
+  heavyCooldown: 3.2,
   comboReset: 0.65,
   combo: [
     {
@@ -122,7 +125,7 @@ export const LONGSWORD: WeaponDef = {
     recovery: 0.36,
     chainAt: 0.75,
     moveAt: 0.8,
-    damage: 2.2,
+    damage: 2.7,
     sweepFrom: -115 * DEG,
     sweepTo: 105 * DEG,
     reach: 2.75,
@@ -171,6 +174,7 @@ const strong = (id: string, more: Partial<AttackDef>): AttackDef =>
 export const SHORTSWORD: WeaponDef = {
   id: 'shortsword',
   baseDamage: 8,
+  heavyCooldown: 2.6,
   comboReset: 0.6,
   combo: [
     light('short1', {
@@ -218,7 +222,7 @@ export const SHORTSWORD: WeaponDef = {
     windup: 0.22,
     active: 0.16,
     recovery: 0.3,
-    damage: 2.1,
+    damage: 2.6,
     sweepFrom: -28 * DEG,
     sweepTo: 28 * DEG,
     reach: 2.1,
@@ -233,6 +237,7 @@ export const GREATSWORD: WeaponDef = {
   id: 'greatsword',
   keep: 0.8,
   baseDamage: 18,
+  heavyCooldown: 4.2,
   comboReset: 0.85,
   combo: [
     light('great1', {
@@ -266,7 +271,7 @@ export const GREATSWORD: WeaponDef = {
     windup: 0.55,
     active: 0.2,
     recovery: 0.48,
-    damage: 2.6,
+    damage: 3.1,
     sweepFrom: -170 * DEG,
     sweepTo: 170 * DEG,
     reach: 3.25,
@@ -282,6 +287,7 @@ export const DAGGERS: WeaponDef = {
   id: 'daggers',
   baseDamage: 6,
   crit: 0.1,
+  heavyCooldown: 3.4,
   comboReset: 0.5,
   combo: [
     light('dagger1', {
@@ -347,7 +353,7 @@ export const DAGGERS: WeaponDef = {
     windup: 0.2,
     active: 0.08,
     recovery: 0.34,
-    damage: 1.7,
+    damage: 2.1,
     sweepFrom: -40 * DEG,
     sweepTo: 40 * DEG,
     reach: 1.5,
@@ -363,6 +369,7 @@ export const DAGGERS: WeaponDef = {
 export const HAMMER: WeaponDef = {
   id: 'hammer',
   baseDamage: 23,
+  heavyCooldown: 4.6,
   comboReset: 0.9,
   combo: [
     light('hammer1', {
@@ -397,7 +404,7 @@ export const HAMMER: WeaponDef = {
     windup: 0.62,
     active: 0.12,
     recovery: 0.55,
-    damage: 2.4,
+    damage: 2.9,
     sweepFrom: -30 * DEG,
     sweepTo: 30 * DEG,
     reach: 2.4,
@@ -414,6 +421,7 @@ export const SPEAR: WeaponDef = {
   id: 'spear',
   keep: 1.7,
   baseDamage: 10,
+  heavyCooldown: 3.4,
   comboReset: 0.65,
   combo: [
     light('spear1', {
@@ -449,7 +457,7 @@ export const SPEAR: WeaponDef = {
     windup: 0.36,
     active: 0.18,
     recovery: 0.36,
-    damage: 1.9,
+    damage: 2.4,
     sweepFrom: -178 * DEG,
     sweepTo: 178 * DEG,
     reach: 3.2,
