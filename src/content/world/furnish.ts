@@ -34,7 +34,12 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
   }
   for (const b of realm.bosses) for (const [x, z] of b.bars) out.push([x, z, 2.6]);
   for (const [x, z] of map.traps?.spikes ?? []) out.push([x, z, 2]);
-  for (const [x, z, turn] of [...(map.traps?.vents ?? []), ...(map.traps?.spears ?? [])]) {
+  for (const [x, z] of [...(map.traps?.geysers ?? []), ...(map.traps?.slabs ?? [])]) out.push([x, z, 1.8]);
+  for (const [x, z, turn] of [
+    ...(map.traps?.vents ?? []),
+    ...(map.traps?.spears ?? []),
+    ...(map.traps?.jets ?? []),
+  ]) {
     const [dx, dz] = [Math.sin(turn / DEG), Math.cos(turn / DEG)];
     for (const far of [0, 1.6, 3.2]) out.push([x + dx * far, z + dz * far, 1.5]);
   }

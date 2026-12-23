@@ -18,7 +18,16 @@ export type ChampionId =
   | 'brannok'
   | 'lund'
   | 'paleSister'
-  | 'colossus';
+  | 'colossus'
+  // The Lava Chambers
+  | 'emberjaw'
+  | 'twotail'
+  | 'abel'
+  | 'vesna'
+  | 'cinder'
+  | 'motherAsh'
+  | 'kilnheart'
+  | 'slagfist';
 
 export interface ChampionDef {
   kind: EnemyKind;
@@ -76,4 +85,24 @@ export const CHAMPIONS: Readonly<Record<ChampionId, ChampionDef>> = {
     damage: 1.3,
   },
   colossus: { kind: 'iceGolem', modifiers: ['vampiric', 'commander'], size: 1.3, health: 6.5, damage: 1.2 },
+  emberjaw: { kind: 'salamander', modifiers: ['swift', 'commander'], size: 1.55, health: 11, damage: 1.3 },
+  twotail: { kind: 'salamander', modifiers: ['enraged', 'splitting'], size: 1.5, health: 11, damage: 1.3 },
+  abel: { kind: 'fireDemon', modifiers: ['shielded', 'swift'], size: 1.32, health: 13, damage: 1.25 },
+  vesna: { kind: 'ashHound', modifiers: ['commander', 'swift'], size: 1.55, health: 17, damage: 1.35 },
+  cinder: { kind: 'ashHound', modifiers: ['enraged', 'splitting'], size: 1.6, health: 18, damage: 1.35 },
+  motherAsh: {
+    kind: 'cinderPriest',
+    modifiers: ['cursedGround', 'shielded'],
+    size: 1.35,
+    health: 13,
+    damage: 1.3,
+  },
+  kilnheart: {
+    kind: 'lavaGolem',
+    modifiers: ['volatile', 'commander'],
+    size: 1.28,
+    health: 5.5,
+    damage: 1.2,
+  },
+  slagfist: { kind: 'lavaGolem', modifiers: ['vampiric', 'shielded'], size: 1.3, health: 5.2, damage: 1.2 },
 };

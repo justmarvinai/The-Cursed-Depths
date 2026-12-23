@@ -12,7 +12,8 @@ import {
   tone,
   whiteNoise,
 } from './dsp.ts';
-import { GLASS } from './parts.ts';
+import { crackle } from './fireParts.ts';
+import { GLASS, STEEL } from './parts.ts';
 import { makeAmbience, type SoundName } from './sounds.ts';
 
 type Side = 0 | 1;
@@ -115,8 +116,59 @@ function frost(side: Side): Signal {
   return finish(loop(out, 2), 0.8);
 }
 
+/** A lake of melted rock: a deep breath of fire, thick bubbles, and sparks close to the ear. */
+function lava(side: Side): Signal {
+  const r = makeRandom(710 + side * 37);
+  const length = 18;
+  const air = whiteNoise(length, r);
+  const heave = (t: number): number =>
+    0.55 + 0.28 * Math.sin(t * 0.52 + side * 1.1) + 0.17 * Math.sin(t * 1.21 + side * 2.4);
+  const out = filter(air, 'low', (t) => 120 + heave(t) * 210, 0.9);
+  const roar = filter(air, 'band', (t) => 380 + heave(t) * 420, 0.8);
+  for (let i = 0; i < out.length; i++) out[i] += roar[i] * 0.42 * heave(i / RATE);
+  for (let i = 0; i < 62; i++) {
+    const f = 70 + r() ** 2 * 380;
+    const rise = 5 + r() * 7;
+    mix(
+      out,
+      pluck(
+        tone(0.22, (t) => f * (1 + t * rise)),
+        0.008,
+        0.09 + r() * 0.1,
+      ),
+      0.1 + r() * 0.16,
+      r() * (length - 0.5),
+    );
+  }
+  mix(out, crackle(r, length - 0.5, 90, 1300, 5600), 0.07);
+  return finish(loop(out, 2), 0.8);
+}
+
+/** Halls where the bellows never stopped: a slow draught, iron that expands, and a deep tone in the walls. */
+function forge(side: Side): Signal {
+  const r = makeRandom(810 + side * 41);
+  const length = 20;
+  const air = whiteNoise(length, r);
+  const pull = (t: number): number => Math.max(0, Math.sin((t / 5) * Math.PI * 2 + side * 0.25)) ** 0.8;
+  const out = filter(air, 'band', (t) => 240 + pull(t) * 620, 0.8);
+  for (let i = 0; i < out.length; i++) out[i] *= 0.16 + pull(i / RATE) * 0.55;
+  for (const [f, g] of [
+    [98 + side * 0.3, 0.1],
+    [147 - side * 0.4, 0.07],
+    [196 + side * 0.5, 0.03],
+  ])
+    mix(
+      out,
+      tone(length, (t) => f * (1 + Math.sin(t * 0.7) * 0.002)),
+      g,
+    );
+  for (let i = 0; i < 12; i++)
+    mix(out, pluck(ring(1.2, 300 + r() * 700, STEEL, 0.8, r, 0.45), 0.004, 0.8), 0.05, r() * (length - 1.4));
+  return finish(loop(out, 2), 0.8);
+}
+
 /** Endless backgrounds, each with a left and a right side. */
-export const BEDS = { cave: makeAmbience, wind, water, crystals, frost } as const;
+export const BEDS = { cave: makeAmbience, wind, water, crystals, frost, lava, forge } as const;
 export type Bed = keyof typeof BEDS;
 
 export interface Surroundings {
@@ -145,6 +197,25 @@ const PLACES: Readonly<Record<string, Surroundings>> = {
   'frozen-shift': { beds: { frost: 0.8, cave: 0.35 }, calls: ['farPick', 'farIce', 'farMoan'] },
   'breathing-hall': { beds: { frost: 1.1, wind: 0.3 }, calls: ['farSong', 'farMoan'] },
   'blue-quarry': { beds: { frost: 0.8, crystals: 0.4 }, calls: ['farIce', 'farSong'] },
+  'scorched-stair': {
+    beds: { cave: 0.6, lava: 0.35, forge: 0.4 },
+    calls: ['farForge', 'farStones', 'farLava'],
+  },
+  'basalt-organ': {
+    beds: { cave: 0.35, forge: 0.8, lava: 0.25 },
+    calls: ['farForge', 'farLava', 'farStones'],
+  },
+  'ember-river': { beds: { lava: 1, cave: 0.3 }, calls: ['farLava', 'farStones'] },
+  'old-foundry': { beds: { forge: 1.05, lava: 0.35 }, calls: ['farForge', 'farForge', 'farCreak'] },
+  'smoking-mouths': { beds: { lava: 0.8, cave: 0.5 }, calls: ['farLava', 'farMoan'] },
+  'ash-fields': { beds: { wind: 0.4, forge: 0.5, lava: 0.25 }, calls: ['farMoan', 'farStones', 'farForge'] },
+  'cinder-chapel': {
+    beds: { forge: 0.65, lava: 0.35, cave: 0.3 },
+    calls: ['farPrayer', 'farPrayer', 'farMoan'],
+  },
+  'broken-causeway': { beds: { lava: 1.1, forge: 0.25 }, calls: ['farLava', 'farStones', 'farForge'] },
+  'slag-works': { beds: { forge: 1.1, lava: 0.5 }, calls: ['farForge', 'farCreak', 'farLava'] },
+  'burning-lake': { beds: { lava: 1.2, forge: 0.3 }, calls: ['farLava', 'farForge'] },
   'warden-lake': { beds: { frost: 0.9, crystals: 0.35 }, calls: ['farIce', 'farSong'] },
 };
 

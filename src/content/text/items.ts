@@ -243,6 +243,46 @@ export const ITEM_TEXT = {
       effect: 'A light blade. Every third blow sends a wind through everybody in its way.',
       story: 'The holes were not made by a smith. The wind wanted out.',
     },
+    'colossus-fists': {
+      name: 'Colossus’ Fists',
+      effect: 'Heavy attacks open the ground: a line of lava runs away from you.',
+      story: 'They are still warm on the inside.',
+    },
+    'salamander-hide': {
+      name: 'Salamander Hide',
+      effect: 'You cannot catch fire. Burning ground heals you. The lava itself does not.',
+      story: 'It did not give up the skin. It only outgrew it.',
+    },
+    'ember-twins': {
+      name: 'Ember Twins',
+      effect: 'Every light hit leaves an ember. The last blow of a combo sets all of them off.',
+      story: 'Struck from one bar, on one day. They hate to be apart.',
+    },
+    ashwalkers: {
+      name: 'Ashwalkers',
+      effect: 'Your dashes leave burning ground behind.',
+      story: 'The soles were gone after the first day. He walked for nine more.',
+    },
+    'crown-of-cinders': {
+      name: 'Crown of Cinders',
+      effect: 'The less health you have, the harder you hit: up to 50% more damage.',
+      story: 'Every king of the deep wore it. None of them for long.',
+    },
+    'smelters-ring': {
+      name: 'Smelter’s Ring',
+      effect: 'Picking up gold gives you 20% more damage for 8 seconds.',
+      story: 'Poured from what stuck to his fingers.',
+    },
+    'furnace-blade': {
+      name: 'Furnace Blade',
+      effect: 'Hold the heavy attack to heat the blade. The blow deals up to three times the damage.',
+      story: 'It was never finished. It is still in the fire.',
+    },
+    'slag-greaves': {
+      name: 'Slag Greaves',
+      effect: 'Standing still covers you in slag that holds off up to 35% of every blow. Walking breaks it.',
+      story: 'Whoever stands long enough beside the oven becomes part of it.',
+    },
   } satisfies Record<UniqueId, { name: string; effect: string; story: string }>,
   itemLevel: (level: number): string => `Level ${level}`,
   damagePerHit: 'Damage per hit',

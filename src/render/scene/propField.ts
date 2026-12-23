@@ -100,6 +100,7 @@ const FLAT = new Set([
   'frostDrift',
   'frostNet',
   'frostPane',
+  'lavaAsh',
 ]);
 /** Kinds one can look through. */
 const CLEAR = new Set(['frostPane']);

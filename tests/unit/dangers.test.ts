@@ -439,7 +439,7 @@ describe('encounters', () => {
     for (const kind of ENEMY_KINDS) {
       const wave = ENEMIES[kind].fromWave;
       // Those of deeper layers never come to the practice rooms.
-      if (wave < 3 || ENEMIES[kind].cold) continue;
+      if (wave < 3 || wave > 99) continue;
       const w = new World(wave, RAIL_HUB, field);
       w.cheats.godMode = true;
       w.waves.jumpTo(wave);

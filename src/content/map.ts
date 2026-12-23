@@ -125,6 +125,10 @@ export interface BossSpot extends Marked {
   girth: number;
   /** Snow lies on the ice until the storm blows it away: middle and half size. */
   snow?: readonly [number, number, number, number];
+  /** Lava that turns to stone when it is over: left, top, right and bottom edge. */
+  lake?: readonly [number, number, number, number];
+  /** Where the treasure falls, if not where the body lies. */
+  trophy?: Spot;
 }
 
 /** Everything the player can explore. Practice rooms leave this out. */
@@ -179,6 +183,8 @@ export interface GameMap {
   carve: readonly Carve[];
   /** Slippery ground, in the same shapes. */
   ice?: readonly Carve[];
+  /** Melted rock, in the same shapes. Pillars are islands in it. */
+  lava?: readonly Carve[];
   props: readonly PropPlacement[];
   lights: readonly RoomLight[];
   tracks: readonly Track[];

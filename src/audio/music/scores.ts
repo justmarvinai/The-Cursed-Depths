@@ -13,7 +13,7 @@ export interface Note {
 }
 
 export type Layer = 'bed' | 'melody' | 'choir' | 'calm' | 'combat' | 'first' | 'second' | 'third';
-export type TrackName = 'title' | 'mine' | 'foreman' | 'frost' | 'warden';
+export type TrackName = 'title' | 'mine' | 'foreman' | 'frost' | 'warden' | 'lava' | 'colossus';
 
 export interface Track {
   /** Beats in a minute. Every bar has four. */
@@ -386,4 +386,7 @@ export const TRACKS: Readonly<Record<TrackName, Track>> = {
   foreman: FOREMAN,
   frost: FROST,
   warden: WARDEN,
+  // FIXME M7: own music
+  lava: FROST,
+  colossus: WARDEN,
 };

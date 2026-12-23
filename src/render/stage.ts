@@ -11,7 +11,7 @@ import type { Quality } from './quality.ts';
 import { Atmosphere } from './scene/atmosphere.ts';
 import { ChunkFactory } from './scene/chunkFactory.ts';
 import { PLAIN_MOOD, WorldLights } from './scene/lights.ts';
-import { createWorldLook, isFrozen, type WorldLook, WorldMesh } from './scene/worldMesh.ts';
+import { createWorldLook, isFrozen, isMolten, type WorldLook, WorldMesh } from './scene/worldMesh.ts';
 
 /** How steep the camera looks down. */
 export const TILT = (62 * Math.PI) / 180;
@@ -77,6 +77,7 @@ export class Stage {
     this.show(map, field, await this.prepare(map, field, x, z));
     this.resize();
     this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality);
+    this.post.set('uHeat', isMolten(map) ? 1 : 0);
     this.resize();
   }
 
@@ -100,6 +101,8 @@ export class Stage {
     this.lights.place(map, field);
     paintStone(this.look.stone, map);
     this.look.sculpt.u.uSnow.value = isFrozen(map) ? 1 : 0;
+    this.atmosphere.setHeat(isMolten(map));
+    this.post?.set('uHeat', isMolten(map) ? 1 : 0);
     this.lights.setMood(PLAIN_MOOD, true);
     this.atmosphere.setMist(PLAIN_MOOD.mist, true);
     this.scene.add(world.group);

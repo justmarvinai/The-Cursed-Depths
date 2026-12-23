@@ -300,6 +300,120 @@ export const WARDEN: HumanProportions = {
 /** Long thin legs, the body high above the ice. */
 export const WEAVER: SpiderProportions = { body: 0.44, hip: 0.12, knee: [0.47, 0.78], foot: 0.84 };
 
+// ---- The Lava Chambers
+
+/** A bag full of gas on short, pointed legs. */
+export const TICK: SpiderProportions = { body: 0.25, hip: 0.14, knee: [0.36, 0.43], foot: 0.52 };
+
+/** Lean and long, with hands that reach the knees. */
+export const DEMON: HumanProportions = {
+  hips: [0, 1.0, 0],
+  spine: [0, 1.13, 0],
+  chest: [0, 1.33, 0.02],
+  head: [0, 1.62, 0.1],
+  arm: [0.24, 1.51, 0.01],
+  elbow: [0.42, 1.21, -0.03],
+  hand: [0.55, 0.92, 0.05],
+  leg: [0.115, 0.97, 0],
+  knee: [0.16, 0.56, 0.06],
+  foot: [0.165, 0.12, -0.05],
+};
+
+/** A furnace that learned to walk. The hump is higher than the head. */
+export const SLAGGER: HumanProportions = {
+  hips: [0, 0.74, 0],
+  spine: [0, 0.9, 0.02],
+  chest: [0, 1.18, 0.04],
+  head: [0, 1.3, 0.36],
+  arm: [0.5, 1.36, 0.06],
+  elbow: [0.72, 0.96, 0.04],
+  hand: [0.8, 0.54, 0.14],
+  leg: [0.22, 0.7, 0],
+  knee: [0.27, 0.39, 0.03],
+  foot: [0.29, 0.12, -0.02],
+};
+
+/** Upright and thin, burnt from the inside. */
+export const PRIEST: HumanProportions = {
+  hips: [0, 0.98, 0],
+  spine: [0, 1.1, 0],
+  chest: [0, 1.3, 0.01],
+  head: [0, 1.59, 0.05],
+  arm: [0.2, 1.48, 0],
+  elbow: [0.36, 1.21, -0.02],
+  hand: [0.48, 0.95, 0.06],
+  leg: [0.1, 0.95, 0],
+  knee: [0.115, 0.52, 0.02],
+  foot: [0.12, 0.1, -0.02],
+};
+
+/** Animals on four legs. Every leg has two parts, `foot` is where the second one ends. */
+export interface BeastProportions {
+  hips: V3;
+  chest: V3;
+  neck: V3;
+  head: V3;
+  jaw: V3;
+  tail: readonly [V3, V3, V3, V3];
+  /** Left side. The right side is mirrored. */
+  front: { leg: V3; shin: V3; foot: V3 };
+  back: { leg: V3; shin: V3; foot: V3 };
+}
+
+export const HOUND: BeastProportions = {
+  hips: [0, 0.62, -0.32],
+  chest: [0, 0.64, 0.18],
+  neck: [0, 0.72, 0.34],
+  head: [0, 0.84, 0.5],
+  jaw: [0, 0.79, 0.55],
+  tail: [
+    [0, 0.66, -0.48],
+    [0, 0.6, -0.64],
+    [0, 0.52, -0.79],
+    [0, 0.46, -0.93],
+  ],
+  front: { leg: [0.125, 0.6, 0.23], shin: [0.14, 0.33, 0.17], foot: [0.145, 0.03, 0.23] },
+  back: { leg: [0.125, 0.58, -0.34], shin: [0.145, 0.33, -0.46], foot: [0.15, 0.03, -0.38] },
+};
+
+export const NEWT: BeastProportions = {
+  hips: [0, 0.23, -0.36],
+  chest: [0, 0.25, 0.18],
+  neck: [0, 0.27, 0.36],
+  head: [0, 0.28, 0.5],
+  jaw: [0, 0.22, 0.54],
+  tail: [
+    [0, 0.21, -0.56],
+    [0, 0.17, -0.82],
+    [0, 0.13, -1.06],
+    [0, 0.1, -1.28],
+  ],
+  front: { leg: [0.16, 0.22, 0.24], shin: [0.37, 0.21, 0.25], foot: [0.43, 0.02, 0.33] },
+  back: { leg: [0.15, 0.2, -0.38], shin: [0.37, 0.2, -0.36], foot: [0.44, 0.02, -0.26] },
+};
+
+export function beastRig(name: string, p: BeastProportions): Rig {
+  const bones: { name: string; at: V3 }[] = [
+    { name: 'hips', at: p.hips },
+    { name: 'chest', at: p.chest },
+    { name: 'neck', at: p.neck },
+    { name: 'head', at: p.head },
+    { name: 'jaw', at: p.jaw },
+  ];
+  p.tail.forEach((at, i) => {
+    bones.push({ name: `tail${i + 1}`, at });
+  });
+  for (const [tag, leg] of [
+    ['F', p.front],
+    ['B', p.back],
+  ] as const)
+    for (const s of ['R', 'L'] as const) {
+      const at = (v: V3): V3 => (s === 'R' ? flip(v) : v);
+      bones.push({ name: `leg${tag}${s}`, at: at(leg.leg) }, { name: `shin${tag}${s}`, at: at(leg.shin) });
+    }
+  return { name, bones };
+}
+
 /** An old miner. Most of the time he sits. */
 export const ODO: HumanProportions = {
   hips: [0, 0.9, 0],
@@ -342,6 +456,57 @@ export const LENE: HumanProportions = {
   foot: [0.08, 0.075, -0.012],
 };
 
+/** The giant in the burning lake, in metres. Its feet are never seen. */
+export const COLOSSUS_BODY = {
+  root: [0, 0, 0],
+  belly: [0, 1.3, -0.1],
+  chest: [0, 2.7, 0],
+  head: [0, 4.35, 0.75],
+  jaw: [0, 4.3, 1.0],
+  shoulder: [2.15, 3.85, 0],
+} as const satisfies Record<string, V3>;
+
+/** Segments of its arms. They hang on a string of lava and can move far apart. */
+export const COLOSSUS_ARM = {
+  segments: 8,
+  /** Middle of the first one behind the palm, and metres to the next. */
+  first: -1.62,
+  gap: 1,
+  /** Knuckle, second joint and side of each finger. The last one is the thumb. */
+  fingers: [
+    { root: [0.68, 0.06, 0.72], joint: [0.86, 0.02, 1.42] },
+    { root: [0.06, 0.12, 0.86], joint: [0.1, 0.1, 1.68] },
+    { root: [-0.54, 0.08, 0.76], joint: [-0.64, 0.04, 1.5] },
+    { root: [-0.84, -0.04, -0.12], joint: [-1.3, -0.1, 0.42] },
+  ],
+} as const;
+
+function giantRig(): Rig {
+  const b = COLOSSUS_BODY;
+  return {
+    name: 'lavaColossus',
+    bones: [
+      { name: 'root', at: b.root },
+      { name: 'belly', at: b.belly },
+      { name: 'chest', at: b.chest },
+      { name: 'head', at: b.head },
+      { name: 'jaw', at: b.jaw },
+      { name: 'shoulderR', at: flip(b.shoulder) },
+      { name: 'shoulderL', at: b.shoulder },
+    ],
+  };
+}
+
+function giantArmRig(): Rig {
+  const a = COLOSSUS_ARM;
+  const bones: { name: string; at: V3 }[] = [{ name: 'palm', at: [0, 0, 0] }];
+  a.fingers.forEach((f, i) => {
+    bones.push({ name: `finger${i}`, at: f.root }, { name: `tip${i}`, at: f.joint });
+  });
+  for (let i = 0; i < a.segments; i++) bones.push({ name: `arm${i}`, at: [0, 0, a.first - i * a.gap] });
+  return { name: 'lavaColossusArm', bones };
+}
+
 export const RIGS = {
   hero: humanRig('hero', HERO),
   miner: humanRig('miner', MINER),
@@ -358,6 +523,14 @@ export const RIGS = {
   frostWraith: humanRig('frostWraith', WRAITH),
   frostWarden: humanRig('frostWarden', WARDEN),
   frostSpider: spiderRig('frostSpider', WEAVER),
+  lavaTick: spiderRig('lavaTick', TICK),
+  lavaNewt: beastRig('lavaNewt', NEWT),
+  lavaHound: beastRig('lavaHound', HOUND),
+  lavaDemon: humanRig('lavaDemon', DEMON),
+  lavaGolem: humanRig('lavaGolem', SLAGGER),
+  lavaPriest: humanRig('lavaPriest', PRIEST),
+  lavaColossus: giantRig(),
+  lavaColossusArm: giantArmRig(),
   trader: humanRig('trader', TRADER),
   odo: humanRig('odo', ODO),
   karin: humanRig('karin', KARIN),

@@ -7,6 +7,7 @@ import { explode } from '../combat/blast.ts';
 import { Bombs } from '../combat/bombs.ts';
 import { TICK } from '../combat/hitSource.ts';
 import type { World } from '../world.ts';
+import { pickEmber, strikeEmber } from './embers.ts';
 import type { Enemy } from './enemy.ts';
 
 /** Somebody nearby who is worth protecting: the most expensive one that has no ice yet. */
@@ -22,6 +23,8 @@ function friendInNeed(world: World, e: Enemy): Enemy | null {
 
 /** What it wants to do next. `null` means that there is nothing to do but walk. */
 export function pickAttack(world: World, e: Enemy, dist: number): EnemyAttack | null {
+  const ember = pickEmber(world, e, dist);
+  if (ember !== undefined) return ember;
   const list = e.def.attacks;
   switch (e.def.kind) {
     case 'frostWraith': {
@@ -82,8 +85,9 @@ export function aimJump(world: World, e: Enemy, a: EnemyAttack, out: { x: number
 /** Can this attack reach the player at all from here? */
 export function wayIsFree(world: World, e: Enemy, a: EnemyAttack): boolean {
   const p = world.player;
-  if (a.kind === 'rush') return world.field.lineClear(e.x, e.z, p.x, p.z, e.radius);
-  if (a.kind === 'shoot') return world.field.lineClear(e.x, e.z, p.x, p.z, 0.25);
+  if (a.kind === 'rush') return world.field.lineClear(e.x, e.z, p.x, p.z, e.radius, !e.def.wades);
+  if (e.def.hunts) return world.field.lineClear(e.x, e.z, p.x, p.z, 0.2, true);
+  if (a.kind === 'shoot' || a.kind === 'fan') return world.field.lineClear(e.x, e.z, p.x, p.z, 0.25);
   if (a.kind === 'pounce' || a.kind === 'crack' || a.kind === 'web')
     return world.field.lineClear(e.x, e.z, p.x, p.z, 0.1);
   return true;
@@ -134,11 +138,13 @@ export function strikeNow(world: World, e: Enemy, a: EnemyAttack): void {
       break;
     }
     case 'detonate':
-      explode(world, 'dynamite', e.x, e.z);
+      explode(world, e.def.kind === 'magmaTick' ? 'magma' : 'dynamite', e.x, e.z);
       // Its own bundle, so nothing is left to lie around.
       e.spent = true;
       e.takeHit(world, e.maxHealth * 4, false, TICK, e.facing, 'hazard');
       break;
+    default:
+      strikeEmber(world, e, a);
   }
 }
 
@@ -160,6 +166,7 @@ export function stepJump(world: World, e: Enemy, a: EnemyAttack, dt: number): vo
       by: e,
       ...(a.element && { element: a.element }),
       ...(a.chill !== undefined && { chill: a.chill }),
+      burn: a.burn || e.kindled > 0,
     });
 }
 

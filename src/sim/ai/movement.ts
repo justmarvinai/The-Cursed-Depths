@@ -1,4 +1,5 @@
-import { angleOf, damp, dirX, dirZ } from '../../shared/math.ts';
+import { angleDelta, angleOf, clamp, damp, dirX, dirZ } from '../../shared/math.ts';
+import { partnerOf } from '../entities/embers.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
 
@@ -7,10 +8,11 @@ const want = { x: 0, z: 0 };
 /** Walks straight if the way is free, otherwise along the shared path around obstacles. */
 function towardsPlayer(world: World, e: Enemy, dx: number, dz: number, dist: number): void {
   const p = world.player;
-  if (e.def.flying || world.field.lineClear(e.x, e.z, p.x, p.z, e.radius)) {
+  const wades = e.def.wades ?? false;
+  if (e.def.flying || world.field.lineClear(e.x, e.z, p.x, p.z, e.radius, !wades)) {
     want.x = dx / dist;
     want.z = dz / dist;
-  } else world.flow.direction(e.x, e.z, want);
+  } else (wades ? world.wadeFlow : world.flow).direction(e.x, e.z, want);
 }
 
 /** Moves sideways around the player and keeps a distance. */
@@ -34,6 +36,25 @@ function circle(
   const l = Math.max(1, Math.hypot(want.x, want.z));
   want.x /= l;
   want.z /= l;
+}
+
+/** Hounds hunt in pairs: each of them wants to be on the other side of the hero. */
+function stalk(world: World, e: Enemy, dx: number, dz: number, dist: number, dt: number): void {
+  const other = partnerOf(world, e);
+  if (!other || !world.field.lineClear(e.x, e.z, world.player.x, world.player.z, e.radius, true)) {
+    if (dist > e.def.waitDistance + 1) towardsPlayer(world, e, dx, dz, dist);
+    else circle(world, e, dx, dz, dist, e.def.waitDistance, dt);
+    return;
+  }
+  const p = world.player;
+  const mine = angleOf(e.x - p.x, e.z - p.z);
+  const goal = angleOf(other.x - p.x, other.z - p.z) + Math.PI;
+  const off = angleDelta(mine, goal);
+  // Around the hero, faster the further it still has to go.
+  const go = clamp(off * 1.6, -1, 1);
+  const inward = clamp((dist - e.def.waitDistance) * 0.9, -1, 1);
+  want.x = (dx / dist) * inward - (dz / dist) * go;
+  want.z = (dz / dist) * inward + (dx / dist) * go;
 }
 
 /** A support stays behind its friends: as far from the player as they allow, but close enough to help them. */
@@ -69,6 +90,10 @@ export function steer(world: World, e: Enemy, dx: number, dz: number, dist: numb
   want.x = want.z = 0;
   switch (role) {
     case 'assassin':
+      if (e.def.hunts) {
+        stalk(world, e, dx, dz, dist, dt);
+        break;
+      }
       // Bats never stop. They swing around the player and dive when it is their turn.
       circle(world, e, dx, dz, dist, e.hasToken ? waitDistance * 0.85 : waitDistance, dt);
       want.x += dirX(world.time * 5 + e.id) * 0.35;

@@ -1,15 +1,17 @@
 /** Every tunable number of the shared rules. Reasons and history: docs/BALANCE.md */
 
 export const FLOOR_FACTOR = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3.2] as const;
-/** Where each layer begins and how fast it gets harder. The second one goes on where the first one ends. */
+/** Where each layer begins and how fast it gets harder. Each one goes on where the one before ends. */
 export const STRENGTH = {
   health: [
     { base: 1, rise: 1.25 },
     { base: 2.7, rise: 0.92 },
+    { base: 7.4, rise: 0.5 },
   ],
   damage: [
     { base: 1.15, rise: 1.6 },
     { base: 3.7, rise: 0.46 },
+    { base: 6.8, rise: 0.25 },
   ],
 } as const;
 

@@ -1,10 +1,10 @@
-/** Who kills the hero on the way through a layer: node tests/tools/deaths.ts lancer 2 0.6 */
+/** Who kills the hero on the way through a layer: node tests/tools/deaths.ts lancer 2 0.6 3 */
 import { arrival } from './heroes.ts';
-import { FROST_ROUTE, Traveller } from './journey.ts';
+import { ROUTES, Traveller } from './journey.ts';
 import { Style } from './styles.ts';
 
-const [, , name = 'lancer', seed = '2', skill = '0.6'] = process.argv;
-const world = arrival(name as never, Number(seed), 2);
+const [, , name = 'lancer', seed = '2', skill = '0.6', layer = '2'] = process.argv;
+const world = arrival(name as never, Number(seed), Number(layer));
 const style = new Style(name as never);
 const t = new Traveller(world, Number(skill), Number(seed), style);
 const by = new Map<string, number>();
@@ -23,7 +23,10 @@ t.onStep = (w) => {
   }
   was = p.health;
 };
-for (const g of FROST_ROUTE) {
+const route = ROUTES[Number(layer) - 1];
+/** The last fire before the boss. */
+const last = route[route.findIndex((g) => g.startsWith('boss')) - 1];
+for (const g of route) {
   try {
     const l = t.visit(g, 500);
     const p = world.player;
@@ -50,6 +53,6 @@ for (const g of FROST_ROUTE) {
   }
   if (g.startsWith('camp')) t.spend();
   if (world.player.gold > 150) style.shop(world);
-  if (g === 'camp-warden') break;
+  if (g === last) break;
 }
 console.log([...by].slice(0, 12).join('\n'));

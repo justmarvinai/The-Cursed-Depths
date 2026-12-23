@@ -61,7 +61,7 @@ export class Loot {
 
   drop(world: World, item: Item, x: number, z: number): void {
     const at = { x, z };
-    world.field.resolve(at, 0.45);
+    world.field.resolve(at, 0.45, false, true);
     this.list.push({ item, x: at.x, z: at.z, t: 0 });
     world.emit({ type: 'lootFell', loot: item.id, x: at.x, z: at.z, rarity: item.rarity });
     if (this.list.length <= LOOT.most) return;

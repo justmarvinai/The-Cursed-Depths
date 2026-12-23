@@ -4,9 +4,11 @@ import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
 import type { BossView } from '../scene/bossView.ts';
-import { CURSE, DANGER, DUST, type Emitter, ICE, PALE, type Rgb, r, STEEL } from './emitter.ts';
+import { ColossusEffects } from './colossusEffects.ts';
+import { CURSE, DANGER, DUST, type Emitter, FIRE, ICE, PALE, type Rgb, r, STEEL } from './emitter.ts';
 import type { FrostEffects } from './frostEffects.ts';
 import { MARK } from './groundMarks.ts';
+import type { LavaEffects } from './lavaEffects.ts';
 import { WardenEffects } from './wardenEffects.ts';
 
 const GOLD: Rgb = [4.6, 3.1, 1.1];
@@ -15,6 +17,7 @@ type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 /** Everything a boss does to the hall, and what happens to it. The moves of the Foreman are painted here as well. */
 export class BossEffects {
   readonly warden: WardenEffects;
+  readonly colossus: ColossusEffects;
   private readonly fx: Emitter;
   private readonly view: BossView;
   /** How far each line of breaking ground has been drawn. */
@@ -29,15 +32,16 @@ export class BossEffects {
   private fallen = false;
   private shaken = 0;
 
-  constructor(fx: Emitter, view: BossView, frost: FrostEffects) {
+  constructor(fx: Emitter, view: BossView, frost: FrostEffects, lava: LavaEffects) {
     this.fx = fx;
     this.view = view;
     this.warden = new WardenEffects(fx, view, frost);
+    this.colossus = new ColossusEffects(fx, view, lava);
   }
 
   /** What stone and steel throw up here. */
   private get spark(): Rgb {
-    return this.fx.frozen ? ICE : STEEL;
+    return this.fx.frozen ? ICE : this.fx.molten ? FIRE : STEEL;
   }
 
   clear(): void {
@@ -45,11 +49,16 @@ export class BossEffects {
     this.waves.clear();
     this.view.clear();
     this.warden.clear();
+    this.colossus.clear();
     this.fallen = false;
   }
 
   /** The warnings on the floor. */
   windup(e: EventOf<'windup'>, world: World): void {
+    if (e.kind === 'flameColossus') {
+      this.colossus.windup(e, world);
+      return;
+    }
     if (e.kind === 'frostWarden') {
       this.warden.windup(e, world);
       return;
@@ -89,7 +98,11 @@ export class BossEffects {
       });
   }
 
-  strike(e: EventOf<'strike'>): void {
+  strike(e: EventOf<'strike'>, world: World): void {
+    if (e.kind === 'flameColossus') {
+      this.colossus.strike(e, world);
+      return;
+    }
     if (e.kind === 'frostWarden') {
       this.warden.strike(e);
       return;
@@ -229,6 +242,13 @@ export class BossEffects {
         camera.hit(0.05);
         this.shaken = 1.6;
         break;
+      case 'hand':
+      case 'tide':
+      case 'fireWall':
+      case 'nova':
+      case 'coreOut':
+        this.colossus.handle(e);
+        break;
       case 'iceBurst':
       case 'bareIce':
       case 'gale':
@@ -296,6 +316,7 @@ export class BossEffects {
     }
     this.runRings(world);
     this.warden.storm(world, dt);
+    this.colossus.update(world, dt);
     this.shaken = Math.max(0, this.shaken - dt);
     if (this.shaken > 0) fx.camera.shake(dt * 1.6);
 

@@ -20,6 +20,8 @@ export const BLOOD: Rgb = [2.6, 0.1, 0.22];
 export const DUST: Rgb = [0.17, 0.145, 0.125];
 export const SOOT: Rgb = [0.05, 0.035, 0.065];
 export const DANGER = 0xff3a12;
+/** What a step throws up in each layer: dust, powder snow, or ash. */
+const GROUND: Readonly<Record<number, Rgb>> = { 2: [0.34, 0.42, 0.5], 3: [0.12, 0.108, 0.1] };
 
 export const r = (a: number, b: number): number => a + Math.random() * (b - a);
 
@@ -35,6 +37,7 @@ export class Emitter {
   readonly ice: Debris;
   /** What a step throws up: dust, or snow. */
   private ground: Rgb = DUST;
+  private world = 1;
   private readonly glow = new Particles(1300, true);
   private readonly solid = new Particles(420, false);
   /** From the quality setting. */
@@ -89,13 +92,18 @@ export class Emitter {
     );
   }
 
-  /** Steps into another world. */
-  enter(frozen: boolean): void {
-    this.ground = frozen ? [0.34, 0.42, 0.5] : DUST;
+  /** Steps into another world: number of the layer. */
+  enter(layer: number): void {
+    this.world = layer;
+    this.ground = GROUND[layer] ?? DUST;
   }
 
   get frozen(): boolean {
-    return this.ground !== DUST;
+    return this.world === 2;
+  }
+
+  get molten(): boolean {
+    return this.world === 3;
   }
 
   clear(): void {

@@ -3,10 +3,12 @@ import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import { Colossus } from '../sim/entities/colossus.ts';
 import { FrostWarden } from '../sim/entities/warden.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
 import { CameraRig } from './cameraRig.ts';
+import { ColossusActor } from './characters/colossusActor.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
 import { GolemActor, HunterActor, WraithActor } from './characters/frostEnemy.ts';
@@ -22,6 +24,7 @@ import { Portraits } from './portraits.ts';
 import type { Quality } from './quality.ts';
 import { BossView } from './scene/bossView.ts';
 import { groundHeight } from './scene/ground.ts';
+import { HeatView } from './scene/heatView.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
 import { LootView } from './scene/lootView.ts';
 import { RealmView } from './scene/realmView.ts';
@@ -55,6 +58,7 @@ export class GameView {
   hero!: HeroActor;
   effects!: Effects;
   traps!: TrapView;
+  heat!: HeatView;
   realm!: RealmView;
   loot!: LootView;
   trader!: TraderView;
@@ -70,6 +74,7 @@ export class GameView {
   private readonly free = new Map<EnemyKind, EnemyActor[]>();
   private readonly active = new Map<number, { actor: EnemyActor; kind: EnemyKind }>();
   private readonly seen = new Set<number>();
+  private readonly lamp = new THREE.Vector3();
   private readonly projected = new THREE.Vector3();
   private readonly ray = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
@@ -104,6 +109,7 @@ export class GameView {
     const { library, detail } = stage;
     this.hero = new HeroActor(library, detail);
     this.traps = new TrapView(library, detail);
+    this.heat = new HeatView(library, detail);
     this.realm = new RealmView(library, stage.look.sculpt, stage.lights);
     this.loot = new LootView(library, detail);
     this.trader = new TraderView(library, detail, stage.lights);
@@ -112,6 +118,7 @@ export class GameView {
     stage.scene.add(
       this.hero.group,
       this.traps.group,
+      this.heat.group,
       this.realm.group,
       this.loot.group,
       this.trader.group,
@@ -152,7 +159,7 @@ export class GameView {
     if (isFrozen(map)) this.effects.frost.build(this.stage.library, this.stage.detail);
     this.learn();
     this.boss.freeze(isFrozen(map));
-    this.effects.fx.enter(isFrozen(map));
+    this.effects.fx.enter(map.layer ?? 1);
   }
 
   /** More models have arrived: the hero and the pictures of the bag may use them from now on. */
@@ -261,6 +268,7 @@ export class GameView {
     // Above and in front, so it lights faces and the floor around the hero instead of burning the hood.
     this.stage.lights.hero.position.set(x, 3.7, z + 1.9);
 
+    this.effects.lava.begin(dt);
     this.seen.clear();
     this.stage.camera.updateMatrixWorld();
     this.frustum.setFromProjectionMatrix(
@@ -282,11 +290,15 @@ export class GameView {
       }
       const { actor } = slot;
       const { trail } = actor;
+      if (actor instanceof ColossusActor && e instanceof Colossus) {
+        actor.watch(x, z);
+        actor.carry(e);
+      }
       actor.update(e, alpha, dt);
       // The shadow of somebody just outside may still fall into the picture.
       this.ball.center.set(e.x, 1.2, e.z);
       this.ball.radius = 2.6 * e.size;
-      actor.group.visible = this.frustum.intersectsSphere(this.ball);
+      actor.group.visible = e.def.role === 'boss' || this.frustum.intersectsSphere(this.ball);
       actor.look.simple = crowd && e.def.role !== 'boss';
       if (actor instanceof PowderManActor && actor.burning) this.effects.fuse(actor.fuse, dt);
       else if (actor instanceof RatActor && actor.fused && e.state !== 'dead')
@@ -306,6 +318,13 @@ export class GameView {
       } else if (actor instanceof GolemActor && e.state !== 'dead' && e.plates <= 0)
         this.effects.heart(actor.heart, dt);
       else if (actor instanceof HunterActor && actor.aim > 0.1) this.effects.aim(actor.muzzle, actor.aim);
+      const fire = e.def.hot ? this.effects.lava.bodies.show(actor, e, dt, this.lamp) : 0;
+      // Many burn, but there is only one lamp for them: the brightest gets it.
+      if (fire > cursed.intensity) {
+        cursed.color.setHex(0xff7a28);
+        cursed.position.copy(this.lamp);
+        cursed.intensity = fire;
+      }
       if (actor instanceof ForemanActor) {
         cursed.color.setHex(0x9440ff);
         steps = actor.animator.footfalls;
@@ -314,6 +333,11 @@ export class GameView {
           this.effects.boss.stroke(e.x, e.z, e.facing);
         }
         cursed.position.set(e.x, 2.9, e.z + 0.9);
+        cursed.intensity = actor.glow;
+      } else if (actor instanceof ColossusActor && e instanceof Colossus) {
+        this.effects.boss.colossus.follow(e, actor, dt);
+        cursed.color.setHex(0xff7a30);
+        cursed.position.set(actor.cores[1].x, Math.max(1.6, actor.cores[1].y * 0.7), actor.cores[1].z + 2.4);
         cursed.intensity = actor.glow;
       } else if (actor instanceof WardenActor) {
         const { warden } = this.effects.boss;
@@ -333,6 +357,7 @@ export class GameView {
     for (const [id, a] of this.active) if (!this.seen.has(id)) this.release(id, a);
 
     this.traps.update(world, alpha, dt);
+    this.heat.update(world, dt);
     this.realm.update(world, dt);
     this.trader.update(world, dt);
     this.village.update(world, dt);
@@ -347,7 +372,12 @@ export class GameView {
     if (this.debug.mesh.visible) this.debug.update(world);
     this.camera.drawn =
       world.realm?.bosses.find((b) => b.phase === 'intro')?.spot ?? world.prologue?.speaker ?? null;
-    this.camera.foe = world.realm?.bosses.find((b) => b.active && b.phase !== 'intro')?.body ?? null;
+    const fight = world.realm?.bosses.find((b) => b.active);
+    const hall = fight?.spot.lake ? fight.spot.hall : null;
+    // A giant is seen as a whole from the first moment. For everybody else the camera leans over.
+    this.camera.stand = hall ? { x: (hall[0] + hall[2]) / 2, z: (hall[1] + hall[3]) / 2 - 4.3 } : null;
+    if (hall) this.camera.drawn = null;
+    this.camera.foe = !hall && fight && fight.phase !== 'intro' ? fight.body : null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;

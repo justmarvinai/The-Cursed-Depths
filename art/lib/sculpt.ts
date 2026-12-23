@@ -30,6 +30,11 @@ export interface Layer {
   weights?: (x: number, y: number, z: number) => [string, number][];
   /** Width over which neighbouring bones share the surface. */
   soften?: number;
+  /**
+   * Layers with another number become a closed body of their own. Rock that moves against rock needs this:
+   * one common skin would stretch between them.
+   */
+  piece?: number;
 }
 
 export interface Sculpt {
@@ -92,12 +97,19 @@ const total = (active: Active[], x: number, y: number, z: number): number => {
   return d;
 };
 
-export async function buildModel(s: Sculpt): Promise<ModelData> {
-  await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
+interface Net {
+  positions: ArrayLike<number>;
+  indices: ArrayLike<number>;
+  /** Layers near a point, for everything that is calculated later. */
+  near: (x: number, y: number, z: number) => Active[];
+}
+
+/** The surface of some layers. Points are counted in cells. */
+function netOf(s: Sculpt, layers: readonly Layer[]): Net {
   const h = s.cell;
   const [nx, ny, nz] = [0, 1, 2].map((i) => Math.ceil((s.max[i] - s.min[i]) / h) + 1);
   const field = new Float32Array(nx * ny * nz);
-  const all: Active[] = s.layers.map((layer) => ({ layer, parts: layer.parts }));
+  const all: Active[] = layers.map((layer) => ({ layer, parts: layer.parts }));
 
   // Space is processed in blocks. Far from the surface one value is enough for the whole block.
   // Near it, only the parts that can matter there are looked at.
@@ -148,17 +160,47 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
       }
 
   const raw = surfaceNets(field, nx, ny, nz);
+  return {
+    positions: raw.positions,
+    indices: raw.indices,
+    near: (x, y, z) => {
+      const i = clamp(Math.floor((x - s.min[0]) / h / BLOCK), 0, bx - 1);
+      const j = clamp(Math.floor((y - s.min[1]) / h / BLOCK), 0, by - 1);
+      const k = clamp(Math.floor((z - s.min[2]) / h / BLOCK), 0, bz - 1);
+      return blocks[i + bx * (j + by * k)] ?? all;
+    },
+  };
+}
+
+const pieceOf = (l: Layer): number => l.piece ?? 0;
+
+export async function buildModel(s: Sculpt): Promise<ModelData> {
+  await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready]);
+  const h = s.cell;
+  const all: Active[] = s.layers.map((layer) => ({ layer, parts: layer.parts }));
+  const nets = new Map<number, Net>();
+  const points: number[] = [];
+  const triangles: number[] = [];
+  const owner: number[] = [];
+  for (const piece of new Set(s.layers.map(pieceOf))) {
+    const net = netOf(
+      s,
+      s.layers.filter((l) => pieceOf(l) === piece),
+    );
+    nets.set(piece, net);
+    const first = points.length / 3;
+    for (let i = 0; i < net.positions.length; i++) points.push(net.positions[i]);
+    for (let i = 0; i < net.indices.length; i++) triangles.push(net.indices[i] + first);
+    for (let i = 0; i < net.positions.length / 3; i++) owner.push(piece);
+  }
+  const raw = { positions: points, indices: new Uint32Array(triangles) };
   let count = raw.positions.length / 3;
   if (count === 0) throw new Error(`${s.name}: the sculpt is empty`);
   let position = new Float32Array(count * 3);
   let layerOf = new Uint8Array(count);
   const attributes = new Float32Array(count * 7);
-  const activeAt = (x: number, y: number, z: number): Active[] => {
-    const i = clamp(Math.floor((x - s.min[0]) / h / BLOCK), 0, bx - 1);
-    const j = clamp(Math.floor((y - s.min[1]) / h / BLOCK), 0, by - 1);
-    const k = clamp(Math.floor((z - s.min[2]) / h / BLOCK), 0, bz - 1);
-    return blocks[i + bx * (j + by * k)] ?? all;
-  };
+  const activeAt = (piece: number, x: number, y: number, z: number): Active[] =>
+    nets.get(piece)?.near(x, y, z) ?? all;
   const n: [number, number, number] = [0, 0, 0];
   const gradient = (active: Active[], x: number, y: number, z: number, e: number): void => {
     n[0] = total(active, x + e, y, z) - total(active, x - e, y, z);
@@ -173,7 +215,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
     let x = s.min[0] + raw.positions[i * 3] * h;
     let y = s.min[1] + raw.positions[i * 3 + 1] * h;
     let z = s.min[2] + raw.positions[i * 3 + 2] * h;
-    const active = activeAt(x, y, z);
+    const active = activeAt(owner[i], x, y, z);
     gradient(active, x, y, z, h * 0.5);
     // One step onto the true surface brings back details the grid rounded off.
     const d = clamp(total(active, x, y, z), -h * 0.6, h * 0.6);
@@ -194,7 +236,7 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
     attributes.set([n[0], n[1], n[2], rgb[0], rgb[1], rgb[2], layerOf[i]], i * 7);
   }
 
-  let indices = raw.indices;
+  let indices: Uint32Array = raw.indices;
   if (count > s.vertices) {
     const target = Math.floor((s.vertices / count) * indices.length);
     const [simple] = MeshoptSimplifier.simplifyWithAttributes(
@@ -278,10 +320,10 @@ export async function buildModel(s: Sculpt): Promise<ModelData> {
     const x = position[i * 3];
     const y = position[i * 3 + 1];
     const z = position[i * 3 + 2];
-    const active = activeAt(x, y, z);
+    const layer = s.layers[layerOf[i]];
+    const active = activeAt(pieceOf(layer), x, y, z);
     gradient(active, x, y, z, h * 0.55);
     const [gx, gy, gz] = n;
-    const layer = s.layers[layerOf[i]];
     const m = layer.material;
 
     // Occlusion: walk away from the surface and see how soon something else is near.

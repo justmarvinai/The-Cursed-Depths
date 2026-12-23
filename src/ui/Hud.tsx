@@ -240,6 +240,7 @@ function Toast() {
 const TURNS: Readonly<Record<string, readonly number[]>> = {
   foreman: BOSS_PLANS.foreman.phases,
   warden: BOSS_PLANS.frostWarden.phases,
+  flameColossus: BOSS_PLANS.flameColossus.phases,
 };
 
 /** The life of a boss, at the top of the screen. The marks show where he changes. */

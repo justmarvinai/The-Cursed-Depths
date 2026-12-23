@@ -76,6 +76,10 @@ export class RoomField {
   readonly clearing: Float32Array | null = null;
   /** Slippery ground: distance to its edge, positive on the ice. */
   readonly ice: Float32Array | null = null;
+  /** Melted rock: distance to its edge, positive in it. */
+  readonly lava: Float32Array | null = null;
+  /** Lava in here has turned to stone: left, top, right and bottom edge. */
+  cooled: readonly [number, number, number, number] | null = null;
   /** The same for bodies in the air: rock and closed barriers. */
   private air: Float32Array;
   private readonly barriers = new Map<string, BarrierSlot>();
@@ -91,6 +95,8 @@ export class RoomField {
     this.air = this.walls;
     this.solid = this.walls.slice();
     if (map.ice?.length) this.ice = this.outline(map.ice);
+    // Narrow streams need a calm edge, or a dash would not carry across everywhere.
+    if (map.lava?.length) this.lava = this.outline(map.lava, 2, 0.2);
     if (map.village) {
       this.clearing = this.outline(map.village.clearing);
       this.solid.forEach((d, i, all) => {
@@ -181,7 +187,7 @@ export class RoomField {
         fn(r * this.cols + c, this.x0 + c * FIELD_CELL, this.z0 + r * FIELD_CELL);
   }
 
-  private outline(shapes: readonly Carve[]): Float32Array {
+  private outline(shapes: readonly Carve[], soften = 3, rough = 0.75): Float32Array {
     const raw = new Float32Array(this.cols * this.rows).fill(-RANGE);
     for (const s of shapes) {
       if (s.kind === 'room') {
@@ -204,14 +210,14 @@ export class RoomField {
       });
     }
     // Two blur passes round the corners, then noise makes the line look dug by hand.
-    const soft = this.blur(this.blur(raw, 3), 3);
+    const soft = this.blur(this.blur(raw, soften), soften);
     for (let r = 0, i = 0; r < this.rows; r++)
       for (let c = 0; c < this.cols; c++, i++) {
         // Deep inside the rock nobody can see or feel the noise.
         if (soft[i] <= -RANGE + 0.01) continue;
         const x = this.x0 + c * FIELD_CELL;
         const z = this.z0 + r * FIELD_CELL;
-        soft[i] += fbm(x * 0.55, 3.7, z * 0.55, 3) * 0.75 - 0.05;
+        soft[i] += fbm(x * 0.55, 3.7, z * 0.55, 3) * rough - 0.05;
       }
     return soft;
   }
@@ -295,6 +301,20 @@ export class RoomField {
     return this.ice ? this.sample(this.ice, x, z) : -RANGE;
   }
 
+  /** Metres to the edge of the lava, positive in it. */
+  lavaDistance(x: number, z: number): number {
+    if (!this.lava) return -RANGE;
+    const c = this.cooled;
+    if (c && x > c[0] && x < c[2] && z > c[1] && z < c[3]) return -RANGE;
+    return this.sample(this.lava, x, z);
+  }
+
+  /** Metres to the nearest obstacle or to the lava. For everybody who does not want to burn. */
+  dry(x: number, z: number): number {
+    const d = this.distance(x, z);
+    return this.lava ? Math.min(d, -this.lavaDistance(x, z)) : d;
+  }
+
   wallDistance(x: number, z: number): number {
     return this.sample(this.walls, x, z);
   }
@@ -319,17 +339,23 @@ export class RoomField {
     out.z /= l;
   }
 
-  /** Pushes a circle out of anything solid. Returns true if it touched something. Flying bodies only meet rock. */
-  resolve(body: { x: number; z: number }, radius: number, flying = false): boolean {
+  /**
+   * Pushes a circle out of anything solid. Returns true if it touched something. Flying bodies only meet rock,
+   * and with `dry` the lava counts as solid as well.
+   */
+  resolve(body: { x: number; z: number }, radius: number, flying = false, dry = false): boolean {
     const map = flying ? this.air : this.solid;
+    const lava = dry ? this.lava : null;
+    const at = (x: number, z: number): number =>
+      lava ? Math.min(this.sample(map, x, z), -this.sample(lava, x, z)) : this.sample(map, x, z);
     let touched = false;
     for (let i = 0; i < 4; i++) {
-      const d = this.sample(map, body.x, body.z);
+      const d = at(body.x, body.z);
       if (d >= radius) return touched;
       touched = true;
       const e = FIELD_CELL * 0.75;
-      let nx = this.sample(map, body.x + e, body.z) - this.sample(map, body.x - e, body.z);
-      let nz = this.sample(map, body.x, body.z + e) - this.sample(map, body.x, body.z - e);
+      let nx = at(body.x + e, body.z) - at(body.x - e, body.z);
+      let nz = at(body.x, body.z + e) - at(body.x, body.z - e);
       const len = Math.hypot(nx, nz);
       if (len < 1e-5) {
         // Flat spot in the middle of an obstacle.
@@ -344,23 +370,32 @@ export class RoomField {
   }
 
   /** Moves a circle in small steps, so fast bodies cannot pass through walls. */
-  move(body: { x: number; z: number }, dx: number, dz: number, radius: number, flying = false): boolean {
+  move(
+    body: { x: number; z: number },
+    dx: number,
+    dz: number,
+    radius: number,
+    flying = false,
+    dry = false,
+  ): boolean {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.15));
     let touched = false;
     for (let i = 0; i < steps; i++) {
       body.x += dx / steps;
       body.z += dz / steps;
-      if (this.resolve(body, radius, flying)) touched = true;
+      if (this.resolve(body, radius, flying, dry)) touched = true;
     }
     return touched;
   }
 
   /** Can a circle travel in a straight line between two points? */
-  lineClear(x0: number, z0: number, x1: number, z1: number, radius: number): boolean {
+  lineClear(x0: number, z0: number, x1: number, z1: number, radius: number, dry = false): boolean {
     const len = Math.hypot(x1 - x0, z1 - z0);
     let t = 0;
     while (t < len) {
-      const d = this.distance(x0 + ((x1 - x0) * t) / len, z0 + ((z1 - z0) * t) / len);
+      const x = x0 + ((x1 - x0) * t) / len;
+      const z = z0 + ((z1 - z0) * t) / len;
+      const d = dry ? this.dry(x, z) : this.distance(x, z);
       if (d < radius * 0.9) return false;
       t += Math.max(0.1, d - radius * 0.5);
     }

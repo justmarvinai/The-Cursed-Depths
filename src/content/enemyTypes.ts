@@ -4,8 +4,9 @@ export type MineKind =
   'rat' | 'miner' | 'bat' | 'powder' | 'guard' | 'lantern' | 'fuseRat' | 'driller' | 'dowser' | 'crawler';
 export type FrostKind =
   'frostling' | 'frozenMiner' | 'frostSpider' | 'iceHunter' | 'iceGolem' | 'frostWraith';
-export type BossKind = 'foreman' | 'frostWarden';
-export type EnemyKind = MineKind | FrostKind | BossKind;
+export type LavaKind = 'magmaTick' | 'salamander' | 'fireDemon' | 'ashHound' | 'lavaGolem' | 'cinderPriest';
+export type BossKind = 'foreman' | 'frostWarden' | 'flameColossus';
+export type EnemyKind = MineKind | FrostKind | LavaKind | BossKind | 'colossusHand';
 export type EnemyRole = 'swarm' | 'melee' | 'assassin' | 'ranged' | 'defender' | 'support' | 'boss';
 
 export interface EnemyAttack {
@@ -43,7 +44,28 @@ export interface EnemyAttack {
     /** Puts ice around a friend. */
     | 'ward'
     /** A line of cold that sweeps through the room. */
-    | 'beam';
+    | 'beam'
+    /** Throws several fireballs side by side. */
+    | 'fan'
+    /** Hits the ground and leaves lava there. */
+    | 'slam'
+    /** Throws a piece of lava onto a marked spot. */
+    | 'lump'
+    /** Sets the weapon of a friend on fire. */
+    | 'kindle'
+    /** Calls somebody back who has fallen. */
+    | 'raise'
+    /** Hands of a giant: one from above, one across the whole platform, both together. */
+    | 'handSlam'
+    | 'handSwipe'
+    | 'handClap'
+    /** Lava from above, a breath of fireballs, walls of flames, and the lake that rises. */
+    | 'rain'
+    | 'spit'
+    | 'wall'
+    | 'tide'
+    /** Everything around it burns at once. */
+    | 'nova';
   windup: number;
   active: number;
   recovery: number;
@@ -67,6 +89,10 @@ export interface EnemyAttack {
   element?: Element;
   /** How cold it leaves the hero, for attacks made of frost. */
   chill?: number;
+  /** Sets the hero on fire. */
+  burn?: boolean;
+  /** Leaves burning ground behind while it runs. */
+  trail?: boolean;
 }
 
 export interface EnemyDef {
@@ -117,5 +143,15 @@ export interface EnemyDef {
   skips?: number;
   /** Wears armour of ice. */
   plated?: boolean;
+  /** Made of fire: flames hardly touch it, but the cold does. */
+  hot?: boolean;
+  /** Walks through lava. All others keep away from it, and burn if somebody throws them in. */
+  wades?: boolean;
+  /** Vanishes when the hero comes too close. */
+  blinks?: boolean;
+  /** Goes to the other side of the hero while its partner attacks. */
+  hunts?: boolean;
+  /** A glowing opening in its back: full width of it, damage there and everywhere else. */
+  core?: { arc: number; weak: number; shell: number };
   attacks: readonly EnemyAttack[];
 }

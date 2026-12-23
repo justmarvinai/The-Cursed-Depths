@@ -169,7 +169,10 @@ export class HazardEffects {
     const size = e.radius / 1.75;
     fx.flare(e.x, 0.7, e.z, e.radius * 0.8, [2.4, 1.3, 0.45], 0.1, 0.8);
     fx.fireball(e.x, 0.35, e.z, e.radius, 34 * size);
-    fx.sparks(e.x, 0.5, e.z, 0, 3.15, 46 * size, 13, STEEL);
+    fx.sparks(e.x, 0.5, e.z, 0, 3.15, 46 * size, 13, e.kind === 'magma' ? FIRE : STEEL);
+    // Drops of lava fly up in a circle and burn where they land.
+    if (e.kind === 'magma')
+      for (let i = 0; i < 6; i++) fx.sparks(e.x, 0.9, e.z, i * 1.05, 0.5, 6, 7, [5, 1.7, 0.25]);
     fx.dust(e.x, 0.3, e.z, 18 * size, e.radius * 0.45, 2.8, 0.62 * size, [0.07, 0.06, 0.058], 0.75, 1.7);
     for (let i = 0; i < 5; i++) fx.chunks(fx.debris, e.x, 0.3, e.z, i * 1.26, 3 * size, 6.5, 0.7);
     fx.marks.add(MARK.burst, e.x, e.z, e.radius * 1.25, 0.4, 0xff7a20, { power: 2 });

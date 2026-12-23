@@ -58,6 +58,14 @@ export abstract class Boss<Special extends string = string> extends Enemy {
     this.facing = this.pfacing = (fight.spot.turn * Math.PI) / 180;
   }
 
+  /** Limbs that are found somewhere else than the body. */
+  get parts(): readonly Enemy[] {
+    return [];
+  }
+
+  /** It has just been put into the world. */
+  arrive(_world: World): void {}
+
   /** What to do next, seen from this far away. */
   protected abstract choose(world: World, dist: number): EnemyAttack;
   /** Something that reaches a player who keeps away. */

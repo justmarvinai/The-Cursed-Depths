@@ -73,7 +73,15 @@ export type UniqueId =
   | 'silkwalkers'
   | 'colossus-plate'
   | 'frost-amulet'
-  | 'blade-of-the-gale';
+  | 'blade-of-the-gale'
+  | 'colossus-fists'
+  | 'salamander-hide'
+  | 'ember-twins'
+  | 'ashwalkers'
+  | 'crown-of-cinders'
+  | 'smelters-ring'
+  | 'furnace-blade'
+  | 'slag-greaves';
 
 /** One found piece. Plain data, so it can be saved as it is. */
 export interface Item {

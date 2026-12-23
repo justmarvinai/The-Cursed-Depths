@@ -8,6 +8,8 @@ import { createFloorMaterial, createRockMaterial } from '../materials/floorMater
 import { createFrostFloorMaterial, createGlacierMaterial } from '../materials/frostMaterials.ts';
 import { GLACIER_GLSL, LAKE_GLSL, SLATE_GLSL, SNOW_GLSL } from '../materials/frostTextures.ts';
 import { createGlassMaterial } from '../materials/glassMaterial.ts';
+import { createBasaltMaterial, createLavaFloorMaterial } from '../materials/lavaMaterials.ts';
+import { ASH_GLSL, BASALT_GLSL, COLUMN_GLSL, LAVA_GLSL } from '../materials/lavaTextures.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import { createStoneMap, type StoneMap } from '../materials/stoneMap.ts';
 import type { TextureLab } from '../materials/textureLab.ts';
@@ -39,6 +41,8 @@ export interface WorldLook {
   meadow: () => THREE.Material;
   /** Snow, ice and glacier walls. Painted when the second layer is needed. */
   frost: () => { floor: THREE.Material; rock: THREE.Material };
+  /** Basalt, ash and lava. Painted when the third layer is needed. */
+  lava: () => { floor: THREE.Material; rock: THREE.Material };
 }
 
 export function createWorldLook(
@@ -51,6 +55,7 @@ export function createWorldLook(
   const stone = createStoneMap();
   let meadow: THREE.Material | null = null;
   let frost: ReturnType<WorldLook['frost']> | null = null;
+  let lava: ReturnType<WorldLook['lava']> | null = null;
   return {
     sculpt,
     stone,
@@ -87,6 +92,17 @@ export function createWorldLook(
       };
       return frost;
     },
+    lava: () => {
+      if (lava) return lava;
+      const basalt = lab.surface(textureSize, BASALT_GLSL, 0.05);
+      const ash = lab.surface(textureSize, ASH_GLSL, 0.026);
+      const melt = lab.surface(textureSize, LAVA_GLSL, 0.05);
+      lava = {
+        floor: createLavaFloorMaterial(basalt, ash, melt, time, stone),
+        rock: createBasaltMaterial(lab.surface(textureSize, COLUMN_GLSL, 0.05), basalt, ash, time, stone),
+      };
+      return lava;
+    },
   };
 }
 
@@ -96,6 +112,8 @@ const mapSeed = (id: string): number =>
 
 /** The second layer is a world of ice. */
 export const isFrozen = (map: GameMap): boolean => map.layer === 2;
+/** The third layer is a world of fire. */
+export const isMolten = (map: GameMap): boolean => map.layer === 3;
 
 let serial = 0;
 
@@ -138,9 +156,9 @@ export class WorldMesh {
     this.lasting = map.realm !== undefined;
     this.whole = map.village !== undefined;
     this.group.name = 'world';
-    const frost = isFrozen(map) ? look.frost() : null;
-    this.ground = map.village ? look.meadow() : (frost?.floor ?? look.floor);
-    this.rock = frost?.rock ?? look.rock;
+    const special = isFrozen(map) ? look.frost() : isMolten(map) ? look.lava() : null;
+    this.ground = map.village ? look.meadow() : (special?.floor ?? look.floor);
+    this.rock = special?.rock ?? look.rock;
     this.props = new PropField(library, look.sculpt, look.leaves, look.glass);
     this.group.add(this.props.group);
 
@@ -381,6 +399,8 @@ function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): Grou
     rails,
     clearing: field.clearing,
     frozen: isFrozen(map),
+    molten: isMolten(map),
+    lava: field.lava,
     ice: field.ice,
     roads: (map.village?.roads ?? []).flatMap(({ points, half }) => along(points, half)),
     crystals: map.lights.filter((l) => l.kind === 'crystal').map((l) => [l.x, l.z, l.strength] as const),

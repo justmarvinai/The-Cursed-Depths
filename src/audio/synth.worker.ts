@@ -1,4 +1,6 @@
+import { COLOSSUS_SOUNDS } from './colossusSounds.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
+import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { makeHall, makeNote } from './music/instruments.ts';
 import { allNotes, noteKey } from './music/notes.ts';
 import { makeCave, makeSound, SOUNDS, type SoundName } from './sounds.ts';
@@ -41,8 +43,13 @@ function sounds(names: readonly string[], odd: number): void {
   });
 }
 
-const DEEP = [...Object.keys(FROST_SOUNDS), ...Object.keys(WARDEN_SOUNDS)];
-const DEEP_BEDS: readonly Bed[] = ['frost', 'crystals'];
+const DEEP = [
+  ...Object.keys(FROST_SOUNDS),
+  ...Object.keys(WARDEN_SOUNDS),
+  ...Object.keys(LAVA_SOUNDS),
+  ...Object.keys(COLOSSUS_SOUNDS),
+];
+const DEEP_BEDS: readonly Bed[] = ['frost', 'crystals', 'lava', 'forge'];
 
 self.onmessage = (e: MessageEvent<SynthPart>): void => {
   if (e.data !== 'music') {

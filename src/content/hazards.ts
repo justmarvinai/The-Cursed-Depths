@@ -5,6 +5,8 @@ export const BLAST = {
   dynamite: { radius: 1.75, player: 16, enemy: 30, knockback: 11 },
   charge: { radius: 1.6, player: 13, enemy: 22, knockback: 9 },
   keg: { radius: 2.7, player: 26, enemy: 48, knockback: 14 },
+  /** A magma tick. Others of its kind are not spared either. */
+  magma: { radius: 1.7, player: 15, enemy: 34, knockback: 9 },
   /** Share of the damage that is left at the rim. */
   rim: 0.6,
   chainDelay: 0.14,
@@ -73,6 +75,8 @@ export const STATUS = {
   shadow: { lasts: 6, burst: 1.6 },
   /** Bodies of ice: the cold hardly touches them, but fire does. */
   cold: { chill: 0.4, burn: 1.6 },
+  /** Bodies of fire: they hardly feel flames, but the cold of the caverns goes deep. */
+  hot: { chill: 1.5, burn: 0.3 },
   /** Cursed ground under the player. */
   mire: { slow: 0.55 },
 } as const;

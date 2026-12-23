@@ -49,8 +49,16 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   iceHunter: { bar: 2.6, number: 2.25, width: 3.4 },
   iceGolem: { bar: 3.25, number: 2.8, width: 5.2 },
   frostWraith: { bar: 2.75, number: 2.3, width: 3.4 },
+  magmaTick: { bar: 1.25, number: 1.15, width: 2.4 },
+  salamander: { bar: 1.45, number: 1.3, width: 3.8 },
+  fireDemon: { bar: 2.65, number: 2.25, width: 3.4 },
+  ashHound: { bar: 1.6, number: 1.4, width: 3 },
+  lavaGolem: { bar: 3.2, number: 2.75, width: 5.4 },
+  cinderPriest: { bar: 2.65, number: 2.25, width: 3.4 },
   foreman: { bar: 3.6, number: 3, width: 6 },
   frostWarden: { bar: 3.3, number: 2.7, width: 6 },
+  flameColossus: { bar: 6.5, number: 3.4, width: 9 },
+  colossusHand: { bar: 2, number: 1.9, width: 3 },
 };
 
 interface TagSlot {

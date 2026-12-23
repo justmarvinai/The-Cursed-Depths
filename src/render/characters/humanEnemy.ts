@@ -18,6 +18,7 @@ import {
 } from './frostStyles.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
 import { type HumanStyle, MINER_STYLE } from './humanStyles.ts';
+import { DEMON_STYLE, PRIEST_STYLE, SLAGGER_STYLE } from './lavaStyles.ts';
 import { DOWSER_STYLE, DRILLER_STYLE } from './mineStyles.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
 import { P } from './pose.ts';
@@ -47,6 +48,9 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
   iceHunter: { style: HUNTER_STYLE, model: 'frostHunter', weapon: 'frostCrossbow' },
   iceGolem: { style: GOLEM_STYLE, model: 'frostGolem', edge: [-0.2, 0.22] },
   frostWraith: { style: WRAITH_STYLE, model: 'frostWraith' },
+  fireDemon: { style: DEMON_STYLE, model: 'lavaDemon' },
+  lavaGolem: { style: SLAGGER_STYLE, model: 'lavaGolem', edge: [-0.2, 0.26] },
+  cinderPriest: { style: PRIEST_STYLE, model: 'lavaPriest', weapon: 'lavaCenser' },
   foreman: {
     style: FOREMAN_STYLE,
     model: 'foreman',
@@ -166,7 +170,7 @@ export class HumanEnemyActor implements EnemyActor {
         break;
       case 'spawn':
         i.clip = 'spawn';
-        i.phase = e.def.spawnTime > 0 ? clamp(t / e.def.spawnTime, 0, 1) : 1;
+        i.phase = e.arrival > 0 ? clamp(t / e.arrival, 0, 1) : 1;
         break;
       case 'dead':
         i.clip = 'dead';
