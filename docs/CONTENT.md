@@ -185,22 +185,22 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 
 ## Weapon classes
 
-| Class        | Speed     | Reach      | Damage per hit | Signature                                                        |
-| ------------ | --------- | ---------- | -------------- | ---------------------------------------------------------------- |
-| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.        |
-| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                           |
-| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.             |
-| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return.  |
-| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle.  |
-| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.             |
+| Class        | Speed     | Reach      | Damage per hit | Signature                                                       |
+| ------------ | --------- | ---------- | -------------- | --------------------------------------------------------------- |
+| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.       |
+| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                          |
+| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.            |
+| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return. |
+| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle. |
+| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.            |
 
 ## Armour and accessories
 
-| Family  | Armour                        | Comes with                                      |
-| ------- | ----------------------------- | ----------------------------------------------- |
-| Leather | 60 %                          | +1.5 % movement speed, +2 % critical chance     |
-| Chain   | 100 % (4, 7, 3, 5, 3 by slot) | +3 health                                       |
-| Plate   | 200 %                         | the dash returns 3 % later                      |
+| Family  | Armour                        | Comes with                                  |
+| ------- | ----------------------------- | ------------------------------------------- |
+| Leather | 60 %                          | +1.5 % movement speed, +2 % critical chance |
+| Chain   | 100 % (4, 7, 3, 5, 3 by slot) | +3 health                                   |
+| Plate   | 200 %                         | the dash returns 3 % later                  |
 
 The numbers count for each piece. Accessories: ring +8 % critical damage, amulet +10 health, charm +8 % gold found.
 

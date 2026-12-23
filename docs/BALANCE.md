@@ -105,14 +105,14 @@ All numbers are in `src/content/realm.ts`.
 
 **Automatic travellers, version 0.4** (`node tests/tools/balance.ts [skill] [seed] [style] [short]`): six styles with their own weapon, armour and attributes put on what they find and walk to 33 goals from the first fire to the shaft.
 
-| Style       | Weapon     | Armour  | Attributes                      |
-| ----------- | ---------- | ------- | ------------------------------- |
-| sword       | longsword  | chain   | strength, vitality              |
-| juggernaut  | hammer     | plate   | vitality, resistance, strength  |
-| shadow      | daggers    | leather | dexterity, agility, vitality    |
-| lancer      | spear      | chain   | strength, agility               |
-| duelist     | shortsword | leather | strength, dexterity, vitality   |
-| executioner | greatsword | plate   | strength, vitality              |
+| Style       | Weapon     | Armour  | Attributes                     |
+| ----------- | ---------- | ------- | ------------------------------ |
+| sword       | longsword  | chain   | strength, vitality             |
+| juggernaut  | hammer     | plate   | vitality, resistance, strength |
+| shadow      | daggers    | leather | dexterity, agility, vitality   |
+| lancer      | spear      | chain   | strength, agility              |
+| duelist     | shortsword | leather | strength, dexterity, vitality  |
+| executioner | greatsword | plate   | strength, vitality             |
 
 All six reach the shaft at every skill from 0 to 0.8. They need about 7 to 8 minutes, because they know every way, and arrive at level 8 with 22 to 28 pieces found: about 12 common, 7 uncommon, 3 rare, 3 epic and 0 to 2 legendary. In 24 of the latest journeys there was one death, but the lowest health was mostly between 20 and 40 %. This may be too gentle for people who are used to action games, so the playtest decides.
 
