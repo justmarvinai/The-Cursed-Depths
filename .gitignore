@@ -5,7 +5,7 @@ dist/
 baked/
 test-results/
 playwright-report/
-screenshots/
+/screenshots/
 coverage/
 .vercel/
 .env

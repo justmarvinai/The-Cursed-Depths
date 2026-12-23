@@ -38,4 +38,12 @@
 - The browser empties the drawing buffer at every pause. Draw again before `readPixels` after an `await`.
 - `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops, and `await cd.visit(room)` for another room.
 
+**Interface facts learned so far:**
+
+- `z-index: -1` children cover the `border-image` of their parent. Put the background on the parent itself.
+- Vector pictures keep their proportions inside a stretched box. The forge writes `preserveAspectRatio="none"`, or frames get gaps.
+- Browser tests use a window of 640 x 360. If a click fails with "outside of the viewport", the layout does not fit small windows.
+- Setting `ui` and reading styles in the same script shows the old screen. Wait a moment first.
+- Banners disappear after 2.3 seconds of real time. Photograph them in a step of their own.
+
 Add to these lists when you learn something that would cost the next session time.

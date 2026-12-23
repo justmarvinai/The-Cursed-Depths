@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { Game } from './app/game.ts';
 import { TEXT } from './content/text/en.ts';
 import { App } from './ui/App.tsx';
+import { forgeArt } from './ui/art.tsx';
 import { useUi } from './ui/store.ts';
 
 const params = new URLSearchParams(location.search);
@@ -20,6 +21,7 @@ async function openWorkshop(): Promise<boolean> {
 }
 
 function startGame(): void {
+  forgeArt(document.documentElement);
   const canvas = document.getElementById('game') as HTMLCanvasElement;
   const ui = document.getElementById('ui') as HTMLElement;
   const screens = document.createElement('div');

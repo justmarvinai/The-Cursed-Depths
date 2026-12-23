@@ -27,15 +27,17 @@ interface BarSlot {
   slow: number;
 }
 
-/** Where bars and numbers float above each kind, in metres, and how wide the bar is. */
+/** Where bars and numbers float above each kind, in metres, and how wide the bar is, in rem. */
 const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> = {
-  rat: { bar: 0.95, number: 0.9, width: 34 },
-  miner: { bar: 2.45, number: 2.2, width: 56 },
-  bat: { bar: 2.15, number: 1.8, width: 36 },
-  powder: { bar: 2.5, number: 2.2, width: 50 },
-  guard: { bar: 2.75, number: 2.4, width: 74 },
-  lantern: { bar: 2.6, number: 2.2, width: 56 },
+  rat: { bar: 0.95, number: 0.9, width: 2.4 },
+  miner: { bar: 2.45, number: 2.2, width: 3.6 },
+  bat: { bar: 2.15, number: 1.8, width: 2.4 },
+  powder: { bar: 2.5, number: 2.2, width: 3.4 },
+  guard: { bar: 2.75, number: 2.4, width: 4.8 },
+  lantern: { bar: 2.6, number: 2.2, width: 3.6 },
 };
+
+const ELITE_BAR = 9;
 
 /** Damage numbers, health bars and names that follow things in the room. Plain elements, reused all the time. */
 export class Overlay {
@@ -106,7 +108,7 @@ export class Overlay {
       b.enemy = e.id;
       b.slow = 1;
       b.el.className = `enemy-bar ${e.elite ? 'elite' : ''}`;
-      b.el.style.width = `${e.elite ? 104 : LABEL[e.def.kind].width}px`;
+      b.el.style.setProperty('--wide', String(e.elite ? ELITE_BAR : LABEL[e.def.kind].width));
       b.name.textContent = e.elite ? `${TEXT.elite[e.elite.modifier]} ${TEXT.enemy[e.def.kind]}` : '';
     }
     b.shown = shown;

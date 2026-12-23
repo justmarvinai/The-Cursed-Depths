@@ -1,0 +1,131 @@
+/* Iron, bones and embers that several screens share. The pictures come from art.tsx. */
+
+/* All parts of a spear use the same size of one drawing unit, so the shaft keeps its thickness. */
+.spear,
+.twig {
+  --unit: 0.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.spear {
+  height: calc(var(--unit) * 82);
+}
+.twig {
+  height: calc(var(--unit) * 52);
+}
+.spear img,
+.twig img {
+  flex: none;
+  width: calc(var(--unit) * 250);
+  height: calc(var(--unit) * 64);
+}
+.spear img:nth-child(3) {
+  width: calc(var(--unit) * 120);
+  height: calc(var(--unit) * 82);
+  translate: 0 calc(var(--unit) * -9);
+}
+.twig img {
+  width: calc(var(--unit) * 130);
+  height: calc(var(--unit) * 52);
+}
+.spear i,
+.twig i {
+  flex: 1 1 0;
+  height: calc(var(--unit) * 16);
+  margin: 0 -1px;
+  background: var(--art-spearShaft) center / 100% 100%;
+}
+.twig i {
+  flex: 0 1 calc(var(--unit) * 170);
+  background-image: var(--art-twigShaft);
+}
+.spear img:last-child,
+.twig img:last-child {
+  scale: -1 1;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 9rem);
+  margin-top: 4.5rem;
+  padding: 3.4rem 3.4rem 2.6rem;
+  border-image: var(--art-panel) 80 / 5rem / 1.5rem;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 30%, #1c1518, #0f0b0d 75%) center / calc(100% - 0.7rem)
+    calc(100% - 0.7rem) no-repeat;
+  filter: drop-shadow(0 1.6rem 2.6rem rgba(0, 0, 0, 0.75));
+}
+.crest {
+  position: absolute;
+  left: 50%;
+  top: -6.6rem;
+  width: 24rem;
+  translate: -50% 0;
+}
+.plaque {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  min-width: 26rem;
+  height: 4.6rem;
+  margin: 0.7rem -1rem 1.3rem;
+  padding: 0 9rem 0.35rem;
+  border-image: var(--art-plaque) 0 200 fill / 0 10.6rem;
+  white-space: nowrap;
+  font: 400 2.9rem / 1 var(--title);
+  color: var(--bone);
+  text-shadow:
+    0 2px 0 #060304,
+    0 0 0.9rem #060304;
+}
+
+.embers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.embers i {
+  position: absolute;
+  bottom: -1rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: radial-gradient(#ff8a5c, rgba(214, 42, 36, 0.55) 45%, transparent 72%);
+  animation: rise linear infinite;
+}
+@keyframes rise {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(3rem, -70vh);
+    opacity: 0;
+  }
+}
+
+/* Keys of the keyboard */
+.key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2em;
+  height: 1.9em;
+  padding: 0 0.5em;
+  border-image: var(--art-tagGrey) 14 fill / 0.75em;
+  white-space: nowrap;
+  font: 700 0.95em / 1 var(--text);
+  color: #f3eee4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .embers {
+    display: none;
+  }
+}

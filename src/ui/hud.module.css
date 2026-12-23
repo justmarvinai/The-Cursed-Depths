@@ -1,0 +1,334 @@
+.hud {
+  position: absolute;
+  inset: 0;
+  /* Keeps the pictures below the pause and settings screens. */
+  isolation: isolate;
+}
+.hud img {
+  display: block;
+}
+
+/* ---- Bar at the bottom: health, flasks, dash */
+.bar {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+}
+.orb {
+  position: relative;
+  z-index: 1;
+  width: 9.6rem;
+  height: 9.6rem;
+}
+.orb > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Cut along a wavy line at the level of the liquid. The skull hides the lower part of the glass, so the level
+   moves between 10 % and 76 % of the picture: even the last drop stays visible. */
+.orb .liquid {
+  --top: calc(76% - var(--share) * 66%);
+  --wave: calc(var(--share) * (1 - var(--share)) * 4);
+  clip-path: polygon(
+    0 calc(var(--top) + var(--wave) * 1.2%),
+    22% calc(var(--top) - var(--wave) * 1.6%),
+    40% calc(var(--top) + var(--wave) * 1.1%),
+    62% calc(var(--top) - var(--wave) * 1.3%),
+    80% calc(var(--top) + var(--wave) * 1.5%),
+    100% calc(var(--top) - var(--wave) * 1%),
+    100% 100%,
+    0 100%
+  );
+}
+.orb .lag {
+  transition: clip-path 0.55s cubic-bezier(0.5, 0, 0.7, 1) 0.25s;
+}
+.orb .blood {
+  transition: clip-path 0.09s linear;
+}
+.low .blood {
+  animation: throb 0.8s ease-in-out infinite;
+}
+.orb .orbSkull {
+  inset: auto;
+  left: 50%;
+  bottom: -1.3rem;
+  width: 5.4rem;
+  height: 5.4rem;
+  translate: -50% 0;
+}
+.amount {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2.35rem;
+  text-align: center;
+  font: 700 1.02rem / 1 var(--text);
+  color: #f6efe3;
+  -webkit-text-stroke: 3px rgba(20, 4, 6, 0.85);
+  paint-order: stroke fill;
+}
+.amount b {
+  display: block;
+  margin-bottom: 0.1rem;
+  font-size: 2.1rem;
+}
+.orb .wing {
+  inset: 1.95rem auto auto 50%;
+  width: 4rem;
+  height: 4rem;
+  translate: -50% 0;
+}
+.ready {
+  animation: ping 0.35s ease-out;
+}
+.tag {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 1.95rem;
+  padding: 0 0.55rem 0.1rem;
+  translate: -50% 0;
+  border-image: var(--art-tagRed) 14 fill / 0.7rem;
+  white-space: nowrap;
+  font: 700 1.1rem / 1 var(--text);
+  color: #fff4ea;
+}
+.orbKey {
+  top: -0.7rem;
+}
+.plate {
+  position: relative;
+  width: 20rem;
+  height: 6.6rem;
+  margin: 0 -1.2rem;
+}
+.plateBack {
+  position: absolute;
+  left: 0;
+  bottom: -1.05rem;
+  width: 100%;
+  height: 9.7rem;
+}
+.plateKey {
+  bottom: -1.5rem;
+}
+.slots {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+}
+.slot {
+  position: relative;
+  width: 5.4rem;
+  height: 5.4rem;
+}
+.slot > img:first-child {
+  width: 100%;
+}
+.slot .flask {
+  position: absolute;
+  left: 50%;
+  bottom: 0.8rem;
+  width: 3.7rem;
+  height: 5.55rem;
+  margin-left: -1.85rem;
+}
+.slot .flask img {
+  width: 100%;
+  height: 100%;
+}
+.used {
+  filter: brightness(1.35);
+}
+.refuse {
+  animation: refuse 0.32s ease-out;
+}
+
+/* ---- Wave and kills */
+.emblem {
+  position: absolute;
+  right: 1.4rem;
+  top: 0.9rem;
+  width: 10.4rem;
+  text-align: center;
+}
+.emblem > img {
+  width: 100%;
+}
+.emblem strong {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4.75rem;
+  font: 700 2.5rem / 1 var(--text);
+  color: #fff6ec;
+  text-shadow:
+    0 2px 0 #3d0507,
+    0 0 0.6rem #3d0507;
+}
+.emblem strong.long {
+  top: 5.1rem;
+  font-size: 1.8rem;
+}
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: -0.35rem;
+  font: 700 1.15rem / 1.3 var(--text);
+  color: var(--gold);
+  text-shadow:
+    0 1px 3px #000,
+    0 0 0.7rem #000;
+}
+.counter img {
+  width: 1.7rem;
+  height: 1.7rem;
+}
+/* Only for screen readers */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+.fps {
+  position: absolute;
+  left: 1.6rem;
+  top: 1.2rem;
+  font: 700 1.05rem / 1 var(--text);
+  color: var(--bone-dim);
+  text-shadow: 0 1px 3px #000;
+}
+
+/* ---- Banner */
+.banner {
+  position: absolute;
+  left: 50%;
+  top: 11%;
+  translate: -50% 0;
+  padding: 1rem 4rem;
+  text-align: center;
+  white-space: nowrap;
+  background: radial-gradient(closest-side, rgba(6, 3, 4, 0.8), rgba(6, 3, 4, 0.5) 45%, transparent);
+  animation: banner 2.3s ease-out both;
+}
+.banner > div:first-child {
+  min-width: 32rem;
+}
+.banner h2 {
+  margin: 0.1rem 0 0.35rem;
+  font: 400 6.4rem / 1 var(--title);
+  color: #e9e3d8;
+  text-shadow:
+    0 4px 0 #0c0607,
+    0 0 1.6rem rgba(0, 0, 0, 0.95);
+}
+
+/* ---- Keys for beginners */
+.hints {
+  position: absolute;
+  right: 1.6rem;
+  bottom: 1.6rem;
+  padding: 0.8rem 1.4rem 1rem;
+  background: linear-gradient(100deg, rgba(10, 6, 7, 0.55), rgba(10, 6, 7, 0.86) 30%);
+  transition: opacity 1.2s;
+}
+.hints h3 {
+  font: 400 1.9rem / 1 var(--title);
+}
+.hints > div {
+  --unit: 0.036rem;
+  margin: 0.15rem 0 0.45rem;
+}
+.hints ul {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0;
+  list-style: none;
+}
+.hints li {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 1.9rem;
+  padding-left: 2.1rem;
+  font-weight: 700;
+  background: var(--art-bullet) left center / 1.4rem no-repeat;
+}
+.hints li span {
+  flex: 1;
+  margin-right: 1.4rem;
+}
+
+@keyframes throb {
+  50% {
+    filter: brightness(1.7);
+  }
+}
+@keyframes refuse {
+  20%,
+  60% {
+    transform: translateX(-5px);
+    filter: brightness(2);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+@keyframes ping {
+  from {
+    filter: brightness(1.9);
+  }
+}
+@keyframes banner {
+  0% {
+    opacity: 0;
+    transform: scale(1.3);
+    filter: blur(8px);
+  }
+  14%,
+  66% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.6rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation-name: fade;
+  }
+  .ready,
+  .low .blood {
+    animation: none;
+  }
+}
+@keyframes fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+}
