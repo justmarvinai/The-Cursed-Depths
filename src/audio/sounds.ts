@@ -1,3 +1,4 @@
+import { ANCIENT_SOUNDS } from './ancientSounds.ts';
 import { BOSS_SOUNDS } from './bossSounds.ts';
 import { COLOSSUS_SOUNDS } from './colossusSounds.ts';
 import { DANGER_SOUNDS } from './dangerSounds.ts';
@@ -19,6 +20,7 @@ import {
   whiteNoise,
 } from './dsp.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
+import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
 import { MINE_SOUNDS } from './mineSounds.ts';
@@ -37,6 +39,8 @@ export const SOUNDS = {
   ...WARDEN_SOUNDS,
   ...LAVA_SOUNDS,
   ...COLOSSUS_SOUNDS,
+  ...JUNGLE_SOUNDS,
+  ...ANCIENT_SOUNDS,
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,
   ...VILLAGE_SOUNDS,

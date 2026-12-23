@@ -1,5 +1,7 @@
+import { ANCIENT_SOUNDS } from './ancientSounds.ts';
 import { COLOSSUS_SOUNDS } from './colossusSounds.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
+import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { makeHall, makeNote } from './music/instruments.ts';
 import { allNotes, noteKey } from './music/notes.ts';
@@ -48,6 +50,8 @@ const DEEP = [
   ...Object.keys(WARDEN_SOUNDS),
   ...Object.keys(LAVA_SOUNDS),
   ...Object.keys(COLOSSUS_SOUNDS),
+  ...Object.keys(JUNGLE_SOUNDS),
+  ...Object.keys(ANCIENT_SOUNDS),
 ];
 const DEEP_BEDS: readonly Bed[] = ['frost', 'crystals', 'lava', 'forge'];
 
