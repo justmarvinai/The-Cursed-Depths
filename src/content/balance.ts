@@ -38,6 +38,16 @@ export const PLAYER = {
   heavyStagger: 0.28,
 } as const;
 
+/** A hero who was pushed into a gap between things and cannot get out steps back to open ground. */
+export const WEDGED = {
+  /** Seconds of trying in vain. */
+  after: 0.7,
+  /** Less than this, in metres, counts as not getting anywhere. */
+  moves: 0.15,
+  /** Ground with this much room around it is open. */
+  open: 0.7,
+} as const;
+
 export const DASH = {
   distance: 2.5,
   duration: 0.2,

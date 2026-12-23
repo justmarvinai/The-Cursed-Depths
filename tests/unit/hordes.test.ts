@@ -7,6 +7,7 @@ import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
+import { openLayer } from '../../src/sim/realm/layers.ts';
 import { openOldMine } from '../../src/sim/realm/oldMine.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
@@ -209,5 +210,33 @@ describe('champions', () => {
     expect(again.realm?.championsLeft).toBe(7);
     expect(lair(again, 'brakeman').members.some((m) => m.champion)).toBe(false);
     expect(lair(again, 'brakeman').members.length).toBeGreaterThan(0);
+  });
+
+  it('only call small enemies, who leave again when the player walks away', () => {
+    for (const layer of [1, 2])
+      for (const spot of openLayer(layer).realm.packs)
+        if (spot.champion)
+          expect(
+            spot.kinds.some((k) => ENEMIES[k].cost < CHAMPION.light && ENEMIES[k].role !== 'support'),
+            spot.id,
+          ).toBe(true);
+    const w = open();
+    w.cheats.godMode = true;
+    const pack = lair(w, 'grettle');
+    const { length } = pack.members;
+    for (let visit = 0; visit < 3; visit++) {
+      w.player.place(pack.spot.x, pack.spot.z + 1.5);
+      run(w, 1);
+      const boss = w.enemies.find((e) => e.elite?.champion === 'grettle');
+      if (!boss) throw new Error('not at home');
+      for (const m of pack.members) if (!m.champion) m.alive = false;
+      boss.health = boss.maxHealth * CHAMPION.calls[0] - 1;
+      run(w, 0.3);
+      expect(pack.members.length).toBeGreaterThan(length);
+      w.player.place(map.start[0], map.start[1]);
+      run(w, 14);
+      expect(pack.awake).toBe(false);
+      expect(pack.members.length).toBe(length);
+    }
   });
 });

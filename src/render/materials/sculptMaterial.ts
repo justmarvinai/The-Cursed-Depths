@@ -169,6 +169,8 @@ export function createSculptMaterial(
           }
           if(uSnow>0.){
             float lies=smoothstep(.56,.84,inverseTransformDirection(normal,viewMatrix).y+(gDetail-.5)*.45)*uSnow*vTint.a;
+            /* Snow melts on everything that glows warm: fires, lanterns, and gold, which has to stay easy to see. */
+            lies*=1.-smoothstep(.004,.02,vSurf.b)*step(base.b*2.,base.r);
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.325,.39),lies); roughnessFactor=mix(roughnessFactor,.93,lies); metalnessFactor*=1.-lies;
           }`,
         )

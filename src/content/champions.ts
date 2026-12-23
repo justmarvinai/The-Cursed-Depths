@@ -37,6 +37,8 @@ export const CHAMPION = {
   calls: [0.66, 0.33],
   /** How many answer each call. */
   help: 3,
+  /** Only small enemies answer: their price in a pack is below this. */
+  light: 2.6,
   /** Seconds of slow time when one falls. */
   slow: 0.5,
 } as const;

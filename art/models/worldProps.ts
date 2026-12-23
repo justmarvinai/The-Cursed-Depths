@@ -472,25 +472,38 @@ function treasure(): Sculpt {
   return done('treasure', s, [-0.48, 0.1, -0.3], [0.48, 0.4, 0.3], 0.0095, 1900);
 }
 
-/** A few coins on the ground. */
+/** A few coins on the ground: two small stacks and what has rolled away from them. */
 function coins(): Sculpt {
   const s = new Sculptor();
   const r = new Rng(3, 5);
-  const gold = s.layer(vary(M.gold, { glow: 0.35, wear: 0.9 }));
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4;
-    const d = i < 3 ? 0.045 : 0.13;
+  // Deep yellow of its own: gold has to look like gold in blue light too.
+  const gold = s.layer(
+    vary(M.gold, {
+      color: hex('#c47a04'),
+      edge: hex('#ffb820'),
+      metal: 0.2,
+      rough: 0.5,
+      glow: 0.8,
+      wear: 0.4,
+    }),
+  );
+  const coin = (x: number, y: number, z: number, tilt: number): void => {
+    // The raised rim makes it a coin from every side
     gold.add(
-      place(
-        cylinder([0, 0, 0], 0.062, 0.011, 0.005),
-        [sin(a) * d, 0.02 + (i < 3 ? i * 0.022 : 0), cos(a) * d],
-        [r.range(-0.4, 0.4), 0, r.range(-0.4, 0.4)],
-      ),
+      place(cylinder([0, 0, 0], 0.052, 0.009, 0.004), [x, y, z], [tilt, r.range(0, 6), tilt * 0.6]),
       undefined,
       0,
     );
-  }
-  return done('coins', s, [-0.24, -0.02, -0.24], [0.24, 0.14, 0.24], 0.008, 900);
+    gold.cut(place(cylinder([0, 0.0125, 0], 0.037, 0.006, 0.002), [x, y, z], [tilt, 0, tilt * 0.6]));
+  };
+  for (let i = 0; i < 4; i++)
+    coin(-0.035 + r.range(-0.012, 0.012), 0.014 + i * 0.021, -0.02 + r.range(-0.012, 0.012), 0);
+  for (let i = 0; i < 2; i++) coin(0.075 + r.range(-0.014, 0.014), 0.014 + i * 0.021, 0.02, 0);
+  coin(-0.06, 0.026, 0.085, 0.42);
+  coin(0.14, 0.014, -0.09, 0);
+  coin(-0.165, 0.014, 0.05, 0);
+  coin(0.06, 0.014, 0.15, 0);
+  return done('coins', s, [-0.24, -0.02, -0.24], [0.24, 0.14, 0.24], 0.007, 1100);
 }
 
 /** The lever turns around the x axis at y 0.42. */

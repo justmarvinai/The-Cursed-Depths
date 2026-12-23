@@ -1,4 +1,4 @@
-import { DASH, HIT_STOP, PLAYER } from '../../content/balance.ts';
+import { DASH, HIT_STOP, PLAYER, WEDGED } from '../../content/balance.ts';
 import { CHILL, ICE } from '../../content/frost.ts';
 import { type Element, POTION } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
@@ -86,6 +86,11 @@ export class Player {
   private lungeLeft = 0;
   private knockX = 0;
   private knockZ = 0;
+  private openX = 0;
+  private openZ = 0;
+  private wedgeX = 0;
+  private wedgeZ = 0;
+  private wedged = 0;
   private readonly alreadyHit = new Set<number>();
 
   get weapon(): WeaponDef {
@@ -125,6 +130,8 @@ export class Player {
 
   /** Puts the player somewhere, standing still. */
   place(x: number, z: number): void {
+    this.openX = x;
+    this.openZ = z;
     this.x = this.px = x;
     this.z = this.pz = z;
     this.vx = this.vz = this.knockX = this.knockZ = 0;
@@ -286,6 +293,32 @@ export class Player {
     return true;
   }
 
+  /** Remembers the last open ground, and goes back there if there is no other way out of a gap. */
+  private unwedge(world: World, tries: boolean, dt: number): void {
+    const { field } = world;
+    if (field.distance(this.x, this.z) >= WEDGED.open) {
+      this.openX = this.x;
+      this.openZ = this.z;
+      this.wedged = 0;
+      return;
+    }
+    if (!tries || Math.hypot(this.x - this.wedgeX, this.z - this.wedgeZ) > WEDGED.moves) {
+      this.wedged = 0;
+      this.wedgeX = this.x;
+      this.wedgeZ = this.z;
+      return;
+    }
+    this.wedged += dt;
+    if (this.wedged < WEDGED.after) return;
+    this.wedged = 0;
+    // Somebody who only walks against a wall has room on the other side.
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      if (field.distance(this.x + dirX(a) * 0.5, this.z + dirZ(a) * 0.5) >= PLAYER.radius) return;
+    }
+    this.place(this.openX, this.openZ);
+  }
+
   /** Stands still in the ice and slides on, if the ground lets them. */
   private glide(world: World, dt: number): void {
     const f = Math.exp((this.slides(world) ? -1.2 : -12) * dt);
@@ -311,6 +344,7 @@ export class Player {
     this.vx += dx * f;
     this.vz += dz * f;
     world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius);
+    this.unwedge(world, len > 0.5, dt);
   }
 
   private aimAngle(input: PlayerInput): number {

@@ -9,6 +9,7 @@ import type { Style } from './styles.ts';
 /** Size of one square of the walking map, in metres. */
 const CELL = 0.5;
 const CLEAR = 0.6;
+const NARROW = 0.44;
 
 /** The way through the mine, roughly as a player would find it. */
 export const ROUTE = [
@@ -202,15 +203,17 @@ export class Traveller {
           far[r * cols + c] = 0;
           queue.push(r * cols + c);
         }
-    for (let i = 0; i < queue.length; i++) {
-      const q = queue[i];
-      for (const j of [q - 1, q + 1, q - cols, q + cols]) {
-        if (j < 0 || j >= far.length || far[j] < 1e9) continue;
-        if (world.field.distance((j % cols) * CELL, Math.floor(j / cols) * CELL) < CLEAR) continue;
-        far[j] = far[q] + 1;
-        queue.push(j);
+    // First the wide ways. Narrow gaps lead out to them, never into them.
+    for (const room of [CLEAR, NARROW])
+      for (let i = 0; i < queue.length; i++) {
+        const q = queue[i];
+        for (const j of [q - 1, q + 1, q - cols, q + cols]) {
+          if (j < 0 || j >= far.length || far[j] < 1e9) continue;
+          if (world.field.distance((j % cols) * CELL, Math.floor(j / cols) * CELL) < room) continue;
+          far[j] = far[q] + 1;
+          queue.push(j);
+        }
       }
-    }
   }
 
   private step(): void {

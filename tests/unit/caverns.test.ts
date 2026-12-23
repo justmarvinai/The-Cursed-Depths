@@ -162,4 +162,33 @@ describe('two layers', () => {
     );
     expect(back.camps).toEqual(expect.arrayContaining(['camp-adit', 'camp-landing']));
   });
+
+  it('never keeps a hero who was pushed into a gap', () => {
+    const world = new World(3, map, field, {
+      ...newRun(3, false, 'camp-landing', map.start[0], map.start[1]),
+      layer: 2,
+    });
+    const { player: p } = world;
+    const free = [map.start[0], map.start[1]];
+    p.place(free[0], free[1]);
+    run(world, 0.2);
+    // Between things that stand so close together that nobody gets out by walking
+    p.x = 77.8;
+    p.z = 18;
+    run(world, 1.6, { moveX: 1 });
+    expect(Math.hypot(p.x - free[0], p.z - free[1])).toBeLessThan(8);
+    expect(field.distance(p.x, p.z)).toBeGreaterThan(PLAYER.radius - 0.02);
+  });
+
+  it('leaves a hero alone who only walks against a wall', () => {
+    const world = new World(3, map, field, {
+      ...newRun(3, false, 'camp-landing', map.start[0], map.start[1]),
+      layer: 2,
+    });
+    const { player: p } = world;
+    run(world, 4, { moveX: -1 });
+    const { x, z } = p;
+    run(world, 3, { moveX: -1 });
+    expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(0.3);
+  });
 });

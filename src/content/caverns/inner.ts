@@ -352,7 +352,7 @@ const blueQuarry: PlacePlan = {
       z: -10,
       radius: 2.8,
       budget: 8,
-      kinds: ['iceGolem', 'frostWraith'],
+      kinds: ['iceGolem', 'frostWraith', 'frostling'],
       champion: 'colossus',
     },
   ],

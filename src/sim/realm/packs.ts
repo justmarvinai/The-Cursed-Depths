@@ -18,6 +18,8 @@ interface Member extends Pick<SpawnOptions, 'elite' | 'champion'> {
   kind: Enemy['def']['kind'];
   alive: boolean;
   body: Enemy | null;
+  /** Came because a leader called, and leaves again with the fight. */
+  called?: boolean;
 }
 
 /**
@@ -73,7 +75,7 @@ export class Pack {
   }
 
   get survivors(): number[] {
-    return this.members.flatMap((m, i) => (m.alive ? [i] : []));
+    return this.members.flatMap((m, i) => (m.alive && !m.called ? [i] : []));
   }
 
   /** Alive, but not in the world yet. */
@@ -123,6 +125,7 @@ export class Pack {
     this.refill(world, dt, busy, left, leader);
     if (busy || d < PACK.sleep + radius) return;
     this.awake = false;
+    this.members = this.members.filter((m) => !m.called);
     for (const m of this.members) m.body = null;
     // Copies of a splitting elite are not members, but they belong here too.
     world.dismiss((e) => e.home?.pack === id);
@@ -151,10 +154,11 @@ export class Pack {
     world.emit({ type: 'call', enemy: leader.id, kind: leader.def.kind, x: leader.x, z: leader.z });
     const { kinds } = this.spot;
     for (let i = this.reserve; i < CHAMPION.help; i++) {
-      const light = kinds.filter((k) => ENEMIES[k].cost < 2.6 && ENEMIES[k].role !== 'support');
+      const light = kinds.filter((k) => ENEMIES[k].cost < CHAMPION.light && ENEMIES[k].role !== 'support');
       this.members.push({
-        kind: light.length > 0 ? world.encounterRng.pick(light) : kinds[0],
+        kind: light.length > 0 ? world.encounterRng.pick(light) : leader.def.kind,
         alive: true,
+        called: true,
         body: null,
       });
     }
