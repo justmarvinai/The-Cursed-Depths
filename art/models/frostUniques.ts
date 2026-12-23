@@ -13,6 +13,7 @@ import {
   sphere,
   stretch,
   torus,
+  type Vec3,
 } from '../../src/shared/sdf.ts';
 import { hex } from '../lib/color.ts';
 import { M, vary } from '../lib/materials.ts';
@@ -309,9 +310,160 @@ function avalanche(): Sculpt {
   };
 }
 
+/** Six arms of silver around a drop that never thawed. */
+function frostAmulet(): Sculpt {
+  const s = new Sculptor();
+  const chain = s.layer(SILVER);
+  for (let i = 0; i < 24; i++) {
+    const a = 0.3 + (i / 23) * (PI * 2 - 0.6);
+    chain.add(
+      place(
+        stretch(torus([0, 0, 0], 0.011, 0.0038), [1.35, 1, 1]),
+        [sin(a + PI) * 0.125, 0.43 + cos(a + PI) * 0.14, 0],
+        [i % 2 ? PI / 2 : 0.25, 0, -a],
+      ),
+      undefined,
+      0,
+    );
+  }
+  const middle = 0.14;
+  const star = s.layer(SILVER);
+  const frost = s.layer(ICE);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * PI * 2;
+    const at = (far: number, side = 0, z = 0): [number, number, number] => [
+      sin(a) * far + cos(a) * side,
+      middle + cos(a) * far - sin(a) * side,
+      z,
+    ];
+    // Every arm has two pairs of twigs, like a real snowflake.
+    star.add(capsule(at(0.03), at(0.118), 0.0072, 0.0042), undefined, 0.004);
+    for (const [from, out, up] of [
+      [0.062, 0.03, 0.03],
+      [0.088, 0.021, 0.021],
+    ])
+      for (const k of [1, -1])
+        star.add(capsule(at(from), at(from + up, out * k), 0.0052, 0.003), undefined, 0.003);
+    frost.add(place(facets(0.0105, 0.044, 5, i + 2), at(0.108), [0, 0, -a]), undefined, 0);
+    star.add(sphere(at(0.04, 0, 0.012), 0.0062)).add(sphere(at(0.04, 0, -0.012), 0.0062));
+  }
+  star
+    .add(place(torus([0, 0, 0], 0.041, 0.0088), [0, middle, 0], [PI / 2, 0, 0]), undefined, 0.004)
+    .add(place(torus([0, 0, 0], 0.0145, 0.0048), [0, middle + 0.158, 0], [0, PI / 2, PI / 2]), undefined, 0)
+    .add(capsule([0, middle + 0.12, 0], [0, middle + 0.145, 0], 0.0055, 0.005), undefined, 0.004);
+  s.layer(vary(M.crystal, { color: hex('#2f9fe8'), edge: hex('#d8f6ff'), glow: 1.15 }), {
+    relief: (x, y, z) => noise3(x * 60, y * 60, z * 60) * 0.0016,
+    reliefMax: 0.002,
+  }).add(ellipsoid([0, middle, 0], [0.0365, 0.0365, 0.029]));
+  return {
+    name: 'frost-amulet',
+    layers: s.layers,
+    min: [-0.17, -0.04, -0.05],
+    max: [0.17, 0.6, 0.05],
+    cell: 0.0042,
+    vertices: 5200,
+  };
+}
+
+/** Light steel with a row of holes. When it is swung, the wind sings through them. */
+function gale(): Sculpt {
+  const s = new Sculptor();
+  const [from, tip] = [0.13, 1.26];
+  const pale = vary(M.blade, { color: hex('#c4dcdc'), edge: hex('#ffffff'), rough: 0.2, grain: 'y' });
+  // One long feather: a straight back, and an edge of barbs that point into the wind.
+  const middle = (t: number): number => 0.012 * sin(t * PI) - 0.004;
+  const fade = (t: number): number => 1 - smoothstep(0.8, 1, t) * 0.97;
+  const back = (t: number): number => (0.034 - 0.008 * t) * fade(t);
+  const edge = (t: number): number => {
+    const barb = (t * 6.4 + 0.25) % 1;
+    return (0.03 + 0.031 * barb ** 1.6 * (1 - t * 0.45) - 0.006 * t) * fade(t);
+  };
+  const HOLES = [0.13, 0.25, 0.37, 0.48, 0.58, 0.67];
+  const blade: Shape = shape(
+    (x, y, z) => {
+      // The barbs sweep upwards, away from the hand.
+      const straight = (y - from) / (tip - from);
+      const t = Math.min(1, max(0, straight - max(0, x - 0.02) * 0.9));
+      const u = x - middle(straight);
+      const w = max(0.0015, u > 0 ? edge(t) : back(Math.min(1, max(0, straight))));
+      const thick = 0.0135 * (1 - Math.min(1, abs(u) / w) * 0.86) * (1 - 0.3 * t);
+      let d = max((abs(z) - thick) * 0.8, (abs(u) - w) * 0.6, y - tip, from - 0.03 - y);
+      for (const h of HOLES) {
+        // Drops that lean into the wind
+        const [hx, hy] = [u + (straight - h) * 0.2, (straight - h) * (tip - from)];
+        const hole = hypot(hx / 0.0105, hy / 0.034) - 1;
+        d = max(d, -hole * 0.0095);
+      }
+      return d;
+    },
+    [0, 0.68, 0],
+    0.62,
+  );
+  s.layer(pale).add(blade);
+  // A breath of light lives inside.
+  const breath = s.layer(vary(M.crystal, { color: hex('#7ff0dc'), edge: hex('#e8fffa'), glow: 1.5 }));
+  for (const h of HOLES) {
+    const y = from + h * (tip - from);
+    breath.add(
+      capsule([middle(h) - 0.0024, y - 0.017, 0], [middle(h) + 0.0024, y + 0.017, 0], 0.0048, 0.0026),
+      undefined,
+      0,
+    );
+  }
+  // The guard is a pair of wings, spread for landing.
+  const wings = s.layer(SILVER);
+  wings.add(ellipsoid([0, 0.116, 0], [0.036, 0.034, 0.026]), undefined, 0.008);
+  for (const k of [1, -1]) {
+    wings.add(capsule([0.02 * k, 0.112, 0], [0.096 * k, 0.15, 0], 0.0135, 0.0105), undefined, 0.012);
+    for (let i = 0; i < 5; i++) {
+      const root = 0.034 + i * 0.0165;
+      const [x, y] = [(root + 0.046 + i * 0.014) * k, 0.082 + i * 0.026 + i * i * 0.0035];
+      const from: Vec3 = [root * k, 0.12 + i * 0.0075, 0];
+      const to: Vec3 = [x, y, 0];
+      const lean = atan2(to[0] - from[0], to[1] - from[1]);
+      const long = hypot(to[0] - from[0], to[1] - from[1]) / 2 + 0.012;
+      wings.add(
+        place(
+          ellipsoid([0, 0, 0], [0.0098, long, 0.0062]),
+          [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (i % 2 ? 1 : -1) * 0.0035],
+          [0, 0, -lean],
+        ),
+        undefined,
+        0.0015,
+      );
+    }
+  }
+  // Pommel: a shell that the wind has turned
+  wings
+    .add(torus([0, -0.15, 0], 0.0165, 0.006))
+    .add(place(torus([0, 0, 0], 0.019, 0.0075), [0, -0.19, 0], [PI / 2, 0, 0]), undefined, 0.004)
+    .add(capsule([0.019, -0.19, 0], [0.004, -0.232, 0], 0.0075, 0.0015), undefined, 0.006);
+  s.layer(vary(M.crystal, { color: hex('#7ff0dc'), glow: 1.3 })).add(sphere([0, -0.19, 0], 0.0105));
+  s.layer(vary(M.redCloth, { color: hex('#2f6d6b'), edge: hex('#8fd0c4') }), {
+    relief: (x, y, z) => sin(y * 190 + atan2(z, x)) * 0.0017,
+    reliefMax: 0.002,
+  })
+    .add(capsule([0, -0.14, 0], [0, 0.09, 0], 0.0185, 0.0205))
+    // Two ribbons that are never quite still
+    .add(capsule([0.012, -0.142, 0.012], [0.045, -0.2, 0.02], 0.0058, 0.0072), undefined, 0.004)
+    .add(capsule([0.045, -0.2, 0.02], [0.04, -0.265, 0.026], 0.0072, 0.0022), undefined, 0.006)
+    .add(capsule([-0.01, -0.142, 0.013], [-0.032, -0.187, 0.024], 0.0052, 0.0064), undefined, 0.004)
+    .add(capsule([-0.032, -0.187, 0.024], [-0.05, -0.232, 0.018], 0.0064, 0.002), undefined, 0.006);
+  return {
+    name: 'blade-of-the-gale',
+    layers: s.layers,
+    min: [-0.21, -0.29, -0.05],
+    max: [0.21, 1.28, 0.05],
+    cell: 0.0045,
+    vertices: 6000,
+  };
+}
+
 export const MODELS = {
   'wardens-vigil': vigil,
   winterheart,
   'ember-flask': flask,
   'halvars-avalanche': avalanche,
+  'frost-amulet': frostAmulet,
+  'blade-of-the-gale': gale,
 };

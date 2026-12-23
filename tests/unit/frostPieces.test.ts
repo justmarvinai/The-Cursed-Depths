@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { STATUS } from '../../src/content/hazards.ts';
 import type { UniqueId } from '../../src/content/items/types.ts';
 import { POWERS, uniqueOf } from '../../src/content/items/uniques.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import { equip } from '../../src/sim/items/actions.ts';
+import { hitOf } from '../../src/sim/items/stats.ts';
 import type { World } from '../../src/sim/world.ts';
 import { emptyWorld, press, run } from './helpers.ts';
 
@@ -42,6 +44,56 @@ describe('unique pieces of the Frost Caverns', () => {
     expect(hits(events).filter((h) => h.enemy === far.id)).toHaveLength(1);
     expect(hits(events).some((h) => h.enemy === beside.id)).toBe(false);
     expect(far.status.chillTime).toBeGreaterThan(0);
+  });
+
+  it('Blade of the Gale: weaker, but every third blow goes on as wind through everybody behind', () => {
+    const { base } = uniqueOf('blade-of-the-gale');
+    const piece = { id: 1, base, rarity: 'legendary' as const, level: 1, affixes: [] };
+    expect(hitOf({ ...piece, unique: 'blade-of-the-gale' })).toBeCloseTo(hitOf(piece) * POWERS.gale.edge);
+
+    const w = wearing('blade-of-the-gale');
+    w.player.place(w.player.x, w.player.z - 4);
+    const row = [dummy(w, 0, 6), dummy(w, 0.9, 7.5), dummy(w, -0.8, 9)];
+    const beside = dummy(w, 3, 7);
+    const events = run(w, 1.5, { attack: true });
+    const swings = events.filter((e) => e.type === 'swing').length;
+    const gales = events.filter((e) => e.type === 'windBlade').length;
+    expect(gales).toBe(Math.floor(swings / 3));
+    expect(gales).toBeGreaterThan(0);
+    const each = (e: Enemy): number => hits(events).filter((h) => h.enemy === e.id).length;
+    // Nobody stands in reach of the sword itself.
+    for (const e of row) expect(each(e)).toBe(gales);
+    expect(each(beside)).toBe(0);
+  });
+
+  it('Blade of the Gale: rock and a raised shield stop the wind', () => {
+    const w = wearing('blade-of-the-gale');
+    const guard = w.spawn('guard', w.player.x, w.player.z + 3);
+    guard.enter('approach');
+    guard.facing = Math.PI;
+    const behind = dummy(w, 0, 5);
+    w.blows.sendWind(w, w.player.stats.weapon.combo[0], w.player.x, w.player.z, 0);
+    const events = run(w, 1);
+    expect(events.some((e) => e.type === 'windBladeGone')).toBe(true);
+    expect(hits(events).some((h) => h.enemy === behind.id)).toBe(false);
+    expect(w.blows.thrown).toHaveLength(0);
+  });
+
+  it('Frost Amulet: blows slow enemies, for twice as long and sooner solid than other cold', () => {
+    const cold = (id: UniqueId | null): Enemy => {
+      const w = wearing(id);
+      const e = dummy(w, 0, 1.6);
+      if (id) {
+        run(w, 0.5, { attack: true });
+        expect(e.status.chillTime).toBeGreaterThan(STATUS.frost.lasts);
+      }
+      e.status.chill = 0;
+      e.status.add(w, e, 'frost');
+      return e;
+    };
+    const [with_, without] = [cold('frost-amulet'), cold(null)];
+    expect(with_.status.chill).toBeGreaterThan(without.status.chill * 1.5);
+    expect(with_.status.chillTime).toBeCloseTo(without.status.chillTime * POWERS.amulet.lasts);
   });
 
   it('Winterheart: the cold cannot freeze the hero, and the heart freezes everybody who comes close', () => {

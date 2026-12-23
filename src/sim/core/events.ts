@@ -37,6 +37,8 @@ export type SimEvent =
   | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean; ice: boolean }
   | { type: 'throwBlade'; blade: number; x: number; z: number; angle: number }
   | { type: 'bladeGone'; blade: number; x: number; z: number }
+  | { type: 'windBlade'; blade: number; x: number; z: number; angle: number }
+  | { type: 'windBladeGone'; blade: number; x: number; z: number; angle: number }
   /** The helm holds off one blow. */
   | { type: 'guardian'; x: number; z: number; angle: number }
   /** The Winterheart freezes everybody around. */

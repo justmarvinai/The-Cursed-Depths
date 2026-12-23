@@ -71,7 +71,9 @@ export type UniqueId =
   | 'halvars-avalanche'
   | 'ember-flask'
   | 'silkwalkers'
-  | 'colossus-plate';
+  | 'colossus-plate'
+  | 'frost-amulet'
+  | 'blade-of-the-gale';
 
 /** One found piece. Plain data, so it can be saved as it is. */
 export interface Item {

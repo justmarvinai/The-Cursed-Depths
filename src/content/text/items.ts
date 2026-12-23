@@ -233,6 +233,16 @@ export const ITEM_TEXT = {
         'Whoever hits you is chilled. Every 15 seconds ice grows on it and takes half of the next blow.',
       story: 'It was not made for a person.',
     },
+    'frost-amulet': {
+      name: 'Frost Amulet',
+      effect: 'Your blows slow enemies. The cold bites deeper and stays twice as long.',
+      story: 'The snowflake inside has never been the same one twice.',
+    },
+    'blade-of-the-gale': {
+      name: 'Blade of the Gale',
+      effect: 'A light blade. Every third blow sends a wind through everybody in its way.',
+      story: 'The holes were not made by a smith. The wind wanted out.',
+    },
   } satisfies Record<UniqueId, { name: string; effect: string; story: string }>,
   itemLevel: (level: number): string => `Level ${level}`,
   damagePerHit: 'Damage per hit',

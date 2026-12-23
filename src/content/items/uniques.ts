@@ -30,6 +30,8 @@ export const UNIQUES: readonly UniqueDef[] = [
   { id: 'ember-flask', base: 'charm', layer: 2, fixed: [{ stat: 'potion', value: 0.2 }] },
   { id: 'silkwalkers', base: 'leather-trousers', layer: 2, fixed: [{ stat: 'dashCooldown', value: 0.08 }] },
   { id: 'colossus-plate', base: 'plate-chest', layer: 2, fixed: [{ stat: 'health', value: 20 }] },
+  { id: 'frost-amulet', base: 'amulet', layer: 2, fixed: [{ stat: 'frost', value: 0.12 }] },
+  { id: 'blade-of-the-gale', base: 'longsword', layer: 2, fixed: [{ stat: 'attackSpeed', value: 0.08 }] },
 ];
 export const uniqueOf = (id: UniqueId): UniqueDef => {
   const u = UNIQUES.find((q) => q.id === id);
@@ -69,4 +71,11 @@ export const POWERS = {
   silk: { reach: 1.15, chill: 1.6 },
   /** Ice that takes its share of one blow, and the cold for whoever struck it. */
   colossus: { every: 15, holds: 0.5, chill: 1.6 },
+  /** Cold from the hero builds up faster and stays longer. */
+  amulet: { chill: 1.7, lasts: 2 },
+  /**
+   * A weaker sword, but every third blow sends a blade of wind through everybody in its way.
+   * Metres, metres a second and half of its width.
+   */
+  gale: { edge: 0.82, every: 3, damage: 1.05, range: 9.5, speed: 15, half: 1.05 },
 } as const;

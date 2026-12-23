@@ -3,7 +3,7 @@ import { ELEMENTS, type Element } from '../../content/hazards.ts';
 import { baseOf, growth, QUALITY } from '../../content/items/bases.ts';
 import type { Bonus, Item, StatId, UniqueId, WornSlot } from '../../content/items/types.ts';
 import { WORN_SLOTS } from '../../content/items/types.ts';
-import { uniqueOf } from '../../content/items/uniques.ts';
+import { POWERS, uniqueOf } from '../../content/items/uniques.ts';
 import { type Attribute, armourShare, CAPS, PER_POINT, SOFT, SOFT_LIMIT } from '../../content/progress.ts';
 import { KEEPSAKE, upgradeGain } from '../../content/realm.ts';
 import { WEAPONS, type WeaponDef } from '../../content/weapons.ts';
@@ -76,7 +76,8 @@ export const armourOf = (item: Item): number =>
 /** Damage of a normal hit with this weapon alone. */
 export const hitOf = (item: Item): number => {
   const { weapon } = baseOf(item.base);
-  return weapon ? WEAPONS[weapon].baseDamage * growth(item.level) * QUALITY[item.rarity] : 0;
+  const edge = item.unique === 'blade-of-the-gale' ? POWERS.gale.edge : 1;
+  return weapon ? WEAPONS[weapon].baseDamage * growth(item.level) * QUALITY[item.rarity] * edge : 0;
 };
 
 export function deriveStats({ worn, attributes, blade, armour, keepsakes }: Build): Stats {

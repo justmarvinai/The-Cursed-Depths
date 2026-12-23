@@ -460,6 +460,19 @@ export const FROST_SOUNDS = {
       return mix(out, shatter(r, 0.42, 12, 1500, 6200), 0.55, 0.015);
     },
   },
+  windBlade: {
+    variants: 3,
+    gain: 0.6,
+    echo: 0.45,
+    make: (r) => {
+      // Air is torn apart, and the holes in the blade whistle after it.
+      const out = whoosh(r, 0.42, 380 + r() * 80, 2700, 0.34, 0.9);
+      const whistle = filter(whiteNoise(0.75, r), 'band', (t) => 1500 + 900 * Math.exp(-t * 5), 16);
+      mix(out, swell(whistle, 0.12, 1.7), 1.5, 0.03);
+      const low = filter(whiteNoise(0.6, r), 'low', 240, 0.9);
+      return mix(out, swell(low, 0.15, 1.6), 0.9);
+    },
+  },
   heartbeat: {
     variants: 1,
     gain: 0.95,

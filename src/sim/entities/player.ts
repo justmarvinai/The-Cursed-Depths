@@ -52,6 +52,8 @@ export class Player {
   pt = 0;
   attack: AttackDef | null = null;
   comboIndex = 0;
+  /** Blows since the last blade of wind. */
+  breath = 0;
   dashCooldown = 0;
   /** Seconds until the next heavy attack. */
   heavyCooldown = 0;
@@ -442,6 +444,10 @@ export class Player {
         facing: this.facing,
       });
       if (a.throws) world.blows.throwBlades(world, a, this.x, this.z, this.facing);
+      if (this.stats.powers.has('blade-of-the-gale') && ++this.breath >= POWERS.gale.every) {
+        this.breath = 0;
+        world.blows.sendWind(world, a, this.x, this.z, this.facing);
+      }
     }
     if (this.t >= activeFrom && this.t - beat < recoverFrom)
       this.hitEnemies(world, a, clamp((this.t - activeFrom) / a.active, 0, 1));

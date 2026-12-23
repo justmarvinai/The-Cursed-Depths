@@ -196,6 +196,9 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'bladeGone':
       out.play('bladeBack', { x: e.x });
       break;
+    case 'windBlade':
+      out.play('windBlade', { x: e.x });
+      break;
     case 'heartbeat':
       out.play('heartbeat', { x: e.x });
       out.push(0.5, 0.4);

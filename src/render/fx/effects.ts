@@ -19,6 +19,7 @@ import { Bubbles } from './bubbles.ts';
 import { CURSE, DANGER, DUST, Emitter, HEAL, ICE, PALE, r, SOOT, STEEL } from './emitter.ts';
 import { FlyingBlades } from './flyingBlades.ts';
 import { FrostEffects } from './frostEffects.ts';
+import { GaleBlades } from './galeBlades.ts';
 import { Ghosts } from './ghosts.ts';
 import { MARK } from './groundMarks.ts';
 import { HazardEffects } from './hazardEffects.ts';
@@ -37,6 +38,7 @@ export class Effects {
   private readonly realm: RealmEffects;
   private readonly loot: LootEffects;
   private readonly powers: PowerEffects;
+  private readonly gales: GaleBlades;
   readonly boss: BossEffects;
   readonly frost: FrostEffects;
   readonly beams = new Beams();
@@ -66,6 +68,7 @@ export class Effects {
     this.loot = new LootEffects(this.fx, this.beams);
     this.frost = new FrostEffects(this.fx);
     this.powers = new PowerEffects(this.fx, this.frost);
+    this.gales = new GaleBlades(this.fx);
     this.boss = new BossEffects(this.fx, bossView, this.frost);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
@@ -79,6 +82,7 @@ export class Effects {
       this.blades.group,
       this.frost.group,
       this.powers.spikes,
+      this.gales.group,
       this.boss.warden.beam.group,
     );
     for (const t of this.enemyTrails) this.group.add(t.mesh);
@@ -91,6 +95,7 @@ export class Effects {
     this.loot.clear();
     this.frost.clear();
     this.powers.clear();
+    this.gales.clear();
     this.blades.clear();
     this.trail.clear();
     this.offTrail.clear();
@@ -205,6 +210,12 @@ export class Effects {
       case 'bladeGone':
         this.blades.comeBack(e.blade, e.x, e.z);
         fx.sparks(e.x, 1.05, e.z, r(0, 6), 1.5, 8, 5, STEEL);
+        break;
+      case 'windBlade':
+        this.gales.send(e.blade, e.x, e.z, e.angle);
+        break;
+      case 'windBladeGone':
+        this.gales.end(e.blade, e.x, e.z, e.angle);
         break;
       default:
         if (this.frost.handle(e, world)) break;
@@ -545,6 +556,7 @@ export class Effects {
     this.realm.update(world, dt);
     this.loot.update(world, dt);
     this.powers.update(dt);
+    this.gales.update(world, alpha, dt);
     this.blades.update(world, hero, alpha, dt);
     hero.emptyHands = this.blades.any;
     this.bubbles.update(world, alpha, dt);
