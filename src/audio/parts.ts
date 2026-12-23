@@ -121,3 +121,32 @@ export function creak(r: () => number, length: number, from: number, to: number)
   }
   return out;
 }
+
+/** Small hard pings: coins touching coins. */
+export function jingle(r: () => number, length: number, count: number): Signal {
+  const out = silence(length);
+  for (let i = 0; i < count; i++) {
+    const at = (i / count) * (length - 0.3) * (0.7 + r() * 0.3);
+    mix(
+      out,
+      pluck(ring(0.28, 2600 + r() * 2400, [1, 1.47, 2.09], 0.2, r, 0.6), 0.0005, 0.22),
+      0.3 + r() * 0.4,
+      at,
+    );
+  }
+  return out;
+}
+
+/** Notes that ring after each other. */
+export function chime(
+  r: () => number,
+  notes: readonly number[],
+  gap: number,
+  tail: number,
+  body = BELL,
+): Signal {
+  const out = silence(tail + gap * notes.length);
+  for (const [i, f] of notes.entries())
+    mix(out, pluck(ring(tail, f, body, tail, r, 0.45), 0.008, tail), 0.7, i * gap);
+  return out;
+}
