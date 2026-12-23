@@ -70,11 +70,26 @@ class Neighbours {
     }
   }
 
-  /** What the number of a vertex probably is: the middle of its neighbours, or the same as the first one. */
-  guess(list: Numbers, v: number, k: number, blend: boolean): number {
-    if (v === 0) return 0;
-    const first = list[this.a[v] * 4 + k];
-    return blend ? (first + list[this.b[v] * 4 + k]) >> 1 : first;
+  /** What the number of a vertex probably is: the same as at its neighbour. */
+  same(list: Numbers, v: number, k: number): number {
+    return v === 0 ? 0 : list[this.a[v] * 4 + k];
+  }
+
+  /** Or the middle between two neighbours. */
+  middle(list: Numbers, v: number, k: number): number {
+    return v === 0 ? 0 : (list[this.a[v] * 4 + k] + list[this.b[v] * 4 + k]) >> 1;
+  }
+
+  /** Light and shadow change all three colours alike, so green follows red, and blue follows green. */
+  tinted(list: Numbers, v: number, k: number): number {
+    return this.middle(list, v, k) + list[v * 4 + k - 1] - this.middle(list, v, k - 1);
+  }
+
+  /** A normal is one long, so two of its numbers give the third. Only its side comes from the neighbours. */
+  third(list: Numbers, v: number, k: number): number {
+    const [x, y] = [list[v * 4], list[v * 4 + 1]];
+    const size = Math.round(Math.sqrt(Math.max(0, 127 * 127 - x * x - y * y)));
+    return this.middle(list, v, k) < 0 ? -size : size;
   }
 }
 
@@ -87,15 +102,24 @@ const pad4 = (n: number): number => (n + 3) & ~3;
 /** Bytes for a list of numbers: all low bytes, then the middle ones, then the high ones. */
 const WIDE = 3;
 
-function* tracks(m: Omit<ModelData, 'header' | 'index' | 'shadow'>, skinned: boolean) {
-  for (const k of [0, 1, 2]) yield { list: m.position as Numbers, k, bits: 16, blend: true };
-  yield { list: m.position as Numbers, k: 3, bits: 8, blend: false };
-  for (const k of [0, 1, 2]) yield { list: m.normal as Numbers, k, bits: 8, blend: true };
-  for (const k of [0, 1, 2, 3]) yield { list: m.color as Numbers, k, bits: 8, blend: true };
-  for (const k of [0, 1, 2, 3]) yield { list: m.surface as Numbers, k, bits: 8, blend: k < 3 };
+interface Track {
+  list: Numbers;
+  k: number;
+  bits: number;
+  guess: 'same' | 'middle' | 'tinted' | 'third';
+}
+
+/** All numbers of a vertex in the order in which they are stored. A guess may only use earlier ones. */
+function* tracks(m: Omit<ModelData, 'header' | 'index' | 'shadow'>, skinned: boolean): Generator<Track> {
+  const { position, normal, color, surface, skinIndex, skinWeight } = m;
+  for (const k of [0, 1, 2]) yield { list: position, k, bits: 16, guess: 'middle' };
+  yield { list: position, k: 3, bits: 8, guess: 'same' };
+  for (const k of [0, 1, 2]) yield { list: normal, k, bits: 8, guess: k === 2 ? 'third' : 'middle' };
+  for (const k of [0, 1, 2, 3]) yield { list: color, k, bits: 8, guess: k % 3 === 0 ? 'middle' : 'tinted' };
+  for (const k of [0, 1, 2, 3]) yield { list: surface, k, bits: 8, guess: k < 3 ? 'middle' : 'same' };
   if (!skinned) return;
-  for (const k of [0, 1, 2, 3]) yield { list: m.skinIndex as Numbers, k, bits: 8, blend: false };
-  for (const k of [0, 1, 2, 3]) yield { list: m.skinWeight as Numbers, k, bits: 8, blend: false };
+  for (const k of [0, 1, 2, 3]) yield { list: skinIndex, k, bits: 8, guess: 'same' };
+  for (const k of [0, 1, 2, 3]) yield { list: skinWeight, k, bits: 8, guess: 'same' };
 }
 
 const packedSize = (h: ModelHeader): number =>
@@ -125,9 +149,9 @@ export function encodeModel(m: ModelData): Uint8Array {
   at += shadow * WIDE;
 
   const near = new Neighbours(n, m.index);
-  for (const { list, k, bits, blend } of tracks(m, bones.length > 0)) {
+  for (const { list, k, bits, guess } of tracks(m, bones.length > 0)) {
     for (let v = 0; v < n; v++) {
-      const off = list[v * 4 + k] - near.guess(list, v, k, blend);
+      const off = list[v * 4 + k] - near[guess](list, v, k);
       const d = fold((off << (32 - bits)) >> (32 - bits));
       out[at + v] = d & 255;
       if (bits === 16) out[at + n + v] = (d >> 8) & 255;
@@ -169,11 +193,11 @@ export function decodeModel(buffer: ArrayBuffer): ModelData {
   at += shadow * WIDE;
 
   const near = new Neighbours(n, m.index);
-  for (const { list, k, bits, blend } of tracks(m, skin > 0)) {
+  for (const { list, k, bits, guess } of tracks(m, skin > 0)) {
     for (let v = 0; v < n; v++) {
       const d = unfold(bytes[at + v] | (bits === 16 ? bytes[at + n + v] << 8 : 0));
       // The list itself cuts the number back to its size.
-      list[v * 4 + k] = near.guess(list, v, k, blend) + d;
+      list[v * 4 + k] = near[guess](list, v, k) + d;
     }
     at += (n * bits) / 8;
   }

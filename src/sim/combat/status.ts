@@ -1,3 +1,4 @@
+import { BOSS } from '../../content/foreman.ts';
 import { type Element, STATUS } from '../../content/hazards.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
@@ -36,11 +37,11 @@ export class StatusSet {
       case 'frost':
         this.chillTime = STATUS.frost.lasts;
         if (this.immune > 0 || this.frozen > 0) break;
-        this.chill += STATUS.frost.perHit * Math.min(2.5, weight);
+        this.chill += STATUS.frost.perHit * Math.min(2.5, weight) * (e.def.role === 'boss' ? BOSS.chill : 1);
         if (this.chill >= 1) {
           this.chill = 0;
           this.frozen = STATUS.frost.frozen;
-          this.immune = STATUS.frost.frozen + STATUS.frost.immune;
+          this.immune = STATUS.frost.frozen + STATUS.frost.immune * (e.def.role === 'boss' ? 3 : 1);
           frozen = true;
           e.daze(world, STATUS.frost.frozen);
         }

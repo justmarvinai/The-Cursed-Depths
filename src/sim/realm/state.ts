@@ -1,6 +1,7 @@
 import type { Item } from '../../content/items/types.ts';
 import type { Upgrade } from '../../content/realm.ts';
 import { type Attributes, noAttributes, type Worn } from '../items/stats.ts';
+import type { BossRecord } from './bossFight.ts';
 import type { TraderState } from './trader.ts';
 
 /**
@@ -31,6 +32,10 @@ export interface RunState {
   keepsakes: string[];
   ambushes: string[];
   places: string[];
+  /** What happened with each boss, by its id. */
+  bosses: Record<string, BossRecord>;
+  /** Has walked into the mine. Before that, the story begins outside. */
+  entered: boolean;
   /** Has seen the way down. */
   finished: boolean;
   /** Enemies that are gone until the next rest: how many of each pack still live. */
@@ -73,6 +78,8 @@ export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: 
   keepsakes: [],
   ambushes: [],
   places: [],
+  bosses: {},
+  entered: false,
   finished: false,
   packs: {},
   fog: '',

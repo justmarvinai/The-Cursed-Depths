@@ -52,6 +52,11 @@ async function measure(part: number): Promise<void> {
           `${calls} calls  ${near} enemies  ${info.memory.geometries} meshes  +${(info.programs?.length ?? 0) - shaders} shaders`,
       );
     }
+    if (odd) return;
+    await cd.village();
+    for (let k = 0; k < 6; k++) cd.draw();
+    const { triangles, calls } = info.render;
+    console.log(`load ashfold        ${(triangles / 1e6).toFixed(2)} M  ${calls} calls`);
   }, part);
   await page.close();
 }

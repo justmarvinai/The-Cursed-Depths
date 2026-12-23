@@ -1,13 +1,14 @@
 import * as THREE from 'three';
-import type { GameMap } from '../../content/map.ts';
+import type { GameMap, Spot } from '../../content/map.ts';
 import { RAIL_HUB } from '../../content/rooms.ts';
 import { RailPath, type RailPoint } from '../../shared/rail.ts';
 import { Rng } from '../../shared/rng.ts';
 import { FIELD_CELL, type RoomField } from '../../sim/room/field.ts';
 import { createFloorMaterial, createRockMaterial } from '../materials/floorMaterial.ts';
+import { createSculptMaterial } from '../materials/sculptMaterial.ts';
 import { createStoneMap, type StoneMap } from '../materials/stoneMap.ts';
 import type { TextureLab } from '../materials/textureLab.ts';
-import { FLOOR_GLSL, GRAVEL_GLSL, ROCK_GLSL } from '../materials/worldTextures.ts';
+import { EARTH_GLSL, FLOOR_GLSL, GRAVEL_GLSL, MEADOW_GLSL, ROCK_GLSL } from '../materials/worldTextures.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow, markShadowRange } from '../models/shadowRange.ts';
 import type { ChunkFactory } from './chunkFactory.ts';
@@ -28,15 +29,21 @@ export interface WorldLook {
   floor: THREE.Material;
   rock: THREE.Material;
   stone: StoneMap;
+  /** Grass and trees that move in the wind. */
+  leaves: THREE.Material;
+  /** The ground of the village. Painted when it is needed for the first time. */
+  meadow: () => THREE.Material;
 }
 
 export function createWorldLook(
   lab: TextureLab,
   sculpt: THREE.Material,
+  detail: THREE.Texture,
   time: THREE.IUniform<number>,
   textureSize: number,
 ): WorldLook {
   const stone = createStoneMap();
+  let meadow: THREE.Material | null = null;
   return {
     sculpt,
     stone,
@@ -47,6 +54,16 @@ export function createWorldLook(
       stone,
     ),
     rock: createRockMaterial(lab.surface(textureSize, ROCK_GLSL, 0.045), stone),
+    leaves: createSculptMaterial(detail, 0, undefined, time),
+    meadow: () => {
+      meadow ??= createFloorMaterial(
+        lab.surface(textureSize, MEADOW_GLSL, 0.03),
+        lab.surface(textureSize, EARTH_GLSL, 0.028),
+        time,
+        stone,
+      );
+      return meadow;
+    },
   };
 }
 
@@ -65,6 +82,7 @@ export class WorldMesh {
   readonly props: PropField;
   /** Kept in memory while the player is elsewhere. */
   readonly lasting: boolean;
+  private readonly whole: boolean;
   /** Not on screen: its squares are built after everything else. */
   asleep = false;
   private readonly look: WorldLook;
@@ -75,6 +93,7 @@ export class WorldMesh {
   private waiting: { x: number; z: number; done: () => void }[] = [];
   private focusX: number;
   private focusZ: number;
+  private readonly ground: THREE.Material;
   private disposed = false;
 
   constructor(
@@ -90,8 +109,10 @@ export class WorldMesh {
     this.key = `${map.id}#${++serial}`;
     [this.focusX, this.focusZ] = map.start;
     this.lasting = map.realm !== undefined;
+    this.whole = map.village !== undefined;
     this.group.name = 'world';
-    this.props = new PropField(library, look.sculpt);
+    this.ground = map.village ? look.meadow() : look.floor;
+    this.props = new PropField(library, look.sculpt, look.leaves);
     this.group.add(this.props.group);
 
     const rails = map.tracks.map((t) => {
@@ -115,7 +136,7 @@ export class WorldMesh {
 
     const [x0, z0, x1, z1] = map.bounds;
     // Tunnels at the edge of a practice room go on for a few metres.
-    const reach = map.realm ? 0 : 1;
+    const reach = map.realm || map.village ? 0 : 1;
     for (let cz = Math.floor((z0 - reach) / CHUNK); cz * CHUNK < z1 + reach; cz++)
       for (let cx = Math.floor((x0 - reach) / CHUNK); cx * CHUNK < x1 + reach; cx++) {
         const id = `${cx},${cz}`;
@@ -145,6 +166,8 @@ export class WorldMesh {
 
   /** Are all squares there that the camera can see from here? */
   covers(x: number, z: number): boolean {
+    // The opening scene jumps around, so the village has to be complete.
+    if (this.whole) return this.finished;
     for (let cz = Math.floor((z - NEEDED.d) / CHUNK); cz * CHUNK < z + NEEDED.d; cz++)
       for (let cx = Math.floor((x - NEEDED.w) / CHUNK); cx * CHUNK < x + NEEDED.w; cx++)
         if (this.missing.has(`${cx},${cz}`)) return false;
@@ -205,7 +228,7 @@ export class WorldMesh {
       g.setAttribute('normal', new THREE.BufferAttribute(up, 4, true));
       g.setAttribute('aZone', new THREE.BufferAttribute(part.floor.zone, 4, true));
       g.setIndex(new THREE.BufferAttribute(part.floor.index, 1));
-      const floor = new THREE.Mesh(g, this.look.floor);
+      const floor = new THREE.Mesh(g, this.ground);
       floor.receiveShadow = true;
       floor.renderOrder = -10;
       floor.name = 'floor';
@@ -304,6 +327,18 @@ export class WorldMesh {
   }
 }
 
+/** A point every half metre along a way. */
+function along(points: readonly Spot[], half: number): (readonly [number, number, number])[] {
+  const out: (readonly [number, number, number])[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [ax, az] = points[i];
+    const [bx, bz] = points[i + 1];
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
+    for (let k = 0; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, half]);
+  }
+  return out;
+}
+
 function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): GroundPlan {
   return {
     walls: field.walls,
@@ -315,6 +350,8 @@ function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): Grou
     seed: mapSeed(map.id) * 0.37,
     water: (map.realm?.places ?? []).map((p) => [...p.area, p.water] as const),
     rails,
+    clearing: field.clearing,
+    roads: (map.village?.roads ?? []).flatMap(({ points, half }) => along(points, half)),
     crystals: map.lights.filter((l) => l.kind === 'crystal').map((l) => [l.x, l.z, l.strength] as const),
   };
 }

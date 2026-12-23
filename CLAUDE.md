@@ -42,7 +42,7 @@
 
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
-- Models are stored as differences (`modelFormat.ts`). Vertices must be stored in the order in which the triangles use them.
+- Models are stored as differences (`modelFormat.ts`). Vertices must be stored in the order in which the triangles use them. After a change of the format, run `npm run bake` before taking pictures: old files in the new reader give wild colours, not an error.
 
 **Interface facts learned so far:**
 
@@ -61,5 +61,13 @@
 - Vitest hides `console.log` of passing tests. Write results to a file in the scratchpad.
 - The hero starts with 106 health, because the first equipment adds some. Tests compare with `maxHealth`.
 - A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
+
+**Sound facts learned so far:**
+
+- `cd.begin()` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.
+- There are no speakers here. Judge music with `node tests/tools/music.ts`: loudness for every second, share of deep and high tones, and a picture of all tones. Small speakers play nothing below 90 Hz, so the energy must not only lie there.
+- An `OfflineAudioContext` can play the real music code: call `suspend(t)` for many times and `follow` in each.
+- Pages of the dev server that do not exist return the game itself. Tools that only need modules open an empty page with `page.route`.
+- The browser tests of the release: rebuild first, or they test the old `dist`.
 
 Add to these lists when you learn something that would cost the next session time.

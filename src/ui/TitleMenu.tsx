@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
 import { WEAPON_CLASSES, type WeaponClass } from '../content/weapons.ts';
+import { Credits } from './Credits.tsx';
 import { clock } from './format.ts';
 import { useMenuKeys } from './menuKeys.ts';
 import { Twig } from './Ornaments.tsx';
+import { Records } from './Records.tsx';
 import { useUi } from './store.ts';
 import css from './ui.module.css';
 
@@ -65,7 +67,9 @@ function Practice({ game, back }: { game: Game; back: () => void }) {
   );
 }
 
-function Start({ game, onNew, onPractice }: { game: Game; onNew: () => void; onPractice: () => void }) {
+type Page = 'start' | 'new' | 'practice' | 'records' | 'credits';
+
+function Start({ game, open }: { game: Game; open: (page: Page) => void }) {
   const saved = useUi((s) => s.saved);
   const best = useUi((s) => s.records.bestWave);
   const set = useUi((s) => s.set);
@@ -79,23 +83,40 @@ function Start({ game, onNew, onPractice }: { game: Game; onNew: () => void; onP
           <small>{menu.slot(TEXT.places[saved.place] ?? '', clock(saved.time))}</small>
         </button>
       )}
-      <button type="button" className={css.button} onClick={onNew}>
+      <button type="button" className={css.button} onClick={() => open('new')}>
         {menu.newGame}
       </button>
-      <button type="button" className={css.button} title={menu.practiceHint} onClick={onPractice}>
+      <button type="button" className={css.button} title={menu.practiceHint} onClick={() => open('practice')}>
         {menu.practice}
         {best > 0 && <small>{TEXT.bestWave(best)}</small>}
       </button>
-      <button type="button" className={css.button} onClick={() => set({ settingsOpen: true })}>
-        {menu.settings}
-      </button>
+      <div className={css.small}>
+        <button type="button" className={css.button} onClick={() => open('records')}>
+          {menu.records}
+        </button>
+        <button type="button" className={css.button} onClick={() => set({ settingsOpen: true })}>
+          {menu.settings}
+        </button>
+        <button type="button" className={css.button} onClick={() => open('credits')}>
+          {menu.credits}
+        </button>
+      </div>
     </nav>
   );
 }
 
 export function TitleMenu({ game }: { game: Game }) {
-  const [page, open] = useState<'start' | 'new' | 'practice'>('start');
+  const [page, open] = useState<Page>('start');
   const back = (): void => open('start');
+  useEffect(() => {
+    const leave = (e: KeyboardEvent): void => {
+      if (e.code === 'Escape') open('start');
+    };
+    window.addEventListener('keydown', leave);
+    return () => window.removeEventListener('keydown', leave);
+  }, []);
+  if (page === 'records') return <Records back={back} />;
+  if (page === 'credits') return <Credits back={back} />;
   return (
     <div className={`${css.screen} ${css.title}`}>
       <header>
@@ -106,9 +127,7 @@ export function TitleMenu({ game }: { game: Game }) {
       <footer>
         {page === 'new' && <NewGame game={game} back={back} />}
         {page === 'practice' && <Practice game={game} back={back} />}
-        {page === 'start' && (
-          <Start game={game} onNew={() => open('new')} onPractice={() => open('practice')} />
-        )}
+        {page === 'start' && <Start game={game} open={open} />}
       </footer>
     </div>
   );

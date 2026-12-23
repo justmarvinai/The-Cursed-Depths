@@ -45,7 +45,7 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 | Timber Guard   | groaning wood, raised door                   | Heavy attack, explosion or trap breaks the guard for 3.2 s. Or get behind it.            |
 | Lantern Bearer | backwards choir, red circle around it        | Kill it first. It is slower than you. Its circle of purple light shows whom it supports. |
 
-**The nine places** (all in `src/content/mine`):
+**The ten places** (all in `src/content/mine`):
 
 | Depth | Place            | Mood and special things                                                             |
 | ----: | ---------------- | ----------------------------------------------------------------------------------- |
@@ -57,15 +57,31 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 |     6 | Fallen Hall      | The ceiling comes down. **Second seal**, lever gate to the Old Adit                 |
 |     7 | Drowned Quarters | The flooded home of the workers. Camp, Lantern Bearers                              |
 |     8 | Deep Shaft       | The hole where the digging began to go wrong. **Third seal**, lever gate            |
-|     9 | Crystal Vein     | The curse grows openly. Last camp, elites, the Foreman's Gate and the way down      |
+|     9 | Crystal Vein     | The curse grows openly. Last camp, elites, the Foreman's Gate                       |
+|    10 | Foreman's Hall   | Four wooden pillars, two pairs of rails, one man. The gate behind him leads down    |
 
 **Keepsakes:** a lamp, a whistle, a pipe, a doll, boots, a ring, a letter, a pickaxe and a hammer. Each has a short text in `src/content/text/en.ts`.
 
-**Boss: The Cursed Foreman.** Arena: a hall behind the Foreman's Gate with rails and four wooden pillars.
+**Before the mine: Ashfold** (`src/content/village`). A small village at night with three people: Odo, the tenth miner, who turned back; Karin, mother of Mats; and Lene, whose father promised to come up on Sunday. The boards in front of the mine take three blows or one heavy and one light blow. They say something else to a player who has been here before, and again after a victory.
 
-1. _Shift start (100-65 %)._ Three-hit hammer combo with a delayed third hit. Shockwave line on the ground.
-2. _Overtime (65-30 %)._ Rings his bell and mine carts cross the arena on marked rails. A cart that hits him stuns him.
-3. _Cave-in (30-0 %)._ Charges across the arena. If he hits a pillar he is stunned and part of the ceiling falls. Four pillars mean four chances.
+**Boss: The Cursed Foreman.** 2500 health, which depth 10 turns into about 6600. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works.
+
+1. _Shift start (100 to 68 %)._ Three-hit hammer combo with a delayed third hit. The ground breaks open in a line. Whoever stays behind him gets a stomp.
+2. _Overtime (68 to 36 %)._ Rings his bell, and mine carts cross the arena on marked rails. A cart that hits him dazes him for 3.4 seconds. The ground now breaks in three lines.
+3. _Cave-in (36 to 0 %)._ Charges across the arena. If he hits a pillar he is dazed for 4.2 seconds, and part of the ceiling falls. Four pillars mean four chances. A bare wall stops him only for a moment.
+
+| Attack        | Warning | Sign on the ground         | Answer                                      |
+| ------------- | ------: | -------------------------- | ------------------------------------------- |
+| Hammer, right |  0.72 s | half circle                | Dash through or step back                   |
+| Hammer, left  |  0.52 s | half circle                | The same, right after the first             |
+| Hammer, slam  |   1.2 s | wedge, with a pause before | Wait. Then 1.5 seconds to hit him           |
+| Broken ground |     1 s | long lane, later three     | Step sideways, between the lanes            |
+| Stomp         |  0.62 s | circle around him          | Do not stay behind him                      |
+| Bell          |   0.9 s | glowing rails              | Leave the rails, let him stand on them      |
+| Charge        |  1.45 s | wide lane                  | Stand in front of a pillar, then dash aside |
+| Roar          |   0.8 s | ring                       | Pushes away without damage                  |
+
+While he is dazed he takes 30 % more damage. Blows alone throw him off balance once every nine seconds at most. Reward: the Foreman's Maul, two more pieces, 220 gold and the First Grave Seal, which opens the gate behind him. After a death the fight starts again from the beginning.
 
 Teaches: delayed attacks, positioning, using the environment. Key: First Grave Seal.
 

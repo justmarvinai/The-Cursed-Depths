@@ -1,5 +1,6 @@
 import type {
   AmbushSpot,
+  BossSpot,
   CampSpot,
   Carve,
   ChestSpot,
@@ -56,6 +57,7 @@ export interface PlacePlan {
   gates?: readonly GateSpot[];
   cracks?: readonly CrackSpot[];
   ambushes?: readonly AmbushSpot[];
+  bosses?: readonly BossSpot[];
 }
 
 export const PLACE_HALF = { w: 30, d: 22 } as const;

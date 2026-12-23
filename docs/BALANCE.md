@@ -116,6 +116,16 @@ All numbers are in `src/content/realm.ts`.
 
 All six reach the shaft at every skill from 0 to 0.8. They need about 7 to 8 minutes, because they know every way, and arrive at level 8 with 22 to 28 pieces found: about 12 common, 7 uncommon, 3 rare, 3 epic and 0 to 2 legendary. In 24 of the latest journeys there was one death, but the lowest health was mostly between 20 and 40 %. This may be too gentle for people who are used to action games, so the playtest decides.
 
+**The Foreman** (`node tests/tools/boss.ts`): four travellers collect their equipment in the mine on their own and then fight him several times. Skill is the chance to notice a danger in time.
+
+| Skill | Won      |
+| ----: | -------- |
+|   0.2 | 3 of 24  |
+|   0.5 | 4 of 16  |
+|   0.8 | 21 of 24 |
+
+A victory takes about 73 seconds, a little less than the target of 90. A person learns between two attempts and a bot does not, so an average player should win after about four attempts. That is the goal **[Q5]**. His strongest blow takes less than 35 % of the health of a hero at the expected level.
+
 **Weapons compared** (`node tests/tools/weapons.ts`, practice waves without other equipment): all classes deal 39 to 44 damage per second on paper. The bot gets furthest with greatsword and spear (wave 17 to 22) and least far with hammer and daggers (wave 12 to 16), because it does not use a second of stillness or a thrown blade as well as a person can.
 
 **Automatic traveller, version 0.3** (the longsword without any equipment): it walks to 33 goals from the first fire to the shaft. It knows every way, so it needs only 7 to 8 minutes. It finds about 1200 gold, enough for 9 of the 10 steps. A careless one falls below 30 % health at every seal, but it never died, because it drinks in time. People will die more often.
@@ -172,5 +182,7 @@ Small rooms with endless waves, in the title menu.
 | 0.4     | Leather 60 % armour with speed and critical chance, plate 200 % with a slower dash            | Chain was the best choice for everybody                               |
 | 0.4     | Practice: enemies grow by one depth per room of four waves, before every second wave          | A better player no longer got further than a careless one             |
 | 0.4     | An enemy without a way to the hero digs itself in and comes up near them                      | Some got stuck in narrow gaps, and a wave never ended                 |
+| 0.5     | Boss phases at 68 and 36 % instead of 65 and 30 %                                             | The last phase was over before all pillars mattered                   |
+| 0.5     | A boss can be thrown off balance only every 9 seconds                                         | Hammers and bombs kept him helpless                                   |
 
 **Test bots, version 0.2** (5 runs each through all rooms): a careless bot reaches wave 13 on average, a middling one 19, an attentive one 22. In 0.1 the numbers were 12 and 19. Bots do not feel stress and do not enjoy anything, so this only shows that skill pays off and that no single danger dominates.

@@ -13,7 +13,8 @@ import { ChunkFactory } from './scene/chunkFactory.ts';
 import { PLAIN_MOOD, WorldLights } from './scene/lights.ts';
 import { createWorldLook, type WorldLook, WorldMesh } from './scene/worldMesh.ts';
 
-const TILT = (62 * Math.PI) / 180;
+/** How steep the camera looks down. */
+export const TILT = (62 * Math.PI) / 180;
 const DISTANCE = 24.5;
 
 /** Owns the picture: renderer, camera, world, lights and post-processing. */
@@ -38,6 +39,7 @@ export class Stage {
   readonly look: WorldLook;
   private readonly factory = new ChunkFactory();
   private viewX = 0;
+  private tilt = TILT;
   private viewZ = 0;
   private zoom = 1;
   private jumped = true;
@@ -58,7 +60,13 @@ export class Stage {
     this.detail = this.lab.plain(quality.textures, DETAIL_GLSL);
     this.scene.environment = createReflections(this.renderer);
     this.scene.environmentIntensity = 0.42;
-    this.look = createWorldLook(this.lab, createSculptMaterial(this.detail), this.time, quality.textures);
+    this.look = createWorldLook(
+      this.lab,
+      createSculptMaterial(this.detail),
+      this.detail,
+      this.time,
+      quality.textures,
+    );
     this.lights = new WorldLights(quality);
     this.atmosphere = new Atmosphere(quality.particles, this.time);
     this.scene.add(this.lights.group, this.atmosphere.group);
@@ -112,12 +120,13 @@ export class Stage {
   }
 
   /** Points the camera at a spot on the floor. Offsets shake it. */
-  aim(x: number, z: number, zoom = 1, shakeX = 0, shakeY = 0, roll = 0): void {
+  aim(x: number, z: number, zoom = 1, shakeX = 0, shakeY = 0, roll = 0, tilt = TILT): void {
     const d = DISTANCE / zoom;
+    this.tilt = tilt;
     this.viewX = x;
     this.viewZ = z;
     this.zoom = zoom;
-    this.camera.position.set(x + shakeX, 0.6 + Math.sin(TILT) * d + shakeY, z + Math.cos(TILT) * d);
+    this.camera.position.set(x + shakeX, 0.6 + Math.sin(tilt) * d + shakeY, z + Math.cos(tilt) * d);
     this.camera.lookAt(x + shakeX, 0.6 + shakeY, z);
     this.camera.rotateZ(roll);
   }
@@ -128,7 +137,9 @@ export class Stage {
     // Half of what the camera sees of the ground. The far side is a little wider.
     const d = ((DISTANCE / this.zoom) * Math.tan(this.camera.fov * 0.5 * (Math.PI / 180))) / Math.sin(TILT);
     const w = d * Math.sin(TILT) * this.camera.aspect * 1.12;
-    this.world?.update(viewX, viewZ, w, d);
+    // A camera close to the ground looks much further.
+    const flat = this.tilt < TILT ? (Math.sin(TILT) / Math.sin(this.tilt)) ** 2.4 : 1;
+    this.world?.update(viewX, viewZ - d * (flat - 1) * 0.7, w * flat, d * flat);
     this.lights.follow(viewX, viewZ, this.jumped);
     this.jumped = false;
     this.lights.update(this.time.value, dt);

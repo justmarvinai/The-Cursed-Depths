@@ -1,13 +1,14 @@
 import { UPGRADES } from '../content/realm.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { Growth } from '../sim/entities/growth.ts';
+import { widen } from '../sim/realm/fog.ts';
 import type { RunState } from '../sim/realm/state.ts';
 import { cleanBelongings } from './items.ts';
 
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 2;
+export const RUN_VERSION = 3;
 
 type Raw = Record<string, unknown>;
 /** One step per old version. Each turns the data of that version into the next one. */
@@ -19,6 +20,12 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.charLevel = growth.charLevel;
     data.xp = growth.xp;
     data.points = growth.points;
+  },
+  // 0.5 made the mine wider: the Foreman's hall lies east of everything else.
+  2: (data) => {
+    if (typeof data.fog === 'string') data.fog = widen(data.fog, 44, 60, 80);
+    data.entered = true;
+    data.finished = false;
   },
 };
 
@@ -42,6 +49,23 @@ const num = (v: unknown, or: number, lo = 0, hi = 1e9): number =>
 const words = (v: unknown): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((w): w is string => typeof w === 'string'))] : [];
 const flag = (v: unknown): boolean => v === true;
+
+function bosses(raw: unknown): RunState['bosses'] {
+  const out: RunState['bosses'] = {};
+  if (typeof raw !== 'object' || raw === null) return out;
+  for (const [id, b] of Object.entries(raw as Raw)) {
+    if (typeof b !== 'object' || b === null) continue;
+    const { tries, won, time, paid, taken } = b as Raw;
+    out[id] = {
+      tries: num(tries, 0),
+      won: flag(won),
+      time: num(time, 0),
+      paid: flag(won) && flag(paid),
+      taken: flag(won) && flag(taken),
+    };
+  }
+  return out;
+}
 
 /** Never trusts what was stored: every value is checked. */
 function clean(raw: Raw): RunState | null {
@@ -75,6 +99,8 @@ function clean(raw: Raw): RunState | null {
     keepsakes: words(raw.keepsakes),
     ambushes: words(raw.ambushes),
     places: words(raw.places),
+    bosses: bosses(raw.bosses),
+    entered: flag(raw.entered),
     finished: flag(raw.finished),
     packs,
     fog: typeof raw.fog === 'string' ? raw.fog : '',

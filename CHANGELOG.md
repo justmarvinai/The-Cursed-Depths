@@ -4,6 +4,37 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+Milestone 5 "The Foreman". The first layer is complete: from the title through the village and the mine to the first boss.
+
+### Added
+
+- The Cursed Foreman: the first boss, in his own hall with four wooden pillars and rails. Three phases, eight attacks, each with its own warning and sound. Mine carts and pillars can be used against him
+- The Foreman's Hall as the tenth place, with a sixth camp and one more chest in front of its door. The map is 240 x 132 m now
+- His rewards: the Foreman's Maul, two more pieces, gold and the First Grave Seal, which opens the way down
+- Opening scene: four pictures of the village at night, skippable
+- Ashfold: a small village in front of the mine with houses, graves, a fire and three people who tell what happened. The boards in front of the mine teach the first blows, then the way in collapses
+- Lessons for new players: one line at the moment it is needed, nine in all. The first big blow comes in slow motion. They can be switched off or started again
+- Music, played live by 14 instruments that our own code makes: the title, the Old Mine with a calm and a combat version, and a boss theme that grows with each phase
+- Every place has its own air: wind in the village, water in the Drowned Quarters, singing crystals, and sounds from far away
+- Sounds for all menus, the village, the boss and the collapse. 39 new sounds in all
+- Mixer with five sliders: everything, music, effects, surroundings, menus
+- Records: time, games, slain, deaths, highest level, and the best victories over the boss
+- Credits, with the licences of all open software and fonts in one file
+- An ending for the first layer that sums up the journey
+- Map marks for the boss and the last hall. Developer menu: opening, village, boss
+- Automatic heroes fight the boss again and again to measure how hard he is
+
+### Changed
+
+- A new game begins in the village. Old saved games continue in the mine as before
+- The way down is behind the Foreman now
+- The title menu has a small row for records, settings and credits
+- Model files are 6 % smaller without any visible loss: numbers that follow from others are no longer stored
+- Everything sounds dull during a pause and after a death, and stops completely in a hidden tab
+- The title screen has sound from the first click or key
+
 ## [0.4.0] - 2026-12-23
 
 Milestone 4 "Loot and Power". What you find changes how you fight and how you look.

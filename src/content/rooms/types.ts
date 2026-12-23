@@ -36,7 +36,20 @@ export type PropKind =
   | 'leverBase'
   | 'cairn'
   | 'sealStone'
-  | 'deepShaft';
+  | 'deepShaft'
+  // The village above the mine
+  | 'house'
+  | 'barn'
+  | 'fir'
+  | 'firSmall'
+  | 'stump'
+  | 'grass'
+  | 'grassTall'
+  | 'well'
+  | 'fence'
+  | 'woodpile'
+  | 'graveMark'
+  | 'minePortal';
 
 export interface PropPlacement {
   kind: PropKind;
@@ -108,4 +121,13 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   cairn: { r: 0.42 },
   sealStone: { r: 0.56 },
   deepShaft: { w: 1.76, d: 1.76 },
+  house: { w: 2.5, d: 1.95 },
+  barn: { w: 3, d: 1.75 },
+  fir: { r: 0.34 },
+  firSmall: { r: 0.3 },
+  stump: { r: 0.36 },
+  well: { r: 0.86 },
+  fence: { w: 1.1, d: 0.1 },
+  woodpile: { w: 0.95, d: 0.42 },
+  graveMark: { r: 0.2 },
 };

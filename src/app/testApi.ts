@@ -25,6 +25,8 @@ export interface TestApi {
   settle(): Promise<void>;
   /** Starts a new game in the open world and waits for it. */
   begin(hard?: boolean, seed?: number): Promise<void>;
+  /** Starts a new game in the village, or with the scene before it. */
+  village(scene?: boolean, seed?: number): Promise<void>;
   /** Presses the key for using things. */
   use(): void;
 }
@@ -85,8 +87,16 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
       if (game.manual) this.bot(0.3, { fight: false });
     },
     async begin(hard = false, seed = 7) {
-      game.newGame(hard, seed);
+      game.newGame(hard, seed, 'mine');
       await this.settle();
+    },
+    async village(scene = false, seed = 7) {
+      game.newGame(false, seed, scene ? 'opening' : 'village');
+      while (game.travelling) {
+        await new Promise((done) => setTimeout(done, 16));
+        if (game.manual) game.tick(1 / 30);
+      }
+      if (!scene) await this.settle();
     },
     use() {
       auto = 'use';

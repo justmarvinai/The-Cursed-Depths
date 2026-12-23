@@ -18,8 +18,8 @@ export type Carve =
 
 export interface Track {
   points: readonly Spot[];
-  /** Runaway carts use this track. */
-  carts?: boolean;
+  /** Runaway carts use this track. `called`: only when somebody rings for them. */
+  carts?: boolean | 'called';
 }
 
 /** Colour of the air in one place. All values are multiplied with or added to the normal look of the mine. */
@@ -33,7 +33,7 @@ export interface Mood {
 
 export interface Place {
   id: string;
-  /** 1 to 9. Enemies get stronger with it. */
+  /** 1 to 10. Enemies get stronger with it. */
   depth: number;
   /** Left, top, right and bottom edge. */
   area: readonly [number, number, number, number];
@@ -86,6 +86,8 @@ export interface GateSpot extends Marked {
   lever?: readonly [number, number, number];
   /** Opens by hand once these fights are won. */
   seals?: readonly string[];
+  /** Opens for whoever carries the grave seal of this boss. */
+  boss?: string;
 }
 
 /** Loose stones in front of a secret. A heavy attack or an explosion breaks them. */
@@ -107,6 +109,18 @@ export interface AmbushSpot extends Marked {
   seal?: boolean;
 }
 
+/** The hall of a boss. The fight begins as soon as the player stands in it. */
+export interface BossSpot extends Marked {
+  kind: EnemyKind;
+  /** Where he looks while he waits. */
+  turn: number;
+  /** Left, top, right and bottom edge. */
+  hall: readonly [number, number, number, number];
+  bars: readonly (readonly [number, number, number])[];
+  /** Wooden pillars that carry the ceiling. */
+  pillars: readonly Spot[];
+}
+
 /** Everything the player can explore. Practice rooms leave this out. */
 export interface Realm {
   places: readonly Place[];
@@ -118,11 +132,38 @@ export interface Realm {
   gates: readonly GateSpot[];
   cracks: readonly CrackSpot[];
   ambushes: readonly AmbushSpot[];
+  bosses: readonly BossSpot[];
   /** The way down to the next layer. */
   exit: Spot;
 }
 
-/** One connected world without loading screens: a practice room or a whole layer. */
+export type VillagerId = 'odo' | 'karin' | 'lene';
+
+export interface VillagerSpot extends Marked {
+  id: VillagerId;
+  /** Where they look while nobody talks to them, in degrees. */
+  turn: number;
+}
+
+/**
+ * Open land under the night sky, where the story begins. Rock is only the cliff behind it,
+ * woods close the clearing.
+ */
+export interface Village {
+  mood: Mood;
+  /** Where people can walk. Everything around it is forest. */
+  clearing: readonly Carve[];
+  /** Trodden earth between the houses. */
+  roads: readonly { points: readonly Spot[]; half: number }[];
+  villagers: readonly VillagerSpot[];
+  /** The boards in front of the mine: middle, direction, half width and half depth. */
+  boards: { x: number; z: number; turn: number; w: number; d: number };
+  /** Whoever goes further north than this has stepped into the mine. */
+  threshold: number;
+  fire: Spot;
+}
+
+/** One connected world without loading screens: a practice room, the village or a whole layer. */
 export interface GameMap {
   id: string;
   /** Left, top, right and bottom edge. */
@@ -135,6 +176,7 @@ export interface GameMap {
   start: Spot;
   spawns: readonly Spot[];
   realm?: Realm;
+  village?: Village;
 }
 
 /** A single handmade room as a map of its own, for practice. */

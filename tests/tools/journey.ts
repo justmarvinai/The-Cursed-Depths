@@ -42,6 +42,10 @@ export const ROUTE = [
   'camp-crystal',
   'chest-crystal-east',
   'gate-foreman',
+  'camp-foreman',
+  'boss-foreman',
+  'grave-foreman',
+  'gate-grave',
   'exit',
 ] as const;
 
@@ -85,6 +89,13 @@ export class Traveller {
     const { realm } = this.world;
     if (!realm) throw new Error('no realm');
     if (id === 'exit') return { x: realm.data.exit[0], z: realm.data.exit[1] + 2.6 };
+    const boss = realm.bosses.find(
+      (b) => id.endsWith(b.spot.id) && !id.startsWith('gate') && !id.startsWith('camp'),
+    );
+    if (boss) {
+      const [x0, , x1, z1] = boss.spot.hall;
+      return id.startsWith('grave') ? boss.seal : { x: (x0 + x1) / 2, z: z1 - 1.5 };
+    }
     const gate = realm.data.gates.find((g) => g.id === id);
     if (gate) return gate.lever ? { x: gate.lever[0], z: gate.lever[1] } : { x: gate.x, z: gate.z + 1.6 };
     const all = [...realm.camps, ...realm.chests, ...realm.keepsakes, ...realm.cracks, ...realm.ambushes];
@@ -98,6 +109,8 @@ export class Traveller {
     const { realm } = this.world;
     if (!realm) return true;
     if (id === 'exit') return realm.finished;
+    if (id.startsWith('boss')) return realm.bosses.some((b) => b.record.won);
+    if (id.startsWith('grave')) return realm.bosses.some((b) => b.record.taken);
     if (id.startsWith('camp'))
       return realm.camp === id && this.world.player.health === this.world.player.maxHealth;
     if (id.startsWith('seal')) return realm.ambushes.some((a) => a.spot.id === id && a.phase === 'won');
@@ -196,7 +209,10 @@ export class Traveller {
 
   private fighting(): boolean {
     const { player: p, enemies } = this.world;
-    return enemies.some((e) => e.engaged && e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < 8.5);
+    return enemies.some(
+      (e) =>
+        e.engaged && (e.def.role === 'boss' ? e.state !== 'alert' : Math.hypot(e.x - p.x, e.z - p.z) < 8.5),
+    );
   }
 
   /** Pieces that lie where the straight way does not lead. */

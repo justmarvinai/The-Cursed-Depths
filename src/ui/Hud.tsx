@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
+import { BOSS } from '../content/foreman.ts';
 import { POTION } from '../content/hazards.ts';
 import type { Rarity } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
@@ -10,6 +11,7 @@ import { nameOf } from './itemText.ts';
 import { Minimap } from './Minimap.tsx';
 import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
+import { Lesson, Talk } from './Scene.tsx';
 import { type Find, useUi } from './store.ts';
 import world from './world.module.css';
 
@@ -162,11 +164,10 @@ function Potions() {
   );
 }
 
-/** The keys as a list, only during the first runs. */
+/** The keys as a list, only in the first practice runs. In the mine they are explained one by one. */
 function Hints() {
   const keys = useUi((s) => s.settings.keys);
-  const open = useUi((s) => s.hud.place !== '');
-  const learned = useUi((s) => s.records.runs > 2) && !open;
+  const learned = useUi((s) => s.records.runs > 2 || !s.settings.hints || s.hud.place !== '');
   const kills = useUi((s) => s.hud.kills);
   const name = TEXT.keyName;
   if (learned) return null;
@@ -177,7 +178,6 @@ function Hints() {
     [[name(keys.heavy)], TEXT.action.heavy],
     [[name(keys.dash)], TEXT.action.dash],
   ];
-  if (open) items.push([[name(keys.map)], TEXT.action.map]);
   items.push([[name(keys.inventory)], TEXT.action.inventory]);
   return (
     <section className={css.hints} style={{ opacity: kills > 7 ? 0 : 1 }}>
@@ -231,6 +231,37 @@ function Toast() {
   );
 }
 
+/** The life of a boss, at the top of the screen. The marks show where he changes. */
+function BossBar() {
+  const boss = useUi((s) => s.hud.boss);
+  const share = useUi((s) => s.hud.bossHealth);
+  const open = useUi((s) => s.hud.bossOpen);
+  if (!boss) return null;
+  const name = TEXT.enemy.foreman;
+  return (
+    <div className={`${css.boss} ${open ? css.bossOpen : ''}`}>
+      <h2>{name}</h2>
+      {/* biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this bar */}
+      <div
+        role="meter"
+        aria-label={name}
+        aria-valuenow={Math.round(share * 100)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        style={level(share)}
+      >
+        <span>
+          <i className={css.lag} />
+          <i className={css.blood} />
+        </span>
+        {BOSS.phases.map((at) => (
+          <b key={at} className={share <= at ? css.past : ''} style={{ left: `${at * 100}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function WaveCount() {
   const wave = useUi((s) => s.hud.wave);
   const kills = useUi((s) => s.hud.kills);
@@ -257,10 +288,14 @@ export function Hud({ game }: { game: Game }) {
         </div>
         <Potions />
       </div>
-      {open ? <Minimap game={game} /> : <WaveCount />}
+      {!open && <WaveCount />}
+      {open && game.world.realm && <Minimap game={game} />}
+      <BossBar />
       {showFps && <div className={css.fps}>{fps} fps</div>}
       <Banner />
       <Toast />
+      <Lesson />
+      <Talk />
       <div className={css.right}>
         <Finds game={game} />
         <Hints />

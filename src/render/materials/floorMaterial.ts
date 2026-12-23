@@ -61,7 +61,7 @@ export function createFloorMaterial(
           gWet=max(water,smoothstep(.0,.55,level-height+.34)*.75);
           col*=mix(1.,.42,gWet); gR=mix(gR,.42,gWet*.8);
           vec2 rip=vec2(wave(w+vec2(.06,0.))-wave(w),wave(w+vec2(0.,.06))-wave(w))*.09;
-          n=normalize(mix(n,vec3(rip,1.),water)); gR=mix(gR,.17,water); gAO=mix(gAO,1.,water);
+          n=normalize(mix(n,vec3(rip,1.),water)); gR=mix(gR,.22,water); gAO=mix(gAO,1.,water);
           float open=smoothstep(-.02,.5,z.r); gAO*=mix(.38,1.,open); col*=mix(.55,1.,open);
           gN=normalize(vec3(n.x,n.z,n.y));
           float vein=smoothstep(.36,.16,a.a+(1.-z.a)*.32-.02)*smoothstep(.04,.5,z.a);

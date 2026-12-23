@@ -113,3 +113,18 @@ The GDD does not mention it. Without it, a player who finds a great spear at lev
 
 _Accepted, 2026-12-23._
 36 new models made the download 12.7 MB. meshoptimizer has a good format, but players would have to download its decoder as well. Our own format stores the difference of each number to a guess from its neighbours. It has less than 200 lines, needs no new dependency, and the models are 43 % smaller than before.
+
+## D23. Music is played live by our own instruments
+
+_Accepted, 2026-12-23._
+Finished audio files would cost about 1 MB for each minute, and calm and combat versions would need several of them in exact sync. Instead the game makes 14 instruments in the background and plays short scores with them. This costs no download, layers always fit together, and a new phase of a boss is one more layer. The limit is known: it sounds like good synthesis, not like an orchestra. A recorded track could still take the place of one of ours later.
+
+## D24. Villagers speak in short lines, and the game never stops for them
+
+_Accepted, 2026-12-23._
+The GDD asks for a simple story. Everything important can be heard in under a minute, nothing has to be read to go on, and walking away ends a talk. There are no portraits, no choices and no quests.
+
+## D25. The Foreman drops his hammer, always
+
+_Accepted, 2026-12-23._
+The first boss is hard. A guaranteed reward makes sure that nobody wins after eight attempts and finds three things for another way of playing. The Foreman's Maul also shows in the hand what was beaten. The two other pieces are random, Rare or better.

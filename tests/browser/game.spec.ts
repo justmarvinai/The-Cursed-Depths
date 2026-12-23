@@ -176,7 +176,7 @@ test('settings are kept, keys can be changed', async ({ page }) => {
   await page.getByRole('button', { name: 'Middle mouse' }).click();
   await page.keyboard.press('KeyF');
   await page.getByRole('tab', { name: 'Game' }).click();
-  await page.getByRole('button', { name: 'Off' }).click();
+  await page.getByText('Damage numbers').locator('..').getByRole('button', { name: 'Off' }).click();
   // Both ways out: the round button and Escape.
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();

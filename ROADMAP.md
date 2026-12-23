@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 3 and 4 are finished and wait for your test, together in one pull request. Milestone 5 starts after your approval.**
+**Status: milestones 1 to 4 are done. Milestone 5 is finished and waits for your test: the first layer is complete, from the title to the boss. Milestone 6 starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -8,9 +8,9 @@ Each milestone ends with a playable version, a pull request and a stop. The next
 | ----: | ------------------- | ------- | ------------------------------------------------- | ------------- |
 |     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | done          |
 |     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | done          |
-|     3 | Into the Deep       | 0.3     | A large open mine: camps, map, secrets, saving    | ready to test |
-|     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | ready to test |
-|     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | planned       |
+|     3 | Into the Deep       | 0.3     | A large open mine: camps, map, secrets, saving    | done          |
+|     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | done          |
+|     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | ready to test |
 |     6 | Frost Caverns       | 0.6     | Layer 2 complete                                  | planned       |
 |     7 | Lava Chambers       | 0.7     | Layer 3 complete                                  | planned       |
 |     8 | Enchanted Jungle    | 0.8     | Layer 4 complete                                  | planned       |

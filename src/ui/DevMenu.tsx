@@ -65,6 +65,7 @@ export function DevMenu({ game }: { game: Game }) {
   const { realm } = world;
   const spots: [string, string][] = realm
     ? [
+        ...realm.bosses.map((b): [string, string] => [b.spot.id, `Boss: ${TEXT.enemy[b.spot.kind]}`]),
         ...realm.camps.map((c): [string, string] => [c.spot.id, TEXT.camps[c.spot.id]]),
         ...realm.gates.map((g): [string, string] => [g.spot.id, g.spot.id]),
         ...realm.ambushes.map((a): [string, string] => [a.spot.id, a.spot.id]),
@@ -74,9 +75,11 @@ export function DevMenu({ game }: { game: Game }) {
   const goTo = (id: string): void => {
     if (!realm) return;
     const all = [...realm.camps, ...realm.gates, ...realm.ambushes].map((t) => t.spot);
+    const boss = realm.bosses.find((b) => b.spot.id === id)?.spot.bars[0];
     const place = realm.data.places.find((p) => p.id === id);
     const at =
       all.find((t) => t.id === id) ??
+      (boss && { x: boss[0], z: boss[1] }) ??
       (place && { x: (place.area[0] + place.area[2]) / 2, z: (place.area[1] + place.area[3]) / 2 });
     if (at) game.teleport(at.x, at.z + 3);
   };
@@ -139,6 +142,10 @@ export function DevMenu({ game }: { game: Game }) {
           ))}
         </select>
       </label>
+      <div className={css.row}>
+        {button('Opening', () => game.stage('opening'))}
+        {button('Village', () => game.stage('village'))}
+      </div>
       {realm ? (
         <>
           <label className={css.row}>

@@ -23,6 +23,9 @@ export interface GroundPlan {
   /** Places with their amount of water: left, top, right, bottom, amount. */
   water: readonly (readonly [number, number, number, number, number])[];
   rails: readonly RailPoint[];
+  /** Outdoors: distance to the edge of the woods, and points along the trodden ways with their width. */
+  clearing: Float32Array | null;
+  roads: readonly (readonly [number, number, number])[];
   /** Crystals: x, z and strength. */
   crystals: readonly (readonly [number, number, number])[];
 }
@@ -134,7 +137,7 @@ export class ChunkMesher {
     return { rock: this.rock(cx, cz), floor: this.floor(cx, cz), pebbles: this.pebbles(cx, cz) };
   }
 
-  private wall(x: number, z: number): number {
+  private wall(x: number, z: number, map = this.plan.walls): number {
     const q = this.plan;
     const gx = clamp((x - q.x0) / q.cell, 0, q.cols - 1.001);
     const gz = clamp((z - q.z0) / q.cell, 0, q.rows - 1.001);
@@ -143,7 +146,7 @@ export class ChunkMesher {
     const fx = gx - cx;
     const fz = gz - cz;
     const i = cz * q.cols + cx;
-    const w = q.walls;
+    const w = map;
     return (
       (w[i] * (1 - fx) + w[i + 1] * fx) * (1 - fz) + (w[i + q.cols] * (1 - fx) + w[i + q.cols + 1] * fx) * fz
     );
@@ -351,6 +354,7 @@ export class ChunkMesher {
       p.x > ox - by && p.x < ox + CHUNK + by && p.z > oz - by && p.z < oz + CHUNK + by;
     const rails = q.rails.filter((p) => near(p, 3.2));
     const crystals = q.crystals.filter(([x, z]) => near({ x, z }, 4));
+    const roads = q.roads.filter(([x, z]) => near({ x, z }, 4));
     const wall = new Float32Array(n * n);
     let any = false;
     for (let k = 0; k < n; k++)
@@ -371,11 +375,16 @@ export class ChunkMesher {
       let toRail = 9;
       for (const v of rails) toRail = Math.min(toRail, Math.hypot(v.x - x, v.z - z));
       const rough = fbm(x * 0.5 + q.seed, 11, z * 0.5, 4);
+      let toRoad = 9;
+      for (const [rx, rz, half] of roads) toRoad = Math.min(toRoad, Math.hypot(rx - x, rz - z) - half);
       const gravel = Math.max(
         smoothstep(1.75, 0.5, toRail + rough * 1.1),
         smoothstep(1.1, 0.1, d + rough * 1.3) * 0.9,
-        smoothstep(0.12, 0.42, rough) * 0.85,
+        // Meadows are earth only where people walk.
+        q.clearing ? smoothstep(0.75, -0.35, toRoad + rough * 1.5) : smoothstep(0.12, 0.42, rough) * 0.85,
       );
+      // It is dark under the trees.
+      const shade = q.clearing ? smoothstep(-2.6, 0.9, this.wall(x, z, q.clearing)) : 1;
       const dry = (0.35 - this.waterAt(x, z)) * 0.42;
       const puddle =
         smoothstep(0.16 + dry, 0.36 + dry, fbm(x * 0.36 + 40 + q.seed, 5, z * 0.36 + 9, 3)) *
@@ -388,7 +397,8 @@ export class ChunkMesher {
       }
       slot[o] = position.length / 3;
       position.push(x, groundHeight(x, z), z);
-      for (const value of [d / 2, gravel, puddle, curse]) zone.push(Math.round(clamp(value, 0, 1) * 255));
+      for (const value of [(d / 2) * shade, gravel, q.clearing ? 0 : puddle, curse])
+        zone.push(Math.round(clamp(value, 0, 1) * 255));
       return slot[o];
     };
     const index: number[] = [];

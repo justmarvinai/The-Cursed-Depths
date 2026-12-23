@@ -120,7 +120,7 @@ export class RealmView {
           );
         });
       return {
-        mesh: this.add(spot.seals ? 'gate' : 'bars', spot.x, 0, spot.z, spot.turn),
+        mesh: this.add(spot.seals || spot.boss ? 'gate' : 'bars', spot.x, 0, spot.z, spot.turn),
         open: done ? 1 : 0,
       };
     });
@@ -161,7 +161,7 @@ export class RealmView {
       const door = this.gates[i];
       const arm = this.arms[i];
       if (arm) arm.rotation.x = -0.62 + 1.24 * (g.done ? smoothstep(0, LEVER.time, g.since) : 0);
-      const speed = g.spot.seals ? 0.42 : 1.1;
+      const speed = g.spot.seals || g.spot.boss ? 0.42 : 1.1;
       this.move(door, g.done && g.since > (arm ? LEVER.time * 0.8 : 0) ? 1 : 0, speed, dt, g.since > 60);
     });
     const { seals } = realm.gates.find((g) => g.spot.seals)?.spot ?? {};

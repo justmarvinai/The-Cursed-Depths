@@ -22,6 +22,7 @@ export const DRAWINGS = {
   tag: frames.tag,
   divider: frames.divider,
   barFrame: frames.barFrame,
+  bossFrame: hud.bossFrame,
   closer: frames.closer,
   knob: frames.knob,
   wingReady: () => frames.glyph('wing', 'pale'),

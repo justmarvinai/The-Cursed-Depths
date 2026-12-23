@@ -63,3 +63,34 @@ void surface(vec2 uv, out vec3 c, out float h, out float r){
   c*=mix(.5,1.,crack);
   r=.92-f*.2;
 }`;
+
+/** Short grass and moss with bald patches of soil. */
+export const MEADOW_GLSL = /* glsl */ `
+void surface(vec2 uv, out vec3 c, out float h, out float r){
+  float f=fbm(uv*7.,7.,4.,6), f2=fbm(uv*70.,70.,14.,3);
+  vec2 bend=vec2(fbm(uv*9.,9.,21.,3),fbm(uv*9.,9.,25.,3))*.5;
+  float blade=fbm(vec2(uv.x*110.+bend.x*9.,uv.y*30.+bend.y*9.),vec2(110.,30.),7.,3);
+  float blade2=fbm(vec2(uv.x*34.+bend.y*9.,uv.y*120.+bend.x*9.),vec2(34.,120.),17.,3);
+  float tuft=fbm(uv*22.,22.,33.,4);
+  float bald=smoothstep(.12,.36,fbm(uv*5.,5.,41.,4)+f2*.12);
+  float g=max(blade,blade2);
+  h=mix(.46+g*.42+tuft*.34,.3+f*.2+f2*.1,bald);
+  vec3 grass=mix(vec3(.026,.036,.018),vec3(.085,.098,.042),clamp(.42+g*1.25+tuft*.6,0.,1.));
+  grass=mix(grass,vec3(.1,.088,.042),smoothstep(.0,.4,fbm(uv*4.,4.,51.,4))*.5);
+  vec3 soil=mix(vec3(.036,.027,.02),vec3(.075,.056,.04),.5+f+f2*.3);
+  c=mix(grass,soil,bald*.85)*(.75+.5*smoothstep(.25,.75,h));
+  r=.96;
+}`;
+
+/** A way that carts and boots have pressed into the earth. */
+export const EARTH_GLSL = /* glsl */ `
+void surface(vec2 uv, out vec3 c, out float h, out float r){
+  float f=fbm(uv*7.,7.,2.,6), f2=fbm(uv*55.,55.,6.,3), clods=fbm(uv*18.,18.,19.,4);
+  vec2 w=uv*26.+vec2(fbm(uv*30.,30.,3.,2),fbm(uv*30.,30.,8.,2))*.5; vec3 k=cells(w,26.,.9,2.);
+  float stone=step(.86,fract(k.z*7.31))*sqrt(max(0.,1.-pow(k.x/(.1+.22*fract(k.z*3.7)),2.)));
+  h=max(.42+f*.3+clods*.22+f2*.08,stone*.22+.46*step(.01,stone));
+  c=mix(vec3(.06,.045,.032),vec3(.1,.076,.054),smoothstep(-.5,.5,f+clods*.5+f2*.4));
+  c=mix(c,mix(vec3(.07,.064,.058),vec3(.105,.093,.08),fract(k.z*5.1)),step(.01,stone)*smoothstep(-.02,.06,h-.46));
+  c*=.82+.36*smoothstep(.25,.7,h);
+  r=.96;
+}`;

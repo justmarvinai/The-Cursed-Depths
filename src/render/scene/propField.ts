@@ -90,7 +90,9 @@ class Kind {
 }
 
 /** Kinds that lie flat on the ground. */
-const FLAT = new Set(['pebbleA', 'pebbleB', 'pebbleC', 'sleeper']);
+const FLAT = new Set(['pebbleA', 'pebbleB', 'pebbleC', 'sleeper', 'grass', 'grassTall']);
+/** Kinds that move in the wind. */
+const LEAVES = new Set(['grass', 'grassTall', 'fir', 'firSmall']);
 
 /**
  * Everything that stands or lies in the world and never moves. Only what is near the camera is sent
@@ -102,12 +104,14 @@ export class PropField {
   private readonly loose = new Map<string, { matrix: number[]; shade: number[] }>();
   private readonly library: ModelLibrary;
   private readonly material: THREE.Material;
+  private readonly leaves: THREE.Material;
   private lastX = Number.NaN;
   private lastZ = 0;
 
-  constructor(library: ModelLibrary, material: THREE.Material) {
+  constructor(library: ModelLibrary, material: THREE.Material, leaves: THREE.Material) {
     this.library = library;
     this.material = material;
+    this.leaves = leaves;
     this.group.name = 'props';
   }
 
@@ -133,7 +137,8 @@ export class PropField {
     let kind = this.kinds.get(model);
     if (!kind) {
       const { geometry } = this.library.get(model);
-      kind = new Kind(model, geometry, this.material, this.group, FLAT.has(model));
+      const material = LEAVES.has(model) ? this.leaves : this.material;
+      kind = new Kind(model, geometry, material, this.group, FLAT.has(model));
       this.kinds.set(model, kind);
     }
     kind.batches.push({ matrix, shade, count });

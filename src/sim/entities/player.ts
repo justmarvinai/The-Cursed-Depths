@@ -423,6 +423,7 @@ export class Player {
     if (world.bombs.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
     if (world.hazards.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
     if (world.realm?.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
+    if (world.prologue?.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
     if (hits > 0) this.freeze = Math.max(this.freeze, stop);
   }
 
@@ -471,6 +472,14 @@ export class Player {
     const f = Math.exp(-11 * dt);
     this.knockX *= f;
     this.knockZ *= f;
+  }
+
+  /** Pushed away without being hurt. */
+  shove(angle: number, speed: number): void {
+    if (this.state === 'dead') return;
+    this.knockX = dirX(angle) * speed;
+    this.knockZ = dirZ(angle) * speed;
+    if (this.state !== 'dash') this.enter('stagger');
   }
 
   /** Returns true if the attack connected. */

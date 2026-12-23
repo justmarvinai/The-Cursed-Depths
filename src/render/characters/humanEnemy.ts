@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { EnemyKind } from '../../content/enemies.ts';
+import { BOSS } from '../../content/foreman.ts';
 import { clamp, damp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import type { Enemy } from '../../sim/entities/enemy.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
@@ -7,6 +8,7 @@ import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
 import { type EnemyActor, EnemyLook } from './enemyLook.ts';
 import { GUARD_STYLE, LANTERN_STYLE, POWDER_STYLE } from './enemyStyles.ts';
+import { FOREMAN_STYLE } from './foremanStyle.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
 import { type HumanStyle, MINER_STYLE } from './humanStyles.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
@@ -19,6 +21,8 @@ interface HumanSpec {
   weapon: string;
   /** Part of the weapon that leaves an arc, in metres along it. */
   edge?: readonly [number, number];
+  /** Larger than the model of the weapon. */
+  weaponSize?: number;
 }
 
 const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
@@ -26,7 +30,16 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
   powder: { style: POWDER_STYLE, model: 'powderMan', weapon: 'dynamite' },
   guard: { style: GUARD_STYLE, model: 'timberGuard', weapon: 'mineDoor' },
   lantern: { style: LANTERN_STYLE, model: 'lanternBearer', weapon: 'crook' },
+  foreman: {
+    style: FOREMAN_STYLE,
+    model: 'foreman',
+    weapon: 'foremans-maul',
+    edge: [0.95, 1.55],
+    weaponSize: 1.3,
+  },
 };
+
+const size = new THREE.Vector3();
 
 /** Every enemy with two arms and two legs. */
 export class HumanEnemyActor implements EnemyActor {
@@ -67,6 +80,9 @@ export class HumanEnemyActor implements EnemyActor {
     if (spec.edge) this.trail = { base: new THREE.Vector3(), tip: new THREE.Vector3() };
     this.group.add(this.body);
   }
+
+  /** Bodies with moves of their own change what is shown here. */
+  protected direct(_e: Enemy, _t: number, _i: HumanInput): void {}
 
   /** Something the body carries. It shares flash, glow and dust with the body. */
   protected attach(library: ModelLibrary, model: string, detail: THREE.Texture): THREE.Mesh {
@@ -128,7 +144,7 @@ export class HumanEnemyActor implements EnemyActor {
         break;
       case 'spawn':
         i.clip = 'spawn';
-        i.phase = clamp(t / e.def.spawnTime, 0, 1);
+        i.phase = e.def.spawnTime > 0 ? clamp(t / e.def.spawnTime, 0, 1) : 1;
         break;
       case 'dead':
         i.clip = 'dead';
@@ -139,6 +155,8 @@ export class HumanEnemyActor implements EnemyActor {
         i.clip = null;
         i.fade = 0.2;
     }
+    i.striding = false;
+    this.direct(e, t, i);
     // Frozen solid: the pose stays exactly as it was.
     if (e.status.frozen <= 0 || e.state === 'dead') this.animator.update(i, dt);
     const pose = this.animator.current;
@@ -147,6 +165,7 @@ export class HumanEnemyActor implements EnemyActor {
     this.body.matrix.copy(this.root);
     this.body.matrixWorldNeedsUpdate = true;
     this.weapon.matrix.multiplyMatrices(this.root, solver.weapon);
+    if (this.spec.weaponSize) this.weapon.matrix.scale(size.setScalar(this.spec.weaponSize));
     this.weapon.matrixWorldNeedsUpdate = true;
     if (this.trail && edge) {
       const { weaponBase, bladeDirection } = solver;
@@ -236,5 +255,86 @@ export class LanternBearerActor extends HumanEnemyActor {
     this.lantern.matrixWorldNeedsUpdate = true;
     this.lantern.castShadow = this.look.solid;
     this.light.set(0, -0.37, 0).applyMatrix4(this.lantern.matrix);
+  }
+}
+
+/** Where the bell hangs on his belt, seen from the hips. */
+const BELT = new THREE.Vector3(0.35, 0.02, 0.17);
+const DEATH = 2.6;
+const hang = new THREE.Vector3();
+const bellTurn = new THREE.Quaternion();
+const bellSize = new THREE.Vector3(1, 1, 1);
+const HANDLE = new THREE.Vector3(0, -0.06, 0);
+const grasp = new THREE.Vector3();
+
+/** The first boss: works while nobody is there, runs, and carries a bell. */
+export class ForemanActor extends HumanEnemyActor {
+  private readonly bell: THREE.Mesh;
+  private readonly bellMatrix = new THREE.Matrix4();
+  /** Counts the strokes while he works, for sparks and sound. */
+  strokes = 0;
+  /** Strength of the cursed light around him. */
+  glow = 0;
+  private worked = 0;
+
+  constructor(library: ModelLibrary, detail: THREE.Texture) {
+    super('foreman', library, detail);
+    this.bell = this.attach(library, 'handBell', detail);
+  }
+
+  protected override direct(e: Enemy, t: number, i: HumanInput): void {
+    switch (e.state) {
+      case 'idle': {
+        i.clip = 'work';
+        i.phase = (t / 1.5) % 1;
+        const n = Math.floor(t / 1.5 + 0.3);
+        if (n > this.worked) this.strokes++;
+        this.worked = n;
+        break;
+      }
+      case 'alert':
+        this.worked = 0;
+        i.clip = 'notice';
+        i.phase = clamp(t / BOSS.intro, 0, 1);
+        i.fade = 0.3;
+        break;
+      case 'attack':
+        // Runs with the legs, everything else holds still.
+        if (e.attack?.kind !== 'charge') break;
+        i.phase = 1 + Math.min(1, t * 2);
+        i.striding = true;
+        i.vx = Math.sin(i.yaw) * BOSS.run.speed;
+        i.vz = Math.cos(i.yaw) * BOSS.run.speed;
+        break;
+      case 'stagger':
+        i.clip = e.staggerFor > 2 ? 'broken' : 'stagger';
+        break;
+      case 'dead':
+        i.phase = t / DEATH;
+        break;
+    }
+  }
+
+  override update(e: Enemy, alpha: number, dt: number): void {
+    super.update(e, alpha, dt);
+    const { solver } = this.animator;
+    const t = smoothTime(e, alpha);
+    this.glow = e.state === 'dead' ? Math.max(0, 26 - t * 7) : e.state === 'windup' ? 24 : 15;
+    const phase = e.attack?.kind === 'call' ? e.attackPhase(t) : 9;
+    // From the belt into the hand, and back.
+    const held = smoothstep(0.34, 0.46, phase) * smoothstep(2.62, 2.5, phase);
+    const [hips, hand] = [0, 9];
+    hang.copy(BELT).applyQuaternion(solver.rotations[hips]).add(solver.joints[hips]);
+    if (held > 0)
+      hang.lerp(grasp.copy(HANDLE).applyQuaternion(solver.rotations[hand]).add(solver.joints[hand]), held);
+    bellTurn.identity();
+    if (held > 0.5) {
+      const ring = phase > 0.9 && phase < 2.2 ? Math.sin((phase - 1) * 17.5) : 0;
+      bellTurn.setFromAxisAngle(size.set(0, 0, 1), ring * 0.8);
+    } else bellTurn.setFromAxisAngle(size.set(0, 0, 1), this.animator.current[P.hipYaw] * 0.006);
+    this.bellMatrix.compose(hang, bellTurn, bellSize.setScalar(1 + held * 0.25));
+    this.bell.matrix.multiplyMatrices(this.root, this.bellMatrix);
+    this.bell.matrixWorldNeedsUpdate = true;
+    this.bell.castShadow = this.look.solid;
   }
 }

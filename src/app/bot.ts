@@ -1,3 +1,4 @@
+import { BOSS } from '../content/foreman.ts';
 import { BLAST, ROCKFALL, SPIKES } from '../content/hazards.ts';
 import { angleDelta, angleOf } from '../shared/math.ts';
 import { FlowField } from '../sim/ai/flow.ts';
@@ -63,10 +64,65 @@ export class Bot {
         out.push([s.x, s.z, 1.25, SPIKES.warn - s.t]);
     return out;
   }
+  /** Boss moves that run in a line: out of the way, or behind a pillar. Returns true if there is something to do. */
+  private sidestep(w: World, input: PlayerInput): boolean {
+    const p = w.player;
+    const away = (x: number, z: number, angle: number, dash: boolean): void => {
+      const side = Math.sign(angleDelta(angle, angleOf(p.x - x, p.z - z))) || 1;
+      input.moveX = Math.sin(angle + side * 1.57);
+      input.moveZ = Math.cos(angle + side * 1.57);
+      input.dash = dash && p.dashCooldown <= 0;
+    };
+    for (const s of w.shocks.list) {
+      const along = (p.x - s.x) * Math.sin(s.angle) + (p.z - s.z) * Math.cos(s.angle);
+      const side = Math.abs((p.x - s.x) * Math.cos(s.angle) - (p.z - s.z) * Math.sin(s.angle));
+      if (side > BOSS.line.half + 0.7 || along < s.far || along > s.far + 5 || !this.sees(`l${s.id}`))
+        continue;
+      away(s.x, s.z, s.angle, along < s.far + 2.4);
+      return true;
+    }
+    const fight = w.realm?.bosses.find((b) => b.active);
+    const body = fight?.body;
+    if (!fight || !body || body.attack?.kind !== 'charge') return false;
+    if (body.state !== 'windup' && body.state !== 'attack') return false;
+    if (!this.sees(`r${Math.round(w.time - body.t - (body.state === 'attack' ? body.windup : 0))}`))
+      return false;
+    const d = Math.hypot(p.x - body.x, p.z - body.z);
+    if (body.state === 'attack') {
+      if (Math.abs(angleDelta(body.facing, angleOf(p.x - body.x, p.z - body.z))) < Math.min(1.2, 1.9 / d))
+        away(body.x, body.z, body.facing, d < 4.5);
+      return true;
+    }
+    // A pillar between them does the work.
+    let best = 1e9;
+    let go = { x: p.x, z: p.z };
+    for (const q of fight.pillars) {
+      if (!q.standing) continue;
+      const a = angleOf(q.x - body.x, q.z - body.z);
+      const at = { x: q.x + Math.sin(a) * 1.7, z: q.z + Math.cos(a) * 1.7 };
+      const far = Math.hypot(at.x - p.x, at.z - p.z);
+      if (far < best) {
+        best = far;
+        go = at;
+      }
+    }
+    const far = Math.hypot(go.x - p.x, go.z - p.z);
+    if (far > 0.25) {
+      // Around the pillar, not into it.
+      const block = fight.pillars.find((q) => q.standing && Math.hypot(q.x - p.x, q.z - p.z) < 1.35);
+      const to = angleOf(go.x - p.x, go.z - p.z);
+      const at = block ? angleDelta(to, angleOf(block.x - p.x, block.z - p.z)) : 9;
+      const angle = Math.abs(at) < 1.2 ? to + at - (Math.sign(at) || 1) * 1.5 : to;
+      input.moveX = Math.sin(angle);
+      input.moveZ = Math.cos(angle);
+    }
+    return true;
+  }
   play(w: World): PlayerInput {
     const input = idleInput();
     const p = w.player;
     this.clickGap -= 1 / 60;
+    if (this.sidestep(w, input)) return input;
     let near = null;
     let best = 1e9;
     for (const e of w.enemies) {
@@ -76,7 +132,7 @@ export class Bot {
         best = d;
         near = e;
       }
-      if (e.state !== 'windup' || !e.attack || e.attack.kind === 'throw') continue;
+      if (e.state !== 'windup' || !e.attack || e.attack.kind === 'throw' || e.attack.reach === 0) continue;
       const swoop = e.attack.kind === 'swoop';
       if (swoop && Math.abs(angleDelta(e.facing, angleOf(p.x - e.x, p.z - e.z))) > 0.25) continue;
       if (d < e.attack.reach + e.attack.lunge + 0.6 && this.sees(`e${e.id}${Math.round(w.time - e.t)}`)) {

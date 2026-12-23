@@ -24,7 +24,10 @@ export const PACK = {
 
 /** Gold that enemies carry. Depth adds a share. */
 export const GOLD = {
-  enemy: { rat: 1, miner: 4, bat: 2, powder: 5, guard: 8, lantern: 8 } satisfies Record<EnemyKind, number>,
+  enemy: { rat: 1, miner: 4, bat: 2, powder: 5, guard: 8, lantern: 8, foreman: 0 } satisfies Record<
+    EnemyKind,
+    number
+  >,
   /** Chance that an enemy carries any. */
   chance: 0.55,
   elite: 6,
@@ -44,6 +47,8 @@ export const EXIT_REACH = 3;
 export const GATE = { w: 2, d: 0.35, reach: 2.6 } as const;
 export const CRACK = { w: 1.75, d: 0.6 } as const;
 export const KEEPSAKE = { reach: 1.5, health: 5 } as const;
+/** A grave seal that a boss has left behind. */
+export const GRAVE_SEAL = { reach: 1.9, falls: 1.6 } as const;
 export const AMBUSH = {
   /** Time to understand what is happening before the first enemy appears. */
   intro: 1.1,

@@ -2,10 +2,21 @@ export { Bot } from '../../src/app/bot.ts';
 
 import { WORN_SLOTS } from '../../src/content/items/types.ts';
 import { RAIL_HUB } from '../../src/content/rooms.ts';
+import type { SaveStorage } from '../../src/platform/storage.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
+
+/** Browser storage that forgets everything. */
+export function memory(start: Record<string, string> = {}): SaveStorage {
+  const map = new Map(Object.entries(start));
+  return {
+    read: (k) => map.get(k) ?? null,
+    write: (k, v) => void map.set(k, v),
+    remove: (k) => void map.delete(k),
+  };
+}
 
 /** Building the field is the slow part, so tests share one. */
 export const field = new RoomField(RAIL_HUB);

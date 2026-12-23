@@ -21,6 +21,8 @@ export const TEXT = {
     newGame: 'New game',
     practice: 'Practice',
     settings: 'Settings',
+    records: 'Records',
+    credits: 'Credits',
     practiceHint: 'Endless waves in six small rooms',
     practiceWeapon: 'Which weapon do you want to try?',
     slot: (place: string, time: string): string => `${place}, ${time}`,
@@ -36,6 +38,7 @@ export const TEXT = {
   waveCleared: 'Wave cleared',
   roomCleared: 'The way is open',
   places: {
+    ashfold: 'Ashfold',
     'old-adit': 'Old Adit',
     'rail-hub': 'Rail Hub',
     'powder-store': 'Powder Store',
@@ -45,6 +48,7 @@ export const TEXT = {
     'drowned-quarters': 'Drowned Quarters',
     'deep-shaft': 'Deep Shaft',
     'crystal-vein': 'Crystal Vein',
+    'foreman-hall': 'Foreman’s Hall',
   } as Readonly<Record<string, string>>,
   mine: 'The Old Mine',
   newPlace: 'Discovered',
@@ -53,7 +57,8 @@ export const TEXT = {
     'camp-powder': 'Blasters’ Camp',
     'camp-crossing': 'Crossing Camp',
     'camp-sump': 'Dry Ledge',
-    'camp-crystal': 'Last Camp',
+    'camp-crystal': 'Crystal Camp',
+    'camp-foreman': 'Last Fire',
   } as Readonly<Record<string, string>>,
   /** One line about each of the nine miners who never came home. */
   keepsakes: {
@@ -104,7 +109,9 @@ export const TEXT = {
     gate: 'Open the gate',
     keepsake: 'Take',
     trader: 'Trade',
+    seal: 'Take the grave seal',
     exit: 'Look down',
+    talk: 'Talk',
   },
   campLit: 'Fire lit',
   gateOpen: 'A gate has opened',
@@ -118,6 +125,27 @@ export const TEXT = {
       : left === 1
         ? 'One seal still holds this gate.'
         : `${left} seals still hold this gate.`,
+  guarded: 'It does not move. A round hollow in the middle waits for a seal.',
+  boss: {
+    phase: ['Overtime', 'Cave-in'],
+    /** What he says when a phase begins. */
+    line: [
+      '“Nobody leaves before the bell.”',
+      '“Then we work through the night.”',
+      '“Let it all come down!”',
+    ],
+    cart: 'The cart hit him. Strike now!',
+    pillar: 'The pillar gave way. Strike now!',
+    won: 'The shift is over',
+    wonSub: 'The Foreman puts down his hammer',
+  },
+  graveSeals: {
+    foreman: {
+      name: 'First Grave Seal',
+      note: '“Four of these kept something asleep. We pried them out one by one, because they were gold.”',
+      gain: 'Grave seal 1 of 4 · the gate behind him opens',
+    },
+  } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
     chest: 'Locked. Something is watching it.',
     camp: 'Not while you are hunted.',
@@ -147,6 +175,7 @@ export const TEXT = {
     gate: 'Closed gate',
     crack: 'Loose stones',
     seal: 'Seal',
+    boss: 'Someone strong',
     keepsake: 'Keepsake',
     exit: 'Way down',
     trader: 'Trader',
@@ -158,11 +187,53 @@ export const TEXT = {
   ending: {
     title: 'The Way Down',
     lines: [
-      'Cold air rises out of the shaft, and with it the sound of a single hammer.',
-      'Someone down there is still working.',
+      'Behind you the hammers have stopped. For the first time since spring, the Old Mine is quiet.',
+      'Below, the cold begins. Three seals are still missing, and something down there is awake.',
     ],
     explore: 'Stay in the mine',
-    more: 'The Foreman waits in a later version. The mine stays open: everything you left behind is still there.',
+    more: 'The Frost Caverns open in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
+    charLevel: 'Level',
+  },
+  records: {
+    title: 'Records',
+    played: 'Time below',
+    games: 'Games begun',
+    slain: 'Slain',
+    deaths: 'Deaths',
+    charLevel: 'Highest level',
+    unbeaten: 'Nobody has come back to tell.',
+    wins: 'Victories',
+    fight: 'Shortest fight',
+    time: 'Fastest journey',
+    fewest: 'Fewest deaths',
+    oneLife: 'Beaten with one life',
+    wave: 'Deepest wave',
+    kills: 'Most slain',
+    longest: 'Longest stand',
+    runs: 'Attempts',
+  },
+  credits: {
+    title: 'Credits',
+    groups: [
+      { head: 'Idea and design', lines: ['Two friends who wanted to play exactly this game'] },
+      {
+        head: 'Code, models, animation, sound and music',
+        lines: [
+          'Made by Claude, all of it out of program code.',
+          'No picture, no model and no sound was downloaded.',
+        ],
+      },
+      {
+        head: 'Open software',
+        lines: ['three.js, postprocessing, N8AO, meshoptimizer', 'React, Zustand, Vite, TypeScript'],
+      },
+      {
+        head: 'Typefaces',
+        lines: ['Grenze Gotisch by Omnibus-Type', 'Alegreya and Alegreya SC by Huerta Tipográfica'],
+      },
+    ],
+    thanks: 'Thank you for playing.',
+    licences: 'All licences',
   },
   saved: 'Your game is saved.',
   room: {
@@ -180,6 +251,7 @@ export const TEXT = {
     powder: 'Powder Man',
     guard: 'Timber Guard',
     lantern: 'Lantern Bearer',
+    foreman: 'The Cursed Foreman',
   } satisfies Record<EnemyKind, string>,
   elite: {
     enraged: 'Enraged',
@@ -264,9 +336,13 @@ export const TEXT = {
   flash: 'Red flash when hurt',
   numbers: 'Damage numbers',
   fps: 'Show frame rate',
+  hints: 'Hints',
+  hintsHint: 'Switching them on starts all of them again.',
   master: 'Everything',
+  music: 'Music',
   effects: 'Effects',
-  ambience: 'Ambience',
+  ambience: 'Surroundings',
+  interface: 'Menus',
   on: 'On',
   off: 'Off',
   keyName: (code: string): string =>

@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 and 2 are merged. Milestones 3 (0.3, open world) and 4 (0.4, loot and power) are finished, are in one pull request and wait for the owner's test. Do not start milestone 5 before the owner approves it.** Update this section when that changes.
+**Milestones 1 to 4 are merged. Milestone 5 (0.5, The Foreman) is finished and waits for the owner's test.** Milestone 6 starts only after the approval. Update this section when that changes.
 
 ## What we are building
 
@@ -40,6 +40,8 @@ node tests/shots/sheet.ts out.png  # all ornaments of the interface
 node tests/tools/balance.ts 0.55 3 lancer # plays the whole mine: skill 0 to 1, seed, style
 node tests/tools/weapons.ts        # compares the six weapon classes
 node tests/tools/load.ts           # triangles in every place, needs the dev server on 5199
+node tests/tools/boss.ts 0.5 4     # how often travellers beat the Foreman
+node tests/tools/music.ts out title:20 foreman-all:27 # music as WAV and picture, needs the dev server
 npm run format       # fix formatting
 npm run build        # production build, same as Vercel
 ```

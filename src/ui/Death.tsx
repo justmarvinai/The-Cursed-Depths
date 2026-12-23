@@ -8,7 +8,7 @@ import shared from './ornaments.module.css';
 import { useUi } from './store.ts';
 import css from './ui.module.css';
 
-function Result({ value, label }: { value: string | number; label: string }) {
+export function Result({ value, label }: { value: string | number; label: string }) {
   return (
     <div>
       <b>{value}</b>

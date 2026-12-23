@@ -72,6 +72,8 @@ export class RoomField {
   readonly walls: Float32Array;
   /** Distance to rock, props and closed barriers. Used for collision. */
   readonly solid: Float32Array;
+  /** Outdoors: distance to the edge of the woods. Nobody walks further, but there is no rock. */
+  readonly clearing: Float32Array | null = null;
   /** The same for bodies in the air: rock and closed barriers. */
   private air: Float32Array;
   private readonly barriers = new Map<string, BarrierSlot>();
@@ -83,9 +85,15 @@ export class RoomField {
     this.cols = Math.round((map.bounds[2] - this.x0) / FIELD_CELL) + 1;
     this.rows = Math.round((map.bounds[3] - this.z0) / FIELD_CELL) + 1;
     this.home = map.start;
-    this.walls = this.buildWalls(map.carve);
+    this.walls = this.outline(map.carve);
     this.air = this.walls;
     this.solid = this.walls.slice();
+    if (map.village) {
+      this.clearing = this.outline(map.village.clearing);
+      this.solid.forEach((d, i, all) => {
+        all[i] = Math.min(d, this.clearing?.[i] ?? d);
+      });
+    }
     this.addProps(map.props);
   }
 
@@ -170,7 +178,7 @@ export class RoomField {
         fn(r * this.cols + c, this.x0 + c * FIELD_CELL, this.z0 + r * FIELD_CELL);
   }
 
-  private buildWalls(shapes: readonly Carve[]): Float32Array {
+  private outline(shapes: readonly Carve[]): Float32Array {
     const raw = new Float32Array(this.cols * this.rows).fill(-RANGE);
     for (const s of shapes) {
       if (s.kind === 'room') {
@@ -277,6 +285,11 @@ export class RoomField {
 
   wallDistance(x: number, z: number): number {
     return this.sample(this.walls, x, z);
+  }
+
+  /** Outdoors: distance to the edge of the woods, positive in the open. */
+  clearingDistance(x: number, z: number): number {
+    return this.clearing ? this.sample(this.clearing, x, z) : this.wallDistance(x, z);
   }
 
   /** Direction away from the nearest wall. */

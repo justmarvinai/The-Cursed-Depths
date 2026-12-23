@@ -2,6 +2,7 @@ import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
 import type { Item, Rarity, Slot } from '../../content/items/types.ts';
+import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 
@@ -136,6 +137,21 @@ export type SimEvent =
   | { type: 'rockWarn'; rock: number; x: number; z: number; radius: number; duration: number }
   | { type: 'rockFall'; rock: number; x: number; z: number; radius: number }
   | { type: 'mire'; x: number; z: number; radius: number; duration: number }
+  // Bosses
+  | {
+      type: 'boss';
+      boss: string;
+      x: number;
+      z: number;
+      event: 'start' | 'phase' | 'cart' | 'won';
+      /** 0, 1 or 2. */
+      phase: number;
+    }
+  /** The ground breaks open in a line. */
+  | { type: 'shock'; shock: number; x: number; z: number; angle: number }
+  | { type: 'shockEnd'; shock: number; x: number; z: number }
+  | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
+  | { type: 'graveSeal'; boss: string; x: number; z: number }
   // The open world
   | { type: 'notice'; enemy: number; kind: EnemyKind; x: number; z: number; first: boolean }
   | { type: 'giveUp'; enemy: number; x: number; z: number }
@@ -148,8 +164,8 @@ export type SimEvent =
   | { type: 'gold'; x: number; z: number; amount: number }
   | { type: 'lever'; gate: string; x: number; z: number }
   | { type: 'gate'; gate: string; x: number; z: number; open: boolean }
-  /** The last gate is still shut: seals left. */
-  | { type: 'sealed'; gate: string; x: number; z: number; left: number }
+  /** A gate is still shut: seals left, or the grave seal of a boss is missing. */
+  | { type: 'sealed'; gate: string; x: number; z: number; left: number; boss?: string }
   /** The player looks down into the next layer. */
   | { type: 'descend' }
   | { type: 'locked'; x: number; z: number }
@@ -157,6 +173,15 @@ export type SimEvent =
   | { type: 'keepsake'; keepsake: string; x: number; z: number; found: number }
   | { type: 'ambush'; ambush: string; x: number; z: number; phase: 'start' | 'won' | 'reset' }
   | { type: 'upgrade'; upgrade: 'blade' | 'armour'; step: number }
+  // The village
+  | { type: 'talk'; who: VillagerId; line: number; x: number; z: number }
+  | { type: 'talkEnd' }
+  /** A blow against the boards in front of the mine. With none left they break. */
+  | { type: 'boards'; x: number; z: number; angle: number; left: number }
+  | { type: 'enterMine'; x: number; z: number }
+  | { type: 'collapse'; x: number; z: number }
+  /** Nothing but dust: time to go on inside the mine. */
+  | { type: 'swallowed' }
   // The run
   | { type: 'drop'; pickup: number; x: number; z: number }
   | { type: 'pickup'; pickup: number; x: number; z: number }

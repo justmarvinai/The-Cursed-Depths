@@ -39,6 +39,7 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   powder: { bar: 2.5, number: 2.2, width: 3.4 },
   guard: { bar: 2.75, number: 2.4, width: 4.8 },
   lantern: { bar: 2.6, number: 2.2, width: 3.6 },
+  foreman: { bar: 3.6, number: 3, width: 6 },
 };
 
 interface TagSlot {
@@ -60,7 +61,9 @@ const PROMPT: Record<Use, number> = {
   gate: 2.6,
   keepsake: 1.15,
   trader: 2.3,
+  seal: 1.5,
   exit: 1.2,
+  talk: 2.05,
 };
 
 /** Damage numbers, health bars and names that follow things in the room. Plain elements, reused all the time. */
@@ -161,7 +164,8 @@ export class Overlay {
     switch (e.type) {
       case 'hit': {
         const enemy = world.enemies.find((n) => n.id === e.enemy);
-        if (enemy && enemy.state !== 'dead') this.bar(enemy, 3.2);
+        // A boss has his own bar at the top.
+        if (enemy && enemy.state !== 'dead' && enemy.def.role !== 'boss') this.bar(enemy, 3.2);
         if (!this.numbersOn) break;
         const strong = e.weight !== 'light';
         const y = LABEL[e.kind].number;
@@ -210,7 +214,7 @@ export class Overlay {
 
   /** Says what the key does here. */
   private showPrompt(world: World, view: GameView): void {
-    const near = world.realm?.near ?? null;
+    const near = world.realm?.near ?? (world.prologue?.speaker ? null : world.prologue?.near) ?? null;
     const shown = near !== null && world.player.state !== 'dead';
     if (near && near !== this.target) {
       const cold = near.use === 'camp' && !world.realm?.camps.find((c) => c.spot.id === near.id)?.done;

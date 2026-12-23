@@ -1,4 +1,5 @@
 import type { Rarity } from '../content/items/types.ts';
+import type { VillagerId } from '../content/map.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import type { SoundName } from './sounds.ts';
@@ -11,6 +12,8 @@ export interface PlayOptions {
   pitch?: number;
   /** Seconds to wait. */
   delay?: number;
+  /** Belongs to the menus and follows their own volume. */
+  menu?: boolean;
 }
 
 export interface Player {
@@ -29,6 +32,14 @@ const WARNING: Readonly<Record<string, SoundName>> = {
   bash: 'warnBash',
   shove: 'warnShove',
   burst: 'warnBurst',
+  hammerRight: 'warnHammerRight',
+  hammerLeft: 'warnHammerLeft',
+  hammerSlam: 'warnHammerSlam',
+  groundLine: 'warnGroundLine',
+  stomp: 'warnStomp',
+  bell: 'warnBell',
+  charge: 'warnCharge',
+  roar: 'warnRoar',
 };
 const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   leap: ['leap'],
@@ -39,7 +50,21 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   bash: ['slamWood'],
   shove: ['swingBig', { pitch: 0.8 }],
   burst: ['cursedBlast'],
+  hammerRight: ['bossSwing'],
+  hammerLeft: ['bossSwing', { pitch: 1.08 }],
+  hammerSlam: ['bossSlam'],
+  groundLine: ['bossSlam', { pitch: 1.2, gain: 0.8 }],
+  stomp: ['bossStomp'],
+  bell: ['bossBell'],
+  charge: ['bossRun'],
+  roar: ['bossRoar'],
 };
+const BOSS_CUE = {
+  start: 'bossStart',
+  phase: 'bossPhase',
+  cart: 'cartHit',
+  won: 'bossFalls',
+} as const satisfies Record<string, SoundName>;
 const DROP: Readonly<Record<Rarity, SoundName>> = {
   common: 'dropCommon',
   uncommon: 'dropUncommon',
@@ -48,6 +73,9 @@ const DROP: Readonly<Record<Rarity, SoundName>> = {
   legendary: 'dropLegendary',
 };
 const ELEMENT = { frost: 'chill', fire: 'ignite', poison: 'venom', shadow: 'shadowMark' } as const;
+
+/** How deep somebody's breath sounds before they speak. */
+const MOUTH: Readonly<Record<VillagerId, number>> = { odo: 0.72, karin: 1, lene: 1.45 };
 
 /** Decides which sound belongs to what just happened. */
 export function react(out: Player, e: SimEvent, world: World): void {
@@ -148,15 +176,31 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'windup':
       out.play(WARNING[e.attack] ?? 'warnSwing', { x: e.x });
-      out.push(0.35, 0.3);
+      out.push(e.kind === 'foreman' ? 0.5 : 0.35, 0.3);
       break;
     case 'strike': {
       const [name, options] = STRIKE[e.attack] ?? ['swingBig'];
       out.play(name, { x: e.x, ...options });
       break;
     }
+    case 'boss':
+      out.play(BOSS_CUE[e.event], { x: e.x });
+      out.push(0.8, e.event === 'won' ? 3.5 : 1.2);
+      break;
+    case 'shock':
+      out.play('shockwave', { x: e.x });
+      break;
+    case 'pillar':
+      out.play('pillarBreak', { x: e.x });
+      out.push(0.8, 1);
+      break;
+    case 'graveSeal':
+      out.play('graveSeal');
+      out.push(0.8, 3);
+      break;
     case 'stagger':
-      if (e.kind !== 'rat' && e.kind !== 'bat')
+      if (e.kind === 'foreman') out.play('bossDazed', { x: e.x });
+      else if (e.kind !== 'rat' && e.kind !== 'bat')
         out.play('stagger', { x: e.x, pitch: e.kind === 'guard' ? 0.75 : 1 });
       break;
     case 'block':
@@ -286,6 +330,21 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'descend':
       out.play('descend');
+      break;
+
+    case 'boards':
+      out.play(e.left > 0 ? 'boardHit' : 'boardsBreak', { x: e.x });
+      if (e.left === 0) out.push(0.7, 1.2);
+      break;
+    case 'talk':
+      out.play('menuTalk', { pitch: MOUTH[e.who] });
+      break;
+    case 'enterMine':
+      out.play('mineWakes');
+      break;
+    case 'collapse':
+      out.play('collapse');
+      out.push(0.9, 4);
       break;
 
     case 'waveStart':

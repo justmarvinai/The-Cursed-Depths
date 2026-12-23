@@ -35,6 +35,7 @@ function clearings(map: GameMap, realm: Realm): Ring[] {
     out.push([a.x, a.z, 5.4]);
     for (const [x, z] of a.bars) out.push([x, z, 3]);
   }
+  for (const b of realm.bosses) for (const [x, z] of b.bars) out.push([x, z, 2.6]);
   for (const [x, z] of map.traps?.spikes ?? []) out.push([x, z, 2]);
   for (const [x, z] of map.traps?.kegs ?? []) out.push([x, z, 1.3]);
   for (const t of map.tracks)
@@ -77,6 +78,8 @@ export function dress(
   const boxes = plans.flatMap((p) =>
     (p.stamps ?? []).map((s) => [p.x + s.x - 12, p.z + s.z - 6.6, p.x + s.x + 12, p.z + s.z + 6.6]),
   );
+  // The hall of a boss is furnished by hand: nothing may be in the way there.
+  for (const { hall } of realm.bosses) boxes.push([hall[0] - 2, hall[1] - 1.4, hall[2] + 2, hall[3] + 1.6]);
   const clear = (x: number, z: number, r: number): boolean =>
     !rings.some(([cx, cz, cr]) => Math.hypot(cx - x, cz - z) < cr + r) &&
     !boxes.some((b) => x > b[0] && x < b[2] && z > b[1] && z < b[3]);

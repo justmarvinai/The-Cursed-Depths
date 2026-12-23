@@ -25,6 +25,11 @@ export class Saver {
     if (this.left <= 0) this.now(world);
   }
 
+  /** A game that has not begun inside the mine yet. */
+  write(run: RunState): void {
+    saveRun(this.storage, run);
+  }
+
   /** Something happened that must not be lost. */
   soon(): void {
     this.left = Math.min(this.left, SOON);
