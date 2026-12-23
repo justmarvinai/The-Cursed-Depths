@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PLAYER } from '../../src/content/balance.ts';
 import type { Item, Rarity, UniqueId } from '../../src/content/items/types.ts';
 import { POWERS, uniqueOf } from '../../src/content/items/uniques.ts';
 import { WEAPON_CLASSES, WEAPONS, type WeaponClass } from '../../src/content/weapons.ts';
@@ -387,6 +388,19 @@ describe('twin hammers', () => {
     expect(p.whirling).toBe(false);
     // Now the pause begins.
     expect(p.heavyCooldown).toBeGreaterThan(p.weapon.heavyCooldown - 0.3);
+  });
+
+  it('do not cost the whole pause when a hard blow breaks them off before they land', () => {
+    const w = held('epic');
+    const p = w.player;
+    p.health = p.maxHealth;
+    press(w, { heavy: true });
+    run(w, 0.1);
+    expect(p.heavyCooldown).toBeGreaterThan(3);
+    p.takeHit(w, 5, 0, true);
+    run(w, 0.05);
+    expect(p.state).toBe('stagger');
+    expect(p.heavyCooldown).toBeLessThanOrEqual(PLAYER.brokenHeavy);
   });
 
   it('do more damage in the same time with more attack speed', () => {

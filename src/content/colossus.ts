@@ -27,7 +27,6 @@ const slam = attack({
   reach: 1.95,
   trackUntil: 0.68,
   heavy: true,
-  burn: true,
 });
 /** The other hand follows before the first one is free. */
 const slamAgain = attack({ ...slam, id: 'colossusSlamAgain', windup: 0.74, recovery: 0.3, trackUntil: 0.62 });
@@ -162,7 +161,7 @@ export const FLAME_COLOSSUS: EnemyDef = {
   ...BODY,
   kind: 'flameColossus',
   health: 2700,
-  damage: 6.6,
+  damage: 5.9,
   radius: 2.1,
   attacks: Object.values(COLOSSUS_MOVES),
 };
@@ -268,13 +267,13 @@ export const COLOSSUS = {
     bears: [0.085, 0.095, 0.11],
     forgets: 0.0035,
     /** Lava in the print of a hand. */
-    print: { radius: 1.3, lasts: 1.6 },
+    print: { radius: 1.2, lasts: 1.1 },
     /** Metres beyond the edge of the platform where a hand waits. */
     beyond: 1.6,
     /** Metres between the hero and each hand before a clap. */
     apart: 4.4,
     /** Burning ground behind a hand that wipes over the platform. */
-    trail: { gap: 2.1, radius: 0.75, lasts: 1.8 },
+    trail: { gap: 2.1, radius: 0.7, lasts: 1.2 },
   },
   /** Seconds on the ground after its hands gave way. */
   fallen: [4.2, 3.8, 3.4],

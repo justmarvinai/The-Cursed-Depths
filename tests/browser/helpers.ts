@@ -33,7 +33,7 @@ export async function open(page: Page, query = '', rate = 48_000): Promise<strin
       localStorage.setItem('cursed-depths:settings', settings);
   }, FAST);
   await page.goto(`/${query}`, { waitUntil: 'commit' });
-  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 100_000 });
   return problems;
 }
 

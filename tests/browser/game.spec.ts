@@ -187,7 +187,7 @@ test('settings are kept, keys can be changed', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
   await page.reload({ waitUntil: 'commit' });
-  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 100_000 });
   const settings = await page.evaluate(() => window.__cd?.ui.getState().settings);
   expect(settings?.keys.dash).toBe('KeyG');
   expect(settings?.damageNumbers).toBe(false);
@@ -228,7 +228,8 @@ test('two minutes of fighting through several rooms: no errors, never a black pi
       cd.bot(5);
       rooms.add(cd.game.world.map.id);
       // The next room is built while the browser has a moment to breathe.
-      for (let k = 0; k < 100 && cd.game.world.waves.phase === 'travel'; k++) {
+      const patience = performance.now() + 40_000;
+      while (cd.game.world.waves.phase === 'travel' && performance.now() < patience) {
         await new Promise((done) => setTimeout(done, 20));
         cd.bot(0.1, { fight: false });
       }

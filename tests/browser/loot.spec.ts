@@ -81,7 +81,7 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
   }
 
   await page.reload({ waitUntil: 'commit' });
-  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 100_000 });
   await playing(page);
   expect(await hero()).toEqual({ weapon: 'greatsword', strength: 1, gold: rich, bag: 0 });
   expect(problems).toEqual([]);

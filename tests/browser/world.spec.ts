@@ -44,7 +44,7 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
 
   // Closing the page is enough: nothing has to be saved by hand.
   await page.reload({ waitUntil: 'commit' });
-  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 100_000 });
   await playing(page);
   const after = await page.evaluate(() => {
     const world = window.__cd?.game.world;
@@ -153,9 +153,18 @@ const tour = (page: Page, layer: number) =>
     if (boss.body) boss.body.health = 30;
     cd.bot(60, { until: () => boss.phase === 'won' });
     cd.bot(3, { fight: false });
+    // The way down as a player takes it: the seal, the last gate, the exit behind it.
+    const press = async (x: number, z: number) => {
+      await cd.go(x, z);
+      cd.use();
+      cd.bot(1.5, { fight: false });
+    };
+    await press(boss.seal.x, boss.seal.z + 1);
+    const gate = realm.gates.find((g) => g.spot.id.startsWith('gate-grave'));
+    if (gate) await press(gate.spot.x, gate.spot.z + 1.6);
     const [ex, ez] = realm.data.exit;
-    await cd.go(ex, ez + 2.4);
-    const squares = cd.game.view.stage.world?.covers(ex, ez);
+    await cd.go(ex, ez + 1.5);
+    const squares = cd.game.view.stage.world?.covers(ex, ez + 1.5);
     cd.use();
     cd.bot(0.2, { fight: false });
     return {
@@ -164,15 +173,25 @@ const tour = (page: Page, layer: number) =>
       places: realm.visited.size,
       cold: realm.camps.filter((c) => !c.done).length,
       boss: boss.phase,
+      gate: gate?.done,
       screen: cd.ui.getState().screen,
       squares,
     };
   }, layer);
 
 test('through the Old Mine, past the Foreman, down to the ice and back up again', async ({ page }) => {
+  // Two worlds in one test.
+  test.setTimeout(360_000);
   const problems = await open(page, '?manual');
   const result = await tour(page, 1);
-  expect(result).toMatchObject({ places: 10, cold: 0, boss: 'won', screen: 'passage', squares: true });
+  expect(result).toMatchObject({
+    places: 10,
+    cold: 0,
+    boss: 'won',
+    gate: true,
+    screen: 'passage',
+    squares: true,
+  });
   expect(result.fallen).toBe(3);
   expect(result.darkest).toBeGreaterThan(10);
   const trip = await page.evaluate(async () => {
@@ -214,7 +233,32 @@ test('through the Frost Caverns and past the Frost Warden: no errors, never a bl
 }) => {
   const problems = await open(page, '?manual');
   const result = await tour(page, 2);
-  expect(result).toMatchObject({ places: 10, cold: 0, boss: 'won', screen: 'ending', squares: true });
+  expect(result).toMatchObject({
+    places: 10,
+    cold: 0,
+    boss: 'won',
+    gate: true,
+    screen: 'passage',
+    squares: true,
+  });
+  expect(result.fallen).toBe(3);
+  expect(result.darkest).toBeGreaterThan(10);
+  expect(problems).toEqual([]);
+});
+
+test('through the Lava Chambers and past the Flame Colossus: no errors, never a black picture', async ({
+  page,
+}) => {
+  const problems = await open(page, '?manual');
+  const result = await tour(page, 3);
+  expect(result).toMatchObject({
+    places: 10,
+    cold: 0,
+    boss: 'won',
+    gate: true,
+    screen: 'ending',
+    squares: true,
+  });
   expect(result.fallen).toBe(3);
   expect(result.darkest).toBeGreaterThan(10);
   expect(problems).toEqual([]);

@@ -4,6 +4,41 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+Milestone 7 "Lava Chambers". The third of five layers is complete, and four wishes from the last playtest are in.
+
+### Added
+
+**Your wishes**
+
+- A new kind of weapon: twin hammers, one in each hand. Quicker than a greatsword, slower than shortsword and daggers. Right click lets both hammers spin around you for 1 to 5 seconds: one second for common hammers, five for legendary ones
+- The pauses of the heavy attack and the dash are also shown around the hero, as two thin arcs that fill up and shine when the move is ready
+- A minimap that is a quarter larger and shows a little more
+
+**The Lava Chambers**
+
+- A third open world below the ice: ten places with seven fires, twenty chests, nine keepsakes, three seals, two shortcuts, secret chambers, a trader and a map of its own
+- Lava that burns and slows. A dash carries over a stream. Slabs of basalt float in it and sink under your feet after a second
+- Fire on the ground and fire on your clothes. The wind of a dash puts it out
+- Six enemies: Magma Tick, Salamander, Fire Demon, Ash Hound, Lava Golem and Cinder Priest, each with its own answer
+- Eight champions of the fire, and new dangers: flames out of walls that run like a wave, geysers and sinking slabs
+- The Flame Colossus, the third boss: a giant in a burning lake whose hands have to be beaten before it falls. The lake rises over parts of the platform, walls of fire run over it, and in the end three cores in its chest have to be put out
+- Eight unique pieces, among them the Colossus' Fists that open a line of lava, the Furnace Blade that gets hotter while you hold the attack, and the Salamander Hide that turns burning ground into health
+- The equipment has a third look: from item level 21 on, all fifteen pieces of armour are burnt black, with volcanic glass, iron and basalt on them, and have new names
+- Music for the chambers and for the Colossus, played by three new instruments, sounds for everything in the fire, and surroundings for each place
+- Five more steps for weapon and armour at the fires
+
+### Changed
+
+- E opens the equipment. F is the key for everything you can use: traders, fires, chests, levers. If you had chosen keys of your own, they stay
+- The ending page tells what happened in the first three layers
+- A heavy attack that a hard blow breaks off before it lands no longer costs the whole pause, only 0.8 seconds
+
+### Fixed
+
+- The game could stop when a boss fell at the same moment as something else around him. This was rare, but possible with all three bosses
+
 ## [0.6.0] - 2026-12-23
 
 Milestone 6 "Frost Caverns". The second of five layers is complete, and the Old Mine became harder and richer after the first playtest.

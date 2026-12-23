@@ -146,8 +146,8 @@ export const LAVA_ROUTE = [
   'camp-slag',
   'gate-hearth',
   'camp-hearth',
-  'boss-colossus',
-  'grave-colossus',
+  'boss-flameColossus',
+  'grave-flameColossus',
   'gate-grave-3',
   'exit',
 ] as const;

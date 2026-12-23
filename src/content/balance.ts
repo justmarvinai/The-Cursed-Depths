@@ -11,7 +11,7 @@ export const STRENGTH = {
   damage: [
     { base: 1.15, rise: 1.6 },
     { base: 3.7, rise: 0.46 },
-    { base: 6.5, rise: 0.22 },
+    { base: 6.1, rise: 0.22 },
   ],
 } as const;
 
@@ -36,6 +36,8 @@ export const PLAYER = {
   critDamage: 1.6,
   /** A press this early still counts once the action becomes possible. */
   bufferTime: 0.15,
+  /** Pause after a heavy attack that a blow has broken off before it could land. */
+  brokenHeavy: 0.8,
   mercyTime: 0.5,
   heavyStagger: 0.28,
 } as const;

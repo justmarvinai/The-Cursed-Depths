@@ -734,8 +734,13 @@ export class Player {
     if (killed) {
       this.enter('dead');
       this.freeze = 0.16;
-    } else if (heavy && this.state !== 'dash' && this.state !== 'drink' && !this.whirling)
+    } else if (heavy && this.state !== 'dash' && this.state !== 'drink' && !this.whirling) {
+      // Nobody waits a whole pause for a blow that never fell.
+      const a = this.state === 'attack' ? this.attack : null;
+      if (a?.weight === 'heavy' && this.t < a.windup)
+        this.heavyCooldown = Math.min(this.heavyCooldown, PLAYER.brokenHeavy);
       this.enter('stagger');
+    }
     world.emit({ type: 'playerHurt', amount: dealt, x: this.x, z: this.z, angle, heavy, killed });
     if (cause.element === 'frost') this.chill.add(world, cause.chill ?? CHILL.perHit);
     if (cause.burn && !killed) this.blaze.ignite(world);

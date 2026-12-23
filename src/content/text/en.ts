@@ -355,11 +355,11 @@ export const TEXT = {
   ending: {
     title: 'The Way Down',
     lines: [
-      'Behind you the lake is still. Nobody keeps watch any more, and nobody has to.',
-      'Warm air climbs out of the shaft. A little further down it is hot, and something glows there that is not a lamp. Two seals are still missing.',
+      'Behind you the lake turns black and cold. For the first time in years the forge below the mountain is silent.',
+      'Damp air climbs out of the shaft. It smells of earth and rotting leaves, so far below any sun. Something green is growing up the last steps. One seal is still missing.',
     ],
-    explore: 'Stay in the caverns',
-    more: 'The Lava Chambers open in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
+    explore: 'Stay in the chambers',
+    more: 'The Enchanted Jungle opens in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
     charLevel: 'Level',
   },
   records: {

@@ -513,7 +513,7 @@ function graveSeal(): Sculpt {
     min: [-0.32, -0.05, -0.32],
     max: [0.32, 0.11, 0.32],
     cell: 0.0058,
-    vertices: 6500,
+    vertices: 3900,
   };
 }
 

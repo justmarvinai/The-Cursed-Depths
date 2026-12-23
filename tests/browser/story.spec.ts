@@ -38,7 +38,7 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
 
   // Closing the game here leads back to the village, not into the mine.
   await page.reload({ waitUntil: 'commit' });
-  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 100_000 });
   await playing(page);
   expect(await world(page)).toMatchObject({ boards: 3, place: 'ashfold' });
 

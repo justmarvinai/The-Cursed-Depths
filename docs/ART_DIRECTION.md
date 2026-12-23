@@ -65,6 +65,8 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 
 **What we learned in the ice:** snow is bright, so everything that must be seen on it needs a dark edge or a glow. Red warnings stay readable, white effects do not: wind and cold are drawn in blue. Snow melts in the shader around everything that glows warm, so gold stays easy to find. White heaps on enemies look like discs from above and need ragged edges.
 
+**What we learned in the fire:** lava is the brightest thing in the picture, so everything else has to stay dark. Glowing cracks must be few, wide apart and more red than yellow, or the whole ground becomes restless. Burning ground is darker than the lava itself, and the red danger marks lie on top of both. The hero's own fire is pale blue, so nobody confuses it with the fire that hurts.
+
 ## Making a model
 
 1. **Sculpt** in TypeScript with spheres, capsules, boxes and custom shapes, blended smoothly. Each part has a colour, roughness, metal and glow value.
@@ -86,7 +88,7 @@ Vertex budgets: hero 13,000 plus 2,000 to 8,000 for each piece of equipment (hid
 
 ### Equipment on the body
 
-Three armour families (leather, chain, plate) are sculpted for each of the five body slots. That is 15 parts, all on the same skeleton, so every mix fits. Each family gets a new look in each layer. In the Frost Caverns (pieces from level 11 on) five extra parts of fur and ice lie on top of all three families (`art/models/frostWear.ts`), and the material itself freezes over: rime in the hollows, colder metal. The names change as well, for example Sealskin, Rimed or Icebound. Unique items have their own parts. The hero's red cloth is always visible, so the player never loses sight of the character: a helmet pushes the hood back, but the cape stays.
+Three armour families (leather, chain, plate) are sculpted for each of the five body slots. That is 15 parts, all on the same skeleton, so every mix fits. Each family gets a new look in each layer. In the Frost Caverns (pieces from level 11 on) five extra parts of fur and ice lie on top of all three families (`art/models/frostWear.ts`), and the material itself freezes over: rime in the hollows, colder metal. The names change as well, for example Sealskin, Rimed or Icebound. In the Lava Chambers (from level 21 on) the material is burnt black, and five other parts lie on top: volcanic glass, scaled iron and basalt with fire behind the gaps (`art/models/lavaWear.ts`). Those pieces are called Salamander, Soot-Black, Basalt or Cinderforged. Unique items have their own parts. The hero's red cloth is always visible, so the player never loses sight of the character: a helmet pushes the hood back, but the cape stays.
 
 Each weapon class has its own stance and its own attack clips (`heroStyles.ts`). The pictures of the pieces in the bag are taken from the same models while the game runs (`portraits.ts`), so they always match.
 
@@ -113,7 +115,7 @@ Textures are written by shaders at start: cracked stone, wet rock, wood grain, r
 Dark, calm and warm **(D18)**. The interface must never look louder than the world behind it.
 
 - **Material:** nearly black panels with a fine double line in old gold, small ornaments only in the corners and at titles.
-- **HUD:** a slim red health bar with a dash sign at its left end, potions beside it. Round minimap with a metal ring. Nothing else during play.
+- **HUD:** a slim red health bar with a dash sign at its left end, potions beside it. Round minimap with a metal ring. Two thin arcs at the feet of the hero while the heavy attack or the dash comes back. Nothing else during play.
 - **Text:** Grenze Gotisch for titles only. Alegreya for everything that must be read quickly, Alegreya SC for names and buttons. Bone white, gold for rewards and records.
 - **States:** quiet = idle, brighter edge and gold text = mouse or keyboard is on it, filled = chosen.
 - **The golden mouse pointer stays** (wish of the owner and the friend).

@@ -22,6 +22,8 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 
 **The Frost Warden** has sixteen attacks and a voice of glass and cold metal: her shield rings, the beam begins with four voices that climb to one note, and before it strikes there is a moment of silence.
 
+**The Flame Colossus** has eleven attacks. Its voice is a large boiler, and its arms are rocks that strike each other. A bellows breathes in before it spits, and before all its heat breaks out, everything in it rattles faster and faster while one tone climbs.
+
 **Ashfold:** somebody works behind the nailed boards. Three dull blows, then a rest. The boards tremble with every blow.
 
 ## Surroundings
@@ -35,29 +37,32 @@ Every place has its own air (`surroundings.ts`): endless backgrounds that fade i
 | Wind       | Ashfold and the title                    |
 | Water      | Drowned Quarters, a little in Deep Shaft |
 | Crystals   | Crystal Vein, a little in the last hall  |
+| Lava       | wherever it flows in the Lava Chambers   |
+| Forge      | foundry, slag works and chapel           |
 
 Calls: a pick, falling stones, creaking timber, a voice without words, in the village an owl and two crickets, and below the ice under tension that sings through the whole lake.
 
 ## Music
 
-| Track             | Mood                                          | State   |
-| ----------------- | --------------------------------------------- | ------- |
-| Title             | lonely bell, wind, low strings                | done    |
-| Old Mine          | hammer rhythm, creaking wood, deep drone      | done    |
-| The Foreman       | drums, low brass, his hammer on one and three | done    |
-| Frost Caverns     | glass tones, slow choir, silence              | done    |
-| The Frost Warden  | glass, choir and drums, colder in each phase  | done    |
-| Lava Chambers     | heavy drums, distorted low brass              | planned |
-| Enchanted Jungle  | wooden percussion, odd rhythm, flutes         | planned |
-| Origin            | the title melody, reversed and broken         | planned |
-| Three more bosses | one per boss, intensity rises with each phase | planned |
-| Ending            | the title melody, complete for the first time | planned |
+| Track            | Mood                                          | State   |
+| ---------------- | --------------------------------------------- | ------- |
+| Title            | lonely bell, wind, low strings                | done    |
+| Old Mine         | hammer rhythm, creaking wood, deep drone      | done    |
+| The Foreman      | drums, low brass, his hammer on one and three | done    |
+| Frost Caverns    | glass tones, slow choir, silence              | done    |
+| The Frost Warden | glass, choir and drums, colder in each phase  | done    |
+| Lava Chambers    | heavy drums, distorted low brass              | done    |
+| Flame Colossus   | organ, gongs and drums, one voice each phase  | done    |
+| Enchanted Jungle | wooden percussion, odd rhythm, flutes         | planned |
+| Origin           | the title melody, reversed and broken         | planned |
+| Two more bosses  | one per boss, intensity rises with each phase | planned |
+| Ending           | the title melody, complete for the first time | planned |
 
 **One melody holds the game together.** `SEALS` in `scores.ts` is the melody of the four grave seals. The title plays it on a bell, somebody hums pieces of it in the mine, and the last phase of the Foreman sings it with a full choir.
 
 **How it works.** There are no audio files. The game plays its own scores live (`src/audio/music`):
 
-- `instruments.ts`: 20 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about four seconds in the background, the surroundings nearly as long, both next to each other. All notes together stay below 160 seconds of sound, a test watches that.
+- `instruments.ts`: 23 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about four seconds in the background, the surroundings nearly as long, both next to each other. All notes together stay below 160 seconds of sound, a test watches that.
 - `scores.ts`: tempo, chords, melodies and beats as short text, for example `D5:3 A4:1` or `X..x..x.`.
 - `player.ts`: prepares the next half second. Each track has layers with their own volume.
 - `conductor.ts`: watches the game and decides which layers are heard.

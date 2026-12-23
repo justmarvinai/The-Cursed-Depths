@@ -599,7 +599,7 @@ function moleHead(): Sculpt {
     min: [-0.26, -0.24, -0.22],
     max: [0.26, 0.34, 0.5],
     cell: 0.0066,
-    vertices: 7000,
+    vertices: 4200,
   };
 }
 
