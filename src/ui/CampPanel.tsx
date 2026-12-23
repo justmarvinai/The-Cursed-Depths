@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { useState } from 'react';
 import type { Game } from '../app/game.ts';
 import { STEPS, UPGRADES, type Upgrade, upgradeGain } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
@@ -58,6 +58,8 @@ export function CampPanel({ game }: { game: Game }) {
   const points = useUi((s) => s.hud.points);
   const ref = useMenuKeys<HTMLDivElement>(false);
   const { realm } = game.world;
+  /** The layer whose fires are listed. All of them at once would not fit. */
+  const [shown, show] = useState(realm?.layer ?? 1);
   if (!realm) return null;
   const lit = new Set(realm.fires);
   const fires = ALL_CAMPS.filter((c) => lit.has(c.id));
@@ -96,27 +98,31 @@ export function CampPanel({ game }: { game: Game }) {
         </button>
         <h3>{TEXT.camp.travel}</h3>
         {fires.length < 2 && <p className={css.rested}>{TEXT.camp.alone}</p>}
+        {layers.length > 1 && (
+          <div className={css.layers}>
+            {layers.map((layer) => (
+              <button key={layer} type="button" aria-pressed={layer === shown} onClick={() => show(layer)}>
+                {TEXT.layers[layer]}
+              </button>
+            ))}
+          </div>
+        )}
         <nav className={css.fires}>
           {fires.length > 1 &&
-            layers.map((layer) => (
-              <Fragment key={layer}>
-                {layers.length > 1 && <h4>{TEXT.layers[layer]}</h4>}
-                {fires
-                  .filter((c) => c.layer === layer)
-                  .map(({ id }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={ui.button}
-                      disabled={id === realm.camp}
-                      onClick={() => game.travel(id)}
-                    >
-                      {TEXT.camps[id]}
-                      {id === realm.camp && <small>{TEXT.camp.here}</small>}
-                    </button>
-                  ))}
-              </Fragment>
-            ))}
+            fires
+              .filter((c) => c.layer === shown)
+              .map(({ id }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={ui.button}
+                  disabled={id === realm.camp}
+                  onClick={() => game.travel(id)}
+                >
+                  {TEXT.camps[id]}
+                  {id === realm.camp && <small>{TEXT.camp.here}</small>}
+                </button>
+              ))}
         </nav>
         <button type="button" className={`${ui.button} ${ui.hot} ${css.leave}`} onClick={() => game.resume()}>
           {TEXT.camp.leave} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>

@@ -147,7 +147,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 1.1rem 0 0.5rem;
+  margin: 0.9rem 0 0.4rem;
   font: 700 1.35rem / 1.2 var(--caps);
   color: var(--gold);
 }
@@ -214,19 +214,34 @@
 .steps .taken {
   background: linear-gradient(135deg, #ffd48a, #c07a2c);
 }
+.layers {
+  display: flex;
+  justify-content: center;
+  gap: 1.6rem;
+  margin-bottom: 0.4rem;
+}
+.layers button {
+  all: unset;
+  cursor: pointer;
+  padding-bottom: 0.25rem;
+  border-bottom: 2px solid transparent;
+  font: 700 1.15rem / 1.2 var(--caps);
+  color: var(--bone-dim);
+}
+.layers button:is(:hover, :focus-visible) {
+  color: #fff2da;
+}
+.layers button[aria-pressed="true"] {
+  color: var(--bone);
+  border-bottom-color: var(--gold);
+}
 .fires {
   display: grid;
 }
-.fires h4 {
-  margin: 0.5rem 0 0.1rem;
-  text-align: center;
-  font: 700 1.05em / 1.2 var(--caps);
-  letter-spacing: 0.06em;
-  color: var(--bone-dim);
-}
 .fires button {
   width: 100%;
-  font-size: 1.3em;
+  padding-block: 0.28em;
+  font-size: 1.25em;
 }
 .fires button:disabled {
   color: var(--gold);
