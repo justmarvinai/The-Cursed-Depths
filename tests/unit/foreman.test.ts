@@ -259,6 +259,19 @@ describe('the Cursed Foreman', () => {
     steps(0.1);
   });
 
+  it('waits again when the hero suddenly disappears from the fight', () => {
+    const { w, fight, steps, begin } = hall();
+    begin();
+    w.realm?.abandon(w);
+    w.player.place(20, 20);
+    steps(0.5);
+    expect(fight.phase).toBe('wait');
+    expect(w.fighting).toBe(false);
+    // And the fight can be won afterwards.
+    begin().takeHit(w, 1e6, true, { ...HIT }, 0);
+    expect(fight.phase).toBe('won');
+  });
+
   it('stays dead in a saved game, and the seal still lies there', () => {
     const { w, begin, steps } = hall();
     begin().takeHit(w, 1e6, true, { ...HIT }, 0);

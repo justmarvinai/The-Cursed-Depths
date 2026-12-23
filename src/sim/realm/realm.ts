@@ -493,13 +493,18 @@ export class Realm {
     world.bombs.clear();
     world.blows.clear();
     world.hazards.clear();
-    world.shocks.clear();
-    for (const a of this.ambushes) a.reset(world);
-    for (const b of this.bosses) b.reset(world);
+    this.abandon(world);
     p.revive();
     p.place(at.x, at.z);
     this.rest(world);
     this.look(world);
+  }
+
+  /** The hero is suddenly somewhere else. Every special fight ends, and starts from the beginning next time. */
+  abandon(world: World): void {
+    world.shocks.clear();
+    for (const a of this.ambushes) a.reset(world);
+    for (const b of this.bosses) b.reset(world);
   }
 
   price(upgrade: Upgrade): number | null {

@@ -605,6 +605,7 @@ export class Game {
     this.arrive(x, z, () => {
       const at = { x, z };
       this.world.field.resolve(at, 0.45);
+      this.world.realm?.abandon(this.world);
       this.world.dismiss(() => true);
       for (const p of this.world.realm?.packs ?? []) p.awake = false;
       this.world.player.place(at.x, at.z);
