@@ -1,7 +1,8 @@
 import { clamp } from '../../shared/math.ts';
 import { instrument } from './instruments.ts';
 import { noteKey } from './notes.ts';
-import { type Layer, type Note, TRACKS, type Track, type TrackName } from './scores.ts';
+import { TRACKS, type TrackName } from './scores.ts';
+import type { Layer, Note, Track } from './writing.ts';
 
 export type Levels = Readonly<Partial<Record<Layer, number>>>;
 

@@ -3,7 +3,8 @@ import { RATE } from '../../src/audio/dsp.ts';
 import { Conductor } from '../../src/audio/music/conductor.ts';
 import { INSTRUMENTS, type InstrumentName, instrument, makeNote } from '../../src/audio/music/instruments.ts';
 import { allNotes } from '../../src/audio/music/notes.ts';
-import { beat, pitch, TRACKS, tune } from '../../src/audio/music/scores.ts';
+import { TRACKS } from '../../src/audio/music/scores.ts';
+import { beat, pitch, tune } from '../../src/audio/music/writing.ts';
 import { BEDS, type Bed, surroundings } from '../../src/audio/surroundings.ts';
 import { emptyWorld } from './helpers.ts';
 
@@ -75,7 +76,8 @@ describe('the instruments', () => {
       const { notes, variants } = instrument(name);
       seconds += (makeNote(name, note, variant).length / RATE) * notes.length * variants;
     }
-    expect(seconds).toBeLessThan(150);
+    // About 30 MB. Three layers and three bosses share these notes.
+    expect(seconds).toBeLessThan(160);
   });
 });
 

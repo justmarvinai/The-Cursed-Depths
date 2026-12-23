@@ -57,7 +57,7 @@ Calls: a pick, falling stones, creaking timber, a voice without words, in the vi
 
 **How it works.** There are no audio files. The game plays its own scores live (`src/audio/music`):
 
-- `instruments.ts`: 17 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about four seconds in the background, the surroundings nearly as long, both next to each other. All notes together stay below 150 seconds of sound, a test watches that.
+- `instruments.ts`: 20 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about four seconds in the background, the surroundings nearly as long, both next to each other. All notes together stay below 160 seconds of sound, a test watches that.
 - `scores.ts`: tempo, chords, melodies and beats as short text, for example `D5:3 A4:1` or `X..x..x.`.
 - `player.ts`: prepares the next half second. Each track has layers with their own volume.
 - `conductor.ts`: watches the game and decides which layers are heard.
