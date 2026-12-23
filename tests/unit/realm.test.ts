@@ -292,6 +292,19 @@ describe('things to find', () => {
     expect(loot()).toBe(loot());
   });
 
+  it('the key for using things still counts at the end of a swing', () => {
+    const chest = data.chests[0];
+    const w = open();
+    goTo(w, chest.x, chest.z + 1);
+    press(w, { attack: true });
+    run(w, 0.1);
+    expect(w.player.state).toBe('attack');
+    press(w, { interact: true });
+    expect(w.realm?.chests[0].done).toBe(false);
+    run(w, 0.5);
+    expect(w.realm?.chests[0].done).toBe(true);
+  });
+
   it('loose stones break under a heavy attack, not under a light one', () => {
     const w = open();
     const crack = data.cracks[0];

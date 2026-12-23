@@ -91,7 +91,7 @@ test('death: a wanderer wakes at the last fire, one life is really over', async 
   await playing(page);
   expect(await gold(page)).toBe(75);
   const at = await player(page);
-  expect(at.health).toBe(100);
+  expect(at.health).toBe(at.most);
   expect(Math.hypot(at.x - 10.6, at.z - 13.8)).toBeLessThan(3);
 
   await page.keyboard.press('Escape');

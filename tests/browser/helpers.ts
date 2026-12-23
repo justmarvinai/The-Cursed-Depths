@@ -28,7 +28,7 @@ export const player = (page: Page) =>
   page.evaluate(() => {
     const p = window.__cd?.game.world.player;
     if (!p) throw new Error('no test access');
-    return { x: p.x, z: p.z, state: p.state, health: p.health, dash: p.dashCooldown };
+    return { x: p.x, z: p.z, state: p.state, health: p.health, most: p.maxHealth, dash: p.dashCooldown };
   });
 
 export const playing = (page: Page) =>

@@ -114,6 +114,7 @@ export class Player {
     this.z = this.pz = z;
     this.vx = this.vz = this.knockX = this.knockZ = 0;
     this.comboIndex = 0;
+    this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
     if (this.state !== 'dead') this.enter('free');
   }
 

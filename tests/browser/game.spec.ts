@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { POTION } from '../../src/content/hazards.ts';
 import { FEW_PICTURES, open, player, practice } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
@@ -80,7 +81,8 @@ test('death shows the summary, and one key starts again quickly', async ({ page 
   });
   await page.keyboard.press('KeyR');
   await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeHidden();
-  await expect.poll(async () => (await player(page)).health).toBe(100);
+  // The first rat may already have bitten.
+  await expect.poll(async () => (await player(page)).health).toBeGreaterThan(80);
   await expect(page.locator('body')).toHaveAttribute('data-started-by', 'keydown');
   expect(problems).toEqual([]);
 });
@@ -146,7 +148,10 @@ test('the potion key drinks, and the developer menu changes the room', async ({ 
     world.player.health = 30;
   });
   await page.keyboard.press('KeyQ');
-  await expect.poll(async () => (await player(page)).health, { timeout: 15_000 }).toBeCloseTo(65, 0);
+  const { most } = await player(page);
+  await expect
+    .poll(async () => (await player(page)).health, { timeout: 15_000 })
+    .toBeCloseTo(30 + most * POTION.heal, 0);
   expect(await page.evaluate(() => window.__cd?.game.world.player.potions)).toBe(0);
 
   await page.keyboard.press('F1');

@@ -97,6 +97,9 @@ export function placeOf({ places }: RealmData, x: number, z: number): Place {
 }
 
 /** The explorable world: who lives where, what can be found, and what the player has already done. */
+/** Seconds in which a pressed key for using things is remembered. */
+const USE_WAITS = 0.4;
+
 export class Realm {
   readonly data: RealmData;
   readonly fog: Fog;
@@ -115,6 +118,7 @@ export class Realm {
   place: Place;
   /** What the player would use now. */
   near: Target | null = null;
+  private asked = 0;
   camp: string;
   night: number;
   deaths: number;
@@ -305,7 +309,11 @@ export class Realm {
     if (world.tick % 10 === 0) this.fog.reveal(p.x, p.z);
     if (world.tick % 20 === 0) this.look(world);
     this.near = this.findTarget(world);
-    if (input.interact && this.near && p.state === 'free') this.use(world, this.near);
+    // Pressed at the end of a swing, the key still counts once the hands are free.
+    this.asked = input.interact ? USE_WAITS : this.asked - dt;
+    if (this.asked <= 0 || !this.near || p.state !== 'free') return;
+    this.asked = 0;
+    this.use(world, this.near);
   }
 
   private look(world: World): void {

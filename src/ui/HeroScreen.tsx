@@ -324,7 +324,12 @@ export function HeroScreen({ game }: { game: Game }) {
           game.act((w) => letFall(w, Number(e.dataTransfer.getData('text/plain'))));
       }}
     >
-      <section className={`${ornaments.panel} ${css.hero}`} role="dialog" aria-label={TEXT.item.inventory}>
+      <section
+        className={`${ornaments.panel} ${css.hero}`}
+        data-whole
+        role="dialog"
+        aria-label={TEXT.item.inventory}
+      >
         <Character game={game} preview={previewOf(game, over)} />
         <div className={css.worn}>
           <div>

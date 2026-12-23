@@ -24,6 +24,10 @@ html {
   height: 100%;
   font-size: clamp(min(13px, 1.0156vw, 1.8056vh), min(0.8334vw, 1.4815vh), 48px);
 }
+/* The equipment needs the whole height, so in small windows everything on it shrinks. */
+html:has([data-whole]) {
+  font-size: min(0.8334vw, 1.4815vh, 48px);
+}
 body {
   height: 100%;
   background: #050304;
