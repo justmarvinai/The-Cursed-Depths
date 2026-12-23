@@ -59,7 +59,7 @@ async function main(): Promise<void> {
       .map((f) => `${dir}/${f}`);
   const shared = [
     ...list('art/lib'),
-    ...['math', 'noise', 'rng', 'sdf', 'surfaceNets', 'modelFormat', 'rigs'].map((f) => `src/shared/${f}.ts`),
+    ...['math', 'noise', 'rng', 'sdf', 'surfaceNets', 'modelFormat'].map((f) => `src/shared/${f}.ts`),
   ];
   const base = createHash('sha1');
   for (const f of shared) base.update(read(f));
@@ -73,10 +73,16 @@ async function main(): Promise<void> {
     const text = read(file);
     const key = createHash('sha1').update(baseHash).update(text);
     for (const [, part] of text.matchAll(/from '\.\.\/(parts\/\w+\.ts)'/g)) key.update(read(`art/${part}`));
-    const hash = key.digest('hex').slice(0, 12);
+    const source = key.digest('hex');
     for (const name of Object.keys(MODELS)) {
       wanted.add(`${name}.bin`);
       if (only.length > 0 && !only.includes(name)) continue;
+      // A model depends on its own skeleton, not on those of all others.
+      const hash = createHash('sha1')
+        .update(source)
+        .update(JSON.stringify(MODELS[name]().rig ?? null))
+        .digest('hex')
+        .slice(0, 12);
       jobs.push({ name, file: path, hash });
     }
   }

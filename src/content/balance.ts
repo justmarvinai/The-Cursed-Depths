@@ -1,13 +1,24 @@
 /** Every tunable number of the shared rules. Reasons and history: docs/BALANCE.md */
 
 export const FLOOR_FACTOR = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3.2] as const;
-export const LAYER_HEALTH = [1, 1.85, 3, 4.4, 6.2] as const;
-export const LAYER_DAMAGE = [1.15, 1.35, 1.75, 2.2, 2.7] as const;
+/** Where each layer begins and how fast it gets harder. The second one goes on where the first one ends. */
+export const STRENGTH = {
+  health: [
+    { base: 1, rise: 1.25 },
+    { base: 2.7, rise: 0.92 },
+  ],
+  damage: [
+    { base: 1.15, rise: 1.6 },
+    { base: 3.7, rise: 0.46 },
+  ],
+} as const;
 
-export const enemyHealthScale = (layer: number, floor: number): number =>
-  LAYER_HEALTH[layer - 1] * (1 + 0.75 * (FLOOR_FACTOR[floor - 1] - 1));
-export const enemyDamageScale = (layer: number, floor: number): number =>
-  LAYER_DAMAGE[layer - 1] * (1 + 0.9 * (FLOOR_FACTOR[floor - 1] - 1));
+const scale = (what: keyof typeof STRENGTH, layer: number, floor: number): number => {
+  const { base, rise } = STRENGTH[what][layer - 1] ?? STRENGTH[what][STRENGTH[what].length - 1];
+  return base * (1 + rise * (FLOOR_FACTOR[floor - 1] - 1));
+};
+export const enemyHealthScale = (layer: number, floor: number): number => scale('health', layer, floor);
+export const enemyDamageScale = (layer: number, floor: number): number => scale('damage', layer, floor);
 
 export const PLAYER = {
   radius: 0.42,
@@ -27,6 +38,16 @@ export const PLAYER = {
   heavyStagger: 0.28,
 } as const;
 
+/** A hero who was pushed into a gap between things and cannot get out steps back to open ground. */
+export const WEDGED = {
+  /** Seconds of trying in vain. */
+  after: 0.7,
+  /** Less than this, in metres, counts as not getting anywhere. */
+  moves: 0.15,
+  /** Ground with this much room around it is open. */
+  open: 0.7,
+} as const;
+
 export const DASH = {
   distance: 2.5,
   duration: 0.2,
@@ -43,11 +64,18 @@ export const HIT_STOP = {
 } as const;
 
 export const TOKENS = {
-  /** Bats, guards, miners and rats share these. Throwers have their own. */
-  melee: 2,
-  ranged: 2,
+  /** How many may attack at the same time, up to these depths. Throwers have their own share. */
+  melee: [
+    [1, 2],
+    [4, 3],
+    [99, 4],
+  ],
+  ranged: [
+    [5, 2],
+    [99, 3],
+  ],
   /** Two enemies never start their attacks closer together than this. */
-  minGap: 0.28,
+  minGap: 0.24,
 } as const;
 
 /** Endless practice waves. Milestone 3 replaces this with real floors. */
@@ -59,9 +87,9 @@ export const WAVES = {
   healBetween: 0.1,
   maxActive: 10,
   spawnGap: 0.28,
-  budget: (wave: number): number => 3.5 + wave * 2,
-  /** Every room is one depth further down. Nobody grows in practice, so it has to be gentle. */
-  perDepth: 4,
+  budget: (wave: number): number => 3.5 + wave * 1.6,
+  /** Every room is one depth further down. Nobody finds equipment in practice, so it has to be gentle. */
+  perDepth: 5,
   /** From this wave on, every second wave brings an elite. */
   eliteFrom: 5,
   /** The fight moves to another room after this many waves, with a potion as reward. */

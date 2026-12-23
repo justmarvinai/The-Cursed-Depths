@@ -17,16 +17,22 @@ import {
   tone,
   whiteNoise,
 } from './dsp.ts';
+import { FROST_SOUNDS } from './frostSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
+import { MINE_SOUNDS } from './mineSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
 import { VILLAGE_SOUNDS } from './villageSounds.ts';
+import { WARDEN_SOUNDS } from './wardenSounds.ts';
 import { WORLD_SOUNDS } from './worldSounds.ts';
 
 export type { SoundDef };
 
 export const SOUNDS = {
   ...DANGER_SOUNDS,
+  ...MINE_SOUNDS,
+  ...FROST_SOUNDS,
   ...BOSS_SOUNDS,
+  ...WARDEN_SOUNDS,
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,
   ...VILLAGE_SOUNDS,

@@ -1,3 +1,4 @@
+import type { ChampionId } from '../../content/champions.ts';
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
@@ -29,12 +30,24 @@ export type SimEvent =
   | { type: 'heal'; amount: number; x: number; z: number }
   | { type: 'drink'; x: number; z: number; duration: number }
   | { type: 'noPotion' }
+  | { type: 'heavyNotReady' }
+  | { type: 'heavyReady'; x: number; z: number }
   /** The ground shakes under a blow of the player. */
-  | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean }
+  /** `ice`: spikes of ice instead of dust. */
+  | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean; ice: boolean }
   | { type: 'throwBlade'; blade: number; x: number; z: number; angle: number }
   | { type: 'bladeGone'; blade: number; x: number; z: number }
+  | { type: 'windBlade'; blade: number; x: number; z: number; angle: number }
+  | { type: 'windBladeGone'; blade: number; x: number; z: number; angle: number }
   /** The helm holds off one blow. */
   | { type: 'guardian'; x: number; z: number; angle: number }
+  /** The Winterheart freezes everybody around. */
+  | { type: 'heartbeat'; x: number; z: number; radius: number }
+  /** The Ember Flask burns everybody around. */
+  | { type: 'emberRing'; x: number; z: number; radius: number }
+  /** The ice on the Colossus Plate has taken a part of the blow, or is back. */
+  | { type: 'plateBreaks'; x: number; z: number; angle: number }
+  | { type: 'plateGrows'; x: number; z: number }
   /** Everything except the player moves slowly for a moment. */
   | { type: 'slow'; duration: number }
   // Growing stronger
@@ -103,6 +116,10 @@ export type SimEvent =
   | { type: 'wallSlam'; enemy: number; kind: EnemyKind; x: number; z: number; angle: number }
   | { type: 'shield'; enemy: number; x: number; z: number; up: boolean }
   | { type: 'enrage'; enemy: number; x: number; z: number }
+  /** A champion shouts for help. */
+  | { type: 'call'; enemy: number; kind: EnemyKind; x: number; z: number }
+  /** A champion is dead. `left` others still live in this layer. */
+  | { type: 'champion'; champion: ChampionId; x: number; z: number; left: number }
   | { type: 'enemyHeal'; enemy: number; x: number; z: number; amount: number }
   | { type: 'split'; x: number; z: number }
   | { type: 'status'; enemy: number; element: Element; x: number; z: number; frozen: boolean }
@@ -137,6 +154,44 @@ export type SimEvent =
   | { type: 'rockWarn'; rock: number; x: number; z: number; radius: number; duration: number }
   | { type: 'rockFall'; rock: number; x: number; z: number; radius: number }
   | { type: 'mire'; x: number; z: number; radius: number; duration: number }
+  // Ice and cold
+  /** The hero stands still in the ice, breaks a piece off, and is free again. */
+  | { type: 'heroFrozen'; x: number; z: number }
+  | { type: 'struggle'; x: number; z: number }
+  | { type: 'heroThawed'; x: number; z: number }
+  | { type: 'shot'; shot: number; x: number; z: number; angle: number }
+  /** `broken` by the hero's blade. */
+  | { type: 'shotEnd'; shot: number; x: number; z: number; angle: number; broken: boolean }
+  | {
+      type: 'web';
+      web: number;
+      x: number;
+      z: number;
+      fromX: number;
+      fromZ: number;
+      radius: number;
+      duration: number;
+    }
+  | { type: 'webLands'; web: number; x: number; z: number }
+  | { type: 'iceWarn'; nova: number; x: number; z: number; radius: number; duration: number; spikes: boolean }
+  | { type: 'bareIce'; x: number; z: number }
+  | { type: 'gale'; x: number; z: number; angle: number; duration: number }
+  | { type: 'iceBurst'; x: number; z: number; radius: number; spikes: boolean }
+  | {
+      type: 'vent';
+      vent: number;
+      x: number;
+      z: number;
+      angle: number;
+      phase: 'warn' | 'blow';
+      duration: number;
+    }
+  | { type: 'sheet'; x: number; z: number; radius: number; duration: number }
+  /** A plate of ice armour breaks. With none left, the body is open. */
+  | { type: 'plate'; enemy: number; x: number; z: number; angle: number; left: number }
+  | { type: 'ward'; enemy: number; by: number; x: number; z: number; up: boolean }
+  /** Somebody jumps aside. */
+  | { type: 'skip'; enemy: number; kind: EnemyKind; x: number; z: number; angle: number }
   // Bosses
   | {
       type: 'boss';
@@ -148,9 +203,14 @@ export type SimEvent =
       phase: number;
     }
   /** The ground breaks open in a line. */
-  | { type: 'shock'; shock: number; x: number; z: number; angle: number }
-  | { type: 'shockEnd'; shock: number; x: number; z: number }
+  | { type: 'shock'; shock: number; x: number; z: number; angle: number; big: boolean }
+  /** Somebody comes down after a jump. */
+  | { type: 'land'; enemy: number; kind: EnemyKind; x: number; z: number; facing: number; radius: number }
+  /** A ring runs away from where the Foreman came down. */
+  | { type: 'ring'; x: number; z: number }
+  | { type: 'shockEnd'; shock: number; x: number; z: number; big: boolean }
   | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
+  | { type: 'pillarWorn'; pillar: number; x: number; z: number }
   | { type: 'graveSeal'; boss: string; x: number; z: number }
   // The open world
   | { type: 'notice'; enemy: number; kind: EnemyKind; x: number; z: number; first: boolean }

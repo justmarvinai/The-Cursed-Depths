@@ -1,4 +1,5 @@
 import { enemyDamageScale, enemyHealthScale, HIT_STOP, PLAYER } from '../../content/balance.ts';
+import { CHAMPION, CHAMPIONS, type ChampionId } from '../../content/champions.ts';
 import { ELITE, type EliteModifier } from '../../content/elites.ts';
 import {
   ENEMIES,
@@ -7,16 +8,17 @@ import {
   type EnemyKind,
   MIN_WARNING,
 } from '../../content/enemies.ts';
+import { ICE, NOVA, PLATES } from '../../content/frost.ts';
 import { type Element, WALL_SLAM } from '../../content/hazards.ts';
 import { angleDelta, angleOf, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import { steer } from '../ai/movement.ts';
-import { Bombs } from '../combat/bombs.ts';
 import { type HitSource, TICK } from '../combat/hitSource.ts';
 import { StatusSet } from '../combat/status.ts';
 import type { HitBy } from '../core/events.ts';
 import type { World } from '../world.ts';
 import { EliteState } from './elite.ts';
 import { Mind } from './mind.ts';
+import { aimJump, crash, pickAttack, skipAside, stepJump, strikeNow, wayIsFree } from './moves.ts';
 
 export type EnemyState =
   'spawn' | 'idle' | 'alert' | 'return' | 'approach' | 'windup' | 'attack' | 'recover' | 'stagger' | 'dead';
@@ -24,11 +26,23 @@ export type EnemyState =
 /** Seconds a dead body stays in the world, so it can crumble. */
 export const CORPSE_TIME = 1.5;
 
+/** Attacks whose work is done by something that leaves the body. */
+const AFAR: ReadonlySet<EnemyAttack['kind']> = new Set([
+  'throw',
+  'crack',
+  'detonate',
+  'shoot',
+  'web',
+  'ward',
+]);
+
 /** Metres and seconds after which an enemy without a way digs itself out. */
 const LOST = { step: 0.5, near: 4, time: 4 } as const;
 
 export interface SpawnOptions {
   elite?: EliteModifier;
+  /** A named one. It brings everything else with it. */
+  champion?: ChampionId;
   /** Size and health compared to a normal one of its kind. */
   size?: number;
   health?: number;
@@ -36,6 +50,8 @@ export interface SpawnOptions {
   floor?: number;
   /** Lives here and does not know about the player yet. */
   home?: Home;
+  /** Climbs out of the ground and knows everything already. */
+  rises?: boolean;
 }
 
 /** Where an enemy of the open world belongs. */
@@ -87,8 +103,21 @@ export class Enemy {
   hasToken = false;
   cooldown: number;
   waited = 0;
+  /** Where a jump will end. */
+  readonly goal = { x: 0, z: 0 };
+  /** It has used up what it would leave behind. */
+  spent = false;
   orbit: 1 | -1;
   orbitTimer = 0;
+  /** Plates of ice that are left. The last crack counts as half. */
+  plates: number;
+  /** Who holds ice around this one, and for how much longer. Nothing hurts it until then. */
+  ward: Enemy | null = null;
+  wardLeft = 0;
+  /** Longer way of an attack that began on ice. */
+  private glide = 1;
+  /** Seconds it still flies aside. */
+  private skipping = 0;
   /** Effect of lantern bearers and commanders nearby. The world sets both before each step. */
   auraSpeed = 1;
   auraDamage = 1;
@@ -106,10 +135,11 @@ export class Enemy {
   constructor(world: World, id: number, kind: EnemyKind, x: number, z: number, options: SpawnOptions = {}) {
     this.id = id;
     this.def = ENEMIES[kind];
-    const elite = options.elite;
-    this.size = (options.size ?? 1) * (elite ? ELITE.size : 1);
+    const champion = options.champion ? CHAMPIONS[options.champion] : null;
+    const elite = champion?.modifiers ?? (options.elite ? [options.elite] : null);
+    this.size = (options.size ?? 1) * (champion?.size ?? (elite ? ELITE.size : 1));
     this.radius = this.def.radius * this.size;
-    this.mass = this.def.mass * (elite ? ELITE.mass : 1);
+    this.mass = this.def.mass * (champion ? CHAMPION.mass : elite ? ELITE.mass : 1);
     this.floor = options.floor ?? world.floor;
     this.home = options.home ?? null;
     this.mind = this.home ? new Mind() : null;
@@ -118,16 +148,19 @@ export class Enemy {
     this.facing = this.pfacing = this.home
       ? world.aiRng.range(-3, 3)
       : angleOf(world.player.x - x, world.player.z - z);
-    const share = (options.health ?? 1) * (elite ? ELITE.health : 1);
+    const share = (options.health ?? 1) * (champion?.health ?? (elite ? ELITE.health : 1));
     this.maxHealth = Math.round(this.def.health * share * enemyHealthScale(world.layer, this.floor));
     this.health = this.maxHealth;
-    this.elite = elite ? new EliteState(elite, this.maxHealth) : null;
+    this.elite = elite ? new EliteState(elite, this.maxHealth, options.champion) : null;
     this.baseDamage =
-      this.def.damage * (elite ? ELITE.damage : 1) * enemyDamageScale(world.layer, this.floor);
-    this.maxPoise = this.poise = this.def.poise * (elite ? ELITE.poise : 1);
+      this.def.damage *
+      (champion?.damage ?? (elite ? ELITE.damage : 1)) *
+      enemyDamageScale(world.layer, this.floor);
+    this.maxPoise = this.poise = this.def.poise * (champion ? CHAMPION.poise : elite ? ELITE.poise : 1);
+    this.plates = this.def.plated ? PLATES.count : 0;
     this.cooldown = world.aiRng.range(0.2, this.def.cooldown[1] * 0.7);
     this.orbit = world.aiRng.sign();
-    if (this.home || this.def.role === 'boss') {
+    if ((this.home && !options.rises) || this.def.role === 'boss') {
       this.state = 'idle';
       return;
     }
@@ -142,7 +175,7 @@ export class Enemy {
       x: this.x,
       z: this.z,
       duration: this.def.spawnTime,
-      elite: this.elite?.modifier ?? null,
+      elite: this.elite?.modifiers[0] ?? null,
     });
   }
 
@@ -161,8 +194,11 @@ export class Enemy {
   }
 
   get speed(): number {
-    const swift = this.elite?.modifier === 'swift' ? ELITE.swift.speed : 1;
-    return this.def.speed * swift * this.auraSpeed * this.status.pace * (this.elite?.enraged ? 1.2 : 1);
+    const swift = this.elite?.has('swift') ? ELITE.swift.speed : 1;
+    const bare = this.def.plated && this.plates <= 0 ? PLATES.light : 1;
+    return (
+      this.def.speed * swift * bare * this.auraSpeed * this.status.pace * (this.elite?.enraged ? 1.2 : 1)
+    );
   }
 
   get damage(): number {
@@ -184,9 +220,46 @@ export class Enemy {
     return 0;
   }
 
+  /** Its body is full of ice and bursts after death. Whoever burns has none left. */
+  get bursts(): boolean {
+    return this.def.kind === 'frozenMiner' && this.status.burn <= 0;
+  }
+
   /** Seconds the dead body stays, so it can crumble. */
   get corpseTime(): number {
-    return CORPSE_TIME;
+    return this.bursts ? NOVA.wait : CORPSE_TIME;
+  }
+
+  /** How well its feet hold here. 1 is normal. */
+  grip(world: World): number {
+    if (this.def.flying || !world.onIce(this.x, this.z)) return 1;
+    return this.def.cold ? ICE.native : ICE.grip;
+  }
+
+  /** The ice around it breaks. */
+  dropWard(world: World): void {
+    const by = this.ward?.id ?? 0;
+    this.ward = null;
+    this.wardLeft = 0;
+    world.emit({ type: 'ward', enemy: this.id, by, x: this.x, z: this.z, up: false });
+  }
+
+  /** Loses armour. Returns true if that was the last of it. */
+  crack(world: World, share: number, angle: number): boolean {
+    if (this.plates <= 0) return false;
+    const before = Math.ceil(this.plates);
+    this.plates = Math.max(0, this.plates - share);
+    const left = Math.ceil(this.plates);
+    if (left < before) world.emit({ type: 'plate', enemy: this.id, x: this.x, z: this.z, angle, left });
+    if (this.plates > 0) return false;
+    this.daze(world, PLATES.open * (this.elite ? ELITE.stagger : 1));
+    return true;
+  }
+
+  /** Fire works on everything made of ice. */
+  melt(world: World, seconds: number): void {
+    if (this.plates > 0) this.crack(world, PLATES.melts * seconds, this.hitAngle);
+    if (this.ward) this.wardLeft -= seconds * 4;
   }
 
   /** Too far into the swing to be stopped by a light hit. Shown to the player by a glow. */
@@ -222,6 +295,10 @@ export class Enemy {
     this.cooldown -= dt;
     this.poiseTimer -= dt;
     if (this.poiseTimer <= 0) this.poise = this.maxPoise;
+    if (this.ward) {
+      this.wardLeft -= dt;
+      if (this.wardLeft <= 0) this.dropWard(world);
+    }
 
     switch (this.state) {
       case 'spawn':
@@ -242,19 +319,19 @@ export class Enemy {
         this.stepAttack(world, dt);
         break;
       case 'recover':
-        this.brake(dt);
+        this.brake(dt, this.grip(world));
         if (this.attack && this.t >= (this.attack.recovery * (this.followUp ? 0.35 : 1)) / this.pace)
           this.finishAttack(world);
         break;
       case 'stagger':
-        this.brake(dt);
+        this.brake(dt, this.grip(world));
         if (this.t >= this.staggerFor) {
           this.guardBroken = false;
           this.enter('approach');
         }
         break;
       case 'dead':
-        this.brake(dt);
+        this.brake(dt, this.grip(world));
         break;
     }
     this.stepKnockback(world, dt);
@@ -264,8 +341,8 @@ export class Enemy {
     }
   }
 
-  brake(dt: number): void {
-    const f = Math.exp(-14 * dt);
+  brake(dt: number, grip = 1): void {
+    const f = Math.exp(-14 * grip * dt);
     this.vx *= f;
     this.vz *= f;
   }
@@ -283,7 +360,7 @@ export class Enemy {
     const fromZ = this.z;
     const wall = world.field.move(this, this.knockX * dt, this.knockZ * dt, this.radius, this.def.flying);
     const moved = Math.hypot(this.x - fromX, this.z - fromZ);
-    const f = Math.exp(-9 * dt);
+    const f = Math.exp(-9 * (this.grip(world) < 1 ? ICE.thrown : 1) * dt);
     this.knockX *= f;
     this.knockZ *= f;
     // Thrown hard against rock: that hurts, and it takes a moment to get up.
@@ -313,15 +390,23 @@ export class Enemy {
       this.brake(dt);
       return;
     }
-    const attack = this.attack ?? this.chooseAttack(world);
+    if (this.skipping > 0) {
+      this.skipping -= dt;
+      return;
+    }
+    if (this.attack && dist < (this.attack.from ?? 0)) this.attack = null;
+    const attack = this.attack ?? pickAttack(world, this, dist);
     this.attack = attack;
+    const far = this.def.glides && world.onIce(this.x, this.z) ? this.def.glides : 1;
     // A support only defends itself, so it needs nobody's permission.
     const allowed = this.hasToken || (this.def.role === 'support' && this.cooldown <= 0);
     if (
       allowed &&
-      dist < attack.range + PLAYER.radius &&
+      attack &&
+      dist < attack.range * far + PLAYER.radius &&
       Math.abs(angleDelta(this.facing, toPlayer)) < 0.5 &&
-      world.director.mayStart()
+      world.director.mayStart() &&
+      wayIsFree(world, this, attack)
     ) {
       this.startWindup(world, attack);
       return;
@@ -368,12 +453,6 @@ export class Enemy {
     }
   }
 
-  private chooseAttack(world: World): EnemyAttack {
-    const list = this.def.attacks;
-    // The first attack in the list is the signature move and comes up most often.
-    return list.length > 1 && world.aiRng.chance(0.35) ? list[1] : list[0];
-  }
-
   protected startWindup(world: World, attack: EnemyAttack): void {
     this.enter('windup');
     this.attack = attack;
@@ -384,6 +463,8 @@ export class Enemy {
     this.struck = false;
     this.vx = 0;
     this.vz = 0;
+    this.glide = this.def.glides && world.onIce(this.x, this.z) ? this.def.glides : 1;
+    if (attack.kind === 'pounce') aimJump(world, this, attack, this.goal);
     world.director.started();
     world.emit({
       type: 'windup',
@@ -397,7 +478,7 @@ export class Enemy {
     });
   }
 
-  private stepWindup(world: World, dt: number): void {
+  protected stepWindup(world: World, dt: number): void {
     const a = this.attack;
     if (!a) {
       this.enter('approach');
@@ -406,6 +487,7 @@ export class Enemy {
     if (this.t < this.windup * a.trackUntil) {
       const aim = angleOf(world.player.x - this.x, world.player.z - this.z);
       this.facing = turnTowards(this.facing, aim, this.def.turnRate * 0.8 * dt);
+      if (a.kind === 'pounce') aimJump(world, this, a, this.goal);
     }
     if (this.t < this.windup) return;
     this.enter('attack');
@@ -419,10 +501,7 @@ export class Enemy {
       facing: this.facing,
       heavy: a.heavy,
     });
-    if (a.kind === 'throw') {
-      const at = Bombs.aim(world, this.x, this.z, a.range);
-      world.bombs.throwAt(world, this.x, this.z, at.x, at.z);
-    }
+    strikeNow(world, this, a);
   }
 
   protected stepAttack(world: World, dt: number): void {
@@ -431,7 +510,12 @@ export class Enemy {
       this.enter('approach');
       return;
     }
-    const step = (a.lunge / a.active) * dt;
+    if (a.kind === 'pounce') {
+      stepJump(world, this, a, dt);
+      if (this.t >= a.active) this.enter('recover');
+      return;
+    }
+    const step = ((a.lunge * this.glide) / a.active) * dt;
     const wall =
       step > 0 &&
       world.field.move(
@@ -442,7 +526,7 @@ export class Enemy {
         this.def.flying,
       );
     const p = world.player;
-    if (!this.struck && a.kind !== 'throw') {
+    if (!this.struck && a.damage > 0 && !AFAR.has(a.kind)) {
       const dx = p.x - this.x;
       const dz = p.z - this.z;
       const dist = Math.hypot(dx, dz);
@@ -452,15 +536,22 @@ export class Enemy {
         this.struck = true;
         const amount = this.damage * a.damage;
         const hit = p.takeHit(world, amount, dist > 0.05 ? angle : this.facing, a.heavy, {
+          by: this,
           ...(a.element && { element: a.element }),
+          ...(a.chill !== undefined && { chill: a.chill }),
         });
-        if (hit && this.elite?.modifier === 'vampiric') this.heal(world, amount * ELITE.vampiric.heal);
+        if (hit && this.elite?.has('vampiric')) this.heal(world, amount * ELITE.vampiric.heal);
       }
     }
     // A bat that misses and meets the rock is an easy target for a moment.
     if (wall && a.kind === 'swoop' && this.t > a.active * 0.3) {
       this.vx = this.vz = 0;
       this.daze(world, this.def.staggerTime * 2);
+      return;
+    }
+    if (wall && a.crash && this.t > a.active * 0.15) {
+      this.vx = this.vz = 0;
+      crash(world, this, a.crash * (this.elite ? ELITE.stagger : 1));
       return;
     }
     if (this.t >= a.active) {
@@ -481,6 +572,7 @@ export class Enemy {
     }
     this.releaseToken(world);
     this.enter('approach');
+    if (this.def.skips) this.skipping = skipAside(world, this, this.def.skips);
   }
 
   releaseToken(world: World): void {
@@ -520,7 +612,7 @@ export class Enemy {
   }
 
   /** Does a hit travelling in this direction meet the guard? */
-  private blocks(angle: number): boolean {
+  protected blocks(angle: number): boolean {
     const guard = this.def.guard;
     return (
       guard !== undefined &&
@@ -541,6 +633,23 @@ export class Enemy {
   ): boolean {
     if (this.state === 'dead') return false;
     this.hitAngle = angle;
+    // Ice held by a friend: only a heavy blow gets through, everything else slides off.
+    if (this.ward && by !== 'hazard') {
+      if (by === 'status') return false;
+      if (!source.guardBreak) {
+        this.freeze = Math.max(this.freeze, HIT_STOP.light);
+        world.emit({ type: 'block', enemy: this.id, x: this.x, z: this.z, angle });
+        return false;
+      }
+    }
+    if (this.ward) this.dropWard(world);
+    // Armour of ice takes most of it, until heavy blows have broken it off.
+    let opened = false;
+    if (this.plates > 0) {
+      if (source.guardBreak) opened = this.crack(world, PLATES.heavy, angle);
+      else if (source.weight === 'finisher') opened = this.crack(world, PLATES.finisher, angle);
+      if (!opened) amount = Math.max(1, Math.round(amount * PLATES.through));
+    }
     const guard = by !== 'status' && this.blocks(angle) ? this.def.guard : undefined;
     if (guard && !source.guardBreak) {
       this.freeze = Math.max(this.freeze, HIT_STOP.light);
@@ -591,7 +700,8 @@ export class Enemy {
       world.emit({ type: 'guardBreak', enemy: this.id, x: this.x, z: this.z, angle, duration: seconds });
       return true;
     }
-    if (this.state === 'spawn' || source.poise === 0 || shielded) return true;
+    if (this.def.role === 'support') world.unward(this);
+    if (this.state === 'spawn' || source.poise === 0 || shielded || opened) return true;
     this.poise -= source.poise;
     this.poiseTimer = 1.6;
     if (this.poise <= 0 && !(this.committed && source.weight === 'light') && !this.guardBroken) {

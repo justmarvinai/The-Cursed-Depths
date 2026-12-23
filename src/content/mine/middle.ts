@@ -1,6 +1,6 @@
 import { fallenHall } from '../rooms/fallenHall.ts';
 import { spikeGallery } from '../rooms/spikeGallery.ts';
-import { across, oval, type PlacePlan, pillar, way } from './plan.ts';
+import { across, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 
 /** Somebody built these plates to keep something down. They still work. */
 const spikePlace: PlacePlan = {
@@ -41,9 +41,31 @@ const spikePlace: PlacePlan = {
     { kind: 'signpost', x: 1.4, z: -14.6, turn: 5 },
   ],
   packs: [
-    { id: 'spike-floor', x: 4, z: -6, radius: 5, budget: 7.5, kinds: ['rat', 'miner', 'bat'] },
-    { id: 'spike-west', x: -18, z: -2.8, radius: 3.4, budget: 7, kinds: ['miner', 'bat', 'powder'] },
-    { id: 'spike-south', x: 5.5, z: 11.4, radius: 4, budget: 8, kinds: ['rat', 'miner', 'guard'] },
+    {
+      id: 'spike-floor',
+      x: 4,
+      z: -6,
+      radius: 5,
+      budget: 8,
+      kinds: ['rat', 'miner', 'bat', 'driller', 'fuseRat'],
+    },
+    {
+      id: 'spike-west',
+      x: -18,
+      z: -2.8,
+      radius: 3.4,
+      budget: 5.5,
+      kinds: ['crawler', 'bat'],
+      champion: 'weaver',
+    },
+    {
+      id: 'spike-south',
+      x: 5.5,
+      z: 11.4,
+      radius: 4,
+      budget: 9,
+      kinds: ['miner', 'guard', 'crawler', 'driller'],
+    },
   ],
   chests: [
     { id: 'chest-spike-south', x: 17.6, z: 13, turn: -80 },
@@ -122,10 +144,25 @@ const crossingPlace: PlacePlan = {
   ],
   camps: [{ id: 'camp-crossing', x: -17, z: -14.2 }],
   packs: [
-    { id: 'crossing-north', x: 5, z: -4.6, radius: 4, budget: 8, kinds: ['rat', 'miner', 'bat', 'powder'] },
-    { id: 'crossing-west', x: -11, z: 0, radius: 3.5, budget: 6.5, kinds: ['rat', 'miner', 'bat'] },
-    { id: 'crossing-south', x: 8, z: 8.6, radius: 3.6, budget: 8, kinds: ['miner', 'powder', 'guard'] },
-    { id: 'crossing-cave', x: -17, z: 14.4, radius: 3, budget: 5, kinds: ['rat', 'bat'] },
+    {
+      id: 'crossing-north',
+      x: 5,
+      z: -4.6,
+      radius: 4,
+      budget: 9,
+      kinds: ['rat', 'miner', 'bat', 'powder', 'fuseRat'],
+    },
+    { id: 'crossing-west', x: -11, z: 0, radius: 3.5, budget: 8, kinds: ['miner', 'crawler', 'dowser'] },
+    {
+      id: 'crossing-south',
+      x: 8,
+      z: 8.6,
+      radius: 3.6,
+      budget: 6,
+      kinds: ['miner', 'powder', 'fuseRat'],
+      champion: 'brakeman',
+    },
+    { id: 'crossing-cave', x: -17, z: 14.4, radius: 3, budget: 6, kinds: ['rat', 'bat', 'crawler'] },
   ],
   traders: [{ id: 'trader-crossing', x: 25.9, z: 3.2, turn: 0 }],
   chests: [
@@ -179,9 +216,24 @@ const fallenPlace: PlacePlan = {
     { kind: 'crystal', x: -22.9, y: 1.2, z: 10.6, strength: 1 },
   ],
   packs: [
-    { id: 'fallen-floor', x: 4, z: -5, radius: 5, budget: 9, kinds: ['rat', 'miner', 'bat', 'guard'] },
-    { id: 'fallen-north', x: -15, z: -10.4, radius: 2.6, budget: 5.5, kinds: ['miner', 'powder'] },
-    { id: 'fallen-south', x: 8, z: 11.4, radius: 4, budget: 9, kinds: ['rat', 'miner', 'bat', 'lantern'] },
+    {
+      id: 'fallen-floor',
+      x: 4,
+      z: -5,
+      radius: 5,
+      budget: 10,
+      kinds: ['rat', 'miner', 'bat', 'guard', 'driller', 'dowser'],
+    },
+    { id: 'fallen-north', x: -15, z: -10.4, radius: 2.6, budget: 7, kinds: ['miner', 'powder', 'crawler'] },
+    {
+      id: 'fallen-south',
+      x: 8,
+      z: 11.4,
+      radius: 4,
+      budget: 7,
+      kinds: ['miner', 'rat', 'lantern', 'crawler'],
+      champion: 'hollowAnna',
+    },
   ],
   traders: [{ id: 'trader-fallen', x: 29.5, z: -5.2, turn: 0 }],
   chests: [
@@ -208,7 +260,7 @@ const fallenPlace: PlacePlan = {
         [-15.5, 15.6],
       ],
       waves: [8, 9, 13],
-      kinds: ['rat', 'miner', 'bat', 'guard'],
+      kinds: ['rat', 'miner', 'bat', 'guard', 'driller', 'crawler'],
       elite: true,
       seal: true,
     },

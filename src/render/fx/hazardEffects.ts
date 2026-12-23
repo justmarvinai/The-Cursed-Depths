@@ -59,6 +59,19 @@ export class HazardEffects {
         lights.flash(e.x, 1.4, e.z, 0x70b0ff, e.up ? 12 : 24, 0.35);
         if (!e.up) camera.shake(0.3);
         break;
+      case 'call':
+        marks.add(MARK.ring, e.x, e.z, 5.5, 0.8, 0x9a40ff, { power: 1.3 });
+        fx.motes(e.x, 1.2, e.z, 34, 0.8, 3, CURSE, 1.1, 0.07);
+        lights.flash(e.x, 1.8, e.z, 0x9040ff, 26, 0.7);
+        camera.shake(0.5);
+        break;
+      case 'champion':
+        marks.add(MARK.ring, e.x, e.z, 6, 0.9, 0xffb060, { power: 1.5 });
+        fx.motes(e.x, 0.8, e.z, 70, 0.7, 3, CURSE, 1.7, 0.08);
+        fx.motes(e.x, 0.8, e.z, 40, 0.6, 2.2, [4.6, 3.1, 1.1], 1.7, 0.05);
+        lights.flash(e.x, 1.6, e.z, 0xffc080, 40, 0.9);
+        camera.shake(0.6);
+        break;
       case 'enrage':
         marks.add(MARK.ring, e.x, e.z, 2.8, 0.55, 0xff3018, { power: 1.6 });
         fx.motes(e.x, 0.4, e.z, 30, 0.7, 2.6, [3.6, 0.5, 0.12], 1.1, 0.07);
@@ -206,7 +219,7 @@ export class HazardEffects {
   private updateAuras(world: World): void {
     const { marks } = this.fx;
     for (const e of world.enemies) {
-      const commander = e.elite?.modifier === 'commander';
+      const commander = e.elite?.has('commander');
       const radius = e.def.aura?.radius ?? (commander ? ELITE.commander.radius : 0);
       if (radius === 0) continue;
       const owner = OWNER.aura + e.id;
@@ -246,9 +259,9 @@ export class HazardEffects {
         fx.motes(e.x, middle + 0.6, e.z, 1, w * 0.6, 0.6, CURSE, 0.7, 0.05);
       if (e.elite?.enraged && Math.random() < 0.6)
         fx.flame(e.x + near(w), middle, e.z + near(w), 0.17, [3.8, 0.45, 0.1], 2.2);
-      if (e.elite?.modifier === 'swift' && Math.hypot(e.vx, e.vz) > 1)
+      if (e.elite?.has('swift') && Math.hypot(e.vx, e.vz) > 1)
         fx.motes(e.x, r(0.2, middle), e.z, 1, w, 0.1, [0.4, 1.8, 2.1], 0.45, 0.06);
-      if (e.elite?.modifier === 'volatile' && Math.random() < 0.3)
+      if (e.elite?.has('volatile') && Math.random() < 0.3)
         fx.sparks(e.x + near(w), middle, e.z + near(w), near(3), 3, 1, 2, STEEL);
       if (e.auraSpeed > 1 && Math.random() < 0.16) fx.motes(e.x, 0.1, e.z, 1, w, 1.5, CURSE, 0.7, 0.045);
     }

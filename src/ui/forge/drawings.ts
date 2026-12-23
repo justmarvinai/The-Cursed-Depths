@@ -27,6 +27,8 @@ export const DRAWINGS = {
   knob: frames.knob,
   wingReady: () => frames.glyph('wing', 'pale'),
   wingSpent: () => frames.glyph('wing', 'dim'),
+  blowReady: () => frames.glyph('blow', 'warm'),
+  blowSpent: () => frames.glyph('blow', 'dim'),
   slotEmpty,
   slotCommon: () => slot('common'),
   slotUncommon: () => slot('uncommon'),

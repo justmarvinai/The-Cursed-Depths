@@ -26,6 +26,10 @@ export interface GroundPlan {
   /** Outdoors: distance to the edge of the woods, and points along the trodden ways with their width. */
   clearing: Float32Array | null;
   roads: readonly (readonly [number, number, number])[];
+  /** A world of ice: the walls break into tall faces, snow lies where elsewhere there is gravel. */
+  frozen: boolean;
+  /** Distance to the edge of slippery ground, positive on it. */
+  ice: Float32Array | null;
   /** Crystals: x, z and strength. */
   crystals: readonly (readonly [number, number, number])[];
 }
@@ -41,7 +45,7 @@ export interface RockPart {
 }
 export interface FloorPart {
   position: Float32Array;
-  /** Distance to walls, gravel, water, curse. */
+  /** Distance to walls, gravel, water, curse. In the frozen world: walls, snow, ice, curse. */
   zone: Uint8Array;
   index: Uint32Array;
 }
@@ -207,6 +211,7 @@ export class ChunkMesher {
     if (!any) return null;
     const tops = this.tops(gx, gz);
 
+    const { frozen } = this.plan;
     const cell = { d1: 0, d2: 0, id: 0 };
     const coarse = (side0: number, top: number, y: number): number => {
       const side = side0 + Math.max(0, y) * 0.16;
@@ -220,6 +225,14 @@ export class ChunkMesher {
       const wx = x + noise3(x * 0.8, y * 0.8, z * 0.8) * 0.5;
       const wy = y + noise3(x * 0.8 + 9, y * 0.8, z * 0.8) * 0.35;
       const wz = z + noise3(x * 0.8, y * 0.8, z * 0.8 + 9) * 0.5;
+      if (frozen) {
+        // Split along tall faces, like a glacier.
+        cells3(wx * 1.05, wy * 0.42, wz * 1.05, cell);
+        const face = (cell.id - 0.5) * 0.62;
+        const split = Math.max(0, 1 - (cell.d2 - cell.d1) / 0.2) * 0.16;
+        const up = smoothstep(-0.1, 0.7, y) * 0.8 + 0.2;
+        return base + (face + split) * up + fbm(x * 1.7, y * 0.9, z * 1.7, 3) * 0.2 * up;
+      }
       cells3(wx * 0.82, wy * 1.25, wz * 0.82, cell);
       const chunk = (cell.id - 0.5) * 0.4;
       const crack = Math.max(0, 1 - (cell.d2 - cell.d1) / 0.16) * 0.13;
@@ -377,6 +390,12 @@ export class ChunkMesher {
       const rough = fbm(x * 0.5 + q.seed, 11, z * 0.5, 4);
       let toRoad = 9;
       for (const [rx, rz, half] of roads) toRoad = Math.min(toRoad, Math.hypot(rx - x, rz - z) - half);
+      const snow = q.frozen
+        ? Math.max(
+            smoothstep(1.5, 0.1, d + rough * 1.5) * (0.55 + this.waterAt(x, z) * 0.45),
+            smoothstep(0.34, -0.1, 0.34 - this.waterAt(x, z) * 0.75 - rough) * 0.95,
+          )
+        : 0;
       const gravel = Math.max(
         smoothstep(1.75, 0.5, toRail + rough * 1.1),
         smoothstep(1.1, 0.1, d + rough * 1.3) * 0.9,
@@ -397,8 +416,10 @@ export class ChunkMesher {
       }
       slot[o] = position.length / 3;
       position.push(x, groundHeight(x, z), z);
-      for (const value of [(d / 2) * shade, gravel, q.clearing ? 0 : puddle, curse])
-        zone.push(Math.round(clamp(value, 0, 1) * 255));
+      const ground = q.frozen
+        ? [d / 2, snow, q.ice ? this.wall(x, z, q.ice) * 0.5 + 0.5 : 0, curse]
+        : [(d / 2) * shade, gravel, q.clearing ? 0 : puddle, curse];
+      for (const value of ground) zone.push(Math.round(clamp(value, 0, 1) * 255));
       return slot[o];
     };
     const index: number[] = [];

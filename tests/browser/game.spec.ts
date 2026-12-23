@@ -9,7 +9,10 @@ test('starts, moves, attacks, dashes and pauses with real keys', async ({ page }
   await practice(page);
   await expect(page.getByText('Wave 1').first()).toBeVisible({ timeout: 20_000 });
   // The interface: every ornament is drawn, and the mouse pointer is our own.
-  await expect(page.getByRole('meter', { name: 'Health' })).toHaveAttribute('aria-valuenow', '100');
+  // The highest value, because the first enemy may already have bitten.
+  const health = await page.evaluate(() => window.__cd?.game.world.player.maxHealth);
+  expect(health).toBeGreaterThan(0);
+  await expect(page.getByRole('meter', { name: 'Health' })).toHaveAttribute('aria-valuemax', `${health}`);
   const look = await page.evaluate(() => ({
     missing: [...document.querySelectorAll('img')].filter((i) => !i.complete || !i.naturalWidth).length,
     pointer: getComputedStyle(document.getElementById('ui') as HTMLElement).cursor,

@@ -1,6 +1,6 @@
 import { RATE } from './dsp.ts';
 import type { SoundName } from './sounds.ts';
-import type { PairName, SynthMessage } from './synth.worker.ts';
+import type { PairName, SynthMessage, SynthPart } from './synth.worker.ts';
 
 type Data = Float32Array<ArrayBuffer>;
 
@@ -34,12 +34,20 @@ export class Samples {
   private readonly rawPairs = new Map<PairName, [Data, Data]>();
   private readonly pairs = new Map<PairName, AudioBuffer>();
 
-  /** Computes every sound in the background, on two threads side by side. */
-  async make(): Promise<void> {
-    await Promise.all([this.work('sounds'), this.work('music')]);
+  /** Set once the browser plays: what arrives later is handed over at once. */
+  private context: BaseAudioContext | null = null;
+  /** Called for every background that arrives after the start. */
+  onLate: (name: PairName) => void = () => {};
+
+  /**
+   * Computes every sound in the background, on three threads side by side. Resolves when a new game has all it
+   * needs, or with everything if the player goes on in a deeper layer.
+   */
+  async make(all: boolean): Promise<void> {
+    await Promise.all((['sounds', 'moreSounds', 'music'] as const).map((part) => this.work(part, all)));
   }
 
-  private work(part: 'sounds' | 'music'): Promise<void> {
+  private work(part: SynthPart, all: boolean): Promise<void> {
     return new Promise((resolve) => {
       const worker = new Worker(new URL('./synth.worker.ts', import.meta.url), { type: 'module' });
       const end = (): void => {
@@ -54,7 +62,9 @@ export class Samples {
           this.raw.set(m.name, list);
         } else if (m.type === 'note') this.rawNotes.set(m.key, m.data);
         else if (m.type === 'pair') this.rawPairs.set(m.name, [m.left, m.right]);
-        else end();
+        else if (m.type === 'done') end();
+        else if (!all) resolve();
+        if (this.context) this.load(this.context);
       };
       // Without sound the game is still playable, so a failure here never stops it.
       worker.onerror = end;
@@ -64,6 +74,8 @@ export class Samples {
 
   /** Hands everything over to the browser and forgets the numbers. */
   load(c: BaseAudioContext): void {
+    const late = this.context !== null;
+    this.context = c;
     const buffer = (...sides: Data[]): AudioBuffer => {
       const b = c.createBuffer(sides.length, sides[0].length, RATE);
       sides.forEach((data, i) => {
@@ -71,14 +83,18 @@ export class Samples {
       });
       return b;
     };
-    for (const [name, list] of this.raw)
-      this.sounds.set(
-        name,
-        list.map((data) => buffer(data)),
-      );
+    for (const [name, list] of this.raw) {
+      const known = this.sounds.get(name) ?? [];
+      // Variants may arrive one after the other.
+      list.forEach((data, variant) => {
+        known[variant] = buffer(data);
+      });
+      this.sounds.set(name, known);
+    }
     for (const [key, data] of this.rawNotes) this.notes.set(key, buffer(data));
     for (const [name, sides] of this.rawPairs)
       this.pairs.set(name, name.startsWith('echo') ? echo(c, sides) : buffer(...sides));
+    if (late) for (const name of this.rawPairs.keys()) this.onLate(name);
     this.raw.clear();
     this.rawNotes.clear();
     this.rawPairs.clear();

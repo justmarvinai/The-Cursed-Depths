@@ -1,13 +1,17 @@
-import { DASH, HIT_STOP, PLAYER } from '../../content/balance.ts';
-import { type Element, POTION, STATUS } from '../../content/hazards.ts';
+import { DASH, HIT_STOP, PLAYER, WEDGED } from '../../content/balance.ts';
+import { CHILL, ICE } from '../../content/frost.ts';
+import { type Element, POTION } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
 import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import { hitEnemy } from '../combat/playerHit.ts';
+import { brush, footing, sendIce, stepPowers, warm } from '../combat/powers.ts';
 import type { PlayerInput } from '../core/input.ts';
 import { Gear } from '../items/gear.ts';
 import { deriveStats, reductionOf, type Stats } from '../items/stats.ts';
 import type { World } from '../world.ts';
+import { Chill } from './chill.ts';
+import type { Enemy } from './enemy.ts';
 import { Growth } from './growth.ts';
 
 export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'stagger' | 'dead';
@@ -16,6 +20,10 @@ export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'stagger' | 'de
 export interface Cause {
   element?: Element;
   blast?: boolean;
+  /** How much of the cold stays in the bones. Only for frost. */
+  chill?: number;
+  /** Who struck. Nobody for traps. */
+  by?: Enemy;
 }
 const PLAIN: Cause = {};
 
@@ -44,11 +52,16 @@ export class Player {
   pt = 0;
   attack: AttackDef | null = null;
   comboIndex = 0;
+  /** Blows since the last blade of wind. */
+  breath = 0;
   dashCooldown = 0;
+  /** Seconds until the next heavy attack. */
+  heavyCooldown = 0;
   /** Remaining time without taking damage, from a dash or after a hit. */
   invulnerable = 0;
   mercy = 0;
   freeze = 0;
+  readonly chill = new Chill();
   potions: number = POTION.start;
   gold = 0;
   /** Extra attack speed from an unbroken combo, and how long it still holds. */
@@ -59,6 +72,10 @@ export class Player {
   private gustNow = false;
   /** Seconds until the helm can hold off another blow. */
   guardianIn = 0;
+  /** Seconds until the Winterheart beats again, and until the ice on the plate is back. */
+  heartIn = 0;
+  plateIn = 0;
+  private readonly brushed = new Set<number>();
 
   private drunk = 0;
   private comboTimer = 0;
@@ -71,6 +88,11 @@ export class Player {
   private lungeLeft = 0;
   private knockX = 0;
   private knockZ = 0;
+  private openX = 0;
+  private openZ = 0;
+  private wedgeX = 0;
+  private wedgeZ = 0;
+  private wedged = 0;
   private readonly alreadyHit = new Set<number>();
 
   get weapon(): WeaponDef {
@@ -110,6 +132,8 @@ export class Player {
 
   /** Puts the player somewhere, standing still. */
   place(x: number, z: number): void {
+    this.openX = x;
+    this.openZ = z;
     this.x = this.px = x;
     this.z = this.pz = z;
     this.vx = this.vz = this.knockX = this.knockZ = 0;
@@ -122,8 +146,9 @@ export class Player {
   revive(): void {
     this.enter('free');
     this.health = this.maxHealth;
-    this.freeze = this.mercy = this.invulnerable = this.dashCooldown = 0;
-    this.rage = this.gust = this.guardianIn = 0;
+    this.freeze = this.mercy = this.invulnerable = this.dashCooldown = this.heavyCooldown = 0;
+    this.rage = this.gust = this.guardianIn = this.heartIn = this.plateIn = 0;
+    this.chill.clear();
     this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
   }
 
@@ -155,17 +180,35 @@ export class Player {
     this.bufferedDash = input.dash ? PLAYER.bufferTime : this.bufferedDash - dt;
     this.bufferedPotion = input.potion ? PLAYER.bufferTime : this.bufferedPotion - age;
 
+    // A press shortly before it is ready still counts.
+    if (input.heavy && this.heavyCooldown > PLAYER.bufferTime) world.emit({ type: 'heavyNotReady' });
+
     if (this.freeze > 0) {
       this.freeze -= dt;
       return;
     }
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    if (this.heavyCooldown > 0) {
+      this.heavyCooldown = Math.max(0, this.heavyCooldown - dt);
+      if (this.heavyCooldown === 0) world.emit({ type: 'heavyReady', x: this.x, z: this.z });
+    }
     this.invulnerable = Math.max(0, this.invulnerable - dt);
     this.mercy = Math.max(0, this.mercy - dt);
     this.gust = Math.max(0, this.gust - dt);
     this.guardianIn = Math.max(0, this.guardianIn - dt);
     this.rageTime -= dt;
     if (this.rageTime <= 0) this.rage = 0;
+    stepPowers(world, this, dt);
+    this.chill.step(world, dt);
+    // The fire in the flask reaches even through the ice.
+    if (this.chill.frozen > 0 && input.potion && this.warms && this.potions > 0) this.startDrink(world);
+    if (this.chill.frozen > 0) {
+      if (input.attack || input.heavy || input.dash) this.chill.struggle(world);
+      this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = 0;
+      this.glide(world, dt);
+      this.applyKnockback(world, dt);
+      return;
+    }
     this.t += this.state === 'attack' ? dt * this.pace : dt;
 
     if (this.bufferedDash > 0 && this.dashCooldown <= 0 && this.state !== 'dash')
@@ -185,8 +228,7 @@ export class Player {
         this.stepDrink(world, input, dt);
         break;
       case 'stagger':
-        this.vx = 0;
-        this.vz = 0;
+        this.glide(world, dt);
         if (this.t >= PLAYER.heavyStagger) this.enter('free');
         break;
     }
@@ -216,12 +258,22 @@ export class Player {
       world.emit({ type: 'noPotion' });
       return;
     }
-    if (this.health >= this.maxHealth) return;
+    if (this.health >= this.maxHealth && !(this.warms && this.chill.value > 0.3)) return;
     this.potions--;
     this.drunk = 0;
     this.comboIndex = 0;
     this.enter('drink');
     world.emit({ type: 'drink', x: this.x, z: this.z, duration: POTION.time });
+    if (this.warms) warm(world, this);
+  }
+
+  private get warms(): boolean {
+    return this.stats.powers.has('ember-flask');
+  }
+
+  /** Does the ground slide away under these boots? */
+  slides(world: World): boolean {
+    return world.onIce(this.x, this.z) && !this.stats.powers.has('lunds-cleats');
   }
 
   /** Heals while drinking, so a dash that ends it keeps what was already drunk. */
@@ -243,14 +295,50 @@ export class Player {
     return true;
   }
 
+  /** Remembers the last open ground, and goes back there if there is no other way out of a gap. */
+  private unwedge(world: World, tries: boolean, dt: number): void {
+    const { field } = world;
+    if (field.distance(this.x, this.z) >= WEDGED.open) {
+      this.openX = this.x;
+      this.openZ = this.z;
+      this.wedged = 0;
+      return;
+    }
+    if (!tries || Math.hypot(this.x - this.wedgeX, this.z - this.wedgeZ) > WEDGED.moves) {
+      this.wedged = 0;
+      this.wedgeX = this.x;
+      this.wedgeZ = this.z;
+      return;
+    }
+    this.wedged += dt;
+    if (this.wedged < WEDGED.after) return;
+    this.wedged = 0;
+    // Somebody who only walks against a wall has room on the other side.
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      if (field.distance(this.x + dirX(a) * 0.5, this.z + dirZ(a) * 0.5) >= PLAYER.radius) return;
+    }
+    this.place(this.openX, this.openZ);
+  }
+
+  /** Stands still in the ice and slides on, if the ground lets them. */
+  private glide(world: World, dt: number): void {
+    const f = Math.exp((this.slides(world) ? -1.2 : -12) * dt);
+    this.vx *= f;
+    this.vz *= f;
+    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius);
+  }
+
   private walk(world: World, input: PlayerInput, dt: number, speedScale: number): void {
     const len = Math.hypot(input.moveX, input.moveZ);
-    const mire = world.hazards.inMire(this.x, this.z) ? STATUS.mire.slow : 1;
-    const full = PLAYER.runSpeed * this.stats.moveSpeed;
-    const speed = (full * speedScale * mire) / Math.max(1, len);
+    const ice = this.slides(world);
+    const cold = this.stats.powers.has('lunds-cleats') ? 1 : this.chill.pace;
+    const full = PLAYER.runSpeed * this.stats.moveSpeed * cold;
+    const speed = (full * speedScale * footing(world, this)) / Math.max(1, len);
     const tx = input.moveX * speed;
     const tz = input.moveZ * speed;
-    const rate = full / (len > 0.05 ? PLAYER.accelTime : PLAYER.stopTime);
+    const rate =
+      full / (len > 0.05 ? PLAYER.accelTime * (ice ? ICE.accel : 1) : PLAYER.stopTime * (ice ? ICE.stop : 1));
     const dx = tx - this.vx;
     const dz = tz - this.vz;
     const dl = Math.hypot(dx, dz);
@@ -258,6 +346,7 @@ export class Player {
     this.vx += dx * f;
     this.vz += dz * f;
     world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius);
+    this.unwedge(world, len > 0.5, dt);
   }
 
   private aimAngle(input: PlayerInput): number {
@@ -267,7 +356,8 @@ export class Player {
   }
 
   private tryAttack(world: World, input: PlayerInput): boolean {
-    if (this.bufferedHeavy > 0) {
+    if (this.bufferedHeavy > 0 && this.heavyCooldown <= 0) {
+      this.heavyCooldown = this.weapon.heavyCooldown;
       this.startAttack(world, input, this.weapon.heavy);
       this.comboIndex = 0;
       return true;
@@ -354,6 +444,10 @@ export class Player {
         facing: this.facing,
       });
       if (a.throws) world.blows.throwBlades(world, a, this.x, this.z, this.facing);
+      if (this.stats.powers.has('blade-of-the-gale') && ++this.breath >= POWERS.gale.every) {
+        this.breath = 0;
+        world.blows.sendWind(world, a, this.x, this.z, this.facing);
+      }
     }
     if (this.t >= activeFrom && this.t - beat < recoverFrom)
       this.hitEnemies(world, a, clamp((this.t - activeFrom) / a.active, 0, 1));
@@ -383,6 +477,7 @@ export class Player {
         world.blows.quake(a, x, z, radius * m.radius, m.damage, m.delay);
       }
     }
+    if (a.weight === 'heavy' && powers.has('wardens-vigil')) sendIce(world, this, a);
     if (a.weight === 'finisher' && powers.has('powdermans-trousers'))
       world.bombs.plant(world, this.x + dirX(this.facing) * 1.4, this.z + dirZ(this.facing) * 1.4);
   }
@@ -421,6 +516,7 @@ export class Player {
     const x = this.x;
     const z = this.z;
     if (world.bombs.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
+    if (world.shots.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
     if (world.hazards.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
     if (world.realm?.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
     if (world.prologue?.strike(world, x, z, this.facing, a.reach, lo, hi, a.weight, this.alreadyHit)) hits++;
@@ -444,6 +540,7 @@ export class Player {
     this.comboTimer = 0;
     this.dashCooldown = this.stats.dashCooldown;
     this.gust = this.stats.powers.has('boots-of-the-wind') ? POWERS.wind.lasts : 0;
+    this.brushed.clear();
     this.invulnerable = DASH.invulnerable;
     const len = Math.hypot(input.moveX, input.moveZ);
     this.dashX = len > 0.1 ? input.moveX / len : dirX(this.facing);
@@ -459,6 +556,7 @@ export class Player {
     };
     const d = curve(this.t) - curve(this.t - dt);
     world.field.move(this, this.dashX * d, this.dashZ * d, PLAYER.radius);
+    if (this.stats.powers.has('silkwalkers')) brush(world, this, this.brushed);
     if (this.t >= DASH.duration - 1e-6) {
       this.vx = this.dashX * PLAYER.runSpeed * 0.8;
       this.vz = this.dashZ * PLAYER.runSpeed * 0.8;
@@ -469,7 +567,7 @@ export class Player {
   private applyKnockback(world: World, dt: number): void {
     if (Math.abs(this.knockX) + Math.abs(this.knockZ) < 0.05) return;
     world.field.move(this, this.knockX * dt, this.knockZ * dt, PLAYER.radius);
-    const f = Math.exp(-11 * dt);
+    const f = Math.exp(-11 * (this.slides(world) ? ICE.thrown : 1) * dt);
     this.knockX *= f;
     this.knockZ *= f;
   }
@@ -499,8 +597,17 @@ export class Player {
       world.emit({ type: 'guardian', x: this.x, z: this.z, angle });
       return false;
     }
-    const share = reductionOf(this.stats, world.floor, this.health / this.maxHealth, cause.element ?? null);
-    const dealt = Math.max(1, Math.round(amount * (1 - share)));
+    const share = reductionOf(this.stats, world.depth, this.health / this.maxHealth, cause.element ?? null);
+    let load = amount * (1 - share);
+    if (powers.has('colossus-plate')) {
+      cause.by?.status.add(world, cause.by, 'frost', POWERS.colossus.chill);
+      if (this.plateIn <= 0) {
+        this.plateIn = POWERS.colossus.every;
+        load *= 1 - POWERS.colossus.holds;
+        world.emit({ type: 'plateBreaks', x: this.x, z: this.z, angle });
+      }
+    }
+    const dealt = Math.max(1, Math.round(load));
     if (!world.cheats.godMode) this.health = Math.max(0, this.health - dealt);
     const killed = this.health <= 0;
     this.mercy = PLAYER.mercyTime;
@@ -513,6 +620,7 @@ export class Player {
       this.freeze = 0.16;
     } else if (heavy && this.state !== 'dash' && this.state !== 'drink') this.enter('stagger');
     world.emit({ type: 'playerHurt', amount: dealt, x: this.x, z: this.z, angle, heavy, killed });
+    if (cause.element === 'frost') this.chill.add(world, cause.chill ?? CHILL.perHit);
     return true;
   }
 

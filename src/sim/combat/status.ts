@@ -1,5 +1,6 @@
-import { BOSS } from '../../content/foreman.ts';
+import { planOf } from '../../content/bosses.ts';
 import { type Element, STATUS } from '../../content/hazards.ts';
+import { POWERS } from '../../content/items/uniques.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
 import { TICK } from './hitSource.ts';
@@ -33,17 +34,20 @@ export class StatusSet {
   add(world: World, e: Enemy, element: Element, weight = 1, power = 1): void {
     if (e.state === 'dead') return;
     let frozen = false;
+    const amulet = world.player.stats.powers.has('frost-amulet');
     switch (element) {
       case 'frost':
-        this.chillTime = STATUS.frost.lasts;
+        this.chillTime = STATUS.frost.lasts * (amulet ? POWERS.amulet.lasts : 1);
         if (this.immune > 0 || this.frozen > 0) break;
-        this.chill += STATUS.frost.perHit * Math.min(2.5, weight) * (e.def.role === 'boss' ? BOSS.chill : 1);
+        this.chill +=
+          STATUS.frost.perHit *
+          Math.min(2.5, weight) *
+          (amulet ? POWERS.amulet.chill : 1) *
+          (e.def.role === 'boss' ? planOf(e.def.kind).chill : 1) *
+          (e.def.cold ? STATUS.cold.chill : 1);
         if (this.chill >= 1) {
-          this.chill = 0;
-          this.frozen = STATUS.frost.frozen;
-          this.immune = STATUS.frost.frozen + STATUS.frost.immune * (e.def.role === 'boss' ? 3 : 1);
+          this.solidify(world, e);
           frozen = true;
-          e.daze(world, STATUS.frost.frozen);
         }
         break;
       case 'fire':
@@ -68,6 +72,21 @@ export class StatusSet {
     world.emit({ type: 'status', enemy: e.id, element, x: e.x, z: e.z, frozen });
   }
 
+  /** At once and completely, whatever it is made of. */
+  freeze(world: World, e: Enemy): void {
+    if (e.state === 'dead') return;
+    this.chillTime = STATUS.frost.lasts;
+    this.solidify(world, e);
+    world.emit({ type: 'status', enemy: e.id, element: 'frost', x: e.x, z: e.z, frozen: true });
+  }
+
+  private solidify(world: World, e: Enemy): void {
+    this.chill = 0;
+    this.frozen = STATUS.frost.frozen;
+    this.immune = STATUS.frost.frozen + STATUS.frost.immune * (e.def.role === 'boss' ? 3 : 1);
+    e.daze(world, STATUS.frost.frozen);
+  }
+
   step(world: World, e: Enemy, dt: number): void {
     this.immune = Math.max(0, this.immune - dt);
     this.frozen = Math.max(0, this.frozen - dt);
@@ -79,7 +98,9 @@ export class StatusSet {
       this.burnTick -= dt;
       if (this.burnTick <= 0) {
         this.burnTick += STATUS.fire.tick;
-        const amount = STATUS.fire.perSecond * STATUS.fire.tick * this.burnPower;
+        const amount =
+          STATUS.fire.perSecond * STATUS.fire.tick * this.burnPower * (e.def.cold ? STATUS.cold.burn : 1);
+        e.melt(world, STATUS.fire.tick);
         e.takeHit(world, amount, false, TICK, e.hitAngle, 'status', 'fire');
       }
     }

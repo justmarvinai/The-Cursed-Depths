@@ -5,7 +5,10 @@ import { RailPath, type RailPoint } from '../../shared/rail.ts';
 import { Rng } from '../../shared/rng.ts';
 import { FIELD_CELL, type RoomField } from '../../sim/room/field.ts';
 import { createFloorMaterial, createRockMaterial } from '../materials/floorMaterial.ts';
-import { createSculptMaterial } from '../materials/sculptMaterial.ts';
+import { createFrostFloorMaterial, createGlacierMaterial } from '../materials/frostMaterials.ts';
+import { GLACIER_GLSL, LAKE_GLSL, SLATE_GLSL, SNOW_GLSL } from '../materials/frostTextures.ts';
+import { createGlassMaterial } from '../materials/glassMaterial.ts';
+import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import { createStoneMap, type StoneMap } from '../materials/stoneMap.ts';
 import type { TextureLab } from '../materials/textureLab.ts';
 import { EARTH_GLSL, FLOOR_GLSL, GRAVEL_GLSL, MEADOW_GLSL, ROCK_GLSL } from '../materials/worldTextures.ts';
@@ -25,25 +28,29 @@ const NEEDED = { w: 15, d: 11 } as const;
 
 /** Materials that all maps share. */
 export interface WorldLook {
-  sculpt: THREE.Material;
+  sculpt: SculptMaterial;
   floor: THREE.Material;
   rock: THREE.Material;
   stone: StoneMap;
   /** Grass and trees that move in the wind. */
   leaves: THREE.Material;
+  glass: THREE.Material;
   /** The ground of the village. Painted when it is needed for the first time. */
   meadow: () => THREE.Material;
+  /** Snow, ice and glacier walls. Painted when the second layer is needed. */
+  frost: () => { floor: THREE.Material; rock: THREE.Material };
 }
 
 export function createWorldLook(
   lab: TextureLab,
-  sculpt: THREE.Material,
+  sculpt: SculptMaterial,
   detail: THREE.Texture,
   time: THREE.IUniform<number>,
   textureSize: number,
 ): WorldLook {
   const stone = createStoneMap();
   let meadow: THREE.Material | null = null;
+  let frost: ReturnType<WorldLook['frost']> | null = null;
   return {
     sculpt,
     stone,
@@ -55,6 +62,7 @@ export function createWorldLook(
     ),
     rock: createRockMaterial(lab.surface(textureSize, ROCK_GLSL, 0.045), stone),
     leaves: createSculptMaterial(detail, 0, undefined, time),
+    glass: createGlassMaterial(0x9fdcff, 0.14),
     meadow: () => {
       meadow ??= createFloorMaterial(
         lab.surface(textureSize, MEADOW_GLSL, 0.03),
@@ -64,12 +72,30 @@ export function createWorldLook(
       );
       return meadow;
     },
+    frost: () => {
+      if (frost) return frost;
+      const snow = lab.surface(textureSize, SNOW_GLSL, 0.03);
+      frost = {
+        floor: createFrostFloorMaterial(
+          lab.surface(textureSize, SLATE_GLSL, 0.03),
+          snow,
+          lab.surface(textureSize, LAKE_GLSL, 0.01),
+          time,
+          stone,
+        ),
+        rock: createGlacierMaterial(lab.surface(textureSize, GLACIER_GLSL, 0.05), snow, stone),
+      };
+      return frost;
+    },
   };
 }
 
 /** Every room gets its own puddles and stones. The first one keeps those it was approved with. */
 const mapSeed = (id: string): number =>
   id === RAIL_HUB.id ? 0 : [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
+
+/** The second layer is a world of ice. */
+export const isFrozen = (map: GameMap): boolean => map.layer === 2;
 
 let serial = 0;
 
@@ -94,6 +120,7 @@ export class WorldMesh {
   private focusX: number;
   private focusZ: number;
   private readonly ground: THREE.Material;
+  private readonly rock: THREE.Material;
   private disposed = false;
 
   constructor(
@@ -111,8 +138,10 @@ export class WorldMesh {
     this.lasting = map.realm !== undefined;
     this.whole = map.village !== undefined;
     this.group.name = 'world';
-    this.ground = map.village ? look.meadow() : look.floor;
-    this.props = new PropField(library, look.sculpt, look.leaves);
+    const frost = isFrozen(map) ? look.frost() : null;
+    this.ground = map.village ? look.meadow() : (frost?.floor ?? look.floor);
+    this.rock = frost?.rock ?? look.rock;
+    this.props = new PropField(library, look.sculpt, look.leaves, look.glass);
     this.group.add(this.props.group);
 
     const rails = map.tracks.map((t) => {
@@ -211,7 +240,7 @@ export class WorldMesh {
         new THREE.Vector3(half, 3, half).divideScalar(STEP_SCALE),
         Math.hypot(CHUNK / 2, CHUNK / 2, 2.6) / STEP_SCALE,
       );
-      const rock = new THREE.Mesh(g, this.look.rock);
+      const rock = new THREE.Mesh(g, this.rock);
       rock.position.set(cx * CHUNK - 1, -1, cz * CHUNK - 1);
       rock.scale.setScalar(STEP_SCALE);
       rock.castShadow = rock.receiveShadow = true;
@@ -351,6 +380,8 @@ function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): Grou
     water: (map.realm?.places ?? []).map((p) => [...p.area, p.water] as const),
     rails,
     clearing: field.clearing,
+    frozen: isFrozen(map),
+    ice: field.ice,
     roads: (map.village?.roads ?? []).flatMap(({ points, half }) => along(points, half)),
     crystals: map.lights.filter((l) => l.kind === 'crystal').map((l) => [l.x, l.z, l.strength] as const),
   };

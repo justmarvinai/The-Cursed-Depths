@@ -17,6 +17,9 @@ function Line({ label, value }: { label: string; value: string | number }) {
   );
 }
 
+/** Whoever waits at the end of each layer, from top to bottom. */
+const BOSSES = ['foreman', 'warden'] as const;
+
 function Boss({ best }: { best: BossBest | undefined }) {
   const { records: t } = TEXT;
   if (!best) return <p>{t.unbeaten}</p>;
@@ -48,7 +51,7 @@ export function Records({ back }: { back: () => void }) {
       <Panel title={t.title} className={css.records}>
         <div className={css.columns}>
           <section>
-            <h3>{TEXT.mine}</h3>
+            <h3>{t.all}</h3>
             <dl>
               <Line label={t.played} value={clock(r.played)} />
               <Line label={t.games} value={r.games} />
@@ -57,10 +60,12 @@ export function Records({ back }: { back: () => void }) {
               <Line label={t.charLevel} value={r.charLevel || '–'} />
             </dl>
           </section>
-          <section>
-            <h3>{r.bosses.foreman ? TEXT.enemy.foreman : TEXT.map.boss}</h3>
-            <Boss best={r.bosses.foreman} />
-          </section>
+          {BOSSES.map((id) => (
+            <section key={id}>
+              <h3>{r.bosses[id] ? TEXT.bosses[id].name : TEXT.map.boss}</h3>
+              <Boss best={r.bosses[id]} />
+            </section>
+          ))}
           <section>
             <h3>{TEXT.menu.practice}</h3>
             <dl>

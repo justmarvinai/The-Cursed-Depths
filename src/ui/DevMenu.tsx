@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
+import { readyFor } from '../app/readyHero.ts';
 import { ELITE_MODIFIERS, type EliteModifier } from '../content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
 import { ELEMENTS } from '../content/hazards.ts';
 import { BASES } from '../content/items/bases.ts';
 import { type BaseId, RARITIES, type Rarity, type UniqueId } from '../content/items/types.ts';
 import { UNIQUES } from '../content/items/uniques.ts';
+import { LAYERS } from '../content/realm.ts';
 import { ROOM_LIST } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
 import { Rng } from '../shared/rng.ts';
@@ -159,6 +161,21 @@ export function DevMenu({ game }: { game: Game }) {
               ))}
             </select>
           </label>
+          <div className={css.row}>
+            {Array.from({ length: LAYERS }, (_, i) =>
+              button(
+                `${i + 1}. ${TEXT.layers[i + 1]}`,
+                cheat(() => game.visitLayer(i + 1)),
+                world.layer === i + 1,
+              ),
+            )}
+          </div>
+          <div className={css.row}>
+            {button(
+              'Equipment for this place',
+              cheat(() => readyFor(world, world.depth)),
+            )}
+          </div>
           <div className={css.row}>
             {button(
               'Whole map',

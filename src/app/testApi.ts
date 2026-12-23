@@ -24,7 +24,7 @@ export interface TestApi {
   /** Waits until the picture is back after a passage. */
   settle(): Promise<void>;
   /** Starts a new game in the open world and waits for it. */
-  begin(hard?: boolean, seed?: number): Promise<void>;
+  begin(hard?: boolean, seed?: number, layer?: number): Promise<void>;
   /** Starts a new game in the village, or with the scene before it. */
   village(scene?: boolean, seed?: number): Promise<void>;
   /** Presses the key for using things. */
@@ -86,8 +86,8 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
       await this.settle();
       if (game.manual) this.bot(0.3, { fight: false });
     },
-    async begin(hard = false, seed = 7) {
-      game.newGame(hard, seed, 'mine');
+    async begin(hard = false, seed = 7, layer = 1) {
+      game.newGame(hard, seed, 'mine', layer);
       await this.settle();
     },
     async village(scene = false, seed = 7) {

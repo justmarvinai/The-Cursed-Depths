@@ -56,6 +56,27 @@ describe('six weapon classes', () => {
     expect(Math.max(...strength) / Math.min(...strength)).toBeLessThan(1.2);
   });
 
+  it('need a pause after every heavy attack, light ones do not', () => {
+    for (const id of WEAPON_CLASSES) {
+      const w = armed(id);
+      const wait = WEAPONS[id].heavyCooldown;
+      expect(wait).toBeGreaterThan(2);
+      const swings = (events: SimEvent[]): number =>
+        events.filter((e) => e.type === 'swing' && e.weight === 'heavy').length;
+      press(w, { heavy: true });
+      expect(swings(run(w, 1.6))).toBe(1);
+      press(w, { heavy: true });
+      const early = [...w.drainEvents(), ...run(w, 0.3)];
+      expect(early.some((e) => e.type === 'heavyNotReady')).toBe(true);
+      expect(swings(early)).toBe(0);
+      press(w, { attack: true });
+      expect(run(w, 0.4).some((e) => e.type === 'swing')).toBe(true);
+      expect(run(w, wait - 1.6).some((e) => e.type === 'heavyReady')).toBe(true);
+      press(w, { heavy: true });
+      expect(swings(run(w, 1.2))).toBe(1);
+    }
+  });
+
   for (const id of WEAPON_CLASSES)
     it(`${id}: a held button plays the whole combo, and every blow lands`, () => {
       const w = armed(id);

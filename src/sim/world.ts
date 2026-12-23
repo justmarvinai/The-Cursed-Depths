@@ -1,6 +1,7 @@
 import { DROPS, PLAYER } from '../content/balance.ts';
 import { ELITE } from '../content/elites.ts';
 import type { EnemyKind } from '../content/enemies.ts';
+import { WARD } from '../content/frost.ts';
 import { POTION } from '../content/hazards.ts';
 import type { GameMap } from '../content/map.ts';
 import { XP } from '../content/progress.ts';
@@ -10,7 +11,9 @@ import { Director } from './ai/director.ts';
 import { FlowField } from './ai/flow.ts';
 import { Blows } from './combat/blows.ts';
 import { Bombs } from './combat/bombs.ts';
+import { diesCold } from './combat/powers.ts';
 import { Shocks } from './combat/shocks.ts';
+import { Shots } from './combat/shots.ts';
 import type { SimEvent } from './core/events.ts';
 import type { PlayerInput } from './core/input.ts';
 import { Enemy, type SpawnOptions } from './entities/enemy.ts';
@@ -19,6 +22,7 @@ import { dressForStart, gainXp } from './items/actions.ts';
 import { Loot } from './items/loot.ts';
 import { Realm } from './realm/realm.ts';
 import { newRun, type RunState } from './realm/state.ts';
+import { Cold } from './room/cold.ts';
 import { RoomField } from './room/field.ts';
 import { Hazards } from './room/hazards.ts';
 import { WaveDirector } from './run/waves.ts';
@@ -46,6 +50,7 @@ export class World {
   readonly bombs = new Bombs();
   readonly blows = new Blows();
   readonly shocks = new Shocks();
+  readonly shots = new Shots();
   readonly loot = new Loot();
   readonly director = new Director();
   readonly waves = new WaveDirector();
@@ -59,11 +64,13 @@ export class World {
   field: RoomField;
   flow: FlowField;
   hazards: Hazards;
+  cold: Cold;
   /** The open world. Practice rooms have none. */
   readonly realm: Realm | null;
   /** The village before the mine. */
   readonly prologue: Prologue | null;
-  layer = 1;
+  /** 1 is the Old Mine. */
+  readonly layer: number;
   floor = 1;
   time = 0;
   tick = 0;
@@ -77,9 +84,11 @@ export class World {
   constructor(seed: number, map: GameMap = RAIL_HUB, field = new RoomField(map), run?: RunState) {
     this.seed = seed;
     this.map = map;
+    this.layer = map.layer ?? 1;
     this.field = field;
     this.flow = new FlowField(field);
     this.hazards = new Hazards(map);
+    this.cold = new Cold(map);
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
@@ -104,6 +113,7 @@ export class World {
     this.field = field;
     this.flow = new FlowField(field);
     this.hazards = new Hazards(map);
+    this.cold = new Cold(map);
     this.enemies.length = 0;
     this.pickups.length = 0;
     // Forgotten finds come along, as far as the bag has room.
@@ -111,6 +121,7 @@ export class World {
     this.bombs.clear();
     this.blows.clear();
     this.shocks.clear();
+    this.shots.clear();
     this.player.place(map.start[0], map.start[1]);
     this.waves.arrive();
   }
@@ -164,7 +175,12 @@ export class World {
   onEnemyKilled(e: Enemy): void {
     this.kills++;
     e.status.spread(this, e);
-    if (e.elite?.modifier === 'splitting') this.split(e);
+    if (e.elite?.has('splitting')) this.split(e);
+    if (e.def.kind === 'fuseRat' && !e.spent) this.bombs.leave(this, e.x, e.z);
+    // Whoever burns has no ice left in them.
+    if (e.bursts) this.cold.burst(this, e.x, e.z);
+    if (this.player.stats.powers.has('pale-gloves') && diesCold(e)) this.cold.snap(e.x, e.z);
+    if (e.def.role === 'support') this.unward(e);
     this.realm?.onKill(this, e);
     const { stats } = this.player;
     if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
@@ -182,9 +198,35 @@ export class World {
         e.def.cost *
         XP.layer[this.layer - 1] *
         (1 + XP.perDepth * (e.floor - 1)) *
-        (e.elite ? XP.elite : 1),
+        (e.elite?.champion ? XP.champion : e.elite ? XP.elite : 1),
     );
-    this.loot.from(this, this.lootRng, e.elite ? 'elite' : 'enemy', e.x, e.z, e.floor);
+    this.loot.from(
+      this,
+      this.lootRng,
+      e.elite?.champion ? 'champion' : e.elite ? 'elite' : 'enemy',
+      e.x,
+      e.z,
+      e.floor,
+    );
+  }
+
+  /** Slippery ground: frozen lakes, and ice that somebody has just made. */
+  onIce(x: number, z: number): boolean {
+    return (this.field.onIce(x, z) && !this.cold.snowed(x, z)) || this.cold.slippery(x, z);
+  }
+
+  /** How deep it is here, counted through all layers. */
+  get depth(): number {
+    return (this.layer - 1) * 10 + this.floor;
+  }
+
+  /** The ice around the friends of this one breaks. */
+  unward(by: Enemy): void {
+    for (const e of this.enemies) {
+      if (e.ward !== by) continue;
+      e.dropWard(this);
+      by.cooldown = Math.max(by.cooldown, this.aiRng.range(WARD.again[0], WARD.again[1]));
+    }
   }
 
   private split(e: Enemy): void {
@@ -195,8 +237,8 @@ export class World {
       const at = { x: e.x + Math.sin(a) * 0.8, z: e.z + Math.cos(a) * 0.8 };
       this.field.resolve(at, e.def.radius, e.def.flying);
       const copy = this.spawn(e.def.kind, at.x, at.z, {
-        size,
-        health,
+        size: size * (e.elite?.champion ? 1.2 : 1),
+        health: health * (e.elite?.champion ? 2 : 1),
         floor: e.floor,
         ...(e.home ? { home: e.home } : {}),
       });
@@ -244,6 +286,8 @@ export class World {
     this.bombs.step(this, pace);
     this.blows.step(this, STEP);
     this.shocks.step(this, pace);
+    this.shots.step(this, pace);
+    this.cold.step(this, pace);
     this.stepPickups();
     this.loot.step(this, STEP);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
@@ -266,7 +310,7 @@ export class World {
     for (const s of this.enemies) {
       if (s.state === 'dead' || s.state === 'spawn' || s.status.frozen > 0) continue;
       const aura = s.def.aura;
-      const commands = s.elite?.modifier === 'commander';
+      const commands = s.elite?.has('commander');
       if (!aura && !commands) continue;
       for (const e of this.enemies) {
         if (e === s || e.state === 'dead') continue;
@@ -305,7 +349,8 @@ export class World {
       if (a.state === 'dead' || a.state === 'spawn') continue;
       const flies = a.def.flying ?? false;
       if (!flies) this.hazards.blockBodies(a, a.radius);
-      const leaping = a.state === 'attack' && (a.def.role === 'swarm' || flies);
+      const leaping =
+        a.state === 'attack' && (a.def.role === 'swarm' || flies || a.attack?.kind === 'pounce');
       for (let j = i + 1; j < this.enemies.length; j++) {
         const b = this.enemies[j];
         if (b.state === 'dead' || b.state === 'spawn' || leaping) continue;

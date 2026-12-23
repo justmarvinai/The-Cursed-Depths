@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, MIN_WARNING } from '../../src/content/enemies.ts';
+import { PLAYER } from '../../src/content/balance.ts';
+import { ENEMIES, type EnemyAttack, MIN_WARNING } from '../../src/content/enemies.ts';
 import { BOSS, MOVES } from '../../src/content/foreman.ts';
-import { CART } from '../../src/content/hazards.ts';
+import { CART, DYNAMITE } from '../../src/content/hazards.ts';
+import { slotOf, WORN_SLOTS } from '../../src/content/items/types.ts';
+import { Rng } from '../../src/shared/rng.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
-import type { Foreman } from '../../src/sim/entities/foreman.ts';
+import { Foreman } from '../../src/sim/entities/foreman.ts';
+import { rollItem } from '../../src/sim/items/roll.ts';
 import type { BossFight } from '../../src/sim/realm/bossFight.ts';
 import { openOldMine } from '../../src/sim/realm/oldMine.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
@@ -42,7 +46,7 @@ function hall(seed = 3, run: Partial<RunState> = {}): Hall {
       const [x0, , x1, z1] = fight.spot.hall;
       w.player.place((x0 + x1) / 2, z1 - 1);
       steps(BOSS.intro + 0.1);
-      if (!fight.body) throw new Error('nobody there');
+      if (!(fight.body instanceof Foreman)) throw new Error('nobody there');
       return fight.body;
     },
   };
@@ -96,22 +100,167 @@ describe('the Cursed Foreman', () => {
   });
 
   it('never takes more than a third of the health with one blow', () => {
-    // Somebody who has walked here through the whole mine.
-    const attributes = { strength: 4, vitality: 3, agility: 0, dexterity: 0, resistance: 0 };
-    const { w, steps, begin } = hall(3, { charLevel: 8, attributes, upgrades: { blade: 3, armour: 3 } });
+    // Somebody who has walked here through the whole mine, with what lies around there.
+    const rng = new Rng(4, 9);
+    const worn = Object.fromEntries(
+      WORN_SLOTS.map((slot, i) => [
+        slot,
+        rollItem(rng, 900 + i, 9, 'enemy', { slot: slotOf(slot), rarity: 'rare' }),
+      ]),
+    ) as RunState['worn'];
+    const { w, steps, begin } = hall(3, {
+      charLevel: 10,
+      attributes: { strength: 5, vitality: 4, agility: 0, dexterity: 0, resistance: 0 },
+      upgrades: { blade: 5, armour: 5 },
+      worn,
+    });
     const b = begin();
     w.cheats.godMode = false;
     const { maxHealth } = w.player;
     let most = 0;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {
       w.player.health = maxHealth;
-      if (i === 15) wound(w, b, BOSS.phases[0] - 0.01);
-      if (i === 27) wound(w, b, BOSS.phases[1] - 0.01);
+      if (i === 20) wound(w, b, BOSS.phases[0] - 0.01);
+      if (i === 40) wound(w, b, BOSS.phases[1] - 0.01);
       for (const e of steps(1)) if (e.type === 'playerHurt') most = Math.max(most, e.amount);
       if (w.player.state === 'dead') throw new Error('killed from full health within a second');
     }
     expect(most / maxHealth).toBeLessThan(0.36);
     expect(most).toBeGreaterThan(0);
+  });
+
+  /** Lets him do one move from here, and returns everything that happens. */
+  const force = (b: Foreman, move: EnemyAttack): void => {
+    b.enter('approach');
+    b.attack = move;
+    b.cooldown = 0;
+  };
+  const doing = (events: readonly SimEvent[], type: 'windup' | 'strike', id: string): boolean =>
+    events.some((e) => e.type === type && e.attack === id);
+
+  it('leaps after whoever keeps away, and lands where the mark was', () => {
+    const { w, steps, begin } = hall();
+    const b = begin();
+    let leaps = 0;
+    for (let i = 0; i < 24; i++) {
+      // Always nine metres away.
+      w.player.place(b.x > 207 ? b.x - 9 : b.x + 9, 109);
+      if (doing(steps(0.5), 'strike', 'bossLeap')) leaps++;
+    }
+    expect(leaps).toBeGreaterThan(0);
+
+    w.player.place(207, 108);
+    b.x = b.px = 207;
+    b.z = b.pz = 100;
+    force(b, MOVES.leap);
+    let goal = { x: 0, z: 0 };
+    for (let i = 0; i < 60 * 3; i++) {
+      const seen = steps(STEP);
+      if (doing(seen, 'strike', 'bossLeap')) {
+        goal = { ...b.goal };
+        w.player.place(207, 112.8);
+      }
+      if (types(seen).includes('land')) break;
+    }
+    expect(Math.hypot(b.x - goal.x, b.z - goal.z)).toBeLessThan(0.3);
+  });
+
+  it('sends a ring from where he lands, and a pillar keeps it away', () => {
+    const { w, fight, steps } = hall();
+    const [p] = fight.pillars;
+    w.cheats.godMode = false;
+    const ringHits = (dx: number, dz: number): boolean => {
+      w.player.health = w.player.maxHealth;
+      w.player.place(p.x + dx, p.z + dz);
+      w.shocks.ring(w, p.x - 2, p.z, 10);
+      return types(steps(2)).includes('playerHurt');
+    };
+    expect(ringHits(2, 0)).toBe(false);
+    expect(ringHits(-2, 5)).toBe(true);
+    // Slower than a running hero.
+    expect(BOSS.ring.speed).toBeLessThan(PLAYER.runSpeed * 1.1);
+  });
+
+  it('pushes away whoever stands too close', () => {
+    const { w, steps, begin } = hall();
+    const b = begin();
+    w.cheats.godMode = false;
+    b.x = b.px = 207;
+    b.z = b.pz = 100;
+    w.player.place(207, 101.9);
+    force(b, MOVES.shove);
+    // The first string of blows can begin with something else.
+    const seen: SimEvent[] = [];
+    for (let i = 0; i < 90 && !doing(seen, 'strike', 'haftShove'); i++) {
+      if (b.attack?.id !== 'haftShove' && b.state === 'windup') force(b, MOVES.shove);
+      seen.push(...steps(STEP));
+    }
+    const z = w.player.z;
+    steps(0.5);
+    expect(w.player.z - z).toBeGreaterThan(0.8);
+  });
+
+  it('makes room for himself after a lot of damage', () => {
+    const { w, steps, begin } = hall();
+    const b = begin();
+    steps(9);
+    b.enter('approach');
+    b.cooldown = 1;
+    w.player.place(b.x, b.z + 2);
+    for (let i = 0; i < 4; i++) b.takeHit(w, b.maxHealth * 0.02, false, { ...HIT }, 0);
+    const seen = steps(0.5);
+    expect(doing(seen, 'windup', 'hop')).toBe(true);
+    const next = steps(1.4);
+    expect(Math.hypot(b.x - w.player.x, b.z - w.player.z)).toBeGreaterThan(3.5);
+    expect(next.some((e) => e.type === 'windup')).toBe(true);
+  });
+
+  it('throws dynamite that can be knocked back at him', () => {
+    const { w, steps, begin } = hall();
+    const b = begin();
+    b.x = b.px = 207;
+    b.z = b.pz = 100;
+    w.player.place(207, 106);
+    force(b, MOVES.hurl);
+    const seen = steps(2);
+    expect(seen.filter((e) => e.type === 'bombThrown').length).toBe(BOSS.bundles.count[0]);
+    w.bombs.clear();
+    w.bombs.throwAt(w, 207, 105.4, 207, 105.4);
+    const [bomb] = w.bombs.list;
+    steps(DYNAMITE.flight + 0.05);
+    const before = b.health;
+    b.x = b.px = 207;
+    b.z = b.pz = 101;
+    expect(w.bombs.strike(w, 207, 106, Math.PI, 2.5, -1, 1)).toBe(true);
+    expect(bomb.returned).not.toBeNull();
+    steps(0.6);
+    expect(b.health).toBeLessThan(before);
+  });
+
+  it('calls the dead of his shift, who leave together with him', () => {
+    const { w, fight, begin, steps } = hall();
+    const b = begin();
+    fight.callShift(w, 1);
+    expect(w.enemies.filter((e) => e !== b && e.def.kind === 'rat').length).toBe(BOSS.shift.count[1]);
+    for (let i = 0; i < 5; i++) fight.callShift(w, 1);
+    expect(w.enemies.length).toBeLessThanOrEqual(1 + BOSS.shift.most);
+    b.takeHit(w, 1e6, true, { ...HIT }, 0);
+    steps(0.1);
+    expect(w.enemies.every((e) => e.state === 'dead')).toBe(true);
+  });
+
+  it('turns at the wall and runs again in the last phase', () => {
+    const { w, steps, begin } = hall();
+    const b = begin();
+    wound(w, b, BOSS.phases[0] - 0.01);
+    steps(3);
+    wound(w, b, BOSS.phases[1] - 0.01);
+    const seen: SimEvent[] = [];
+    for (let i = 0; i < 24; i++) {
+      w.player.place(b.x > 207 ? 197 : 217, 104);
+      seen.push(...steps(0.5));
+    }
+    expect(doing(seen, 'windup', 'chargeAgain')).toBe(true);
   });
 
   it('sends one line through the ground, later three, and pillars stop them', () => {

@@ -16,6 +16,10 @@ export const MARK = {
   mire: 7,
   /** Reach of a supporter. */
   aura: 8,
+  /** A spider's web on the floor. */
+  web: 9,
+  /** Ice that lies there for a while. */
+  ice: 10,
 } as const;
 
 export interface MarkOptions {
@@ -118,10 +122,26 @@ export class GroundMarks {
                   float shape=smoothstep(1.,.78,d+(n1-.5)*.5); float env=smoothstep(0.,.05,uT)*smoothstep(1.,.86,uT);
                   float bubble=smoothstep(.09,.05,abs(length(fract(p*1.3+vec2(0.,uAge*.2))-.5)-.16-.08*sin(uAge*3.+uSeed)));
                   c=uColor*shape*env*(.16+smoothstep(.07,.0,w)*.75+bubble*.18+smoothstep(.7,1.,d)*.35)*uPower;
-                } else {
+                } else if(uKind<8.5){
                   float dash=step(.42,fract(ang*3.8197+uAge*.35)); float line=smoothstep(.022,.0,abs(d-.965))*dash;
                   float inner=smoothstep(.012,.0,abs(d-.915)); float env=smoothstep(0.,.6,uAge);
                   c=uColor*(line*1.3+inner*.45+smoothstep(.55,1.,d)*step(d,.98)*.1*(.8+.2*sin(uAge*2.2)))*env*uPower;
+                } else if(uKind<9.5){
+                  /* Threads from the middle to the rim, and between them arcs that sag. */
+                  float a=ang*1.7507+uSeed; float cell=fract(a)-.5; float wob=(n(vec2(floor(a),uSeed))-.5)*.16;
+                  float spoke=smoothstep(.03,.0,abs(cell+wob)*d);
+                  float sag=d*(1.+.22*cell*cell*4.)+(n(vec2(floor(a)*3.1,uSeed))-.5)*.05;
+                  float turn_=smoothstep(.13,.0,abs(fract(sag*6.5)-.5)*smoothstep(0.,.2,d)-.0);
+                  float hole=step(.16,h(vec2(floor(a),floor(sag*6.5)+uSeed)));
+                  float env=smoothstep(0.,.02,uT)*smoothstep(1.,.86,uT);
+                  c=uColor*(spoke*.9+turn_*hole*.62+smoothstep(.12,.0,d)*.8+.05)*smoothstep(1.,.93,sag)*env*uPower;
+                } else {
+                  float big=min(1.,uAge*3.2+.25); vec2 p=vUv*2.2+uSeed; float rag=f3(p*1.3);
+                  float shape=smoothstep(big,big-.09,d+(rag-.5)*.34);
+                  float w=abs(f3(p*1.15+7.)-.5); float w2=abs(f3(p*2.6)-.5);
+                  float env=smoothstep(1.,.82,uT);
+                  float rim=smoothstep(.2,.0,abs(d+(rag-.5)*.34-big+.07));
+                  c=uColor*shape*env*(.13+rag*.12+smoothstep(.022,.0,w)*.85+smoothstep(.016,.0,w2)*.3+rim*.42)*uPower;
                 }
                 gl_FragColor=vec4(c,1.);
               }`,

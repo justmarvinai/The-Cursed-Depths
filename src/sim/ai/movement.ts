@@ -111,7 +111,7 @@ export function steer(world: World, e: Enemy, dx: number, dz: number, dist: numb
     want.x /= l;
     want.z /= l;
   }
-  const k = damp(e.def.flying ? 5 : 9, dt);
+  const k = damp((e.def.flying ? 5 : 9) * e.grip(world), dt);
   e.vx += (want.x * speed - e.vx) * k;
   e.vz += (want.z * speed - e.vz) * k;
 }

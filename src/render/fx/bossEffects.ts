@@ -1,17 +1,20 @@
 import { ENEMIES } from '../../content/enemies.ts';
-import { BOSS } from '../../content/foreman.ts';
+import { BOSS, MOVES } from '../../content/foreman.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
 import type { BossView } from '../scene/bossView.ts';
-import { CURSE, DANGER, DUST, type Emitter, PALE, type Rgb, r, STEEL } from './emitter.ts';
+import { CURSE, DANGER, DUST, type Emitter, ICE, PALE, type Rgb, r, STEEL } from './emitter.ts';
+import type { FrostEffects } from './frostEffects.ts';
 import { MARK } from './groundMarks.ts';
+import { WardenEffects } from './wardenEffects.ts';
 
 const GOLD: Rgb = [4.6, 3.1, 1.1];
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
-/** Everything the Foreman does to the hall, and what happens to him. */
+/** Everything a boss does to the hall, and what happens to it. The moves of the Foreman are painted here as well. */
 export class BossEffects {
+  readonly warden: WardenEffects;
   private readonly fx: Emitter;
   private readonly view: BossView;
   /** How far each line of breaking ground has been drawn. */
@@ -19,22 +22,38 @@ export class BossEffects {
   private timer = 0;
   private steps = 0;
   private rung = 0;
+  /** Quarter turns of the whirl that have been drawn. */
+  private turned = 0;
+  /** How far each ring has been drawn. */
+  private readonly waves = new Map<number, number>();
   private fallen = false;
   private shaken = 0;
 
-  constructor(fx: Emitter, view: BossView) {
+  constructor(fx: Emitter, view: BossView, frost: FrostEffects) {
     this.fx = fx;
     this.view = view;
+    this.warden = new WardenEffects(fx, view, frost);
+  }
+
+  /** What stone and steel throw up here. */
+  private get spark(): Rgb {
+    return this.fx.frozen ? ICE : STEEL;
   }
 
   clear(): void {
     this.drawn.clear();
+    this.waves.clear();
     this.view.clear();
+    this.warden.clear();
     this.fallen = false;
   }
 
   /** The warnings on the floor. */
   windup(e: EventOf<'windup'>, world: World): void {
+    if (e.kind === 'frostWarden') {
+      this.warden.windup(e, world);
+      return;
+    }
     const { marks } = this.fx;
     const body = world.enemies.find((n) => n.id === e.enemy);
     const a = ENEMIES[e.kind].attacks.find((n) => n.id === e.attack);
@@ -43,15 +62,17 @@ export class BossEffects {
     const angle = body.facing;
     if (a.kind === 'line') {
       const phase = world.realm?.bosses.find((b) => b.body === body)?.body?.phase ?? 0;
-      const { half, length, spread } = BOSS.line;
-      for (const off of phase === 0 ? [0] : [-spread, 0, spread])
+      const { half, length } = BOSS.line;
+      for (const off of (a.id === 'groundSlam' ? BOSS.gaps : BOSS.fan)[phase])
         marks.add(MARK.lane, e.x, e.z, half, e.duration, DANGER, {
           angle,
           offset: off,
           length: length / 2,
           owner,
         });
-    } else if (a.kind === 'charge')
+    } else if (a.kind === 'spin')
+      marks.add(MARK.sector, e.x, e.z, a.reach, e.duration, DANGER, { owner, power: 1.1 });
+    else if (a.kind === 'charge')
       marks.add(MARK.lane, e.x, e.z, BOSS.run.reach, e.duration, DANGER, {
         angle,
         length: 13,
@@ -69,6 +90,10 @@ export class BossEffects {
   }
 
   strike(e: EventOf<'strike'>): void {
+    if (e.kind === 'frostWarden') {
+      this.warden.strike(e);
+      return;
+    }
     const { fx } = this;
     const { marks, lights, camera } = fx;
     const ahead = (d: number): [number, number] => [e.x + dirX(e.facing) * d, e.z + dirZ(e.facing) * d];
@@ -106,10 +131,36 @@ export class BossEffects {
         for (let i = 0; i < 9; i++)
           this.view.burst(e.x + dirX(i * 0.7) * 2.1, e.z + dirZ(i * 0.7) * 2.1, i * 0.7, r(0.5, 0.8));
         break;
+      case 'haftShove': {
+        const [x, z] = ahead(1.7);
+        fx.sparks(x, 1.5, z, e.facing, 0.7, 14, 8, STEEL);
+        fx.dust(x, 0.1, z, 7, 0.4, 2.4, 0.4, DUST, 0.5, 0.8);
+        marks.add(MARK.ring, x, z, 1.5, 0.3, 0xff9050, { power: 0.9 });
+        camera.shake(0.3);
+        break;
+      }
+      case 'bossLeap':
+      case 'hop':
+        fx.dust(e.x, 0.05, e.z, e.attack === 'hop' ? 10 : 24, 0.7, 2.8, 0.5, DUST, 0.6, 1.1);
+        marks.add(MARK.crack, e.x, e.z, e.attack === 'hop' ? 0.9 : 1.6, 9, 0x0c090b);
+        fx.chunks(fx.debris, e.x, 0.2, e.z, r(0, 6), e.attack === 'hop' ? 4 : 10, 3.6, 0.8);
+        camera.shake(e.attack === 'hop' ? 0.15 : 0.4);
+        break;
+      case 'whirl':
+        this.turned = 0;
+        fx.dust(e.x, 0.05, e.z, 16, 1, 3, 0.5, DUST, 0.6, 1.1);
+        camera.shake(0.3);
+        break;
+      case 'groundSlam': {
+        const [x, z] = ahead(2.6);
+        this.crash(x, z, 1.6, e.facing);
+        break;
+      }
       case 'bell':
         this.rung = 0;
         break;
       case 'charge':
+      case 'chargeAgain':
         fx.dust(e.x, 0.05, e.z, 18, 0.8, 2.8, 0.6, DUST, 0.6, 1.2);
         camera.shake(0.3);
         break;
@@ -155,17 +206,34 @@ export class BossEffects {
         fx.dust(e.x, 0.1, e.z, 9, 0.5, 2, 0.45, DUST, 0.55, 1);
         fx.chunks(fx.debris, e.x, 0.3, e.z, r(0, 6), 5, 3.6, 0.8);
         break;
+      case 'ring':
+        marks.add(MARK.ring, e.x, e.z, BOSS.ring.reach * 1.06, BOSS.ring.reach / BOSS.ring.speed, 0xff6a38, {
+          power: 2.4,
+        });
+        break;
+      case 'land':
+        if (e.kind === 'frostWarden') this.warden.handle(e);
+        if (e.kind !== 'foreman') break;
+        this.crash(e.x + dirX(e.facing) * 1.2, e.z + dirZ(e.facing) * 1.2, 2.3, e.facing);
+        break;
       case 'pillar':
         for (const y of [0.6, 1.4, 2.2, 3]) {
           fx.dust(e.x, y, e.z, 14, 0.6, 2.8, 0.7, DUST, 0.65, 1.7);
           fx.chunks(fx.debris, e.x, y, e.z, e.angle, 6, 5, 1);
         }
-        fx.sparks(e.x, 1.2, e.z, e.angle, 1.2, 40, 11, STEEL);
-        marks.add(MARK.crack, e.x, e.z, 1.7, 30, 0x0c090b);
-        lights.flash(e.x, 1.6, e.z, 0xffc890, 34, 0.45);
+        fx.sparks(e.x, 1.2, e.z, e.angle, 1.2, 40, 11, this.spark);
+        if (fx.frozen) this.warden.handle(e);
+        marks.add(MARK.crack, e.x, e.z, 1.7, 30, fx.frozen ? 0x18303e : 0x0c090b);
+        lights.flash(e.x, 1.6, e.z, fx.frozen ? 0xa0dcff : 0xffc890, 34, 0.45);
         camera.shake(1);
         camera.hit(0.05);
         this.shaken = 1.6;
+        break;
+      case 'iceBurst':
+      case 'bareIce':
+      case 'gale':
+      case 'pillarWorn':
+        this.warden.handle(e);
         break;
       case 'graveSeal':
         fx.motes(e.x, 0.8, e.z, 90, 0.6, 2.4, CURSE, 2, 0.07);
@@ -209,27 +277,32 @@ export class BossEffects {
     const { fx, view } = this;
     for (const s of world.shocks.list) {
       let far = this.drawn.get(s.id) ?? s.far;
+      // A small crack throws up small stones.
+      const size = s.shape.half / BOSS.line.half;
       for (; far < s.far; far += 0.52) {
-        const side = r(-0.42, 0.42);
+        const side = r(-0.42, 0.42) * size;
         const x = s.x + dirX(s.angle) * far + dirZ(s.angle) * side;
         const z = s.z + dirZ(s.angle) * far - dirX(s.angle) * side;
-        view.burst(x, z, s.angle, r(0.6, 1.05));
+        view.burst(x, z, s.angle, r(0.6, 1.05) * size ** 1.6);
         fx.dust(x, 0.05, z, 3, 0.4, 1.4, 0.42, DUST, 0.55, 0.9);
-        fx.sparks(x, 0.2, z, s.angle, 1.6, 3, 6, STEEL);
+        fx.sparks(x, 0.2, z, s.angle, 1.6, 3, 6, this.spark);
         if (Math.floor(far / 0.52) % 3 === 0) {
-          fx.marks.add(MARK.crack, x, z, 0.95, 9, 0x0c090b);
+          fx.marks.add(MARK.crack, x, z, 0.95, 9, fx.frozen ? 0x18303e : 0x0c090b);
           fx.chunks(fx.debris, x, 0.2, z, s.angle, 2, 4, 0.8);
         }
       }
       this.drawn.set(s.id, far);
-      fx.camera.shake(dt * 1.4);
+      fx.camera.shake(dt * 1.4 * size ** 3);
     }
+    this.runRings(world);
+    this.warden.storm(world, dt);
     this.shaken = Math.max(0, this.shaken - dt);
     if (this.shaken > 0) fx.camera.shake(dt * 1.6);
 
     const fight = world.realm?.bosses.find((b) => b.body !== null);
     const body = fight?.body;
     if (!fight || !body) return;
+    const giant = body.def.kind === 'foreman';
     if (footfalls !== this.steps) {
       this.steps = footfalls;
       const run = body.attack?.kind === 'charge' && body.state === 'attack';
@@ -237,8 +310,9 @@ export class BossEffects {
       const near = Math.hypot(body.x - world.player.x, body.z - world.player.z) < 14;
       if (near && fight.active) fx.camera.shake(run ? 0.22 : 0.1);
     }
+    if (giant && body.state === 'attack' && body.attack?.kind === 'spin') this.whirl(body);
     // Rings of sound around the bell
-    if (body.state === 'attack' && body.attack?.kind === 'call') {
+    if (giant && body.state === 'attack' && body.attack?.kind === 'call') {
       const n = Math.floor(body.t / 0.1) + 1;
       if (n > this.rung && n < 6) {
         this.rung = n;
@@ -254,7 +328,7 @@ export class BossEffects {
         );
       }
     }
-    if (body.state === 'dead') {
+    if (giant && body.state === 'dead') {
       if (!this.fallen && body.t > 2.2) {
         this.fallen = true;
         const x = body.x + dirX(body.facing) * 1.6;
@@ -268,7 +342,7 @@ export class BossEffects {
     if (this.timer < 0.05) return;
     this.timer = 0;
     if (body.state === 'dead') {
-      if (body.t > 2.2 && body.t < 6.2) {
+      if (giant && body.t > 2.2 && body.t < 6.2) {
         const along = r(0, 2.8);
         fx.motes(
           body.x + dirX(body.facing) * along,
@@ -300,6 +374,7 @@ export class BossEffects {
           0.09,
         );
     }
+    if (!giant) return;
     if (body.phase > 0 && Math.random() < 0.3 + body.phase * 0.25)
       fx.motes(
         body.x,
@@ -314,6 +389,49 @@ export class BossEffects {
       );
     if (body.state === 'idle' && Math.random() < 0.2)
       fx.motes(body.x, 1.8, body.z, 1, 0.7, 0.5, PALE, 1.2, 0.03);
+  }
+
+  /** Stones jump up all around where the wave runs through. */
+  private runRings(world: World): void {
+    const { fx, view } = this;
+    for (const s of world.shocks.rings) {
+      let far = this.waves.get(s.id) ?? s.far;
+      for (; far < s.far; far += 0.62) {
+        const n = Math.round(6 + far * 4.5);
+        const turn = r(0, 6.28);
+        for (let i = 0; i < n; i++) {
+          const a = turn + (i / n) * 6.28;
+          const x = s.x + dirX(a) * far;
+          const z = s.z + dirZ(a) * far;
+          view.burst(x, z, a, r(0.42, 0.7), 0.55);
+          if (i % 2) fx.dust(x, 0.05, z, 1, 0.2, 1.1, 0.36, DUST, 0.5, 0.6);
+          if (i % 3 === 0) fx.sparks(x, 0.15, z, a, 0.8, 1, 5, STEEL);
+        }
+        fx.camera.shake(0.05);
+      }
+      this.waves.set(s.id, far);
+    }
+    for (const id of this.waves.keys())
+      if (!world.shocks.rings.some((s) => s.id === id)) this.waves.delete(id);
+  }
+
+  /** The head of the hammer draws a circle of dust and sparks around him. */
+  private whirl(body: { x: number; z: number; t: number }): void {
+    const { fx } = this;
+    const n = Math.floor(body.t / (BOSS.spin.turn / 4)) + 1;
+    if (n <= this.turned) return;
+    this.turned = n;
+    const reach = MOVES.whirl.reach - 0.3;
+    for (let i = 0; i < 4; i++) {
+      const a = -n * 1.571 + i * 0.4;
+      const x = body.x + dirX(a) * reach;
+      const z = body.z + dirZ(a) * reach;
+      fx.dust(x, 0.05, z, 2, 0.3, 2.2, 0.42, DUST, 0.5, 0.8);
+      fx.sparks(x, 0.9, z, a - 1.57, 0.4, 3, 8, STEEL);
+    }
+    if (n % 2)
+      fx.marks.add(MARK.ring, body.x, body.z, MOVES.whirl.reach * 1.12, 0.42, 0xff5a30, { power: 1.5 });
+    fx.camera.shake(0.09);
   }
 
   /** The hammer hits the crystal while he works. */

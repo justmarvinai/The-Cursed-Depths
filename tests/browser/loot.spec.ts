@@ -62,6 +62,24 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
   await page.keyboard.press('KeyI');
   await playing(page);
 
+  // Every time the bag is opened the hero stands in it again, in a picture of the right size.
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('KeyI');
+    await expect(sheet).toBeVisible();
+    const sharp = () =>
+      page.locator('canvas[title]').evaluate((c: HTMLCanvasElement) => {
+        const middle = c
+          .getContext('2d')
+          ?.getImageData(c.width * 0.35, c.height * 0.3, c.width * 0.3, 1).data;
+        const light = Math.max(...(middle ?? [0]).filter((_, k) => k % 4 !== 3));
+        // The lowest quality paints a little less. A canvas that was forgotten is only half as high.
+        return c.width > c.clientWidth * 0.85 && c.height > c.clientHeight * 0.85 && light > 90;
+      });
+    await expect.poll(sharp, { timeout: 20_000 }).toBe(true);
+    await page.keyboard.press('KeyI');
+    await playing(page);
+  }
+
   await page.reload({ waitUntil: 'commit' });
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: 60_000 });
   await playing(page);

@@ -27,11 +27,16 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   camp: { keys: ['interact'], stays: 8, read: true },
   map: { keys: ['map'], stays: 7, read: true },
   inventory: { keys: ['inventory'], stays: 9, read: true },
+  cold: { keys: [], stays: 6, read: true },
+  struggle: { keys: ['dash'], stays: 2.5, urgent: true },
+  plates: { keys: ['heavy'], stays: 7, urgent: true, read: true },
 };
 const IDS = Object.keys(LESSONS) as LessonId[];
 
 /** Metres. */
-const NEAR = { boards: 3.6, enemy: 6.5, camp: 5, blow: 4.6 };
+const NEAR = { boards: 3.6, enemy: 6.5, camp: 5, blow: 4.6, plates: 4 };
+/** This much cold can be felt. */
+const COLD = 0.42;
 const VERSION = 1;
 
 /** Teaches one thing at a time, when it is needed, and never again once it has been done. */
@@ -110,6 +115,13 @@ export class Lessons {
       case 'block':
         this.show('block');
         break;
+      case 'heroFrozen':
+        this.show('struggle');
+        break;
+      case 'struggle':
+      case 'heroThawed':
+        this.learn('struggle');
+        break;
       case 'lootTaken':
         this.show('inventory');
         break;
@@ -142,7 +154,12 @@ export class Lessons {
     }
     if (!realm && !prologue) return;
     if (p.health < p.maxHealth * 0.5 && p.potions > 0 && p.state !== 'dead') this.show('potion');
+    if (
+      world.enemies.some((e) => e.plates > 0 && e.engaged && Math.hypot(e.x - p.x, e.z - p.z) < NEAR.plates)
+    )
+      this.show('plates');
     if (this.now || this.pause > 0) return;
+    if (p.chill.value > COLD) this.show('cold');
     if (prologue) {
       if (this.show('move')) this.walked = 0;
       if (

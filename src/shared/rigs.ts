@@ -162,6 +162,144 @@ export const FOREMAN: HumanProportions = {
   foot: [0.215, 0.1, -0.02],
 };
 
+/** Wide shoulders, long arms, bent over his machine. */
+export const DRILLER: HumanProportions = {
+  hips: [0, 0.9, 0],
+  spine: [0, 1.03, 0.01],
+  chest: [0, 1.23, 0.03],
+  head: [0, 1.49, 0.13],
+  arm: [0.31, 1.42, 0.02],
+  elbow: [0.5, 1.13, 0],
+  hand: [0.62, 0.85, 0.08],
+  leg: [0.14, 0.87, 0],
+  knee: [0.17, 0.48, 0.025],
+  foot: [0.18, 0.1, -0.02],
+};
+
+/** An old woman, small and thin, with her head far in front. */
+export const DOWSER: HumanProportions = {
+  hips: [0, 0.86, 0],
+  spine: [0, 0.97, 0],
+  chest: [0, 1.13, 0.03],
+  head: [0, 1.36, 0.13],
+  arm: [0.17, 1.27, 0.03],
+  elbow: [0.31, 1.03, 0.01],
+  hand: [0.42, 0.81, 0.07],
+  leg: [0.09, 0.83, 0],
+  knee: [0.1, 0.46, 0.02],
+  foot: [0.105, 0.085, -0.02],
+};
+
+export interface SpiderProportions {
+  /** Height of the body above the ground. */
+  body: number;
+  /** Distance of hips, knees and feet from the middle, and the height of the knees. */
+  hip: number;
+  knee: readonly [number, number];
+  foot: number;
+}
+/** Direction of each pair of legs, in degrees from straight ahead. */
+export const SPIDER_LEGS = [38, 72, 106, 144] as const;
+
+/** Body, belly, head, two jaws, then for each side four legs of two parts. */
+export function spiderRig(name: string, p: SpiderProportions): Rig {
+  const bones: { name: string; at: V3 }[] = [
+    { name: 'body', at: [0, p.body, 0] },
+    { name: 'belly', at: [0, p.body + 0.02, -0.12] },
+    { name: 'head', at: [0, p.body - 0.01, 0.13] },
+    { name: 'jawR', at: [-0.035, p.body - 0.03, 0.2] },
+    { name: 'jawL', at: [0.035, p.body - 0.03, 0.2] },
+  ];
+  for (const side of [-1, 1])
+    SPIDER_LEGS.forEach((deg, i) => {
+      const a = (deg * Math.PI) / 180;
+      const [sx, cz] = [Math.sin(a) * side, Math.cos(a)];
+      const tag = `${side < 0 ? 'R' : 'L'}${i}`;
+      bones.push(
+        { name: `leg${tag}`, at: [sx * p.hip, p.body - 0.01, cz * p.hip] },
+        { name: `shin${tag}`, at: [sx * p.knee[0], p.knee[1], cz * p.knee[0]] },
+      );
+    });
+  return { name, bones };
+}
+
+export const CRAWLER: SpiderProportions = { body: 0.3, hip: 0.13, knee: [0.4, 0.5], foot: 0.68 };
+
+// ---- The Frost Caverns
+
+/** A handful of snow with teeth. */
+export const FROSTLING: HumanProportions = {
+  hips: [0, 0.37, 0],
+  spine: [0, 0.43, 0],
+  chest: [0, 0.52, 0.005],
+  head: [0, 0.64, 0.03],
+  arm: [0.135, 0.58, 0],
+  elbow: [0.225, 0.45, -0.01],
+  hand: [0.29, 0.33, 0.04],
+  leg: [0.075, 0.35, 0],
+  knee: [0.092, 0.2, 0.02],
+  foot: [0.1, 0.07, -0.01],
+};
+
+/** A patient man in furs. */
+export const HUNTER: HumanProportions = {
+  hips: [0, 0.97, 0],
+  spine: [0, 1.09, 0.01],
+  chest: [0, 1.28, 0.02],
+  head: [0, 1.56, 0.06],
+  arm: [0.225, 1.46, 0.01],
+  elbow: [0.4, 1.2, -0.01],
+  hand: [0.52, 0.95, 0.06],
+  leg: [0.11, 0.94, 0],
+  knee: [0.13, 0.52, 0.02],
+  foot: [0.14, 0.1, -0.02],
+};
+
+/** More glacier than man: no neck, shoulders like a gate, hands that nearly reach the ground. */
+export const GOLEM: HumanProportions = {
+  hips: [0, 0.8, 0],
+  spine: [0, 0.95, 0.02],
+  chest: [0, 1.2, 0.04],
+  head: [0, 1.44, 0.24],
+  arm: [0.46, 1.42, 0.02],
+  elbow: [0.66, 1.02, 0],
+  hand: [0.76, 0.62, 0.1],
+  leg: [0.21, 0.76, 0],
+  knee: [0.25, 0.42, 0.03],
+  foot: [0.27, 0.12, -0.02],
+};
+
+/** A thin woman without feet. */
+export const WRAITH: HumanProportions = {
+  hips: [0, 0.98, 0],
+  spine: [0, 1.1, 0],
+  chest: [0, 1.29, 0.01],
+  head: [0, 1.57, 0.04],
+  arm: [0.17, 1.47, 0],
+  elbow: [0.33, 1.2, -0.02],
+  hand: [0.47, 0.96, 0.05],
+  leg: [0.08, 0.95, 0],
+  knee: [0.09, 0.53, 0.02],
+  foot: [0.1, 0.1, -0.02],
+};
+
+/** The second boss. Tall and upright: somebody who has stood guard for a very long time. */
+export const WARDEN: HumanProportions = {
+  hips: [0, 1.02, 0],
+  spine: [0, 1.15, 0.005],
+  chest: [0, 1.36, 0.015],
+  head: [0, 1.66, 0.045],
+  arm: [0.25, 1.55, 0.005],
+  elbow: [0.42, 1.27, -0.01],
+  hand: [0.535, 1.0, 0.06],
+  leg: [0.115, 0.99, 0],
+  knee: [0.135, 0.55, 0.02],
+  foot: [0.145, 0.1, -0.02],
+};
+
+/** Long thin legs, the body high above the ice. */
+export const WEAVER: SpiderProportions = { body: 0.44, hip: 0.12, knee: [0.47, 0.78], foot: 0.84 };
+
 /** An old miner. Most of the time he sits. */
 export const ODO: HumanProportions = {
   hips: [0, 0.9, 0],
@@ -211,6 +349,15 @@ export const RIGS = {
   timberGuard: humanRig('timberGuard', GUARD),
   foreman: humanRig('foreman', FOREMAN),
   lanternBearer: humanRig('lanternBearer', LANTERN),
+  driller: humanRig('driller', DRILLER),
+  dowser: humanRig('dowser', DOWSER),
+  crawler: spiderRig('crawler', CRAWLER),
+  frostling: humanRig('frostling', FROSTLING),
+  frostHunter: humanRig('frostHunter', HUNTER),
+  frostGolem: humanRig('frostGolem', GOLEM),
+  frostWraith: humanRig('frostWraith', WRAITH),
+  frostWarden: humanRig('frostWarden', WARDEN),
+  frostSpider: spiderRig('frostSpider', WEAVER),
   trader: humanRig('trader', TRADER),
   odo: humanRig('odo', ODO),
   karin: humanRig('karin', KARIN),

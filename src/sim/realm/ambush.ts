@@ -2,7 +2,7 @@ import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { AmbushSpot } from '../../content/map.ts';
 import { XP } from '../../content/progress.ts';
-import { AMBUSH } from '../../content/realm.ts';
+import { AMBUSH, HORDE } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
 import { gainXp } from '../items/actions.ts';
 import { planEncounter } from '../run/encounter.ts';
@@ -96,8 +96,10 @@ export class Ambush {
   private plan(world: World): void {
     const { spot } = this;
     const last = this.wave === spot.waves.length - 1;
+    const crowd = HORDE.waves(this.depth);
     const groups = planEncounter(this.rng, {
-      budget: spot.waves[this.wave],
+      budget: spot.waves[this.wave] * crowd,
+      crowd,
       kinds: spot.kinds,
       elite: (spot.elite ?? false) && last,
     });

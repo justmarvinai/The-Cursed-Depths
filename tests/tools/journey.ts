@@ -1,12 +1,15 @@
 import { Bot } from '../../src/app/bot.ts';
+import { UPGRADES, type Upgrade } from '../../src/content/realm.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import type { Fallen } from '../../src/sim/items/loot.ts';
-import { STEP, type World } from '../../src/sim/world.ts';
+import { openLayer } from '../../src/sim/realm/layers.ts';
+import { STEP, World } from '../../src/sim/world.ts';
 import type { Style } from './styles.ts';
 
 /** Size of one square of the walking map, in metres. */
 const CELL = 0.5;
 const CLEAR = 0.6;
+const NARROW = 0.44;
 
 /** The way through the mine, roughly as a player would find it. */
 export const ROUTE = [
@@ -49,6 +52,69 @@ export const ROUTE = [
   'exit',
 ] as const;
 
+/** The way through the Frost Caverns. */
+export const FROST_ROUTE = [
+  'chest-landing-west',
+  'keep-mitten',
+  'crack-landing',
+  'chest-landing-secret',
+  'camp-landing',
+  'chest-gallery-north',
+  'keep-cup',
+  'chest-gallery-low',
+  'camp-expedition',
+  'chest-expedition-tent',
+  'keep-diary',
+  'crack-expedition',
+  'chest-expedition-secret',
+  'camp-expedition',
+  'chest-lake-bank',
+  'keep-skate',
+  'seal-lake',
+  'chest-lake-seal',
+  'gate-lake',
+  'camp-glass',
+  'chest-glass-north',
+  'chest-glass-south',
+  'keep-harmonica',
+  'camp-glass',
+  'chest-web-south',
+  'chest-web-larder',
+  'keep-goggles',
+  'seal-web',
+  'chest-web-seal',
+  'gate-web',
+  'chest-shift-east',
+  'keep-tag',
+  'chest-shift-west',
+  'camp-breath',
+  'chest-breath-south',
+  'keep-compass',
+  'seal-breath',
+  'chest-breath-seal',
+  'camp-quarry',
+  'chest-quarry-east',
+  'chest-quarry-south',
+  'keep-portrait',
+  'crack-quarry',
+  'chest-quarry-secret',
+  'gate-warden',
+  'camp-warden',
+  'boss-warden',
+  'grave-warden',
+  'gate-grave-2',
+  'exit',
+] as const;
+export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE];
+
+/** The same hero, one layer deeper. */
+export function deeper(world: World): World {
+  const to = openLayer(world.layer + 1);
+  if (!world.realm) throw new Error('no realm');
+  const run = world.realm.elsewhere(world, to);
+  return new World(run.seed, to.map, to.field, run);
+}
+
 export interface Leg {
   goal: string;
   deaths: number;
@@ -68,6 +134,7 @@ export class Traveller {
   private goalX = 0;
   private goalZ = 0;
   private breaking = false;
+  private down = false;
   private stuck = 0;
   private lastX = 0;
   private lastZ = 0;
@@ -108,7 +175,7 @@ export class Traveller {
   private done(id: string): boolean {
     const { realm } = this.world;
     if (!realm) return true;
-    if (id === 'exit') return realm.finished;
+    if (id === 'exit') return this.down;
     if (id.startsWith('boss')) return realm.bosses.some((b) => b.record.won);
     if (id.startsWith('grave')) return realm.bosses.some((b) => b.record.taken);
     if (id.startsWith('camp'))
@@ -136,15 +203,17 @@ export class Traveller {
           far[r * cols + c] = 0;
           queue.push(r * cols + c);
         }
-    for (let i = 0; i < queue.length; i++) {
-      const q = queue[i];
-      for (const j of [q - 1, q + 1, q - cols, q + cols]) {
-        if (j < 0 || j >= far.length || far[j] < 1e9) continue;
-        if (world.field.distance((j % cols) * CELL, Math.floor(j / cols) * CELL) < CLEAR) continue;
-        far[j] = far[q] + 1;
-        queue.push(j);
+    // First the wide ways. Narrow gaps lead out to them, never into them.
+    for (const room of [CLEAR, NARROW])
+      for (let i = 0; i < queue.length; i++) {
+        const q = queue[i];
+        for (const j of [q - 1, q + 1, q - cols, q + cols]) {
+          if (j < 0 || j >= far.length || far[j] < 1e9) continue;
+          if (world.field.distance((j % cols) * CELL, Math.floor(j / cols) * CELL) < room) continue;
+          far[j] = far[q] + 1;
+          queue.push(j);
+        }
       }
-    }
   }
 
   private step(): void {
@@ -243,6 +312,12 @@ export class Traveller {
     this.tried = 0;
   }
 
+  /** Spends the gold at a fire, as everybody does. */
+  spend(): void {
+    const { world } = this;
+    for (const u of Object.keys(UPGRADES) as Upgrade[]) while (world.realm?.buy(world, u));
+  }
+
   /** Goes to one goal. Wakes up at the last fire after every death. */
   visit(id: string, seconds = 400): Leg {
     const { world } = this;
@@ -287,7 +362,7 @@ export class Traveller {
       }
       this.style?.look(world);
       this.onStep(world);
-      world.drainEvents();
+      if (world.drainEvents().some((e) => e.type === 'descend')) this.down = true;
       const now = realm.gates.map((g) => g.done).join();
       if (now !== closed) {
         closed = now;

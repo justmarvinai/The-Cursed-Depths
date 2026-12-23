@@ -24,11 +24,15 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     extra += v;
     if (!main || v > stats.elements[main]) main = el;
   }
+  // Halvar's blade falls on everybody who cannot defend themselves.
+  const helpless = e.status.frozen > 0 || e.state === 'stagger';
+  const avalanche = helpless && stats.powers.has('halvars-avalanche') ? POWERS.avalanche.damage : 0;
   let base =
     stats.hit *
     a.damage *
     share *
     (1 + kind + bonus) *
+    (1 + avalanche) *
     (1 + (e.elite ? stats.eliteDamage : 0)) *
     (1 + extra) *
     spread *

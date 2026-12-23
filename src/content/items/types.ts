@@ -63,7 +63,17 @@ export type UniqueId =
   | 'foremans-maul'
   | 'canarys-cage'
   | 'miners-last-lamp'
-  | 'powdermans-trousers';
+  | 'powdermans-trousers'
+  | 'wardens-vigil'
+  | 'winterheart'
+  | 'lunds-cleats'
+  | 'pale-gloves'
+  | 'halvars-avalanche'
+  | 'ember-flask'
+  | 'silkwalkers'
+  | 'colossus-plate'
+  | 'frost-amulet'
+  | 'blade-of-the-gale';
 
 /** One found piece. Plain data, so it can be saved as it is. */
 export interface Item {

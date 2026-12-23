@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { ELITE_MODIFIERS } from '../content/elites.ts';
 import { ENEMIES, type EnemyKind } from '../content/enemies.ts';
+import { baseOf } from '../content/items/bases.ts';
 import { type BaseId, type Item, RARITIES } from '../content/items/types.ts';
+import { UNIQUES } from '../content/items/uniques.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
 import { HeroActor } from '../render/characters/heroActor.ts';
+import { WardenActor } from '../render/characters/wardenActor.ts';
 import { createReflections } from '../render/environment.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
-import { ModelLibrary } from '../render/models/library.ts';
+import { ModelLibrary, TREASURES } from '../render/models/library.ts';
 import { groundHeight } from '../render/scene/ground.ts';
 import { CORPSE_TIME } from '../sim/entities/enemy.ts';
 import { RoomField } from '../sim/room/field.ts';
@@ -26,7 +29,9 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.3;
   const library = new ModelLibrary();
-  await library.load();
+  await library.need(1);
+  await library.need(TREASURES);
+  await library.need(2);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1d1a1c);
@@ -67,12 +72,20 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     const actor = new HeroActor(library, detail);
     scene.add(actor.group);
     const rarity = RARITIES.find((r) => r === params.get('rarity')) ?? 'uncommon';
-    const piece = (base: string): Item => ({ id: 1, base: base as BaseId, rarity, level: 1, affixes: [] });
+    // `level=11` shows pieces from the ice.
+    const level = Number(params.get('level') ?? 1);
+    const piece = (base: string): Item => ({ id: 1, base: base as BaseId, rarity, level, affixes: [] });
     const weapon = params.get('weapon');
     if (weapon) player.gear.worn.weapon = piece(weapon);
     const wear = params.get('wear');
     for (const slot of ['helmet', 'chest', 'gloves', 'trousers', 'boots'] as const)
       if (wear) player.gear.worn[slot] = wear === 'none' ? null : piece(`${wear}-${slot}`);
+    // `uniques=pale-gloves,colossus-plate` puts them on over everything else.
+    for (const u of UNIQUES.filter((q) => params.get('uniques')?.split(',').includes(q.id))) {
+      const { slot } = baseOf(u.base);
+      if (slot !== 'accessory')
+        player.gear.worn[slot] = { ...piece(u.base), rarity: 'legendary', unique: u.id };
+    }
     player.refresh();
     const attack = [...player.weapon.combo, player.weapon.heavy].find((a) => a.id === clip);
     const walking = params.has('speed') && attack !== undefined;
@@ -142,6 +155,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     if (!known) throw new Error(`Unknown enemy "${kind}"`);
     const actor = createEnemyActor(known, library, detail);
     scene.add(actor.group);
+    if (actor instanceof WardenActor) actor.bare = params.has('bare');
     const elite = ELITE_MODIFIERS.find((m) => m === params.get('elite'));
     const e = world.spawn(known, 0, 0, elite ? { elite } : {});
     const broken = clip === 'broken' && e.def.guard;

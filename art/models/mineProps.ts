@@ -723,8 +723,26 @@ const pebble = (name: string, seed: number): Sculpt => {
   return done(name, s, [-0.12, -0.08, -0.12], [0.12, 0.12, 0.12], 0.014, 90);
 };
 
+/** A splinter of the floor that jumps up where the ground breaks. Seen by the hundred, so it has to be light. */
+function fang(): Sculpt {
+  const s = new Sculptor();
+  const r = new Rng(31, 4);
+  let body: Shape = ellipsoid([0, -0.1, 0], [0.42, 0.75, 0.38]);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + r.range(-0.3, 0.3);
+    body = intersect(body, halfSpace([Math.sin(a), r.range(0.3, 0.5), Math.cos(a)], r.range(0.2, 0.27)));
+  }
+  s.layer(M.stone, { relief: (x, y, z) => fbm(x * 9, y * 5, z * 9, 3) * 0.05, reliefMax: 0.05 }).add(
+    body,
+    undefined,
+    0,
+  );
+  return done('fang', s, [-0.5, -0.95, -0.5], [0.5, 0.8, 0.5], 0.05, 130);
+}
+
 export const MODELS = {
   sleeper,
+  fang,
   pebbleA: () => pebble('pebbleA', 5),
   pebbleB: () => pebble('pebbleB', 12),
   pebbleC: () => pebble('pebbleC', 23),

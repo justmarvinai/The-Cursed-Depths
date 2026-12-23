@@ -27,6 +27,10 @@ export interface Style {
   rocks: number;
   /** Metres between two signs of the missing workers. */
   traces: number;
+  /** Metres between two people in the ice, between two webs, and whether icicles stand instead of rocks. */
+  tombs?: number;
+  webs?: number;
+  spires?: boolean;
 }
 
 /** One place of the world. All positions count from its centre. */
@@ -49,6 +53,11 @@ export interface PlacePlan {
   spikes?: readonly Spot[];
   kegs?: readonly Spot[];
   rockfall?: readonly (readonly [number, number, number])[];
+  /** Slippery ground. */
+  ice?: readonly Carve[];
+  /** Cracks that breathe ice, and spears in the walls: x, z and direction in degrees. */
+  vents?: readonly (readonly [number, number, number])[];
+  spears?: readonly (readonly [number, number, number])[];
   camps?: readonly CampSpot[];
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];

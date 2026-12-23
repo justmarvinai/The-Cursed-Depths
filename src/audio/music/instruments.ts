@@ -14,7 +14,7 @@ import {
   tone,
   whiteNoise,
 } from '../dsp.ts';
-import { BELL, click, knock, STEEL, thud } from '../parts.ts';
+import { BELL, click, GLASS, knock, STEEL, thud } from '../parts.ts';
 
 type Random = () => number;
 
@@ -143,7 +143,7 @@ export const INSTRUMENTS = {
   },
   /** Short bows that push forward. */
   bows: {
-    notes: [38, 43, 48, 53, 58],
+    notes: [38, 43, 48, 53, 58, 65],
     variants: 2,
     held: false,
     gain: 0.42,
@@ -271,6 +271,73 @@ export const INSTRUMENTS = {
       for (let i = 0; i < 3; i++)
         mix(out, pluck(ring(0.12, 2300 + r() * 2200, STEEL, 0.07, r, 0.6), 0.0005, 0.07), 0.6, i * 0.016);
       return mix(out, pluck(filter(whiteNoise(0.1, r), 'high', 5200), 0.001, 0.05), 0.5);
+    },
+  },
+  /** Wet fingers on the rims of glasses. No beginning, no end, and never warm. */
+  glass: {
+    notes: [62, 69, 76],
+    variants: 1,
+    held: true,
+    gain: 0.2,
+    echo: 0.95,
+    rise: 1.6,
+    fall: 2.2,
+    make: (r, note) => {
+      const f = hertz(note);
+      const out = silence(4.8);
+      for (const [k, g] of [
+        [1, 1],
+        [1.0023, 0.7],
+        [2.003, 0.22],
+        [3.01, 0.1],
+        [4.98, 0.03],
+      ]) {
+        const [speed, start] = [0.5 + r() * 0.9, r() * 6.28];
+        const wave = tone(4.8, (t) => f * k * (1 + Math.sin(t * speed + start) * 0.0008), 'sine', r());
+        for (let i = 0; i < wave.length; i++)
+          out[i] += wave[i] * g * (0.75 + 0.25 * Math.sin((i / RATE) * (speed * 2.1) + start));
+      }
+      mix(out, filter(whiteNoise(4.8, r), 'band', f * 2, 9), 0.05);
+      return loop(out, LOOP);
+    },
+  },
+  /** Drops of ice that fall on ice. */
+  drops: {
+    notes: [74, 81, 88],
+    variants: 2,
+    held: false,
+    gain: 0.3,
+    echo: 0.8,
+    make: (r, note) => {
+      const f = hertz(note);
+      const out = pluck(ring(2, f, [1, 2.01, 3.03, 5.4], 2, r, 0.42), 0.0012, 1.8);
+      mix(out, pluck(ring(0.5, f * 1.003, GLASS, 0.3, r, 0.5), 0.0006, 0.3), 0.3);
+      return mix(out, click(r, 5200, 0.008), 0.12);
+    },
+  },
+  /** A crack that runs through the ice, right on the beat. */
+  crack: {
+    notes: [86],
+    variants: 4,
+    held: false,
+    gain: 0.36,
+    echo: 0.5,
+    make: (r) => {
+      const out = silence(0.5);
+      const from = 2300 + r() * 1100;
+      mix(
+        out,
+        pluck(
+          tone(0.42, (t) => 190 + from * Math.exp(-t * 26)),
+          0.0008,
+          0.3,
+        ),
+        0.8,
+      );
+      mix(out, click(r, 1900, 0.03), 0.9);
+      for (let i = 0; i < 4; i++)
+        mix(out, pluck(ring(0.12, 1900 + r() * 2600, GLASS, 0.07, r, 0.5), 0.0005, 0.07), 0.4, r() * 0.07);
+      return out;
     },
   },
   /** Air and metal that grow towards the next bar. */

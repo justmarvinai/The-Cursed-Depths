@@ -31,6 +31,10 @@ export class Emitter {
   readonly camera: CameraRig;
   readonly debris: Debris;
   readonly shards: Debris;
+  /** Splinters of ice. In the frozen world the ground breaks into them as well. */
+  readonly ice: Debris;
+  /** What a step throws up: dust, or snow. */
+  private ground: Rgb = DUST;
   private readonly glow = new Particles(1300, true);
   private readonly solid = new Particles(420, false);
   /** From the quality setting. */
@@ -67,7 +71,31 @@ export class Emitter {
     this.amount = amount;
     this.debris = new Debris(library.get('pebbleA').geometry, material);
     this.shards = new Debris(new THREE.OctahedronGeometry(0.11, 0).scale(0.55, 1.5, 0.55), crystal);
-    this.group.add(this.marks.group, this.glow.mesh, this.solid.mesh, this.debris.mesh, this.shards.mesh);
+    const clear = new THREE.MeshStandardMaterial({
+      color: 0x9fd2ec,
+      emissive: 0x2c78a8,
+      emissiveIntensity: 0.55,
+      roughness: 0.18,
+      metalness: 0,
+    });
+    this.ice = new Debris(new THREE.OctahedronGeometry(0.11, 0).scale(0.6, 1.35, 0.42), clear);
+    this.group.add(
+      this.marks.group,
+      this.glow.mesh,
+      this.solid.mesh,
+      this.debris.mesh,
+      this.shards.mesh,
+      this.ice.mesh,
+    );
+  }
+
+  /** Steps into another world. */
+  enter(frozen: boolean): void {
+    this.ground = frozen ? [0.34, 0.42, 0.5] : DUST;
+  }
+
+  get frozen(): boolean {
+    return this.ground !== DUST;
   }
 
   clear(): void {
@@ -77,6 +105,7 @@ export class Emitter {
     this.solid.clear();
     this.debris.clear();
     this.shards.clear();
+    this.ice.clear();
   }
 
   update(dt: number, field: RoomField): void {
@@ -85,6 +114,7 @@ export class Emitter {
     this.solid.update(dt);
     this.debris.update(dt, field);
     this.shards.update(dt, field);
+    this.ice.update(dt, field);
   }
 
   sparks(
@@ -149,7 +179,7 @@ export class Emitter {
         life: life * r(0.6, 1.2),
         size: size * r(0.6, 1.2),
         grow: 2.3,
-        color,
+        color: color === DUST ? this.ground : color,
         alpha: alpha * r(0.6, 1),
         gravity: -0.15,
         drag: 2.6,
@@ -231,6 +261,7 @@ export class Emitter {
     speed: number,
     size: number,
   ): void {
+    if (target === this.debris && this.frozen) target = this.ice;
     for (let i = 0; i < count * Math.min(1, this.amount); i++) {
       const a = angle + r(-1.1, 1.1);
       const v = speed * r(0.3, 1);
@@ -276,6 +307,30 @@ export class Emitter {
     }
   }
 
+  /** A line of snow or splinters that the wind drives along. */
+  gust(x: number, y: number, z: number, dx: number, dz: number, speed: number, color: Rgb): void {
+    this.glow.emit(
+      Object.assign(this.spec, {
+        x,
+        y,
+        z,
+        vx: dx * speed,
+        vy: r(-0.6, 0.4),
+        vz: dz * speed,
+        life: r(0.35, 0.6),
+        size: r(0.014, 0.03),
+        grow: 0.6,
+        color,
+        alpha: r(0.25, 0.6),
+        gravity: 0.4,
+        drag: 0.2,
+        shape: SHAPE.spark,
+        streak: 0.05,
+        bounce: 0.3,
+      }),
+    );
+  }
+
   /** One small flame that rises. */
   flame(x: number, y: number, z: number, size: number, color: Rgb, rise = 1.5): void {
     this.glow.emit(
@@ -293,6 +348,41 @@ export class Emitter {
         alpha: r(0.4, 0.8),
         gravity: -1,
         drag: 0.6,
+        shape: SHAPE.smoke,
+        streak: 0,
+        bounce: 0,
+      }),
+    );
+  }
+
+  /** A cloud that is driven in one direction: breath, or a jet out of the wall. */
+  blow(
+    x: number,
+    y: number,
+    z: number,
+    dx: number,
+    dz: number,
+    speed: number,
+    size: number,
+    color: Rgb,
+    alpha: number,
+    life: number,
+  ): void {
+    this.solid.emit(
+      Object.assign(this.spec, {
+        x: x + r(-0.06, 0.06),
+        y,
+        z: z + r(-0.06, 0.06),
+        vx: dx * speed + r(-0.2, 0.2) * speed * 0.6,
+        vy: r(-0.05, 0.25),
+        vz: dz * speed + r(-0.2, 0.2) * speed * 0.6,
+        life: life * r(0.7, 1.15),
+        size,
+        grow: 2.6,
+        color,
+        alpha,
+        gravity: -0.1,
+        drag: 0.9,
         shape: SHAPE.smoke,
         streak: 0,
         bounce: 0,

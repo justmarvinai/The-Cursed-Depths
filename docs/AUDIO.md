@@ -12,13 +12,15 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 - Every enemy attack and every trap has its own warning sound. A player should be able to dodge by ear. A test checks that no two attacks share a warning.
 - Important sounds win: player hit, danger warning and boss cues lower everything else for a moment.
 
-**In the code:** `parts.ts` has the building blocks. `sounds.ts`, `dangerSounds.ts`, `bossSounds.ts`, `villageSounds.ts`, `worldSounds.ts` and `lootSounds.ts` have the recipes. `reactions.ts` decides which event makes which sound. Everything is made in the background while the game loads, by two workers side by side.
+**In the code:** `parts.ts` has the building blocks. The files that end in `Sounds.ts` have the recipes. `reactions.ts` decides which event makes which sound. Everything is made in the background by three workers side by side (`synth.worker.ts`). The title appears as soon as everything for the first layer is ready. The sounds of the ice follow while the player is still up in the mine, and a saved game that stands below waits for them.
 
 **The open world:** sounds get quieter with distance and are silent after 21 m. Only gates and special fights are heard everywhere. Camps crackle, so they can be found by ear.
 
 **Loot:** every rarity has its own sound when a piece falls. The better it is, the longer and brighter, so a legendary piece can be heard with closed eyes. Each weapon class has its own swing. Putting on metal sounds different from leather.
 
-**The Foreman** has a voice for each of his eight attacks. His steps shake the ground, and before the fight his hammer can be heard from outside the hall.
+**The Foreman** has a voice for each of his thirteen attacks. His steps shake the ground, and before the fight his hammer can be heard from outside the hall.
+
+**The Frost Warden** has sixteen attacks and a voice of glass and cold metal: her shield rings, the beam begins with four voices that climb to one note, and before it strikes there is a moment of silence.
 
 **Ashfold:** somebody works behind the nailed boards. Three dull blows, then a rest. The boards tremble with every blow.
 
@@ -28,32 +30,34 @@ Every place has its own air (`surroundings.ts`): endless backgrounds that fade i
 
 | Background | Where                                    |
 | ---------- | ---------------------------------------- |
-| Cave       | everywhere below                         |
+| Cave       | the Old Mine                             |
+| Frost      | everywhere in the Frost Caverns          |
 | Wind       | Ashfold and the title                    |
 | Water      | Drowned Quarters, a little in Deep Shaft |
 | Crystals   | Crystal Vein, a little in the last hall  |
 
-Calls: a pick, falling stones, creaking timber, a voice without words, and in the village an owl and two crickets.
+Calls: a pick, falling stones, creaking timber, a voice without words, in the village an owl and two crickets, and below the ice under tension that sings through the whole lake.
 
 ## Music
 
-| Track            | Mood                                          | State   |
-| ---------------- | --------------------------------------------- | ------- |
-| Title            | lonely bell, wind, low strings                | done    |
-| Old Mine         | hammer rhythm, creaking wood, deep drone      | done    |
-| The Foreman      | drums, low brass, his hammer on one and three | done    |
-| Frost Caverns    | glass tones, slow choir, silence              | planned |
-| Lava Chambers    | heavy drums, distorted low brass              | planned |
-| Enchanted Jungle | wooden percussion, odd rhythm, flutes         | planned |
-| Origin           | the title melody, reversed and broken         | planned |
-| Four more bosses | one per boss, intensity rises with each phase | planned |
-| Ending           | the title melody, complete for the first time | planned |
+| Track             | Mood                                          | State   |
+| ----------------- | --------------------------------------------- | ------- |
+| Title             | lonely bell, wind, low strings                | done    |
+| Old Mine          | hammer rhythm, creaking wood, deep drone      | done    |
+| The Foreman       | drums, low brass, his hammer on one and three | done    |
+| Frost Caverns     | glass tones, slow choir, silence              | done    |
+| The Frost Warden  | glass, choir and drums, colder in each phase  | done    |
+| Lava Chambers     | heavy drums, distorted low brass              | planned |
+| Enchanted Jungle  | wooden percussion, odd rhythm, flutes         | planned |
+| Origin            | the title melody, reversed and broken         | planned |
+| Three more bosses | one per boss, intensity rises with each phase | planned |
+| Ending            | the title melody, complete for the first time | planned |
 
 **One melody holds the game together.** `SEALS` in `scores.ts` is the melody of the four grave seals. The title plays it on a bell, somebody hums pieces of it in the mine, and the last phase of the Foreman sings it with a full choir.
 
 **How it works.** There are no audio files. The game plays its own scores live (`src/audio/music`):
 
-- `instruments.ts`: 14 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about two seconds in the background and 21 MB of memory, the surroundings another 24 MB.
+- `instruments.ts`: 17 instruments, each a recipe. Strings, choir and drone are held notes that run in a circle. Only every fifth note is really made, the ones between are played a little faster or slower. All of it takes about four seconds in the background, the surroundings nearly as long, both next to each other. All notes together stay below 150 seconds of sound, a test watches that.
 - `scores.ts`: tempo, chords, melodies and beats as short text, for example `D5:3 A4:1` or `X..x..x.`.
 - `player.ts`: prepares the next half second. Each track has layers with their own volume.
 - `conductor.ts`: watches the game and decides which layers are heard.

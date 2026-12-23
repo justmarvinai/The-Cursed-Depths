@@ -1,5 +1,3 @@
-import type { EnemyKind } from './enemies.ts';
-
 /** Numbers of the open world. Reasons: docs/BALANCE.md */
 
 export const PACK = {
@@ -22,15 +20,34 @@ export const PACK = {
   lost: 5,
 } as const;
 
+/** How many layers can be played so far. */
+export const LAYERS = 2;
+
+/** How crowded the depths are. */
+export const HORDE = {
+  /** All groups of the map are this much bigger. Grows with the depth. */
+  crowd: (depth: number): number => 1.4 + 0.07 * depth,
+  /** Special fights grow less: there nobody can walk away. */
+  waves: (depth: number): number => 1.15 + 0.035 * depth,
+  /** Only so many stand around. The others lie in the ground below. */
+  standing: 8,
+  /** Reinforcements come when this share of those who stood around is left. */
+  refill: 0.5,
+  /** How many climb out at once, seconds until the next, and the most that fight at a time. */
+  group: 4,
+  gap: 2.2,
+  most: 14,
+  /** Metres around the player where they come up. */
+  near: 4.2,
+  far: 7.5,
+} as const;
+
 /** Gold that enemies carry. Depth adds a share. */
 export const GOLD = {
-  enemy: { rat: 1, miner: 4, bat: 2, powder: 5, guard: 8, lantern: 8, foreman: 0 } satisfies Record<
-    EnemyKind,
-    number
-  >,
   /** Chance that an enemy carries any. */
-  chance: 0.55,
+  chance: 0.4,
   elite: 6,
+  champion: 22,
   perDepth: 0.12,
   /** Coins on the ground fly to the player from this close. */
   pull: 2.6,
@@ -54,15 +71,22 @@ export const AMBUSH = {
   intro: 1.1,
   between: 1.2,
   gap: 0.25,
-  most: 9,
+  most: 11,
 } as const;
 
-/** What gold buys at a camp. Prices of the steps, and what each step gives. */
+/** What gold buys at a camp: prices of the steps, and what each step gives. Every layer adds five. */
 export const UPGRADES = {
-  blade: { price: [40, 80, 140, 220, 320], step: 0.06 },
-  armour: { price: [40, 80, 140, 220, 320], step: 0.05 },
+  blade: { price: [40, 80, 140, 220, 320, 420, 560, 720, 900, 1100], step: [0.06, 0.06] },
+  armour: { price: [40, 80, 140, 220, 320, 420, 560, 720, 900, 1100], step: [0.05, 0.025] },
 } as const;
 export type Upgrade = keyof typeof UPGRADES;
+export const STEPS = 5;
+/** What so many steps give together. */
+export const upgradeGain = (upgrade: Upgrade, steps: number): number =>
+  UPGRADES[upgrade].step.reduce<number>(
+    (sum, gain, i) => sum + gain * Math.max(0, Math.min(STEPS, steps - i * STEPS)),
+    0,
+  );
 
 /** Explored ground is remembered in squares of this size. */
 export const FOG = { cell: 3, reach: 13 } as const;

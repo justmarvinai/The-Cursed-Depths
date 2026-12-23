@@ -42,6 +42,12 @@ function Loading() {
   );
 }
 
+/** The dark between two places. */
+function Passage() {
+  const words = useUi((s) => s.descent);
+  return <div className={`${css.passage} ${words ? css.descent : ''}`}>{words ?? TEXT.loading.room}</div>;
+}
+
 function Pause({ game }: { game: Game }) {
   const set = useUi((s) => s.set);
   const practice = useUi((s) => s.hud.place === '');
@@ -100,7 +106,7 @@ export function App({ game }: { game: Game }) {
       {(screen === 'opening' || screen === 'playing') && <Scene game={game} />}
       {screen === 'loading' && <Loading />}
       {screen === 'title' && !settingsOpen && <TitleMenu game={game} />}
-      {screen === 'passage' && <div className={css.passage}>{TEXT.loading.room}</div>}
+      {screen === 'passage' && <Passage />}
       {screen === 'paused' && !settingsOpen && <Pause game={game} />}
       {screen === 'camp' && <CampPanel game={game} />}
       {screen === 'trader' && <TraderPanel game={game} />}

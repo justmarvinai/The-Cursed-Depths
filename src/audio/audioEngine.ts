@@ -9,7 +9,7 @@ import type { TrackName } from './music/scores.ts';
 import { type PlayOptions, react } from './reactions.ts';
 import { Samples } from './samples.ts';
 import { SOUNDS, type SoundDef, type SoundName } from './sounds.ts';
-import { surroundings } from './surroundings.ts';
+import { type Bed, surroundings } from './surroundings.ts';
 
 const MAX_VOICES = 28;
 /** Metres. */
@@ -53,9 +53,9 @@ export class AudioEngine {
   private readonly heard = { footfalls: 0, steps: 0, strokes: 0, knocks: 0 };
   private stage: Stage = 'title';
 
-  /** Computes every sound in the background. */
-  async prepare(): Promise<void> {
-    await this.samples.make();
+  /** Computes every sound in the background. Whoever goes on in a deeper layer needs all of them at once. */
+  async prepare(all: boolean): Promise<void> {
+    await this.samples.make(all);
     this.ready = true;
     this.build();
   }
@@ -80,7 +80,9 @@ export class AudioEngine {
       samples.load(c);
       const mixer = new Mixer(c, { cave: samples.pair('echoCave'), hall: samples.pair('echoHall') });
       this.music = new Music(c, mixer.music, mixer.hall, samples.notes);
-      this.air = new Air(c, mixer.ambience, (bed) => samples.pair(bed));
+      const air = new Air(c, mixer.ambience, (bed) => samples.pair(bed));
+      samples.onLate = (name) => !name.startsWith('echo') && air.add(name as Bed);
+      this.air = air;
       this.mixer = mixer;
     } catch (e) {
       // A click that starts the game also starts the sound. A silent game is better than none.
@@ -115,6 +117,13 @@ export class AudioEngine {
   }
 
   /** The piece of music that plays now. */
+  /** Sounds that are still being computed. */
+  get missing(): number {
+    return (Object.keys(SOUNDS) as SoundName[]).filter(
+      (name) => this.samples.sounds.get(name)?.filter(Boolean).length !== SOUNDS[name].variants,
+    ).length;
+  }
+
   get playing(): TrackName | null {
     return this.music?.track ?? null;
   }

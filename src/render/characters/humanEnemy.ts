@@ -5,20 +5,30 @@ import { clamp, damp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import type { Enemy } from '../../sim/entities/enemy.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
-import { castSimpleShadow } from '../models/shadowRange.ts';
+import { castSimpleShadow, drawSimplyInCrowds } from '../models/shadowRange.ts';
 import { type EnemyActor, EnemyLook } from './enemyLook.ts';
 import { GUARD_STYLE, LANTERN_STYLE, POWDER_STYLE } from './enemyStyles.ts';
 import { FOREMAN_STYLE } from './foremanStyle.ts';
+import {
+  FROSTLING_STYLE,
+  FROZEN_MINER_STYLE,
+  GOLEM_STYLE,
+  HUNTER_STYLE,
+  WRAITH_STYLE,
+} from './frostStyles.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
 import { type HumanStyle, MINER_STYLE } from './humanStyles.ts';
+import { DOWSER_STYLE, DRILLER_STYLE } from './mineStyles.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
 import { P } from './pose.ts';
 import { createSkinned } from './skinnedModel.ts';
+import { WARDEN_STYLE } from './wardenStyle.ts';
 
 interface HumanSpec {
   style: HumanStyle;
   model: string;
-  weapon: string;
+  /** Some have nothing but their hands. */
+  weapon?: string;
   /** Part of the weapon that leaves an arc, in metres along it. */
   edge?: readonly [number, number];
   /** Larger than the model of the weapon. */
@@ -29,7 +39,14 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
   miner: { style: MINER_STYLE, model: 'miner', weapon: 'pickaxe', edge: [0.25, 0.95] },
   powder: { style: POWDER_STYLE, model: 'powderMan', weapon: 'dynamite' },
   guard: { style: GUARD_STYLE, model: 'timberGuard', weapon: 'mineDoor' },
+  driller: { style: DRILLER_STYLE, model: 'driller', weapon: 'handDrill' },
+  dowser: { style: DOWSER_STYLE, model: 'dowser', weapon: 'dowsingRod' },
   lantern: { style: LANTERN_STYLE, model: 'lanternBearer', weapon: 'crook' },
+  frostling: { style: FROSTLING_STYLE, model: 'frostling' },
+  frozenMiner: { style: FROZEN_MINER_STYLE, model: 'frostMiner', weapon: 'frostPick', edge: [0.3, 0.98] },
+  iceHunter: { style: HUNTER_STYLE, model: 'frostHunter', weapon: 'frostCrossbow' },
+  iceGolem: { style: GOLEM_STYLE, model: 'frostGolem', edge: [-0.2, 0.22] },
+  frostWraith: { style: WRAITH_STYLE, model: 'frostWraith' },
   foreman: {
     style: FOREMAN_STYLE,
     model: 'foreman',
@@ -37,16 +54,19 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
     edge: [0.95, 1.55],
     weaponSize: 1.3,
   },
+  frostWarden: { style: WARDEN_STYLE, model: 'frostWarden', weapon: 'wardens-vigil', edge: [1.08, 1.68] },
 };
 
 const size = new THREE.Vector3();
+
+const RAD = Math.PI / 180;
 
 /** Every enemy with two arms and two legs. */
 export class HumanEnemyActor implements EnemyActor {
   readonly group = new THREE.Group();
   readonly animator: HumanAnimator;
   readonly trail?: WeaponSample;
-  protected readonly look: EnemyLook;
+  readonly look: EnemyLook;
   protected readonly weapon: THREE.Mesh;
   protected readonly root = new THREE.Matrix4();
   private readonly spec: HumanSpec;
@@ -75,8 +95,9 @@ export class HumanEnemyActor implements EnemyActor {
     this.animator = new HumanAnimator(spec.style);
     this.look = new EnemyLook(detail);
     this.body = createSkinned(library.get(spec.model), this.look.material, this.animator.solver.matrices);
+    drawSimplyInCrowds(this.body, () => this.look.simple);
     this.body.matrixAutoUpdate = false;
-    this.weapon = this.attach(library, spec.weapon, detail);
+    this.weapon = spec.weapon ? this.attach(library, spec.weapon, detail) : new THREE.Mesh();
     if (spec.edge) this.trail = { base: new THREE.Vector3(), tip: new THREE.Vector3() };
     this.group.add(this.body);
   }
@@ -92,6 +113,7 @@ export class HumanEnemyActor implements EnemyActor {
     );
     mesh.castShadow = mesh.receiveShadow = true;
     castSimpleShadow(mesh);
+    drawSimplyInCrowds(mesh, () => this.look.simple);
     mesh.matrixAutoUpdate = false;
     mesh.frustumCulled = false;
     this.group.add(mesh);
@@ -156,12 +178,29 @@ export class HumanEnemyActor implements EnemyActor {
         i.fade = 0.2;
     }
     i.striding = false;
+    if (e.state === 'attack' && e.attack?.kind === 'rush') {
+      // Runs with the legs, everything else holds still.
+      const speed = e.attack.lunge / e.attack.active;
+      i.phase = 1 + Math.min(1, t * 3.5);
+      i.striding = true;
+      i.vx = Math.sin(i.yaw) * speed;
+      i.vz = Math.cos(i.yaw) * speed;
+    }
     this.direct(e, t, i);
     // Frozen solid: the pose stays exactly as it was.
     if (e.status.frozen <= 0 || e.state === 'dead') this.animator.update(i, dt);
     const pose = this.animator.current;
     const { solver } = this.animator;
-    placeRoot(this.root, i.x, i.z, i.yaw, style.scale * this.build, pose[P.lift], pose[P.tip], pose[P.tilt]);
+    placeRoot(
+      this.root,
+      i.x,
+      i.z,
+      i.yaw + pose[P.spin] * RAD,
+      style.scale * this.build,
+      pose[P.lift],
+      pose[P.tip],
+      pose[P.tilt],
+    );
     this.body.matrix.copy(this.root);
     this.body.matrixWorldNeedsUpdate = true;
     this.weapon.matrix.multiplyMatrices(this.root, solver.weapon);
@@ -192,6 +231,35 @@ export class PowderManActor extends HumanEnemyActor {
     this.weapon.visible = e.state === 'windup' || e.state === 'approach' || e.state === 'stagger';
     this.burning = e.state === 'windup';
     this.fuse.set(0.043, 0.252, 0.004).applyMatrix4(this.weapon.matrix);
+  }
+}
+
+const spin = new THREE.Matrix4();
+
+/** The screw in front of his machine turns, faster and faster before he runs. */
+export class DrillerActor extends HumanEnemyActor {
+  /** The point of the screw, for sparks. */
+  readonly point = new THREE.Vector3();
+  /** 0 to 1: how wildly it turns. */
+  power = 0;
+  private readonly bit: THREE.Mesh;
+  private angle = 0;
+
+  constructor(library: ModelLibrary, detail: THREE.Texture) {
+    super('driller', library, detail);
+    this.bit = this.attach(library, 'drillBit', detail);
+  }
+
+  override update(e: Enemy, alpha: number, dt: number): void {
+    super.update(e, alpha, dt);
+    const busy = e.state === 'windup' || e.state === 'attack';
+    const goal = e.state === 'dead' || e.state === 'stagger' ? 0 : busy ? 1 : 0.16;
+    this.power += (goal - this.power) * damp(goal > this.power ? 5 : 3.5, dt);
+    if (e.status.frozen <= 0) this.angle += this.power * dt * 34;
+    this.bit.matrix.multiplyMatrices(this.weapon.matrix, spin.makeRotationY(this.angle));
+    this.bit.matrixWorldNeedsUpdate = true;
+    this.bit.castShadow = this.look.solid;
+    this.point.set(0, 1, 0).applyMatrix4(this.weapon.matrix);
   }
 }
 

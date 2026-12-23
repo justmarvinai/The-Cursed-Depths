@@ -17,6 +17,10 @@ export interface SculptUniforms {
   uAura: THREE.IUniform<THREE.Color>;
   /** 0 to 1: covered in ice. */
   uFrost: THREE.IUniform<number>;
+  /** 0 to 1: snow lies on everything that faces up. */
+  uSnow: THREE.IUniform<number>;
+  /** 1: made in the Frost Caverns. */
+  uRime: THREE.IUniform<number>;
 }
 
 export type SculptMaterial = THREE.MeshStandardMaterial & { u: SculptUniforms };
@@ -28,7 +32,8 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uRime;
+float gRime;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
 vec3 gBlend;
@@ -82,6 +87,8 @@ export function createSculptMaterial(
     uGlow: { value: 1 },
     uAura: { value: new THREE.Color(0, 0, 0) },
     uFrost: { value: 0 },
+    uSnow: { value: 0 },
+    uRime: { value: 0 },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as SculptMaterial;
   m.u = u;
@@ -128,6 +135,16 @@ export function createSculptMaterial(
           }
           vec3 base=vTint.rgb*vTint.rgb*uTint;
           base=mix(base,vec3(.3,.46,.62)*(.35+dot(base,vec3(1.1))),uFrost);
+          gRime=0.;
+          if(uRime>0.){
+            /* Warm metals lose their colour, leather and cloth turn dark and blue. Then frost grows on them. */
+            float lum=dot(base,vec3(.35,.5,.15));
+            vec3 soft=vec3(.05,.105,.2)*(.35+lum*4.6), hard=vec3(.36,.56,.78)*(.12+lum*1.3);
+            base=mix(base,mix(soft,hard,smoothstep(.3,.7,vSurf.g)),uRime*.9);
+            float n=texture2D(uDetail,vDet.xy*2.3+vDet.z*1.7).r*.55+texture2D(uDetail,vDet.zy*5.3+vDet.x).b*.45;
+            gRime=smoothstep(.56,.78,n+(1.-vTint.a)*.12)*uRime;
+            base=mix(base,vec3(.42,.56,.68),gRime*.55);
+          }
           diffuseColor.rgb=base*mix(.55,1.45,clamp(gDetail,0.,1.))*mix(1.,vTint.a,.6);
           gKeep=1.;
           if(uDissolve>0.){
@@ -143,7 +160,19 @@ export function createSculptMaterial(
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.g;')
         .replace(
           '#include <normal_fragment_maps>',
-          'normal=bump(-vViewPosition,normal,gSlope,faceDirection);',
+          /* glsl */ `
+          normal=bump(-vViewPosition,normal,gSlope,faceDirection);
+          if(uRime>0.){
+            float up=inverseTransformDirection(normal,viewMatrix).y;
+            float lies=clamp(gRime*.5+smoothstep(.62,1.05,up+(gDetail-.5)*.7)*.6*uRime,0.,1.)*vTint.a;
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.46,.58),lies*.7); roughnessFactor=mix(roughnessFactor,.8,lies*.8); metalnessFactor*=1.-lies*.7;
+          }
+          if(uSnow>0.){
+            float lies=smoothstep(.56,.84,inverseTransformDirection(normal,viewMatrix).y+(gDetail-.5)*.45)*uSnow*vTint.a;
+            /* Snow melts on everything that glows warm: fires, lanterns, and gold, which has to stay easy to see. */
+            lies*=1.-smoothstep(.004,.02,vSurf.b)*step(base.b*2.,base.r);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.325,.39),lies); roughnessFactor=mix(roughnessFactor,.93,lies); metalnessFactor*=1.-lies;
+          }`,
         )
         .replace(
           '#include <emissivemap_fragment>',

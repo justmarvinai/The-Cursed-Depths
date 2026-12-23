@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
-import { BOSS } from '../content/foreman.ts';
+import { BOSS_PLANS } from '../content/bosses.ts';
+import { CHAMPION, type ChampionId } from '../content/champions.ts';
 import { POTION } from '../content/hazards.ts';
 import type { Rarity } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
@@ -113,21 +114,25 @@ function Finds({ game }: { game: Game }) {
   );
 }
 
-function Dash() {
-  const share = useUi((s) => s.hud.dash);
-  const key = useUi((s) => s.settings.keys.dash);
+/** A move that needs a moment before it can be done again. Its ring fills until then. */
+function Move({ id }: { id: 'dash' | 'heavy' }) {
+  const share = useUi((s) => s.hud[id]);
+  const key = useUi((s) => s.settings.keys[id]);
+  const refused = useUi((s) => (id === 'heavy' ? s.tooEarly : 0));
   const ready = share >= 1;
+  const sign = id === 'dash' ? (ready ? 'wingReady' : 'wingSpent') : ready ? 'blowReady' : 'blowSpent';
   return (
     <div
-      className={`${css.dash} ${ready ? css.ready : ''}`}
+      key={refused}
+      className={`${css.move} ${css[id]} ${ready ? css.ready : refused > 0 ? css.refuse : ''}`}
       role="img"
-      aria-label={TEXT.dash}
+      aria-label={TEXT.action[id]}
       data-ready={ready}
       style={level(share)}
     >
       <Art name="medallion" />
-      <Art name={ready ? 'wingReady' : 'wingSpent'} className={css.wing} />
-      <kbd className={`${shared.key} ${css.dashKey}`}>{TEXT.keyName(key)}</kbd>
+      <Art name={sign} className={css.sign} />
+      <kbd className={`${shared.key} ${css.moveKey}`}>{TEXT.keyName(key)}</kbd>
     </div>
   );
 }
@@ -231,16 +236,26 @@ function Toast() {
   );
 }
 
+/** Where each boss changes, as a share of its life. */
+const TURNS: Readonly<Record<string, readonly number[]>> = {
+  foreman: BOSS_PLANS.foreman.phases,
+  warden: BOSS_PLANS.frostWarden.phases,
+};
+
 /** The life of a boss, at the top of the screen. The marks show where he changes. */
 function BossBar() {
   const boss = useUi((s) => s.hud.boss);
   const share = useUi((s) => s.hud.bossHealth);
   const open = useUi((s) => s.hud.bossOpen);
   if (!boss) return null;
-  const name = TEXT.enemy.foreman;
+  const champion = boss in TEXT.champion ? TEXT.champion[boss as ChampionId] : null;
+  const name = champion?.name ?? TEXT.bosses[boss]?.name ?? '';
   return (
-    <div className={`${css.boss} ${open ? css.bossOpen : ''}`}>
-      <h2>{name}</h2>
+    <div key={boss} className={`${css.boss} ${champion ? css.champion : ''} ${open ? css.bossOpen : ''}`}>
+      <h2>
+        {name}
+        {champion && <small>{champion.title}</small>}
+      </h2>
       {/* biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this bar */}
       <div
         role="meter"
@@ -254,7 +269,7 @@ function BossBar() {
           <i className={css.lag} />
           <i className={css.blood} />
         </span>
-        {BOSS.phases.map((at) => (
+        {(champion ? CHAMPION.calls : (TURNS[boss] ?? [])).map((at) => (
           <b key={at} className={share <= at ? css.past : ''} style={{ left: `${at * 100}%` }} />
         ))}
       </div>
@@ -281,7 +296,8 @@ export function Hud({ game }: { game: Game }) {
   return (
     <div className={css.hud}>
       <div className={css.vitals}>
-        <Dash />
+        <Move id="heavy" />
+        <Move id="dash" />
         <div>
           <Health />
           <Growth />

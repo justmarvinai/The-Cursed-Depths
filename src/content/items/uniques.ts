@@ -22,6 +22,16 @@ export const UNIQUES: readonly UniqueDef[] = [
     layer: 1,
     fixed: [{ stat: 'finisherDamage', value: 0.12 }],
   },
+  { id: 'wardens-vigil', base: 'spear', layer: 2, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
+  { id: 'winterheart', base: 'amulet', layer: 2, fixed: [{ stat: 'resistFrost', value: 0.2 }] },
+  { id: 'lunds-cleats', base: 'chain-boots', layer: 2, fixed: [{ stat: 'moveSpeed', value: 0.08 }] },
+  { id: 'pale-gloves', base: 'leather-gloves', layer: 2, fixed: [{ stat: 'frost', value: 0.1 }] },
+  { id: 'halvars-avalanche', base: 'greatsword', layer: 2, fixed: [{ stat: 'finisherDamage', value: 0.15 }] },
+  { id: 'ember-flask', base: 'charm', layer: 2, fixed: [{ stat: 'potion', value: 0.2 }] },
+  { id: 'silkwalkers', base: 'leather-trousers', layer: 2, fixed: [{ stat: 'dashCooldown', value: 0.08 }] },
+  { id: 'colossus-plate', base: 'plate-chest', layer: 2, fixed: [{ stat: 'health', value: 20 }] },
+  { id: 'frost-amulet', base: 'amulet', layer: 2, fixed: [{ stat: 'frost', value: 0.12 }] },
+  { id: 'blade-of-the-gale', base: 'longsword', layer: 2, fixed: [{ stat: 'attackSpeed', value: 0.08 }] },
 ];
 export const uniqueOf = (id: UniqueId): UniqueDef => {
   const u = UNIQUES.find((q) => q.id === id);
@@ -47,4 +57,25 @@ export const POWERS = {
   powder: { fuse: 0.9, damage: 0.8 },
   /** Metres around the hero in which the map shows hidden things. */
   lamp: { reach: 40 },
+  /** A row of ice in front of the heavy attack: where it begins, how it runs on and how hard it hits. */
+  vigil: { count: 5, first: 2.1, step: 1.35, wait: 0.075, radius: 0.95, damage: 0.55 },
+  /** The heart beats as soon as somebody comes close. Bosses only get cold. */
+  heart: { every: 12, wakes: 3, radius: 4.5, boss: 2.5 },
+  /** Whoever dies cold bursts. Damage is a share of the hero's normal hit. */
+  pale: { wait: 0.14, radius: 2.6, damage: 0.9, chill: 1.4 },
+  /** Against everybody who cannot defend themselves right now. */
+  avalanche: { damage: 0.35 },
+  /** Fire around the hero with every potion. */
+  ember: { radius: 4.2 },
+  /** Metres around a dash in which others get cold. */
+  silk: { reach: 1.15, chill: 1.6 },
+  /** Ice that takes its share of one blow, and the cold for whoever struck it. */
+  colossus: { every: 15, holds: 0.5, chill: 1.6 },
+  /** Cold from the hero builds up faster and stays longer. */
+  amulet: { chill: 1.7, lasts: 2 },
+  /**
+   * A weaker sword, but every third blow sends a blade of wind through everybody in its way.
+   * Metres, metres a second and half of its width.
+   */
+  gale: { edge: 0.82, every: 3, damage: 1.05, range: 9.5, speed: 15, half: 1.05 },
 } as const;

@@ -182,6 +182,26 @@ describe('lessons', () => {
     expect(shown(later)).toBe('move');
   });
 
+  it('explain the cold, the ice around the hero and the plates, each when it happens', () => {
+    const w = arrive();
+    const l = new Lessons(memory());
+    const { x, z } = w.player;
+    l.learn('move');
+    l.handle({ type: 'heroFrozen', x, z }, w);
+    expect(shown(l)).toBe('struggle');
+    l.handle({ type: 'struggle', x, z }, w);
+    expect(shown(l)).toBeNull();
+    l.handle({ type: 'heroFrozen', x, z }, w);
+    expect(shown(l)).toBeNull();
+    w.player.chill.value = 0.6;
+    for (let i = 0; i < 120; i++) l.update(w, 1 / 60);
+    expect(shown(l)).toBe('cold');
+    const golem = w.spawn('iceGolem', x + 2, z);
+    golem.enter('approach');
+    l.update(w, 1 / 60);
+    expect(shown(l)).toBe('plates');
+  });
+
   it('a big blow close by teaches the dash, and only once', () => {
     const w = arrive();
     const l = new Lessons(memory());

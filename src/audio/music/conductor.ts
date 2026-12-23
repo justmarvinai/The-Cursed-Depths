@@ -1,3 +1,4 @@
+import type { BossKind } from '../../content/enemies.ts';
 import type { World } from '../../sim/world.ts';
 import type { Cue } from './player.ts';
 
@@ -10,13 +11,29 @@ const AWE = 11;
 
 export const TITLE: Cue = { track: 'title', levels: { bed: 1, melody: 1, choir: 1 }, fade: 2.5 };
 export const VILLAGE: Cue = { track: 'title', levels: { bed: 0.8, choir: 0.45 }, fade: 2.5 };
-export const CALM: Cue = { track: 'mine', levels: { calm: 1 }, fade: 3 };
-export const COMBAT: Cue = { track: 'mine', levels: { calm: 0.65, combat: 1 }, fade: 3 };
-export const BOSS: readonly Cue[] = [
+/** Every layer has its own music, for walking and for fighting. */
+export const LAYERS: readonly { calm: Cue; combat: Cue }[] = [
+  {
+    calm: { track: 'mine', levels: { calm: 1 }, fade: 3 },
+    combat: { track: 'mine', levels: { calm: 0.65, combat: 1 }, fade: 3 },
+  },
+  {
+    calm: { track: 'frost', levels: { calm: 1 }, fade: 3 },
+    combat: { track: 'frost', levels: { calm: 0.6, combat: 1 }, fade: 3 },
+  },
+];
+const FOREMAN: readonly Cue[] = [
   { track: 'foreman', levels: { first: 0.82 }, fade: 1 },
   { track: 'foreman', levels: { first: 0.95, second: 1 }, fade: 1 },
   { track: 'foreman', levels: { first: 1.05, second: 1.05, third: 1.2 }, fade: 1 },
 ];
+const WARDEN: readonly Cue[] = [
+  { track: 'warden', levels: { first: 0.9 }, fade: 1 },
+  { track: 'warden', levels: { first: 0.95, second: 1 }, fade: 1 },
+  { track: 'warden', levels: { first: 1, second: 0.95, third: 1.2 }, fade: 1 },
+];
+/** What plays in each phase of a boss. */
+export const BOSS: Readonly<Record<BossKind, readonly Cue[]>> = { foreman: FOREMAN, frostWarden: WARDEN };
 const SILENCE: Cue = { track: null, levels: {}, fade: 1.4 };
 
 /** Watches the game and decides what the musicians play. */
@@ -39,7 +56,7 @@ export class Conductor {
     const boss = realm?.bosses.find((b) => b.active);
     if (boss) {
       this.boss = true;
-      return BOSS[boss.body?.phase ?? 0];
+      return BOSS[boss.spot.kind][boss.body?.phase ?? 0];
     }
     if (this.boss) {
       this.boss = false;
@@ -49,6 +66,7 @@ export class Conductor {
     }
     if (this.awe > 0) return SILENCE;
     this.fight = world.fighting ? CALM_AFTER : Math.max(0, this.fight - dt);
-    return this.fight > 0 ? COMBAT : CALM;
+    const { calm, combat } = LAYERS[Math.min(LAYERS.length, world.map.layer ?? 1) - 1];
+    return this.fight > 0 ? combat : calm;
   }
 }

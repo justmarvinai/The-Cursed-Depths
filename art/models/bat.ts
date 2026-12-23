@@ -176,6 +176,7 @@ function bat(): Sculpt {
     max: [0.79, 0.26, 0.29],
     cell: 0.0062,
     vertices: 6000,
+    crowd: 0.4,
     rig: RIGS.bat,
   };
 }

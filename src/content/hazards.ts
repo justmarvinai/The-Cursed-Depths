@@ -18,7 +18,12 @@ export const DYNAMITE = {
   /** Knocked back by the player: flies fast and hits much harder. */
   returned: { speed: 15, range: 8, damage: 2 },
   hitRadius: 0.5,
+  /** Seconds until the bundle of a dead fuse rat goes off. */
+  left: 0.95,
 } as const;
+
+/** A crack that a dowser sends through the ground. Rock and pillars stop it. */
+export const CRACK_LINE = { half: 0.55, length: 10.5, speed: 12 } as const;
 
 export const KEG = {
   radius: 0.42,
@@ -66,6 +71,8 @@ export const STATUS = {
   fire: { lasts: 3, perSecond: 4, tick: 0.5, spread: 2.4 },
   poison: { stacks: 5, lasts: 5, perSecond: 1.3, tick: 0.5 },
   shadow: { lasts: 6, burst: 1.6 },
+  /** Bodies of ice: the cold hardly touches them, but fire does. */
+  cold: { chill: 0.4, burn: 1.6 },
   /** Cursed ground under the player. */
   mire: { slow: 0.55 },
 } as const;

@@ -3,6 +3,7 @@ import { clamp, lerp, lerpAngle } from '../../shared/math.ts';
 import type { Enemy } from '../../sim/entities/enemy.ts';
 import type { SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
+import { drawSimplyInCrowds } from '../models/shadowRange.ts';
 import { BatAnimator, type BatMode } from './batAnimator.ts';
 import { type EnemyActor, EnemyLook } from './enemyLook.ts';
 import { placeRoot, smoothTime } from './placement.ts';
@@ -14,12 +15,13 @@ export class BatActor implements EnemyActor {
   readonly group = new THREE.Group();
   readonly animator = new BatAnimator();
   private readonly body: THREE.SkinnedMesh;
-  private readonly look: EnemyLook;
+  readonly look: EnemyLook;
   private build = 1;
 
   constructor(library: ModelLibrary, detail: THREE.Texture) {
     this.look = new EnemyLook(detail);
     this.body = createSkinned(library.get('bat'), this.look.material, this.animator.matrices);
+    drawSimplyInCrowds(this.body, () => this.look.simple);
     this.body.matrixAutoUpdate = false;
     this.group.add(this.body);
   }

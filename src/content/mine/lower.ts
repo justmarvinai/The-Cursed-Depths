@@ -1,6 +1,6 @@
 import { deepShaft } from '../rooms/deepShaft.ts';
+import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 import { foremanHall } from './foremanHall.ts';
-import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from './plan.ts';
 
 /** The pumps stopped long ago. Here the miners slept, ate and waited for the end of the shift. */
 const sumpPlace: PlacePlan = {
@@ -58,10 +58,25 @@ const sumpPlace: PlacePlan = {
   ],
   camps: [{ id: 'camp-sump', x: 16, z: -12.8 }],
   packs: [
-    { id: 'sump-north', x: 0, z: -4, radius: 4, budget: 9, kinds: ['rat', 'miner', 'lantern'] },
-    { id: 'sump-west', x: -11, z: 8.6, radius: 4, budget: 10, kinds: ['rat', 'miner', 'bat', 'powder'] },
-    { id: 'sump-quarters', x: 15.4, z: 10.6, radius: 2.6, budget: 8, kinds: ['miner', 'guard'] },
-    { id: 'sump-east', x: 13, z: 0.5, radius: 2, budget: 5, kinds: ['bat', 'powder', 'miner'] },
+    {
+      id: 'sump-north',
+      x: 0,
+      z: -4,
+      radius: 4,
+      budget: 10,
+      kinds: ['rat', 'miner', 'lantern', 'dowser', 'crawler'],
+    },
+    {
+      id: 'sump-west',
+      x: -11,
+      z: 8.6,
+      radius: 4,
+      budget: 7,
+      kinds: ['miner', 'bat', 'rat', 'powder'],
+      champion: 'wardenKrail',
+    },
+    { id: 'sump-quarters', x: 15.4, z: 10.6, radius: 2.6, budget: 9, kinds: ['miner', 'guard', 'driller'] },
+    { id: 'sump-east', x: 13, z: 0.5, radius: 2, budget: 6, kinds: ['bat', 'fuseRat', 'miner', 'crawler'] },
   ],
   chests: [
     { id: 'chest-sump-west', x: -18, z: 9.4, turn: 55 },
@@ -120,24 +135,25 @@ const shaftPlace: PlacePlan = {
       x: 5,
       z: -6,
       radius: 4.5,
-      budget: 10,
-      kinds: ['rat', 'miner', 'bat', 'powder', 'guard'],
+      budget: 11,
+      kinds: ['rat', 'miner', 'fuseRat', 'powder', 'guard', 'driller', 'dowser'],
     },
     {
       id: 'shaft-west',
       x: -21,
       z: -8.4,
       radius: 3.6,
-      budget: 10,
+      budget: 7.5,
       kinds: ['miner', 'bat', 'guard', 'lantern'],
+      champion: 'ashwing',
     },
     {
       id: 'shaft-east',
       x: 22.6,
       z: -11,
       radius: 3.6,
-      budget: 9.5,
-      kinds: ['rat', 'miner', 'powder', 'lantern'],
+      budget: 10,
+      kinds: ['crawler', 'miner', 'powder', 'lantern', 'driller'],
     },
   ],
   traders: [{ id: 'trader-shaft', x: 29.4, z: 3.4, turn: 6 }],
@@ -166,7 +182,7 @@ const shaftPlace: PlacePlan = {
         [-1, 16.6],
       ],
       waves: [10, 11, 16],
-      kinds: ['rat', 'miner', 'bat', 'powder', 'guard', 'lantern'],
+      kinds: ['rat', 'miner', 'bat', 'powder', 'guard', 'lantern', 'crawler', 'driller', 'dowser'],
       elite: true,
       seal: true,
     },
@@ -216,14 +232,21 @@ const crystalPlace: PlacePlan = {
   ],
   camps: [{ id: 'camp-crystal', x: -21, z: 8 }],
   packs: [
-    { id: 'crystal-west', x: -7, z: -3.4, radius: 3.6, budget: 11, kinds: ['rat', 'miner', 'bat', 'guard'] },
+    {
+      id: 'crystal-west',
+      x: -7,
+      z: -3.4,
+      radius: 3.6,
+      budget: 12,
+      kinds: ['rat', 'miner', 'bat', 'guard', 'crawler', 'dowser'],
+    },
     {
       id: 'crystal-heart',
       x: 1,
       z: 3.6,
       radius: 3.6,
       budget: 15,
-      kinds: ['miner', 'guard', 'lantern'],
+      kinds: ['miner', 'guard', 'lantern', 'driller', 'dowser'],
       elite: true,
     },
     {
@@ -231,8 +254,9 @@ const crystalPlace: PlacePlan = {
       x: 12,
       z: 8,
       radius: 4,
-      budget: 11,
-      kinds: ['rat', 'bat', 'powder', 'lantern', 'miner'],
+      budget: 9,
+      kinds: ['fuseRat', 'bat', 'powder', 'lantern', 'crawler'],
+      champion: 'jost',
     },
   ],
   chests: [

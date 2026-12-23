@@ -18,6 +18,7 @@ const LEGEND: readonly MapMark[] = [
   'crack',
   'seal',
   'boss',
+  'champion',
   'exit',
 ];
 
@@ -64,10 +65,11 @@ export function MapScreen({ game }: { game: Game }) {
   }, [painter, realm, player]);
   if (!realm) return null;
   const [x0, z0, x1, z1] = game.mine.map.bounds;
+  const champions = realm.packs.filter((p) => p.spot.champion).length;
   const count = (list: readonly { done: boolean }[]): number => list.filter((t) => t.done).length;
   return (
     <div className={`${ui.screen} ${ui.dusk}`}>
-      <Panel title={TEXT.mine} className={css.map}>
+      <Panel title={TEXT.layers[game.world.layer] ?? ''} className={css.map}>
         <div className={css.sheet}>
           <canvas ref={ref} role="img" aria-label={TEXT.map.title} />
           {realm.data.places
@@ -95,6 +97,8 @@ export function MapScreen({ game }: { game: Game }) {
           </ul>
           <p>
             {TEXT.map.seals(realm.sealsLeft)}
+            <br />
+            {TEXT.map.champions(champions - realm.championsLeft, champions)}
             <br />
             {TEXT.map.keepsakes(count(realm.keepsakes), realm.keepsakes.length)}
             <br />

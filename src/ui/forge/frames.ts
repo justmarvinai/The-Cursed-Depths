@@ -188,16 +188,18 @@ export function knob(): string {
 
 /** Flat signs in one colour. */
 const GLYPHS = {
+  blow: 'M18-19L19-18L4 3L-3-4ZM-8-3L3 8L1 11L-3 8L-6 11L-11 6L-8 3L-11-1ZM-13 7L-9 11L-6 13L-12 15L-13 20L-15 14L-20 12L-15 11Z',
   wing: 'M-6 17L-15 4C-19-3-16-9-9-10L18-18C17-12 13-8 8-6L14-6C12-1 8 1 4 2L9 3C6 7 2 9-2 9Z',
 } as const;
 
 export type Glyph = keyof typeof GLYPHS;
 
-export function glyph(name: Glyph, ink: 'gold' | 'pale' | 'dim'): string {
+export function glyph(name: Glyph, ink: 'gold' | 'pale' | 'warm' | 'dim'): string {
   const p = new Piece(-20, -20, 40, 40);
   const [a, b] = {
     gold: [color(GOLD.color), '#c08a3c'],
     pale: ['#f4fdff', '#a9e6ec'],
+    warm: ['#fff3dc', '#f0b266'],
     dim: ['#8d9496', '#5e6668'],
   }[ink];
   p.path(

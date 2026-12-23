@@ -2,8 +2,8 @@ import { clamp } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Spot, Village } from '../map.ts';
-import { box, oval, pillar, way } from '../mine/plan.ts';
 import type { PropKind, PropPlacement } from '../rooms/types.ts';
+import { box, oval, pillar, way } from '../world/plan.ts';
 
 /** Where the story begins: the village of the lost miners, at night, in front of the boarded mine. */
 

@@ -70,7 +70,8 @@ export function cleanBelongings(raw: Raw): Belongings {
     loot: list(raw.loot)
       .flatMap((f) => {
         const item = cleanItem(f.item);
-        return item ? [{ item, x: num(f.x, 0, -1e4, 1e4), z: num(f.z, 0, -1e4, 1e4) }] : [];
+        const at = { x: num(f.x, 0, -1e4, 1e4), z: num(f.z, 0, -1e4, 1e4) };
+        return item ? [{ item, ...at, layer: Math.floor(num(f.layer, 1, 1, 9)) }] : [];
       })
       .slice(0, LOOT.most),
     dry: Math.floor(num(raw.dry, 0, 0, 999)),

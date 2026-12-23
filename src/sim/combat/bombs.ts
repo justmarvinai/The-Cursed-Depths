@@ -68,22 +68,50 @@ export class Bombs {
     });
   }
 
+  /** The bundle of a dead fuse rat stays behind. The player can knock it away like any other dynamite. */
+  leave(world: World, x: number, z: number): void {
+    const b = this.lay(x, z, DYNAMITE.left, 'dynamite');
+    world.emit({
+      type: 'bombThrown',
+      bomb: b.id,
+      x,
+      z,
+      toX: x,
+      toZ: z,
+      radius: BLAST.dynamite.radius,
+      duration: DYNAMITE.left,
+    });
+  }
+
   /** An elite leaves a charge behind. */
   drop(world: World, x: number, z: number): void {
-    this.lay(world, x, z, ELITE.volatile.fuse);
+    this.charge(world, x, z, ELITE.volatile.fuse);
   }
 
   /** The player leaves a small one that only enemies have to fear. */
   plant(world: World, x: number, z: number): void {
     const at = { x, z };
     world.field.resolve(at, 0.2);
-    this.lay(world, at.x, at.z, POWERS.powder.fuse, world.player.stats.hit * POWERS.powder.damage);
+    this.charge(world, at.x, at.z, POWERS.powder.fuse, world.player.stats.hit * POWERS.powder.damage);
   }
 
-  private lay(world: World, x: number, z: number, fuse: number, own?: number): void {
+  private charge(world: World, x: number, z: number, fuse: number, own?: number): void {
+    const b = this.lay(x, z, fuse, 'charge', own);
+    world.emit({
+      type: 'chargeDropped',
+      bomb: b.id,
+      x,
+      z,
+      radius: BLAST.charge.radius,
+      duration: fuse,
+      own: own !== undefined,
+    });
+  }
+
+  private lay(x: number, z: number, fuse: number, kind: Bomb['kind'], own?: number): Bomb {
     const b: Bomb = {
       id: this.nextId++,
-      kind: 'charge',
+      kind,
       x,
       z,
       px: x,
@@ -101,15 +129,7 @@ export class Bombs {
       ...(own !== undefined && { own }),
     };
     this.list.push(b);
-    world.emit({
-      type: 'chargeDropped',
-      bomb: b.id,
-      x,
-      z,
-      radius: BLAST.charge.radius,
-      duration: fuse,
-      own: own !== undefined,
-    });
+    return b;
   }
 
   /** An explosion next door makes everything that lies here go off almost at once. */

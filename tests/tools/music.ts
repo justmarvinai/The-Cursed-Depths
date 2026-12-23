@@ -1,7 +1,7 @@
 /**
  * Plays a piece of music without speakers, much faster than real time, and measures it.
  *
- * node tests/tools/music.ts out-folder title:40 mine:32 mine-combat:24 foreman-3:32
+ * node tests/tools/music.ts out-folder title:40 mine:32 mine-combat:24 foreman-3:32 frost:40 warden-all:60
  *
  * Needs the dev server on port 5199. Writes a WAV file and a picture of all tones for each piece.
  */
@@ -65,14 +65,18 @@ const results = await Promise.all(
         notes,
       );
       const cues = (await load('/src/audio/music/conductor.ts')) as never as Record<string, unknown> & {
-        BOSS: unknown[];
+        BOSS: Record<string, unknown[]>;
+        LAYERS: { calm: unknown; combat: unknown }[];
       };
       const cue = (t: number): unknown => {
         const u = t / seconds;
         if (track === 'title') return part === 'village' ? cues.VILLAGE : cues.TITLE;
-        if (track === 'mine')
-          return part === 'combat' || (part === 'switch' && u > 0.3 && u < 0.7) ? cues.COMBAT : cues.CALM;
-        return cues.BOSS[part === 'all' ? Math.floor(u * 3) : Number(part || 1) - 1];
+        if (track === 'mine' || track === 'frost') {
+          const { calm, combat } = cues.LAYERS[track === 'mine' ? 0 : 1];
+          return part === 'combat' || (part === 'switch' && u > 0.3 && u < 0.7) ? combat : calm;
+        }
+        const boss = cues.BOSS[track === 'warden' ? 'frostWarden' : track];
+        return boss[part === 'all' ? Math.floor(u * 3) : Number(part || 1) - 1];
       };
       for (let t = 0; t < seconds; t += 0.2)
         void c.suspend(t).then(() => {

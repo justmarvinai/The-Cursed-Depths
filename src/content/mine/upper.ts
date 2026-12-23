@@ -1,6 +1,6 @@
 import { powderStore } from '../rooms/powderStore.ts';
 import { railHub } from '../rooms/railHub.ts';
-import { across, gateFrame, oval, type PlacePlan, pillar, way } from './plan.ts';
+import { across, gateFrame, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 
 /** Where the village walks in. Easy ground: room to learn, a fire to come back to. */
 const oldAdit: PlacePlan = {
@@ -123,9 +123,17 @@ const railHubPlace: PlacePlan = {
     },
   ],
   packs: [
-    { id: 'hub-floor', x: -5, z: -5, radius: 4.5, budget: 6, kinds: ['rat', 'miner'] },
-    { id: 'hub-yard', x: 19, z: -1, radius: 4, budget: 5, kinds: ['rat', 'miner', 'bat'] },
-    { id: 'hub-south', x: -4, z: 13, radius: 4.5, budget: 6.5, kinds: ['rat', 'miner', 'bat'] },
+    { id: 'hub-floor', x: -5, z: -5, radius: 4.5, budget: 6, kinds: ['rat', 'miner', 'fuseRat'] },
+    { id: 'hub-yard', x: 19, z: -1, radius: 4, budget: 6, kinds: ['miner', 'bat', 'crawler'] },
+    {
+      id: 'hub-south',
+      x: -4,
+      z: 13,
+      radius: 4.5,
+      budget: 5,
+      kinds: ['rat', 'fuseRat'],
+      champion: 'grettle',
+    },
   ],
   traders: [{ id: 'trader-hub', x: 13.8, z: 7.4, turn: -8 }],
   chests: [
@@ -184,8 +192,23 @@ const powderPlace: PlacePlan = {
   ],
   camps: [{ id: 'camp-powder', x: -14.8, z: 9.4 }],
   packs: [
-    { id: 'powder-floor', x: 0.5, z: -5.5, radius: 4.5, budget: 7, kinds: ['rat', 'miner', 'powder'] },
-    { id: 'powder-south', x: 1.5, z: 14.5, radius: 2, budget: 4.5, kinds: ['miner', 'powder'] },
+    {
+      id: 'powder-floor',
+      x: 0.5,
+      z: -5.5,
+      radius: 4.5,
+      budget: 8,
+      kinds: ['miner', 'powder', 'crawler', 'fuseRat'],
+    },
+    {
+      id: 'powder-south',
+      x: 0.6,
+      z: 13.2,
+      radius: 2.4,
+      budget: 4.5,
+      kinds: ['miner', 'fuseRat', 'rat'],
+      champion: 'oldFuse',
+    },
   ],
   traders: [{ id: 'trader-powder', x: -18.2, z: -6.5, turn: 4 }],
   chests: [
@@ -212,7 +235,7 @@ const powderPlace: PlacePlan = {
         [17.5, 15.6],
       ],
       waves: [6, 7, 10],
-      kinds: ['rat', 'miner', 'bat', 'powder'],
+      kinds: ['rat', 'miner', 'bat', 'powder', 'crawler'],
       elite: true,
       seal: true,
     },

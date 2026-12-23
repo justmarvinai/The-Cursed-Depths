@@ -128,3 +128,33 @@ The GDD asks for a simple story. Everything important can be heard in under a mi
 
 _Accepted, 2026-12-23._
 The first boss is hard. A guaranteed reward makes sure that nobody wins after eight attempts and finds three things for another way of playing. The Foreman's Maul also shows in the hand what was beaten. The two other pieces are random, Rare or better.
+
+## D26. Hordes come out of the ground
+
+_Accepted, 2026-12-23. Feedback after 0.5: "you really have to fight through hordes"._
+Twice as many enemies standing in a cave would call each other, end in one big heap at the first door and cost too much drawing time. So only eight of a group stand around, and the rest climbs out near the hero while the fight goes on. The picture never shows more than fourteen, every wave has its own warning, and running away still works. Crowds are drawn with simpler figures, which nobody notices from the height of the camera.
+
+## D27. Champions instead of more bosses
+
+_Accepted, 2026-12-23._
+"Tough challenges in every corner" needs rewards for looking into corners. Eight named enemies with two powers use the models and powers we have, but fight in a way of their own. They stay dead, so beating one is progress, and they are never on the way, so nobody is stuck.
+
+## D28. All layers are one saved game
+
+_Accepted, 2026-12-23._
+The hero can go back at any time, for a champion or a chest that was too hard before. So a layer is not a level that ends. Each has its own map and its own record of what is open, and only the one with the hero is computed. Fast travel connects all fires.
+
+## D29. The second boss tests cover, not only dodging
+
+_Accepted, 2026-12-23. Feedback after 0.5: "the first bossfight is way too easy"._
+The Foreman taught to watch and to dash. The Frost Warden has attacks that a dash cannot solve: a beam over the whole lake and a storm. Both stop at pillars, and she breaks those pillars. A shield stops everybody who only hammers. Bots who learned nothing win one fight in 32, attentive ones two in three.
+
+## D30. Three workers make the sound, deeper layers later
+
+_Accepted, 2026-12-23._
+With the ice there are 239 sounds and 17 instruments. Computing all of them before the title would keep players waiting for things they hear in an hour. Now three workers share the first part, and the rest follows behind the title. The same is true for models: nobody owns a unique piece in the first minute.
+
+## D31. The pieces of the GDD stay, our own proposals changed
+
+_Accepted, 2026-12-23._
+The Frost Amulet and the Blade of the Gale are in the game as the GDD describes them. The other eight unique pieces of layer 2 replace our earlier proposals, because each of them now answers something in the ice: slipping, webs, cold, shields and hordes.

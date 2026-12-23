@@ -38,6 +38,7 @@ export class LootEffects {
     const { player: p } = world;
     switch (e.type) {
       case 'quake': {
+        if (e.ice) return;
         marks.add(MARK.crack, e.x, e.z, e.radius * 0.62, 12, 0x0c090b);
         marks.add(MARK.ring, e.x, e.z, e.radius * 1.15, 0.42, 0xffe2b0, { power: e.heavy ? 1.9 : 1.2 });
         marks.add(MARK.burst, e.x, e.z, e.radius, 0.35, 0xc09a68, { power: e.heavy ? 1.2 : 0.7 });

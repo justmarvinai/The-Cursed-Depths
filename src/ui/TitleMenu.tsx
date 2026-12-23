@@ -80,7 +80,7 @@ function Start({ game, open }: { game: Game; open: (page: Page) => void }) {
       {saved && (
         <button type="button" className={css.button} onClick={() => game.continueGame()}>
           {menu.continue}
-          <small>{menu.slot(TEXT.places[saved.place] ?? '', clock(saved.time))}</small>
+          <small>{menu.slot(saved.place, clock(saved.time))}</small>
         </button>
       )}
       <button type="button" className={css.button} onClick={() => open('new')}>

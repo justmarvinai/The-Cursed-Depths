@@ -1,4 +1,5 @@
-import type { EnemyKind } from './enemies.ts';
+import type { ChampionId } from './champions.ts';
+import type { BossKind, EnemyKind } from './enemies.ts';
 import type { Rarity, Slot } from './items/types.ts';
 import type { PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 
@@ -38,7 +39,7 @@ export interface Place {
   /** Left, top, right and bottom edge. */
   area: readonly [number, number, number, number];
   mood: Mood;
-  /** How much water stands on the ground, 0 to 1. */
+  /** How much water stands on the ground, or snow lies on it, 0 to 1. */
   water: number;
   /** Colour of the rock here. Mid grey (0xcccccc) leaves it as it is. */
   stone: number;
@@ -61,6 +62,8 @@ export interface PackSpot extends Marked {
   budget: number;
   kinds: readonly EnemyKind[];
   elite?: boolean;
+  /** Lives here until it is beaten once. */
+  champion?: ChampionId;
 }
 
 export interface ChestSpot extends Marked {
@@ -111,14 +114,17 @@ export interface AmbushSpot extends Marked {
 
 /** The hall of a boss. The fight begins as soon as the player stands in it. */
 export interface BossSpot extends Marked {
-  kind: EnemyKind;
+  kind: BossKind;
   /** Where he looks while he waits. */
   turn: number;
   /** Left, top, right and bottom edge. */
   hall: readonly [number, number, number, number];
   bars: readonly (readonly [number, number, number])[];
-  /** Wooden pillars that carry the ceiling. */
+  /** Pillars that carry the ceiling, and half of their width. */
   pillars: readonly Spot[];
+  girth: number;
+  /** Snow lies on the ice until the storm blows it away: middle and half size. */
+  snow?: readonly [number, number, number, number];
 }
 
 /** Everything the player can explore. Practice rooms leave this out. */
@@ -166,9 +172,13 @@ export interface Village {
 /** One connected world without loading screens: a practice room, the village or a whole layer. */
 export interface GameMap {
   id: string;
+  /** Practice rooms and the village belong to the first. */
+  layer?: number;
   /** Left, top, right and bottom edge. */
   bounds: readonly [number, number, number, number];
   carve: readonly Carve[];
+  /** Slippery ground, in the same shapes. */
+  ice?: readonly Carve[];
   props: readonly PropPlacement[];
   lights: readonly RoomLight[];
   tracks: readonly Track[];

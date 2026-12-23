@@ -1,5 +1,6 @@
 import type { QualityLevel } from '../../render/quality.ts';
 import type { Action, KeyPreset } from '../../save/settings.ts';
+import type { ChampionId } from '../champions.ts';
 import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
 import { ITEM_TEXT } from './items.ts';
@@ -49,8 +50,23 @@ export const TEXT = {
     'deep-shaft': 'Deep Shaft',
     'crystal-vein': 'Crystal Vein',
     'foreman-hall': 'Foreman’s Hall',
+    'frost-landing': 'The Landing',
+    'icicle-gallery': 'Icicle Gallery',
+    'mirror-lake': 'Mirror Lake',
+    'lost-expedition': 'Lost Expedition',
+    'glass-tunnels': 'Glass Tunnels',
+    'white-web': 'The White Web',
+    'frozen-shift': 'The Frozen Shift',
+    'breathing-hall': 'Breathing Hall',
+    'blue-quarry': 'Blue Quarry',
+    'warden-lake': 'The Warden’s Lake',
   } as Readonly<Record<string, string>>,
-  mine: 'The Old Mine',
+  /** By number, from top to bottom. */
+  layers: ['', 'The Old Mine', 'The Frost Caverns'] as readonly string[],
+  /** What somebody reads on the way down, by the number of the layer they come to. */
+  descent: {
+    2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
+  } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
   camps: {
     'camp-adit': 'Entrance Camp',
@@ -59,8 +75,14 @@ export const TEXT = {
     'camp-sump': 'Dry Ledge',
     'camp-crystal': 'Crystal Camp',
     'camp-foreman': 'Last Fire',
+    'camp-landing': 'Below the Shaft',
+    'camp-expedition': 'Lund’s Tents',
+    'camp-glass': 'Hollow in the Glass',
+    'camp-breath': 'Out of the Wind',
+    'camp-quarry': 'Quarry Fire',
+    'camp-warden': 'Last Warmth',
   } as Readonly<Record<string, string>>,
-  /** One line about each of the nine miners who never came home. */
+  /** One line about each of those who never came home. Nine in every layer. */
   keepsakes: {
     'keep-lamp': {
       name: 'Dead Lamp',
@@ -98,6 +120,42 @@ export const TEXT = {
       name: 'Foreman’s Hammer',
       note: '“We struck the vein and it sang. I should have let it sleep. God forgive me, it is so beautiful.”',
     },
+    'keep-mitten': {
+      name: 'Red Mitten',
+      note: '“Karin knitted two. Her brother left one at home, so that he would have to come back for it.”',
+    },
+    'keep-cup': {
+      name: 'Tin Cup',
+      note: '“The coffee froze between the pot and the mouth. On the first day we still laughed about it.”',
+    },
+    'keep-skate': {
+      name: 'Bone Skate',
+      note: '“Somebody skated on the lake long before us. The tracks lead out to the middle. None lead back.”',
+    },
+    'keep-diary': {
+      name: 'Lund’s Diary',
+      note: '“Day 40. The light comes from below. I have measured it: it grows brighter when we sleep.”',
+    },
+    'keep-harmonica': {
+      name: 'Harmonica',
+      note: '“He played so that the tunnels would answer. On the fifth night the tunnels played first.”',
+    },
+    'keep-goggles': {
+      name: 'Snow Goggles',
+      note: '“Do not look for the spider. Look for the place where the snow has stopped falling.”',
+    },
+    'keep-tag': {
+      name: 'Brass Tag',
+      note: '“Number 117. All forty tags of the late shift still hang on the board. The clock above it is running.”',
+    },
+    'keep-compass': {
+      name: 'Compass',
+      note: '“It does not point north any more. It points down, and it trembles.”',
+    },
+    'keep-portrait': {
+      name: 'Small Portrait',
+      note: '“She stood at the gate before there was a gate. We asked her for the way, and she wept ice.”',
+    },
   } as Readonly<Record<string, { name: string; note: string }>>,
   keepsakeGain: (health: number, found: number, all: number): string =>
     `+${health} health · keepsake ${found} of ${all}`,
@@ -126,24 +184,58 @@ export const TEXT = {
         ? 'One seal still holds this gate.'
         : `${left} seals still hold this gate.`,
   guarded: 'It does not move. A round hollow in the middle waits for a seal.',
-  boss: {
-    phase: ['Overtime', 'Cave-in'],
-    /** What he says when a phase begins. */
-    line: [
-      '“Nobody leaves before the bell.”',
-      '“Then we work through the night.”',
-      '“Let it all come down!”',
-    ],
-    cart: 'The cart hit him. Strike now!',
-    pillar: 'The pillar gave way. Strike now!',
-    won: 'The shift is over',
-    wonSub: 'The Foreman puts down his hammer',
-  },
+  bosses: {
+    foreman: {
+      name: 'The Cursed Foreman',
+      phase: ['Overtime', 'Cave-in'],
+      /** What is said when a phase begins. */
+      line: [
+        '“Nobody leaves before the bell.”',
+        '“Then we work through the night.”',
+        '“Let it all come down!”',
+      ],
+      open: 'The cart hit him. Strike now!',
+      pillar: 'The pillar gave way. Strike now!',
+      won: 'The shift is over',
+      wonSub: 'The Foreman puts down his hammer',
+    },
+    warden: {
+      name: 'The Frost Warden',
+      phase: ['Blizzard', 'Shattered'],
+      line: [
+        '“State your name. No? Then you stay here with the others.”',
+        '“I have stood here since the lake was water. I can wait longer than you.”',
+        '“I need no shield. I need you to stop breathing.”',
+      ],
+      open: 'Her guard is broken. Strike now!',
+      pillar: 'The ice breaks. There is less and less to hide behind.',
+      won: 'Relieved of duty',
+      wonSub: 'The Warden sits down, for the first time',
+    },
+  } as Readonly<
+    Record<
+      string,
+      {
+        name: string;
+        phase: readonly string[];
+        line: readonly string[];
+        open: string;
+        pillar: string;
+        won: string;
+        wonSub: string;
+      }
+    >
+  >,
   graveSeals: {
     foreman: {
       name: 'First Grave Seal',
       note: '“Four of these kept something asleep. We pried them out one by one, because they were gold.”',
       gain: 'Grave seal 1 of 4 · the gate behind him opens',
+    },
+    warden: {
+      name: 'Second Grave Seal',
+      note: '“She was told to guard it until somebody came to relieve her. That was four hundred winters ago.”',
+      gain: 'Grave seal 2 of 4 · the gate behind her opens',
     },
   } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
@@ -161,6 +253,8 @@ export const TEXT = {
     armourStep: (percent: number): string => `−${percent}% damage taken`,
     none: 'Not yet',
     done: 'Finished',
+    /** The fires of the next layer know more. */
+    deeper: 'More further down',
     travel: 'Travel to another fire',
     alone: 'No other fire is burning yet.',
     here: 'You are here',
@@ -176,6 +270,7 @@ export const TEXT = {
     crack: 'Loose stones',
     seal: 'Seal',
     boss: 'Someone strong',
+    champion: 'Champion',
     keepsake: 'Keepsake',
     exit: 'Way down',
     trader: 'Trader',
@@ -183,19 +278,21 @@ export const TEXT = {
     seals: (left: number): string => (left === 0 ? 'All seals broken' : `Seals left: ${left}`),
     keepsakes: (n: number, all: number): string => `Keepsakes ${n} / ${all}`,
     chests: (n: number, all: number): string => `Chests ${n} / ${all}`,
+    champions: (n: number, all: number): string => `Champions ${n} / ${all}`,
   },
   ending: {
     title: 'The Way Down',
     lines: [
-      'Behind you the hammers have stopped. For the first time since spring, the Old Mine is quiet.',
-      'Below, the cold begins. Three seals are still missing, and something down there is awake.',
+      'Behind you the lake is still. Nobody keeps watch any more, and nobody has to.',
+      'Warm air climbs out of the shaft. A little further down it is hot, and something glows there that is not a lamp. Two seals are still missing.',
     ],
-    explore: 'Stay in the mine',
-    more: 'The Frost Caverns open in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
+    explore: 'Stay in the caverns',
+    more: 'The Lava Chambers open in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
     charLevel: 'Level',
   },
   records: {
     title: 'Records',
+    all: 'All games',
     played: 'Time below',
     games: 'Games begun',
     slain: 'Slain',
@@ -250,8 +347,19 @@ export const TEXT = {
     bat: 'Gloom Bat',
     powder: 'Powder Man',
     guard: 'Timber Guard',
+    fuseRat: 'Fuse Rat',
+    driller: 'Driller',
+    dowser: 'Dowser',
+    crawler: 'Shard Crawler',
     lantern: 'Lantern Bearer',
+    frostling: 'Frostling',
+    frozenMiner: 'Frozen Miner',
+    frostSpider: 'Frost Spider',
+    iceHunter: 'Ice Hunter',
+    iceGolem: 'Ice Golem',
+    frostWraith: 'Frost Wraith',
     foreman: 'The Cursed Foreman',
+    frostWarden: 'The Frost Warden',
   } satisfies Record<EnemyKind, string>,
   elite: {
     enraged: 'Enraged',
@@ -263,12 +371,34 @@ export const TEXT = {
     commander: 'Commanding',
     cursedGround: 'Defiling',
   } satisfies Record<EliteModifier, string>,
+  champion: {
+    grettle: { name: 'Grettle', title: 'Mother of Rats' },
+    oldFuse: { name: 'Old Fuse', title: 'Who Never Let Go' },
+    weaver: { name: 'The Weaver', title: 'Patient in the Dark' },
+    brakeman: { name: 'Brakeman Till', title: 'The Runaway' },
+    hollowAnna: { name: 'Hollow Anna', title: 'Who Heard It First' },
+    wardenKrail: { name: 'Warden Krail', title: 'Keeper of the Flooded Gate' },
+    ashwing: { name: 'Ashwing', title: 'The Shadow under the Lamps' },
+    jost: { name: 'Jost', title: 'The Sleepless' },
+    whitetooth: { name: 'Whitetooth', title: 'First at Every Feast' },
+    halvar: { name: 'One-Eyed Halvar', title: 'Who Never Misses Twice' },
+    gnawer: { name: 'The Gnawer', title: 'One Hunger, Many Mouths' },
+    silkMother: { name: 'The Silk Mother', title: 'She Keeps Everyone' },
+    brannok: { name: 'Brannok', title: 'The Thawed Man' },
+    lund: { name: 'Surveyor Lund', title: 'Who Had to Know' },
+    paleSister: { name: 'The Pale Sister', title: 'Singing under the Ice' },
+    colossus: { name: 'The Old Colossus', title: 'It Carried the Mountain' },
+  } satisfies Record<ChampionId, { name: string; title: string }>,
+  championBeaten: (name: string): string => `${name} is no more`,
+  championsLeft: (left: number): string =>
+    left === 0 ? 'The last champion of these depths' : `Champions left: ${left}`,
   blocked: 'Blocked',
+  warded: 'Warded',
+  plates: (left: number): string => (left > 0 ? 'Armour cracked' : 'Armour broken'),
   guardBroken: 'Guard broken',
   frozen: 'Frozen',
   noPotion: 'No potion',
   kills: (kills: number): string => (kills === 1 ? '1 slain' : `${kills} slain`),
-  dash: 'Dash',
   health: 'Health',
   potions: (n: number): string => (n === 1 ? '1 potion' : `${n} potions`),
   paused: 'Paused',

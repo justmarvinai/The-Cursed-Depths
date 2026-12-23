@@ -20,7 +20,9 @@ export interface ModelHeader {
   name: string;
   vertices: number;
   indices: number;
-  /** Second, much simpler set of triangles over the same vertices, only for casting shadows. */
+  /** A simpler set of triangles over the same vertices, for figures in a crowd. Most models have none. */
+  crowd: number;
+  /** And a much simpler one, only for casting shadows. */
   shadow: number;
   /** Positions are stored as whole numbers from 0 to `steps` inside this box. */
   min: [number, number, number];
@@ -45,6 +47,7 @@ export interface ModelData {
   skinWeight: Uint8Array;
   /** Must name the vertices in the order in which they are stored. */
   index: Uint32Array;
+  crowd: Uint32Array;
   shadow: Uint32Array;
 }
 
@@ -110,7 +113,10 @@ interface Track {
 }
 
 /** All numbers of a vertex in the order in which they are stored. A guess may only use earlier ones. */
-function* tracks(m: Omit<ModelData, 'header' | 'index' | 'shadow'>, skinned: boolean): Generator<Track> {
+function* tracks(
+  m: Omit<ModelData, 'header' | 'index' | 'crowd' | 'shadow'>,
+  skinned: boolean,
+): Generator<Track> {
   const { position, normal, color, surface, skinIndex, skinWeight } = m;
   for (const k of [0, 1, 2]) yield { list: position, k, bits: 16, guess: 'middle' };
   yield { list: position, k: 3, bits: 8, guess: 'same' };
@@ -123,10 +129,11 @@ function* tracks(m: Omit<ModelData, 'header' | 'index' | 'shadow'>, skinned: boo
 }
 
 const packedSize = (h: ModelHeader): number =>
-  h.vertices * (3 * 2 + 1 + 3 + 4 + 4 + (h.bones.length > 0 ? 8 : 0)) + (h.indices + h.shadow) * WIDE;
+  h.vertices * (3 * 2 + 1 + 3 + 4 + 4 + (h.bones.length > 0 ? 8 : 0)) +
+  (h.indices + h.crowd + h.shadow) * WIDE;
 
 export function encodeModel(m: ModelData): Uint8Array {
-  const { vertices: n, indices, shadow, bones } = m.header;
+  const { vertices: n, indices, bones } = m.header;
   const head = new TextEncoder().encode(JSON.stringify(m.header));
   let at = pad4(4 + head.length);
   const out = new Uint8Array(at + packedSize(m.header));
@@ -145,8 +152,12 @@ export function encodeModel(m: ModelData): Uint8Array {
     if (back === 0) known++;
   }
   at += indices * WIDE;
-  for (let i = 0; i < shadow; i++) wide(i, shadow, fold(m.shadow[i] - (i > 0 ? m.shadow[i - 1] : 0)));
-  at += shadow * WIDE;
+  for (const list of [m.crowd, m.shadow]) {
+    list.forEach((v, i) => {
+      wide(i, list.length, fold(v - (i > 0 ? list[i - 1] : 0)));
+    });
+    at += list.length * WIDE;
+  }
 
   const near = new Neighbours(n, m.index);
   for (const { list, k, bits, guess } of tracks(m, bones.length > 0)) {
@@ -165,7 +176,7 @@ export function decodeModel(buffer: ArrayBuffer): ModelData {
   const bytes = new Uint8Array(buffer);
   const headLength = new DataView(buffer).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headLength))) as ModelHeader;
-  const { vertices: n, indices, shadow, bones } = header;
+  const { vertices: n, indices, bones } = header;
   let at = pad4(4 + headLength);
   const wide = (i: number, count: number): number =>
     bytes[at + i] | (bytes[at + count + i] << 8) | (bytes[at + 2 * count + i] << 16);
@@ -180,7 +191,8 @@ export function decodeModel(buffer: ArrayBuffer): ModelData {
     skinIndex: new Uint8Array(skin),
     skinWeight: new Uint8Array(skin),
     index: new Uint32Array(indices),
-    shadow: new Uint32Array(shadow),
+    crowd: new Uint32Array(header.crowd),
+    shadow: new Uint32Array(header.shadow),
   };
   let known = 0;
   for (let i = 0; i < indices; i++) {
@@ -189,8 +201,10 @@ export function decodeModel(buffer: ArrayBuffer): ModelData {
     if (back === 0) known++;
   }
   at += indices * WIDE;
-  for (let i = 0; i < shadow; i++) m.shadow[i] = unfold(wide(i, shadow)) + (i > 0 ? m.shadow[i - 1] : 0);
-  at += shadow * WIDE;
+  for (const list of [m.crowd, m.shadow]) {
+    for (let i = 0; i < list.length; i++) list[i] = unfold(wide(i, list.length)) + (i > 0 ? list[i - 1] : 0);
+    at += list.length * WIDE;
+  }
 
   const near = new Neighbours(n, m.index);
   for (const { list, k, bits, guess } of tracks(m, skin > 0)) {

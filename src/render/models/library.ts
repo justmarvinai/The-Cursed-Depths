@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { UNIQUES } from '../../content/items/uniques.ts';
 import { decodeModel } from '../../shared/modelFormat.ts';
 import { markShadowRange } from './shadowRange.ts';
 
@@ -12,16 +13,41 @@ export interface LoadedModel {
   bones: string[];
 }
 
+/** The unique pieces of the first layer. Nobody owns one in the first minutes, except the Foreman. */
+export const TREASURES = 0;
+
+/** The first download holds only what the first minutes need. The rest follows while somebody plays. */
+const groupOf = (name: string): number => {
+  if (name === 'foremans-maul') return 1;
+  const layer = UNIQUES.find((u) => u.id === name)?.layer;
+  if (layer) return layer === 1 ? TREASURES : layer;
+  return /^frost/.test(name) ? 2 : 1;
+};
+
 /** Loads the baked models once and hands out their geometry. */
 export class ModelLibrary {
   private readonly models = new Map<string, LoadedModel>();
+  private readonly groups = new Map<number, Promise<void>>();
 
-  async load(onProgress?: (share: number) => void): Promise<void> {
-    const entries = Object.entries(urls);
+  /** Models of one layer, or the treasures. What is not special to a deeper layer belongs to the first. */
+  need(layer: number, onProgress?: (share: number) => void): Promise<void> {
+    let group = this.groups.get(layer);
+    if (!group) {
+      group = this.load(layer, onProgress);
+      this.groups.set(layer, group);
+      // Whoever comes back later may try again.
+      group.catch(() => this.groups.delete(layer));
+    }
+    return group;
+  }
+
+  private async load(layer: number, onProgress?: (share: number) => void): Promise<void> {
+    const entries = Object.entries(urls)
+      .map(([path, url]) => ({ name: path.replace(/^.*\/(.*)\.bin$/, '$1'), url }))
+      .filter(({ name }) => groupOf(name) === layer);
     let done = 0;
     await Promise.all(
-      entries.map(async ([path, url]) => {
-        const name = path.replace(/^.*\/(.*)\.bin$/, '$1');
+      entries.map(async ({ name, url }) => {
         const response = await fetch(url);
         if (!response.ok || !response.body) throw new Error(`Model "${name}" could not be loaded`);
         const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
@@ -69,14 +95,13 @@ function build(buffer: ArrayBuffer): LoadedModel {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(m.skinIndex.slice(), 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeight.slice(), 4, true));
   }
-  // Both sets of triangles share one buffer. Only the first is drawn, except into shadow maps.
-  const all =
-    n < 65536
-      ? new Uint16Array(m.index.length + m.shadow.length)
-      : new Uint32Array(m.index.length + m.shadow.length);
+  // All sets of triangles share one buffer. Only the first is drawn, except in crowds and into shadow maps.
+  const count = m.index.length + m.shadow.length + m.crowd.length;
+  const all = n < 65536 ? new Uint16Array(count) : new Uint32Array(count);
   all.set(m.index);
   all.set(m.shadow, m.index.length);
+  all.set(m.crowd, m.index.length + m.shadow.length);
   g.setIndex(new THREE.BufferAttribute(all, 1));
-  markShadowRange(g, m.index.length);
+  markShadowRange(g, m.index.length, m.shadow.length, m.crowd.length);
   return { geometry: g, bones: m.header.bones };
 }

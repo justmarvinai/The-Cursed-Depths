@@ -3,7 +3,7 @@ import type { HumanStyle } from './humanStyles.ts';
 import { makeClip, makePose, type Pose, type PoseValues } from './pose.ts';
 
 /** Climbs out of the ground. `depth` is how far below it starts. */
-const rise = (stance: Pose, depth: number, end: PoseValues): ReturnType<typeof makeClip> =>
+export const rise = (stance: Pose, depth: number, end: PoseValues): ReturnType<typeof makeClip> =>
   makeClip(stance, [
     { at: 0, lift: -depth, tip: 12, chestPitch: 20, headPitch: 40, leftA: 60, leftR: 0.45, leftH: 1.6 },
     { at: 0.45, lift: -depth * 0.4, tip: 20, chestPitch: 42, leftA: 34, leftR: 0.5, leftH: 1.25 },

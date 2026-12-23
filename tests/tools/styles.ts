@@ -82,7 +82,7 @@ export class Style {
     const { bite, weapon, family } = this.taste;
     const base = item && baseOf(item.base);
     const liked = base?.weapon === weapon ? 1.7 : base?.family === family ? 1.05 : 1;
-    return strengthOf(s) ** bite * toughnessOf(s, world.floor) ** (1 - bite) * liked;
+    return strengthOf(s) ** bite * toughnessOf(s, world.depth) ** (1 - bite) * liked;
   }
 
   look(world: World): void {

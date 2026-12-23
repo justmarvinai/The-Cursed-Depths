@@ -49,6 +49,8 @@ export interface Hud {
   maxHealth: number;
   /** 0 just used, 1 ready. */
   dash: number;
+  /** The same for the heavy attack. */
+  heavy: number;
   potions: number;
   /** 0 to 1 while drinking, otherwise -1. */
   drinking: number;
@@ -79,6 +81,7 @@ export interface Find {
 
 /** The saved game, as the title shows it. */
 export interface Saved {
+  /** Name of the place where it goes on. */
   place: string;
   time: number;
   hard: boolean;
@@ -103,12 +106,16 @@ interface UiState {
   /** One line that helps for a moment. */
   toast: { id: number; text: string } | null;
   scene: Scene | null;
+  /** Words in the dark between two layers. */
+  descent: string | null;
   /** Somebody is speaking. `more` says whether there is something else to hear. */
   talk: { who: VillagerId; line: number; text: string; more: boolean } | null;
   /** What the player learns now. */
   lesson: { id: LessonId; keys: readonly Action[] } | null;
   /** Counts up when the player wants to drink but has nothing left. */
   emptyPotion: number;
+  /** Grows when a heavy attack was asked for before it was ready. */
+  tooEarly: number;
   found: { id: string; count: number; all: number } | null;
   /** Counts up when a menu has changed something in the world: bought, put on, learned. */
   changes: number;
@@ -134,6 +141,7 @@ export const useUi = create<UiState>()((set, get) => ({
     health: 100,
     maxHealth: 100,
     dash: 1,
+    heavy: 1,
     potions: 1,
     drinking: -1,
     wave: 0,
@@ -148,9 +156,11 @@ export const useUi = create<UiState>()((set, get) => ({
     bossOpen: false,
   },
   emptyPotion: 0,
+  tooEarly: 0,
   banner: null,
   toast: null,
   scene: null,
+  descent: null,
   talk: null,
   lesson: null,
   found: null,

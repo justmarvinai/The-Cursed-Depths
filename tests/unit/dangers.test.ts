@@ -147,20 +147,19 @@ describe('lantern bearer', () => {
 });
 
 describe('elites', () => {
-  it('are bigger and tougher, and never warn shorter than allowed', () => {
-    for (const kind of ENEMY_KINDS)
-      for (const elite of ELITE_MODIFIERS) {
-        const w = emptyWorld(9);
-        w.cheats.godMode = true;
-        const plain = w.spawn(kind, 0, 5);
-        const e = w.spawn(kind, 3, 1, { elite });
-        expect(e.maxHealth).toBeGreaterThan(plain.maxHealth * 3);
-        expect(e.radius).toBeGreaterThan(plain.radius);
-        e.health = e.maxHealth * 0.4;
-        for (const x of run(w, 8))
-          if (x.type === 'windup' && x.enemy === e.id)
-            expect(x.duration).toBeGreaterThanOrEqual(MIN_WARNING[x.heavy ? 'heavy' : 'light'] - 1e-6);
-      }
+  it.each(ENEMY_KINDS)('%s: bigger and tougher, and never warns shorter than allowed', (kind) => {
+    for (const elite of ELITE_MODIFIERS) {
+      const w = emptyWorld(9);
+      w.cheats.godMode = true;
+      const plain = w.spawn(kind, 0, 5);
+      const e = w.spawn(kind, 3, 1, { elite });
+      expect(e.maxHealth).toBeGreaterThan(plain.maxHealth * 3);
+      expect(e.radius).toBeGreaterThan(plain.radius);
+      e.health = e.maxHealth * 0.4;
+      for (const x of run(w, 8))
+        if (x.type === 'windup' && x.enemy === e.id)
+          expect(x.duration).toBeGreaterThanOrEqual(MIN_WARNING[x.heavy ? 'heavy' : 'light'] - 1e-6);
+    }
   });
 
   it('shielded: the shield takes damage first and comes back', () => {
@@ -430,7 +429,8 @@ describe('encounters', () => {
       expect(cost).toBeGreaterThan(budget * 0.4);
       const count = (k: EnemyKind) => groups.filter((g) => g.kind === k).reduce((n, g) => n + g.count, 0);
       for (const k of ENEMY_KINDS) expect(count(k)).toBeLessThanOrEqual(ENEMIES[k].most + 1);
-      expect(count('rat') + count('miner') + count('guard'), JSON.stringify(groups)).toBeGreaterThan(0);
+      const front = ENEMY_KINDS.filter((k) => ENEMIES[k].front).reduce((n, k) => n + count(k), 0);
+      expect(front, JSON.stringify(groups)).toBeGreaterThan(0);
       if (elite) expect(groups.some((g) => g.elite)).toBe(true);
     }
   });
@@ -438,7 +438,8 @@ describe('encounters', () => {
   it('introduce each new kind in its own wave', () => {
     for (const kind of ENEMY_KINDS) {
       const wave = ENEMIES[kind].fromWave;
-      if (wave < 3) continue;
+      // Those of deeper layers never come to the practice rooms.
+      if (wave < 3 || ENEMIES[kind].cold) continue;
       const w = new World(wave, RAIL_HUB, field);
       w.cheats.godMode = true;
       w.waves.jumpTo(wave);

@@ -1,3 +1,4 @@
+import type { ChampionId } from '../../content/champions.ts';
 import type { Item } from '../../content/items/types.ts';
 import type { Upgrade } from '../../content/realm.ts';
 import { type Attributes, noAttributes, type Worn } from '../items/stats.ts';
@@ -12,6 +13,8 @@ export interface RunState {
   seed: number;
   /** One life. */
   hard: boolean;
+  /** 1 is the Old Mine. */
+  layer: number;
   /** Where the player stands, and the camp where they wake up. */
   x: number;
   z: number;
@@ -31,17 +34,19 @@ export interface RunState {
   cracks: string[];
   keepsakes: string[];
   ambushes: string[];
+  /** Named enemies that were beaten. */
+  champions: ChampionId[];
   places: string[];
   /** What happened with each boss, by its id. */
   bosses: Record<string, BossRecord>;
   /** Has walked into the mine. Before that, the story begins outside. */
   entered: boolean;
-  /** Has seen the way down. */
+  /** Has seen the end of what there is so far. */
   finished: boolean;
   /** Enemies that are gone until the next rest: how many of each pack still live. */
   packs: Record<string, number[]>;
-  /** Explored squares, packed. */
-  fog: string;
+  /** Explored squares of each layer, packed. */
+  fogs: Record<string, string>;
   charLevel: number;
   xp: number;
   points: number;
@@ -50,7 +55,7 @@ export interface RunState {
   worn: Worn | null;
   bag: Item[];
   /** What lies on the ground somewhere. */
-  loot: { item: Item; x: number; z: number }[];
+  loot: { item: Item; x: number; z: number; layer: number }[];
   /** Pieces since the last rare one, and kinds that were found. */
   dry: number;
   known: string[];
@@ -60,6 +65,7 @@ export interface RunState {
 export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: number): RunState => ({
   seed,
   hard,
+  layer: 1,
   x,
   z,
   camp,
@@ -77,12 +83,13 @@ export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: 
   cracks: [],
   keepsakes: [],
   ambushes: [],
+  champions: [],
   places: [],
   bosses: {},
   entered: false,
   finished: false,
   packs: {},
-  fog: '',
+  fogs: {},
   charLevel: 1,
   xp: 0,
   points: 0,

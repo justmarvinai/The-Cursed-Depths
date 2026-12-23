@@ -14,14 +14,14 @@
 }
 
 .records {
-  width: min(84rem, 96vw);
+  width: min(108rem, 97vw);
 }
 .records h2 {
   text-align: center;
 }
 .columns {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0 3.2rem;
 }
 .columns section + section {

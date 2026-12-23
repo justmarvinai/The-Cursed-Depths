@@ -14,7 +14,8 @@ export class Director {
 
   step(world: World, dt: number): void {
     this.gap -= dt;
-    for (const pool of POOLS) this.share(world, pool, TOKENS[pool]);
+    for (const pool of POOLS)
+      this.share(world, pool, TOKENS[pool].find(([to]) => world.floor <= to)?.[1] ?? 2);
   }
 
   private share(world: World, pool: Pool, most: number): void {

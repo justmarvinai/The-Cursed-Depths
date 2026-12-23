@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createReflections } from '../render/environment.ts';
 import { createSculptMaterial } from '../render/materials/sculptMaterial.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
-import { ModelLibrary } from '../render/models/library.ts';
+import { ModelLibrary, TREASURES } from '../render/models/library.ts';
 
 /**
  * Developer page for judging models: `?view=hero`. Several models: `?view=rat,miner`.
@@ -18,7 +18,9 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.25;
   const library = new ModelLibrary();
-  await library.load();
+  await library.need(1);
+  await library.need(TREASURES);
+  await library.need(2);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1a1719);
@@ -110,7 +112,9 @@ export async function startRoomViewer(params: URLSearchParams): Promise<void> {
     import('../sim/realm/oldMine.ts'),
   ]);
   const library = new ModelLibrary();
-  await library.load();
+  await library.need(1);
+  await library.need(TREASURES);
+  await library.need(2);
   const quality = QUALITY[(params.get('quality') ?? 'high') as keyof typeof QUALITY];
   const stage = new Stage(document.getElementById('game') as HTMLCanvasElement, library, quality);
   const room = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;

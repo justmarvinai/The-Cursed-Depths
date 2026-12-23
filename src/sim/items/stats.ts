@@ -3,9 +3,9 @@ import { ELEMENTS, type Element } from '../../content/hazards.ts';
 import { baseOf, growth, QUALITY } from '../../content/items/bases.ts';
 import type { Bonus, Item, StatId, UniqueId, WornSlot } from '../../content/items/types.ts';
 import { WORN_SLOTS } from '../../content/items/types.ts';
-import { uniqueOf } from '../../content/items/uniques.ts';
+import { POWERS, uniqueOf } from '../../content/items/uniques.ts';
 import { type Attribute, armourShare, CAPS, PER_POINT, SOFT, SOFT_LIMIT } from '../../content/progress.ts';
-import { KEEPSAKE, UPGRADES } from '../../content/realm.ts';
+import { KEEPSAKE, upgradeGain } from '../../content/realm.ts';
 import { WEAPONS, type WeaponDef } from '../../content/weapons.ts';
 
 export type Worn = Record<WornSlot, Item | null>;
@@ -76,7 +76,8 @@ export const armourOf = (item: Item): number =>
 /** Damage of a normal hit with this weapon alone. */
 export const hitOf = (item: Item): number => {
   const { weapon } = baseOf(item.base);
-  return weapon ? WEAPONS[weapon].baseDamage * growth(item.level) * QUALITY[item.rarity] : 0;
+  const edge = item.unique === 'blade-of-the-gale' ? POWERS.gale.edge : 1;
+  return weapon ? WEAPONS[weapon].baseDamage * growth(item.level) * QUALITY[item.rarity] * edge : 0;
 };
 
 export function deriveStats({ worn, attributes, blade, armour, keepsakes }: Build): Stats {
@@ -105,7 +106,7 @@ export function deriveStats({ worn, attributes, blade, armour, keepsakes }: Buil
   const resist = (e: Element): StatId => `resist${e[0].toUpperCase()}${e.slice(1)}` as StatId;
   return {
     weapon,
-    hit: bare * (1 + get('damage', of('strength') + blade * UPGRADES.blade.step)),
+    hit: bare * (1 + get('damage', of('strength') + upgradeGain('blade', blade))),
     attackSpeed: 1 + get('attackSpeed', 0, CAPS.attackSpeed),
     critChance: Math.min(
       CAPS.critChance,
@@ -120,7 +121,7 @@ export function deriveStats({ worn, attributes, blade, armour, keepsakes }: Buil
       (PLAYER.maxHealth + keepsakes * KEEPSAKE.health + get('health')) * (1 + of('vitality')),
     ),
     armour: plates + get('armour'),
-    guard: 1 - (1 - get('guard')) * (1 - of('resistance')) * (1 - armour * UPGRADES.armour.step),
+    guard: 1 - (1 - get('guard')) * (1 - of('resistance')) * (1 - upgradeGain('armour', armour)),
     lowGuard: get('lowGuard'),
     resist: perElement(resist, CAPS.resist),
     moveSpeed: 1 + get('moveSpeed', of('agility'), CAPS.moveSpeed),

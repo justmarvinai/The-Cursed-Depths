@@ -9,7 +9,17 @@ import type { RoomField } from '../sim/room/field.ts';
 const DETAIL = 4;
 
 export type MapMark =
-  'camp' | 'coldCamp' | 'trader' | 'chest' | 'gate' | 'crack' | 'seal' | 'boss' | 'keepsake' | 'exit';
+  | 'camp'
+  | 'coldCamp'
+  | 'trader'
+  | 'chest'
+  | 'gate'
+  | 'crack'
+  | 'seal'
+  | 'boss'
+  | 'champion'
+  | 'keepsake'
+  | 'exit';
 type Look = 'paper' | 'dark';
 
 /** The lamp of the world with everything it reveals, or null. */
@@ -34,6 +44,8 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   crack: 'M-9 7L-5-4 0 1 3-9 9 7 4 3 0 8-4 3Z',
   seal: 'M0-11L6-1 0 11-6-1Z',
   boss: 'M-10-10H10V-1H3V11H-3V-1H-10ZM-6-7V-4H-2V-7ZM2-7V-4H6V-7Z',
+  champion:
+    'M-11-11C-11-6-9-4-7-3-8 1-7 4-4 5V10H4V5C7 4 8 1 7-3 9-4 11-6 11-11 9-8 7-7 5-7-2-9 2-9-5-7-7-7-9-8-11-11ZM-5-2L-1 0-2 2.5-5 1.5ZM5-2L1 0 2 2.5 5 1.5Z',
   keepsake: 'M-2-3H2V9H-2ZM0-11C3-8 3-5 0-4-3-5-3-8 0-11Z',
   exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
 };
@@ -46,6 +58,7 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   crack: ['#4d3a29', '#a89a86'],
   seal: ['#6d28b8', '#b777ff'],
   boss: ['#8d1420', '#ff6a5e'],
+  champion: ['#7a1c3a', '#ff8a78'],
   keepsake: ['#385a78', '#a9cdf0'],
   exit: ['#3c1a66', '#b777ff'],
 };
@@ -215,6 +228,7 @@ export class MapPainter {
     for (const b of realm.bosses)
       if (b.phase !== 'won')
         put('boss', (b.spot.hall[0] + b.spot.hall[2]) / 2, (b.spot.hall[1] + b.spot.hall[3]) / 2);
+    for (const p of realm.packs) if (p.champion) put('champion', p.spot.x, p.spot.z);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
     put('exit', this.data.exit[0], this.data.exit[1]);

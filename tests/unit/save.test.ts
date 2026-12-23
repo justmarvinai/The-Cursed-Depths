@@ -133,6 +133,15 @@ describe('older and strange saves', () => {
     expect(world.player.growth.charLevel).toBe(saved.charLevel);
   });
 
+  it('a game from version 0.5 goes on, and everybody who was dead is back', () => {
+    const { champions, layer, fogs, ...old } = state(25);
+    store(3, { ...old, fog: 'AAAA', packs: { 'hub-floor': [] }, chests: ['chest-hub-yard'] });
+    const saved = loadRun(storage);
+    expect(saved).toMatchObject({ gold: 25, packs: {}, champions: [], chests: ['chest-hub-yard'] });
+    // Until then there was only one layer.
+    expect(saved).toMatchObject({ layer: 1, fogs: { 'old-mine': 'AAAA' } });
+  });
+
   it('a game from version 0.4 keeps its map, although the mine has become wider', () => {
     // Every tenth square of the old map was known: 60 columns, 44 rows.
     const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';

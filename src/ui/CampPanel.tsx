@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import type { Game } from '../app/game.ts';
-import { UPGRADES, type Upgrade } from '../content/realm.ts';
+import { STEPS, UPGRADES, type Upgrade, upgradeGain } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
+import { ALL_CAMPS } from '../sim/realm/layers.ts';
 import { Art } from './art.tsx';
 import { useMenuKeys } from './menuKeys.ts';
 import { Panel } from './Ornaments.tsx';
@@ -23,14 +25,18 @@ function Craft({ game, upgrade, name, gain }: { game: Game; upgrade: Upgrade; na
     >
       <b>{name}</b>
       <span className={css.steps}>
-        {UPGRADES[upgrade].price.map((p, i) => (
+        {UPGRADES[upgrade].price.slice(0, STEPS * realm.layer).map((p, i) => (
           <i key={p} className={i < step ? css.taken : ''} />
         ))}
       </span>
       <small>{gain}</small>
       <span className={css.price}>
         {price === null ? (
-          TEXT.camp.done
+          UPGRADES[upgrade].price[step] === undefined ? (
+            TEXT.camp.done
+          ) : (
+            TEXT.camp.deeper
+          )
         ) : (
           <>
             <Art name="coin" />
@@ -52,9 +58,17 @@ export function CampPanel({ game }: { game: Game }) {
   const points = useUi((s) => s.hud.points);
   const ref = useMenuKeys<HTMLDivElement>(false);
   const { realm } = game.world;
+  /** The layer whose fires are listed. All of them at once would not fit. */
+  const [shown, show] = useState(realm?.layer ?? 1);
   if (!realm) return null;
-  const fires = realm.camps.filter((c) => c.done);
-  const percent = (upgrade: Upgrade): number => Math.round(UPGRADES[upgrade].step * 100);
+  const lit = new Set(realm.fires);
+  const fires = ALL_CAMPS.filter((c) => lit.has(c.id));
+  const layers = [...new Set(fires.map((c) => c.layer))];
+  /** What the next step adds. */
+  const percent = (upgrade: Upgrade): number => {
+    const step = Math.min(realm.upgrades[upgrade], UPGRADES[upgrade].price.length - 1);
+    return Math.round((upgradeGain(upgrade, step + 1) - upgradeGain(upgrade, step)) * 1000) / 10;
+  };
   return (
     <div className={`${ui.screen} ${css.camp}`} ref={ref}>
       <Panel title={TEXT.camps[realm.camp] ?? ''} className={css.campPanel}>
@@ -84,20 +98,31 @@ export function CampPanel({ game }: { game: Game }) {
         </button>
         <h3>{TEXT.camp.travel}</h3>
         {fires.length < 2 && <p className={css.rested}>{TEXT.camp.alone}</p>}
-        <nav className={css.fires}>
-          {fires.length > 1 &&
-            fires.map(({ spot }) => (
-              <button
-                key={spot.id}
-                type="button"
-                className={ui.button}
-                disabled={spot.id === realm.camp}
-                onClick={() => game.travel(spot.id)}
-              >
-                {TEXT.camps[spot.id]}
-                {spot.id === realm.camp && <small>{TEXT.camp.here}</small>}
+        {layers.length > 1 && (
+          <div className={css.layers}>
+            {layers.map((layer) => (
+              <button key={layer} type="button" aria-pressed={layer === shown} onClick={() => show(layer)}>
+                {TEXT.layers[layer]}
               </button>
             ))}
+          </div>
+        )}
+        <nav className={css.fires}>
+          {fires.length > 1 &&
+            fires
+              .filter((c) => c.layer === shown)
+              .map(({ id }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={ui.button}
+                  disabled={id === realm.camp}
+                  onClick={() => game.travel(id)}
+                >
+                  {TEXT.camps[id]}
+                  {id === realm.camp && <small>{TEXT.camp.here}</small>}
+                </button>
+              ))}
         </nav>
         <button type="button" className={`${ui.button} ${ui.hot} ${css.leave}`} onClick={() => game.resume()}>
           {TEXT.camp.leave} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>

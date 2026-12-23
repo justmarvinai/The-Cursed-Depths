@@ -241,6 +241,145 @@ export const BOSS_SOUNDS = {
       return drive(out, 1.9);
     },
   },
+  warnHaft: {
+    variants: 2,
+    gain: 0.8,
+    echo: 0.35,
+    make: (r) => {
+      // A short bark, and both hands close around the wood
+      const out = silence(0.46);
+      mix(
+        out,
+        giant(r, 0.34, (t) => 132 - t * 70, 0.2),
+        1.1,
+      );
+      mix(out, creak(r, 0.34, 420, 620), 0.6, 0.06);
+      mix(out, chain(r, 0.24, 4), 0.5);
+      return drive(out, 1.8);
+    },
+  },
+  warnBossLeap: {
+    variants: 2,
+    gain: 0.95,
+    echo: 0.5,
+    make: (r) => {
+      // Leather and joints under a terrible load, and a growl that climbs away
+      const out = silence(0.82);
+      mix(out, creak(r, 0.7, 200, 760), 0.8);
+      mix(
+        out,
+        giant(r, 0.78, (t) => 50 + t * t * 190, 0.92, 1.6),
+        1.2,
+      );
+      mix(
+        out,
+        swell(
+          filter(whiteNoise(0.78, r), 'low', (t) => 260 + t * 900, 1),
+          0.9,
+          2,
+        ),
+        0.7,
+      );
+      return drive(out, 1.9);
+    },
+  },
+  warnWhirl: {
+    variants: 1,
+    gain: 0.9,
+    echo: 0.45,
+    make: (r) => {
+      // The hammer begins to circle: whoosh, whoosh, faster each time
+      const out = silence(0.95);
+      let at = 0;
+      for (const gap of [0.3, 0.24, 0.18, 0.13]) {
+        mix(out, whoosh(r, gap + 0.1, 120, 700, 0.5, 1.4), 1.5, at);
+        at += gap;
+      }
+      mix(out, chain(r, 0.85, 16), 0.65);
+      mix(
+        out,
+        giant(r, 0.86, (t) => 66 + t * 44, 0.85),
+        0.8,
+      );
+      return drive(out, 1.7);
+    },
+  },
+  warnHurl: {
+    variants: 1,
+    gain: 0.8,
+    echo: 0.4,
+    make: (r) => {
+      // Something burns at his belt, and he laughs about it
+      const out = silence(0.76);
+      mix(out, swell(filter(whiteNoise(0.72, r), 'high', 3400, 0.8), 0.4, 1), 0.5);
+      for (let i = 0; i < 3; i++)
+        mix(
+          out,
+          giant(r, 0.18, (t) => 108 - i * 9 - t * 60, 0.25),
+          1.1,
+          0.08 + i * 0.19,
+        );
+      return drive(out, 1.6);
+    },
+  },
+  warnHop: {
+    variants: 2,
+    gain: 0.6,
+    echo: 0.3,
+    make: (r) => {
+      const out = silence(0.36);
+      mix(
+        out,
+        giant(r, 0.3, (t) => 90 + t * 120, 0.6),
+        1,
+      );
+      mix(out, chain(r, 0.28, 5), 0.6);
+      return drive(out, 1.5);
+    },
+  },
+  warnGroundSlam: {
+    variants: 2,
+    gain: 0.95,
+    echo: 0.5,
+    make: (r) => {
+      // The same breath as before the big blow, in half the time
+      const out = silence(0.78);
+      mix(
+        out,
+        giant(r, 0.7, (t) => 60 + t * t * 150, 0.88, 1.5),
+        1.2,
+      );
+      mix(out, swell(ring(0.7, 340, STEEL, 2, r, 0.8), 0.8, 1.6), 0.5);
+      return drive(out, 1.8);
+    },
+  },
+  warnChargeAgain: {
+    variants: 1,
+    gain: 1,
+    echo: 0.5,
+    make: (r) => {
+      const out = silence(0.84);
+      mix(out, swell(filter(whiteNoise(0.24, r), 'low', 560, 1.6), 0.3, 1.5), 1.5);
+      mix(
+        out,
+        swell(
+          filter(whiteNoise(0.24, r), 'band', (t) => 600 + t * 2200, 1.6),
+          0.6,
+          1.4,
+        ),
+        1.1,
+        0.2,
+      );
+      mix(out, thud(0.2, 90, 44, 0.16), 1.2, 0.34);
+      mix(
+        out,
+        giant(r, 0.46, (t) => 70 + t * 170, 0.85),
+        1.3,
+        0.36,
+      );
+      return drive(out, 1.9);
+    },
+  },
   warnRoar: {
     variants: 1,
     gain: 0.9,
@@ -276,6 +415,91 @@ export const BOSS_SOUNDS = {
         0.7,
       );
       mix(out, chain(r, 0.4, 6), 0.4, 0.08);
+      return drive(out, 1.6);
+    },
+  },
+  bossHaft: {
+    variants: 2,
+    gain: 0.85,
+    echo: 0.35,
+    make: (r) => {
+      const out = silence(0.5);
+      mix(out, whoosh(r, 0.24, 200, 900, 0.4, 1.6), 1.4);
+      mix(out, knock(r, 150, 0.3), 1.3, 0.06);
+      mix(out, thud(0.36, 120, 50, 0.3), 1.8, 0.05);
+      return drive(out, 1.8);
+    },
+  },
+  /** He leaves the ground. What follows is much louder. */
+  bossJump: {
+    variants: 2,
+    gain: 0.8,
+    echo: 0.4,
+    make: (r) => {
+      const out = silence(0.8);
+      mix(out, thud(0.4, 110, 38, 0.34), 1.8);
+      mix(out, rubble(r, 0.5, 14, 300, 2200), 0.6);
+      mix(out, whoosh(r, 0.7, 90, 620, 0.45, 1.5), 1.6, 0.06);
+      mix(
+        out,
+        giant(r, 0.5, (t) => 150 - t * 40, 0.25),
+        0.8,
+      );
+      return drive(out, 1.6);
+    },
+  },
+  /** Four turns, each one a blow of its own. */
+  bossWhirl: {
+    variants: 1,
+    gain: 0.9,
+    echo: 0.4,
+    make: (r) => {
+      const out = silence(2.6);
+      for (let i = 0; i < 4; i++) {
+        mix(out, whoosh(r, 0.6, 80, 860, 0.45, 1.5), 1.9, i * 0.6);
+        mix(out, chain(r, 0.5, 9), 0.35, i * 0.6);
+        mix(out, thud(0.3, 92, 48, 0.2), 0.8, i * 0.6 + 0.24);
+      }
+      mix(
+        out,
+        giant(r, 2.3, (t) => 104 + Math.sin(t * 10.5) * 22 - t * 8, 0.3, 1.1),
+        0.9,
+      );
+      return drive(out, 1.8);
+    },
+  },
+  bossThrow: {
+    variants: 2,
+    gain: 0.7,
+    echo: 0.3,
+    make: (r) => {
+      const out = silence(0.5);
+      mix(out, whoosh(r, 0.4, 240, 1200, 0.35, 1.6), 1.6);
+      mix(
+        out,
+        giant(r, 0.26, (t) => 128 - t * 60, 0.2),
+        0.8,
+      );
+      return drive(out, 1.5);
+    },
+  },
+  /** The wave runs away in all directions, so it has no beginning and no end. */
+  ringRuns: {
+    variants: 1,
+    gain: 0.7,
+    echo: 0.45,
+    make: (r) => {
+      const out = silence(1.7);
+      mix(
+        out,
+        swell(
+          filter(whiteNoise(1.6, r), 'low', (t) => 640 - t * 300, 1),
+          0.16,
+          1.1,
+        ),
+        1.6,
+      );
+      mix(out, rubble(r, 1.6, 110, 300, 2800), 1);
       return drive(out, 1.6);
     },
   },
