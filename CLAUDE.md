@@ -62,6 +62,8 @@
 **Test facts learned so far:**
 
 - Travellers need a long time for two layers. `heroes.ts` remembers heroes in `node_modules/.cache/cursed-heroes`. Delete that folder after changes to items or enemies.
+- GitHub's machine needs about twice as long for unit tests. Split loops over all enemies with `it.each`.
+- Both checks of a pull request run the same tests twice. If only one is red, the test depends on luck or on time.
 - A hero with random pieces can be twice as tough as another. Compare several seeds before changing a number.
 - Vitest hides `console.log` of passing tests. Write results to a file in the scratchpad.
 - The hero starts with 106 health, because the first equipment adds some. Tests compare with `maxHealth`.
