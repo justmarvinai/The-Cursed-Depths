@@ -20,7 +20,7 @@ import { damp } from '../shared/math.ts';
 import { idleInput } from '../sim/core/input.ts';
 import type { Enemy } from '../sim/entities/enemy.ts';
 import { isBetter, lendWeapon } from '../sim/items/actions.ts';
-import { type Layer, layerOfCamp, openLayer, startOf } from '../sim/realm/layers.ts';
+import { deepestLayer, type Layer, layerOfCamp, openLayer, startOf } from '../sim/realm/layers.ts';
 import { lostGold, placeOf } from '../sim/realm/realm.ts';
 import { newRun, type RunState } from '../sim/realm/state.ts';
 import { RoomField } from '../sim/room/field.ts';
@@ -186,7 +186,7 @@ export class Game {
     await this.library.need(1, (share) => ui.set({ progress: 0.02 + share * 0.33 }));
     // Whoever has been further down may carry things from there.
     if (saved) await this.library.need(TREASURES);
-    const deepest = Math.max(layer, ...Object.keys(saved?.fogs ?? {}).map(Number));
+    const deepest = saved ? deepestLayer(saved) : 1;
     for (let next = 2; next <= deepest; next++) await this.library.need(next);
     ui.set({ step: TEXT.loading.map, progress: 0.38 });
     await breathe();
@@ -239,6 +239,8 @@ export class Game {
     // Let the browser show the text before the heavy work begins.
     await new Promise((done) => setTimeout(done, 30));
     const { canvas, world } = this;
+    // Whatever way led here: no map is built before its models are there.
+    await this.library.need(world.map.layer ?? 1);
     canvas.addEventListener('webglcontextlost', () => {
       // Our own cleanup also ends in a lost context. Only the canvas on screen matters.
       if (canvas === this.canvas && this.view && !this.busy) void this.recover();

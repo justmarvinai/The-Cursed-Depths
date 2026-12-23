@@ -5,6 +5,7 @@ import { OLD_MINE } from '../../content/mine/oldMine.ts';
 import { buildLayer, type LayerPlan } from '../../content/world/compose.ts';
 import { RoomField } from '../room/field.ts';
 import { addBarriers } from './realm.ts';
+import type { RunState } from './state.ts';
 
 /** From top to bottom. */
 export const PLANS: readonly LayerPlan[] = [OLD_MINE, FROST_CAVERNS, LAVA_CHAMBERS];
@@ -31,6 +32,11 @@ export function openLayer(layer: number): Layer {
 export function layerOfCamp(camp: string): number {
   const i = PLANS.findIndex((p) => p.plans.some((place) => place.camps?.some((c) => c.id === camp)));
   return i < 0 ? 1 : i + 1;
+}
+
+/** The deepest layer a game has seen. The explored squares are kept under the name of each map. */
+export function deepestLayer(run: Pick<RunState, 'layer' | 'fogs'>): number {
+  return Math.max(run.layer, ...PLANS.filter((p) => p.id in run.fogs).map((p) => p.layer));
 }
 
 /** Where a layer begins, without digging it out first. */
