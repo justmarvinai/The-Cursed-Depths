@@ -47,10 +47,28 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   frostWarden: { middle: 1.7, top: 2.9, size: 1.7 },
   flameColossus: { middle: 2.6, top: 6.5, size: 3.6 },
   colossusHand: { middle: 0.9, top: 1.7, size: 1.6 },
+  thornling: { middle: 0.55, top: 0.95, size: 0.65 },
+  rootwalker: { middle: 1.35, top: 2.3, size: 1.2 },
+  spittingBloom: { middle: 1.1, top: 1.7, size: 1 },
+  bladeMantis: { middle: 1.2, top: 2, size: 1.05 },
+  hornedBeetle: { middle: 0.8, top: 1.4, size: 1.35 },
+  sporeMother: { middle: 1.3, top: 2.2, size: 1.2 },
+  ancientRoot: { middle: 2.2, top: 4.6, size: 3.2 },
+  rootNode: { middle: 0.8, top: 1.4, size: 1.2 },
 };
 
 export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail: THREE.Texture): EnemyActor {
   switch (kind) {
+    // TODO-M8: placeholder while the ground is painted
+    case 'thornling':
+    case 'rootwalker':
+    case 'spittingBloom':
+    case 'bladeMantis':
+    case 'hornedBeetle':
+    case 'sporeMother':
+    case 'ancientRoot':
+    case 'rootNode':
+      return new RatActor(library, detail, 'rat');
     case 'rat':
     case 'fuseRat':
       return new RatActor(library, detail, kind);

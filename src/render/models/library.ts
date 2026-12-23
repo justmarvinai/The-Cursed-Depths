@@ -21,7 +21,7 @@ const groupOf = (name: string): number => {
   if (name === 'foremans-maul') return 1;
   const layer = UNIQUES.find((u) => u.id === name)?.layer;
   if (layer) return layer === 1 ? TREASURES : layer;
-  return /^frost/.test(name) ? 2 : /^lava/.test(name) ? 3 : 1;
+  return /^frost/.test(name) ? 2 : /^lava/.test(name) ? 3 : /^jungle/.test(name) ? 4 : 1;
 };
 
 /** Loads the baked models once and hands out their geometry. */

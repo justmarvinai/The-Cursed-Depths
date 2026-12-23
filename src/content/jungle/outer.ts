@@ -272,7 +272,12 @@ const tree: PlacePlan = {
     { kind: 'table', x: 25.6, z: -11.4, turn: -18 },
     { kind: 'cot', x: 26, z: -6.4, turn: -72 },
   ],
-  lights: [{ kind: 'lantern', x: -17.55, y: 2.3, z: 7.5, strength: 0.9 }],
+  lights: [
+    { kind: 'lantern', x: -17.55, y: 2.3, z: 7.5, strength: 0.9 },
+    // Somebody lives in the tree, or did. It shines out of the crack and out of the top.
+    { kind: 'glow', x: 4.4, y: 1.5, z: 1.7, strength: 1.1 },
+    { kind: 'glow', x: 4.4, y: 4.1, z: -1.8, strength: 1 },
+  ],
   camps: [{ id: 'camp-tree', x: 22.4, z: -8.8 }],
   packs: [
     {

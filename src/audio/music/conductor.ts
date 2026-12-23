@@ -46,6 +46,8 @@ export const BOSS: Readonly<Record<BossKind, readonly Cue[]>> = {
   foreman: FOREMAN,
   frostWarden: WARDEN,
   flameColossus: COLOSSUS,
+  // TODO-M8: own music
+  ancientRoot: COLOSSUS,
 };
 const SILENCE: Cue = { track: null, levels: {}, fade: 1.4 };
 

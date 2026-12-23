@@ -101,11 +101,23 @@ const FLAT = new Set([
   'frostNet',
   'frostPane',
   'lavaAsh',
+  'jungleGrass',
+  'jungleMoss',
+  'junglePads',
 ]);
 /** Kinds one can look through. */
 const CLEAR = new Set(['frostPane']);
 /** Kinds that move in the wind. */
-const LEAVES = new Set(['grass', 'grassTall', 'fir', 'firSmall']);
+const LEAVES = new Set([
+  'grass',
+  'grassTall',
+  'fir',
+  'firSmall',
+  'jungleGrass',
+  'jungleFernA',
+  'jungleFernB',
+  'jungleLeaf',
+]);
 
 /**
  * Everything that stands or lies in the world and never moves. Only what is near the camera is sent

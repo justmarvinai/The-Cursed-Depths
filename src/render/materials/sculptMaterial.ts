@@ -19,6 +19,8 @@ export interface SculptUniforms {
   uFrost: THREE.IUniform<number>;
   /** 0 to 1: snow lies on everything that faces up. */
   uSnow: THREE.IUniform<number>;
+  /** 0 to 1: moss grows on everything that faces up. */
+  uMoss: THREE.IUniform<number>;
   /** 1: made in the Frost Caverns. */
   uRime: THREE.IUniform<number>;
   /** 1: made in the Lava Chambers. */
@@ -34,7 +36,7 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uRime; uniform float uCinder;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uRime; uniform float uCinder;
 float gRime; float gHot;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
@@ -90,6 +92,7 @@ export function createSculptMaterial(
     uAura: { value: new THREE.Color(0, 0, 0) },
     uFrost: { value: 0 },
     uSnow: { value: 0 },
+    uMoss: { value: 0 },
     uRime: { value: 0 },
     uCinder: { value: 0 },
   };
@@ -182,6 +185,13 @@ export function createSculptMaterial(
             float up=inverseTransformDirection(normal,viewMatrix).y;
             float lies=clamp(gRime*.5+smoothstep(.62,1.05,up+(gDetail-.5)*.7)*.6*uRime,0.,1.)*vTint.a;
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.46,.58),lies*.7); roughnessFactor=mix(roughnessFactor,.8,lies*.8); metalnessFactor*=1.-lies*.7;
+          }
+          if(uMoss>0.){
+            float n=texture2D(uDetail,vDet.xz*.7+vDet.y*.31).r*.6+texture2D(uDetail,vDet.xy*1.9+vDet.z*.6).b*.4;
+            float lies=smoothstep(.52,.86,inverseTransformDirection(normal,viewMatrix).y*.72+(n-.5)*1.5)*uMoss*vTint.a;
+            /* Moss does not grow on what glows, and not on gold. */
+            lies*=(1.-smoothstep(.004,.02,vSurf.b))*(1.-smoothstep(.35,.6,vSurf.g));
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.018,.045,.014),vec3(.07,.12,.03),gDetail*.6+n*.5),lies*.88); roughnessFactor=mix(roughnessFactor,.97,lies); metalnessFactor*=1.-lies;
           }
           if(uSnow>0.){
             float lies=smoothstep(.56,.84,inverseTransformDirection(normal,viewMatrix).y+(gDetail-.5)*.45)*uSnow*vTint.a;

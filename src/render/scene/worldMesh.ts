@@ -8,6 +8,8 @@ import { createFloorMaterial, createRockMaterial } from '../materials/floorMater
 import { createFrostFloorMaterial, createGlacierMaterial } from '../materials/frostMaterials.ts';
 import { GLACIER_GLSL, LAKE_GLSL, SLATE_GLSL, SNOW_GLSL } from '../materials/frostTextures.ts';
 import { createGlassMaterial } from '../materials/glassMaterial.ts';
+import { createJungleFloorMaterial, createRootWallMaterial } from '../materials/jungleMaterials.ts';
+import { HUMUS_GLSL, MOSS_GLSL, ROOTROCK_GLSL, WATER_GLSL } from '../materials/jungleTextures.ts';
 import { createBasaltMaterial, createLavaFloorMaterial } from '../materials/lavaMaterials.ts';
 import { ASH_GLSL, BASALT_GLSL, COLUMN_GLSL, LAVA_GLSL } from '../materials/lavaTextures.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
@@ -43,6 +45,8 @@ export interface WorldLook {
   frost: () => { floor: THREE.Material; rock: THREE.Material };
   /** Basalt, ash and lava. Painted when the third layer is needed. */
   lava: () => { floor: THREE.Material; rock: THREE.Material };
+  /** Moss, roots and two kinds of water. Painted when the fourth layer is needed. */
+  jungle: () => { floor: THREE.Material; rock: THREE.Material };
 }
 
 export function createWorldLook(
@@ -56,6 +60,7 @@ export function createWorldLook(
   let meadow: THREE.Material | null = null;
   let frost: ReturnType<WorldLook['frost']> | null = null;
   let lava: ReturnType<WorldLook['lava']> | null = null;
+  let jungle: ReturnType<WorldLook['jungle']> | null = null;
   return {
     sculpt,
     stone,
@@ -103,6 +108,28 @@ export function createWorldLook(
       };
       return lava;
     },
+    jungle: () => {
+      if (jungle) return jungle;
+      const moss = lab.surface(textureSize, MOSS_GLSL, 0.03);
+      const water = lab.surface(textureSize, WATER_GLSL, 0.03);
+      jungle = {
+        floor: createJungleFloorMaterial(
+          lab.surface(textureSize, HUMUS_GLSL, 0.032),
+          moss,
+          water,
+          time,
+          stone,
+        ),
+        rock: createRootWallMaterial(
+          lab.surface(textureSize, ROOTROCK_GLSL, 0.045),
+          moss,
+          water,
+          time,
+          stone,
+        ),
+      };
+      return jungle;
+    },
   };
 }
 
@@ -114,6 +141,8 @@ const mapSeed = (id: string): number =>
 export const isFrozen = (map: GameMap): boolean => map.layer === 2;
 /** The third layer is a world of fire. */
 export const isMolten = (map: GameMap): boolean => map.layer === 3;
+/** The fourth layer is a world of roots and moss. */
+export const isWild = (map: GameMap): boolean => map.layer === 4;
 
 let serial = 0;
 
@@ -156,7 +185,13 @@ export class WorldMesh {
     this.lasting = map.realm !== undefined;
     this.whole = map.village !== undefined;
     this.group.name = 'world';
-    const special = isFrozen(map) ? look.frost() : isMolten(map) ? look.lava() : null;
+    const special = isFrozen(map)
+      ? look.frost()
+      : isMolten(map)
+        ? look.lava()
+        : isWild(map)
+          ? look.jungle()
+          : null;
     this.ground = map.village ? look.meadow() : (special?.floor ?? look.floor);
     this.rock = special?.rock ?? look.rock;
     this.props = new PropField(library, look.sculpt, look.leaves, look.glass);
@@ -400,7 +435,10 @@ function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): Grou
     clearing: field.clearing,
     frozen: isFrozen(map),
     molten: isMolten(map),
+    wild: isWild(map),
     lava: field.lava,
+    bog: field.bog,
+    pond: field.pond,
     ice: field.ice,
     roads: (map.village?.roads ?? []).flatMap(({ points, half }) => along(points, half)),
     crystals: map.lights.filter((l) => l.kind === 'crystal').map((l) => [l.x, l.z, l.strength] as const),
