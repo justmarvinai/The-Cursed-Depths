@@ -11,6 +11,7 @@ import { Director } from './ai/director.ts';
 import { FlowField } from './ai/flow.ts';
 import { Blows } from './combat/blows.ts';
 import { Bombs } from './combat/bombs.ts';
+import { diesCold } from './combat/powers.ts';
 import { Shocks } from './combat/shocks.ts';
 import { Shots } from './combat/shots.ts';
 import type { SimEvent } from './core/events.ts';
@@ -178,6 +179,7 @@ export class World {
     if (e.def.kind === 'fuseRat' && !e.spent) this.bombs.leave(this, e.x, e.z);
     // Whoever burns has no ice left in them.
     if (e.bursts) this.cold.burst(this, e.x, e.z);
+    if (this.player.stats.powers.has('pale-gloves') && diesCold(e)) this.cold.snap(e.x, e.z);
     if (e.def.role === 'support') this.unward(e);
     this.realm?.onKill(this, e);
     const { stats } = this.player;

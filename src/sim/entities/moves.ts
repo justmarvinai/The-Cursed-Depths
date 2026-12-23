@@ -157,6 +157,7 @@ export function stepJump(world: World, e: Enemy, a: EnemyAttack, dt: number): vo
   const d = Math.hypot(p.x - e.x, p.z - e.z);
   if (d < radius + PLAYER.radius * 0.7)
     p.takeHit(world, e.damage * a.damage, d > 0.05 ? angleOf(p.x - e.x, p.z - e.z) : e.facing, a.heavy, {
+      by: e,
       ...(a.element && { element: a.element }),
       ...(a.chill !== undefined && { chill: a.chill }),
     });

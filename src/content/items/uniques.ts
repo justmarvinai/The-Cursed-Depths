@@ -55,4 +55,18 @@ export const POWERS = {
   powder: { fuse: 0.9, damage: 0.8 },
   /** Metres around the hero in which the map shows hidden things. */
   lamp: { reach: 40 },
+  /** A row of ice in front of the heavy attack: where it begins, how it runs on and how hard it hits. */
+  vigil: { count: 5, first: 2.1, step: 1.35, wait: 0.075, radius: 0.95, damage: 0.55 },
+  /** The heart beats as soon as somebody comes close. Bosses only get cold. */
+  heart: { every: 12, wakes: 3, radius: 4.5, boss: 2.5 },
+  /** Whoever dies cold bursts. Damage is a share of the hero's normal hit. */
+  pale: { wait: 0.14, radius: 2.6, damage: 0.9, chill: 1.4 },
+  /** Against everybody who cannot defend themselves right now. */
+  avalanche: { damage: 0.35 },
+  /** Fire around the hero with every potion. */
+  ember: { radius: 4.2 },
+  /** Metres around a dash in which others get cold. */
+  silk: { reach: 1.15, chill: 1.6 },
+  /** Ice that takes its share of one blow, and the cold for whoever struck it. */
+  colossus: { every: 15, holds: 0.5, chill: 1.6 },
 } as const;

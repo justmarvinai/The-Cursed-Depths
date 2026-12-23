@@ -419,6 +419,7 @@ export class FrostWarden extends Boss<Special> {
     if (!this.struck && ahead > -0.4 && ahead < 2.4 && beside < WARDEN.run.reach * 0.62 + PLAYER.radius) {
       const side = Math.sign(angleDelta(this.facing, angleOf(dx, dz))) || 1;
       this.struck = p.takeHit(world, this.damage * a.damage, this.facing + side * 0.7, true, {
+        by: this,
         element: 'frost',
         chill: a.chill ?? 0,
       });

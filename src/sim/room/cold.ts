@@ -1,5 +1,6 @@
 import { enemyDamageScale, enemyHealthScale, PLAYER } from '../../content/balance.ts';
 import { NOVA, VENT, WEB } from '../../content/frost.ts';
+import { POWERS } from '../../content/items/uniques.ts';
 import type { GameMap } from '../../content/map.ts';
 import { angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { hazardHit } from '../combat/hitSource.ts';
@@ -35,6 +36,8 @@ export interface Nova {
   chill: number;
   /** Ice that somebody lets grow out of the ground. It only hurts the hero, and this much. */
   damage: number | null;
+  /** Made by the hero: it hurts only enemies. */
+  own?: boolean;
 }
 
 /** Air that carries everybody along who has no grip. */
@@ -120,6 +123,12 @@ export class Cold {
     this.swell(world, x, z, { wait: NOVA.wait, radius: NOVA.radius, chill: NOVA.chill, damage: null });
   }
 
+  /** The hero's gloves let the dead burst. It hurts only enemies, so nobody has to be warned. */
+  snap(x: number, z: number): void {
+    const { wait, radius } = POWERS.pale;
+    this.novas.push({ id: this.nextId++, x, z, wait, radius, chill: 0, damage: null, own: true });
+  }
+
   /** Spikes grow out of the ground here. */
   erupt(world: World, x: number, z: number, load: Omit<Nova, 'id' | 'x' | 'z'>): void {
     this.swell(world, x, z, load);
@@ -143,7 +152,7 @@ export class Cold {
     if (wind.left <= 0) return;
     wind.left -= dt;
     const p = world.player;
-    if (p.state === 'dead' || !world.onIce(p.x, p.z)) return;
+    if (p.state === 'dead' || !p.slides(world)) return;
     const [sin, cos] = [dirX(wind.angle), dirZ(wind.angle)];
     // Whoever stands behind something does not feel it.
     if (!world.field.lineClear(p.x, p.z, p.x - sin * LEE, p.z - cos * LEE, 0.05)) return;
@@ -179,6 +188,10 @@ export class Cold {
 
   private explode(world: World, n: Nova): void {
     world.emit({ type: 'iceBurst', x: n.x, z: n.z, radius: n.radius, spikes: n.damage !== null });
+    if (n.own) {
+      this.shatter(world, n);
+      return;
+    }
     const p = world.player;
     const d = Math.hypot(p.x - n.x, p.z - n.z);
     if (d < n.radius + PLAYER.radius * 0.4) {
@@ -195,6 +208,19 @@ export class Cold {
       if (!e.targetable || far > NOVA.radius + e.radius * 0.5) continue;
       const angle = far > 0.05 ? angleOf(e.x - n.x, e.z - n.z) : e.facing;
       e.takeHit(world, amount, false, hazardHit(NOVA.knockback), angle, 'hazard', 'frost');
+    }
+  }
+
+  private shatter(world: World, n: Nova): void {
+    const amount = Math.round(world.player.stats.hit * POWERS.pale.damage);
+    const count = world.enemies.length;
+    for (let i = 0; i < count; i++) {
+      const e = world.enemies[i];
+      const far = Math.hypot(e.x - n.x, e.z - n.z);
+      if (!e.targetable || far > n.radius + e.radius * 0.5) continue;
+      e.status.add(world, e, 'frost', POWERS.pale.chill);
+      const angle = far > 0.05 ? angleOf(e.x - n.x, e.z - n.z) : e.facing;
+      e.takeHit(world, amount, false, hazardHit(NOVA.knockback * 0.5), angle, 'hazard', 'frost');
     }
   }
 

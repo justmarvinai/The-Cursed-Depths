@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { BASES } from '../content/items/bases.ts';
+import { isFrosted } from '../content/items/look.ts';
 import type { Item } from '../content/items/types.ts';
 import { UNIQUES } from '../content/items/uniques.ts';
 import { lerpAngle } from '../shared/math.ts';
 import { fbm } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
 import { HeroActor } from './characters/heroActor.ts';
-import { modelOf } from './characters/outfit.ts';
+import { modelOf, trimOf } from './characters/outfit.ts';
 import { createSculptMaterial, type SculptMaterial } from './materials/sculptMaterial.ts';
 import { displayMesh, displayOf } from './models/display.ts';
 import type { ModelLibrary } from './models/library.ts';
@@ -58,6 +59,22 @@ void main(){
   gl_FragColor=vec4(o,a);
 }`;
 
+/** What an icon shows: a model, perhaps with the look of the ice. */
+interface Drawn {
+  name: string;
+  trim: string | null;
+  frosted: boolean;
+}
+/** Without a level it is an ordinary piece of the first layer. */
+type Pictured = Pick<Item, 'base' | 'unique'> & { level?: number };
+/** Any level at which things are made in the ice. */
+const FROSTED_LEVEL = 11;
+const drawnOf = (library: ModelLibrary, item: Pictured): Drawn => {
+  const known = { ...item, level: item.level ?? 1 };
+  return { name: modelOf(library, item), trim: trimOf(library, known), frosted: isFrosted(known) };
+};
+const keyOf = (d: Drawn): string => (d.frosted ? `${d.name}*` : d.name);
+
 /** A worn round of stone to stand on. Its top is flat, at height 0. */
 function boulder(): THREE.BufferGeometry {
   const g = new THREE.CylinderGeometry(0.66, 0.78, 0.3, 46, 7);
@@ -99,7 +116,10 @@ export class Portraits {
   private readonly quad: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly icons: Map<string, string>;
-  private readonly names: readonly string[];
+  private names: readonly Drawn[] = [];
+  private readonly trim: THREE.Mesh;
+  private readonly look: SculptMaterial;
+  private readonly trimLook: SculptMaterial;
   private readonly ground = groundHeight(0, 0);
   private yaw = -0.42;
   private swing = -1;
@@ -114,7 +134,6 @@ export class Portraits {
     this.renderer = renderer;
     this.library = library;
     this.icons = icons;
-    this.names = [...BASES.keys(), ...UNIQUES.map((u) => u.id).filter((id) => library.has(id))];
     const { scene, key, rim, ground } = this;
     scene.environment = reflections;
     scene.environmentIntensity = 0.75;
@@ -135,9 +154,13 @@ export class Portraits {
     this.stand.position.y = ground;
     this.stand.rotation.y = 0.2;
     this.stand.receiveShadow = true;
-    const material: SculptMaterial = createSculptMaterial(detail, 0.45);
-    this.piece = displayMesh(library, material);
-    this.twin = displayMesh(library, material);
+    this.look = createSculptMaterial(detail, 0.45);
+    this.trimLook = createSculptMaterial(detail, 0.45);
+    this.piece = displayMesh(library, this.look);
+    this.twin = displayMesh(library, this.look);
+    this.trim = displayMesh(library, this.trimLook);
+    this.trim.visible = false;
+    this.piece.add(this.trim);
     this.shelf.add(this.piece, this.twin);
     scene.add(
       key,
@@ -171,6 +194,18 @@ export class Portraits {
       }),
     );
     this.quad.frustumCulled = false;
+    this.learn();
+  }
+
+  /** The models of a deeper layer have arrived. */
+  learn(): void {
+    this.hero.wardrobe.learn();
+    const { library } = this;
+    const all: Drawn[] = [...BASES.keys()].map((base) => ({ name: base, trim: null, frosted: false }));
+    for (const { id } of UNIQUES) if (library.has(id)) all.push({ name: id, trim: null, frosted: false });
+    if (library.has('frostTrim-chest'))
+      for (const { id } of BASES.values()) all.push(drawnOf(library, { base: id, level: FROSTED_LEVEL }));
+    this.names = all;
   }
 
   /** Draws everything once, so that nothing has to be prepared when the bag is opened. */
@@ -199,20 +234,21 @@ export class Portraits {
   // ---- Pieces of equipment
 
   /** Picture of a piece on a clear background. */
-  icon(item: Pick<Item, 'base' | 'unique'>): string {
-    return this.picture(modelOf(this.library, item));
+  icon(item: Pictured): string {
+    return this.picture(drawnOf(this.library, item));
   }
 
   /** Paints one more picture before anybody asks for it. */
   prepare(): void {
-    const next = this.names.find((n) => !this.icons.has(n));
+    const next = this.names.find((n) => !this.icons.has(keyOf(n)));
     if (next) this.picture(next);
   }
 
-  private picture(name: string): string {
-    const known = this.icons.get(name);
+  private picture(what: Drawn): string {
+    const key = keyOf(what);
+    const known = this.icons.get(key);
     if (known) return known;
-    this.paint(name);
+    this.paint(what);
     const pixels = new Uint8Array(ICON * ICON * 4);
     this.renderer.readRenderTargetPixels(this.small, 0, 0, ICON, ICON, pixels);
     this.renderer.setRenderTarget(null);
@@ -226,12 +262,12 @@ export class Portraits {
       image.data.set(pixels.subarray(y * ICON * 4, (y + 1) * ICON * 4), (ICON - 1 - y) * ICON * 4);
     ctx.putImageData(image, 0, 0);
     const url = canvas.toDataURL();
-    this.icons.set(name, url);
+    this.icons.set(key, url);
     return url;
   }
 
-  private paint(name: string): void {
-    this.arrange(name);
+  private paint(what: Drawn): void {
+    this.arrange(what);
     this.hero.group.visible = this.stand.visible = false;
     this.shelf.visible = true;
     this.expose(this.raw, this.lens);
@@ -239,8 +275,11 @@ export class Portraits {
   }
 
   /** Turns the piece to its best side and moves it so that it fills the picture. */
-  private arrange(name: string): void {
+  private arrange({ name, trim, frosted }: Drawn): void {
     const { shelf, piece, twin, ground, lens } = this;
+    this.look.u.uRime.value = frosted ? 1 : 0;
+    this.trim.visible = trim !== null;
+    if (trim) this.trim.geometry = displayOf(this.library, trim).geometry;
     const { geometry, center } = displayOf(this.library, name);
     const [yaw, pitch, roll] = POSES.find(([r]) => r.test(name))?.[1] ?? BLADE;
     const pair = name === 'daggers';

@@ -24,6 +24,8 @@ export class Chill {
     this.held = CHILL.lasts;
     if (this.value < 1) return;
     this.value = 1;
+    // Somebody whose heart is colder than the ice does not freeze.
+    if (p.stats.powers.has('winterheart')) return;
     this.frozen = CHILL.frozen;
     world.emit({ type: 'heroFrozen', x: p.x, z: p.z });
   }

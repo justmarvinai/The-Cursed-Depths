@@ -181,9 +181,12 @@ export class Game {
     const breathe = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
     ui.set({ step: TEXT.loading.models, progress: 0.02 });
     const sounds = this.audio.prepare();
-    const { layer } = this.saver.load() ?? { layer: 1 };
+    const saved = this.saver.load();
+    const layer = saved?.layer ?? 1;
     await this.library.need(1, (share) => ui.set({ progress: 0.02 + share * 0.33 }));
-    await this.library.need(layer);
+    // Whoever has been further down may carry things from there.
+    const deepest = Math.max(layer, ...Object.keys(saved?.fogs ?? {}).map(Number));
+    for (let next = 2; next <= deepest; next++) await this.library.need(next);
     ui.set({ step: TEXT.loading.map, progress: 0.38 });
     await breathe();
     // Behind the title lies the layer where the last game stopped.

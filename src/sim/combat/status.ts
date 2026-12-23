@@ -43,11 +43,8 @@ export class StatusSet {
           (e.def.role === 'boss' ? planOf(e.def.kind).chill : 1) *
           (e.def.cold ? STATUS.cold.chill : 1);
         if (this.chill >= 1) {
-          this.chill = 0;
-          this.frozen = STATUS.frost.frozen;
-          this.immune = STATUS.frost.frozen + STATUS.frost.immune * (e.def.role === 'boss' ? 3 : 1);
+          this.solidify(world, e);
           frozen = true;
-          e.daze(world, STATUS.frost.frozen);
         }
         break;
       case 'fire':
@@ -70,6 +67,21 @@ export class StatusSet {
         break;
     }
     world.emit({ type: 'status', enemy: e.id, element, x: e.x, z: e.z, frozen });
+  }
+
+  /** At once and completely, whatever it is made of. */
+  freeze(world: World, e: Enemy): void {
+    if (e.state === 'dead') return;
+    this.chillTime = STATUS.frost.lasts;
+    this.solidify(world, e);
+    world.emit({ type: 'status', enemy: e.id, element: 'frost', x: e.x, z: e.z, frozen: true });
+  }
+
+  private solidify(world: World, e: Enemy): void {
+    this.chill = 0;
+    this.frozen = STATUS.frost.frozen;
+    this.immune = STATUS.frost.frozen + STATUS.frost.immune * (e.def.role === 'boss' ? 3 : 1);
+    e.daze(world, STATUS.frost.frozen);
   }
 
   step(world: World, e: Enemy, dt: number): void {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER } from '../../src/content/balance.ts';
+
 import { ENEMIES, type EnemyKind } from '../../src/content/enemies.ts';
 import { CHILL, NOVA, PLATES, VENT, WARD } from '../../src/content/frost.ts';
 import { WORN_SLOTS } from '../../src/content/items/types.ts';

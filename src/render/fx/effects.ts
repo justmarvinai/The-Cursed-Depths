@@ -23,6 +23,7 @@ import { Ghosts } from './ghosts.ts';
 import { MARK } from './groundMarks.ts';
 import { HazardEffects } from './hazardEffects.ts';
 import { LootEffects } from './lootEffects.ts';
+import { PowerEffects } from './powerEffects.ts';
 import { RealmEffects } from './realmEffects.ts';
 import { SwordTrail } from './swordTrail.ts';
 
@@ -35,6 +36,7 @@ export class Effects {
   private readonly hazards: HazardEffects;
   private readonly realm: RealmEffects;
   private readonly loot: LootEffects;
+  private readonly powers: PowerEffects;
   readonly boss: BossEffects;
   readonly frost: FrostEffects;
   readonly beams = new Beams();
@@ -63,6 +65,7 @@ export class Effects {
     this.realm = new RealmEffects(this.fx);
     this.loot = new LootEffects(this.fx, this.beams);
     this.frost = new FrostEffects(this.fx);
+    this.powers = new PowerEffects(this.fx, this.frost);
     this.boss = new BossEffects(this.fx, bossView, this.frost);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
@@ -75,6 +78,7 @@ export class Effects {
       this.beams.group,
       this.blades.group,
       this.frost.group,
+      this.powers.spikes,
       this.boss.warden.beam.group,
     );
     for (const t of this.enemyTrails) this.group.add(t.mesh);
@@ -86,6 +90,7 @@ export class Effects {
     this.boss.clear();
     this.loot.clear();
     this.frost.clear();
+    this.powers.clear();
     this.blades.clear();
     this.trail.clear();
     this.offTrail.clear();
@@ -204,6 +209,7 @@ export class Effects {
       default:
         if (this.frost.handle(e, world)) break;
         this.loot.handle(e, world);
+        this.powers.handle(e);
         this.hazards.handle(e);
         this.realm.handle(e, world);
         this.boss.handle(e, world);
@@ -538,6 +544,7 @@ export class Effects {
     this.hazards.update(world, dt);
     this.realm.update(world, dt);
     this.loot.update(world, dt);
+    this.powers.update(dt);
     this.blades.update(world, hero, alpha, dt);
     hero.emptyHands = this.blades.any;
     this.bubbles.update(world, alpha, dt);

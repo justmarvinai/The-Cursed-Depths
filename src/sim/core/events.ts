@@ -33,11 +33,19 @@ export type SimEvent =
   | { type: 'heavyNotReady' }
   | { type: 'heavyReady'; x: number; z: number }
   /** The ground shakes under a blow of the player. */
-  | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean }
+  /** `ice`: spikes of ice instead of dust. */
+  | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean; ice: boolean }
   | { type: 'throwBlade'; blade: number; x: number; z: number; angle: number }
   | { type: 'bladeGone'; blade: number; x: number; z: number }
   /** The helm holds off one blow. */
   | { type: 'guardian'; x: number; z: number; angle: number }
+  /** The Winterheart freezes everybody around. */
+  | { type: 'heartbeat'; x: number; z: number; radius: number }
+  /** The Ember Flask burns everybody around. */
+  | { type: 'emberRing'; x: number; z: number; radius: number }
+  /** The ice on the Colossus Plate has taken a part of the blow, or is back. */
+  | { type: 'plateBreaks'; x: number; z: number; angle: number }
+  | { type: 'plateGrows'; x: number; z: number }
   /** Everything except the player moves slowly for a moment. */
   | { type: 'slow'; duration: number }
   // Growing stronger

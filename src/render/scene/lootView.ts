@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { baseOf } from '../../content/items/bases.ts';
-import { RARITY_BEAM, RARITY_COLOR } from '../../content/items/look.ts';
+import { isFrosted, RARITY_BEAM, RARITY_COLOR } from '../../content/items/look.ts';
 import { LOOT } from '../../content/items/loot.ts';
 import { RARITIES, type Rarity } from '../../content/items/types.ts';
 import { clamp, smoothstep } from '../../shared/math.ts';
 import type { Fallen } from '../../sim/items/loot.ts';
 import type { World } from '../../sim/world.ts';
-import { modelOf, RARITY_TINT } from '../characters/outfit.ts';
+import { modelOf, RARITY_TINT, trimOf } from '../characters/outfit.ts';
 import type { Beams } from '../fx/beams.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import { displayMesh, displayOf } from '../models/display.ts';
@@ -21,6 +21,7 @@ interface Shown {
   mesh: THREE.Mesh;
   /** The second dagger. */
   twin: THREE.Mesh;
+  trim: THREE.Mesh;
   loot: Fallen | null;
 }
 
@@ -30,25 +31,36 @@ export class LootView {
   private readonly library: ModelLibrary;
   private readonly shown: Shown[] = [];
   private readonly materials: Record<Rarity, SculptMaterial>;
+  /** The same, made in the ice. */
+  private readonly frosted: Record<Rarity, SculptMaterial>;
+  private readonly trimLook: SculptMaterial;
 
   constructor(library: ModelLibrary, detail: THREE.Texture) {
     this.library = library;
     this.group.name = 'loot';
-    this.materials = Object.fromEntries(
-      RARITIES.map((r) => {
-        const m = createSculptMaterial(detail, 0.5);
-        m.u.uTint.value.setRGB(...RARITY_TINT[r]);
-        // Enough light of its own to be found in dark corners
-        m.u.uAura.value.setHex(RARITY_COLOR[r]).multiplyScalar(r === 'common' ? 0.12 : 0.3);
-        return [r, m];
-      }),
-    ) as Record<Rarity, SculptMaterial>;
+    const looks = (rime: number): Record<Rarity, SculptMaterial> =>
+      Object.fromEntries(
+        RARITIES.map((r) => {
+          const m = createSculptMaterial(detail, 0.5);
+          m.u.uRime.value = rime;
+          m.u.uTint.value.setRGB(...RARITY_TINT[r]);
+          // Enough light of its own to be found in dark corners
+          m.u.uAura.value.setHex(RARITY_COLOR[r]).multiplyScalar(r === 'common' ? 0.12 : 0.3);
+          return [r, m];
+        }),
+      ) as Record<Rarity, SculptMaterial>;
+    this.materials = looks(0);
+    this.frosted = looks(1);
+    this.trimLook = createSculptMaterial(detail, 0.5);
     for (let i = 0; i < LOOT.most + 1; i++) {
       const mesh = displayMesh(library, this.materials.common);
       const twin = displayMesh(library, this.materials.common);
-      mesh.visible = twin.visible = false;
+      const trim = displayMesh(library, this.trimLook);
+      mesh.visible = twin.visible = trim.visible = false;
+      // It keeps the place that it has on the piece.
+      mesh.add(trim);
       this.group.add(mesh, twin);
-      this.shown.push({ mesh, twin, loot: null });
+      this.shown.push({ mesh, twin, trim, loot: null });
     }
   }
 
@@ -56,7 +68,11 @@ export class LootView {
     slot.loot = loot;
     const { geometry } = displayOf(this.library, modelOf(this.library, loot.item));
     slot.mesh.geometry = slot.twin.geometry = geometry;
-    slot.mesh.material = slot.twin.material = this.materials[loot.item.rarity];
+    const looks = isFrosted(loot.item) ? this.frosted : this.materials;
+    slot.mesh.material = slot.twin.material = looks[loot.item.rarity];
+    const trim = trimOf(this.library, loot.item);
+    slot.trim.visible = trim !== null;
+    if (trim) slot.trim.geometry = displayOf(this.library, trim).geometry;
   }
 
   update(world: World, beams: Beams, time: number): void {

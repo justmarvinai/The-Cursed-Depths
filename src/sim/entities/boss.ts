@@ -267,7 +267,7 @@ export abstract class Boss<Special extends string = string> extends Enemy {
     this.vz += (dirZ(angle) * fast - this.vz) * pull;
     if (Math.floor(this.t / turn) !== Math.floor(this.pt / turn)) this.struck = false;
     if (this.struck || Math.hypot(p.x - this.x, p.z - this.z) > a.reach + PLAYER.radius * 0.7) return;
-    this.struck = p.takeHit(world, this.damage * a.damage, angle, false);
+    this.struck = p.takeHit(world, this.damage * a.damage, angle, false, { by: this });
   }
 
   protected stepHop(a: EnemyAttack, dt: number): void {

@@ -11,7 +11,9 @@ interface Quake {
   radius: number;
   share: number;
   wait: number;
-  spared: ReadonlySet<number> | null;
+  /** These are not hit. A row of ice notes here whom it has already hit. */
+  spared: Set<number> | null;
+  ice: boolean;
 }
 
 /** A blade that left the hand. */
@@ -40,9 +42,10 @@ export class Blows {
     radius: number,
     share: number,
     wait: number,
-    spared: ReadonlySet<number> | null = null,
+    spared: Set<number> | null = null,
+    ice = false,
   ): void {
-    this.quakes.push({ attack, x, z, radius, share, wait, spared });
+    this.quakes.push({ attack, x, z, radius, share, wait, spared, ice });
   }
 
   throwBlades(world: World, attack: AttackDef, x: number, z: number, facing: number): void {
@@ -83,7 +86,7 @@ export class Blows {
 
   private shake(world: World, q: Quake): void {
     const heavy = q.attack.weight === 'heavy';
-    world.emit({ type: 'quake', x: q.x, z: q.z, radius: q.radius, heavy });
+    world.emit({ type: 'quake', x: q.x, z: q.z, radius: q.radius, heavy, ice: q.ice });
     // Enemies that appear while others die are not part of this shock.
     const count = world.enemies.length;
     for (let i = 0; i < count; i++) {
@@ -91,7 +94,11 @@ export class Blows {
       if (!e.targetable || e.def.flying || q.spared?.has(e.id)) continue;
       const d = Math.hypot(e.x - q.x, e.z - q.z);
       if (d > q.radius + e.radius * 0.5) continue;
-      hitEnemy(world, e, q.attack, d > 0.05 ? angleOf(e.x - q.x, e.z - q.z) : e.facing, q.share);
+      const angle = d > 0.05 ? angleOf(e.x - q.x, e.z - q.z) : e.facing;
+      const landed = hitEnemy(world, e, q.attack, angle, q.share);
+      if (!q.ice) continue;
+      q.spared?.add(e.id);
+      if (landed) e.status.add(world, e, 'frost');
     }
     if (heavy) world.realm?.blast(world, q.x, q.z, q.radius);
   }

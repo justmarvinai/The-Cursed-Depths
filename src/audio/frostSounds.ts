@@ -1,5 +1,5 @@
 import { drive, filter, mix, pluck, ring, type Signal, silence, swell, tone, whiteNoise } from './dsp.ts';
-import { click, creak, GLASS, rubble, type SoundDef, thud, voice, whoosh } from './parts.ts';
+import { chime, click, creak, GLASS, rubble, type SoundDef, thud, voice, whoosh } from './parts.ts';
 
 type Random = () => number;
 
@@ -447,6 +447,80 @@ export const FROST_SOUNDS = {
       mix(out, pluck(filter(whiteNoise(0.4, r), 'high', 1200, 0.8), 0.001, 0.25), 0.7);
       return drive(out, 1.4);
     },
+  },
+  iceRow: {
+    variants: 3,
+    gain: 0.6,
+    echo: 0.35,
+    make: (r) => {
+      // One after the other, so the row can be heard running away.
+      const out = silence(0.5);
+      mix(out, thud(0.22, 260, 80, 0.16), 0.8);
+      mix(out, strain(0.3, 3400, 420, 16), 0.4);
+      return mix(out, shatter(r, 0.42, 12, 1500, 6200), 0.55, 0.015);
+    },
+  },
+  heartbeat: {
+    variants: 1,
+    gain: 0.95,
+    echo: 0.7,
+    make: (r) => {
+      // Two beats, then the frost runs outwards.
+      const out = silence(1.9);
+      mix(out, thud(0.4, 105, 44, 0.3), 1);
+      mix(out, thud(0.5, 92, 38, 0.36), 0.9, 0.17);
+      mix(
+        out,
+        swell(
+          air(r, 0.9, (u) => 700 + u * 5200, 1.5),
+          0.12,
+          1.8,
+        ),
+        0.7,
+        0.18,
+      );
+      mix(out, shatter(r, 0.9, 26, 1300, 6000), 0.5, 0.24);
+      return mix(out, chime(r, [523, 622, 784], 0.06, 1.3, GLASS), 0.3, 0.22);
+    },
+  },
+  emberRing: {
+    variants: 1,
+    gain: 0.8,
+    echo: 0.45,
+    make: (r) => {
+      // A fire that catches, warm and low
+      const out = silence(1.3);
+      mix(
+        out,
+        swell(
+          filter(whiteNoise(1.1, r), 'low', (t) => 380 + 2600 * Math.exp(-t * 3.2), 0.8),
+          0.09,
+          1.7,
+        ),
+        1.1,
+      );
+      mix(out, thud(0.5, 150, 55, 0.35), 0.6);
+      for (let i = 0; i < 12; i++)
+        mix(out, click(r, 1400 + r() * 2600, 0.02), 0.25 + r() * 0.3, 0.1 + r() * 0.9);
+      return out;
+    },
+  },
+  plateBreaks: {
+    variants: 1,
+    gain: 0.75,
+    echo: 0.4,
+    make: (r) => {
+      const out = silence(0.9);
+      mix(out, thud(0.3, 300, 90, 0.2), 0.9);
+      mix(out, pluck(ring(0.8, 392, GLASS, 0.5, r, 0.6), 0, 0.5), 0.5);
+      return mix(out, shatter(r, 0.7, 22, 1100, 5200), 0.8, 0.01);
+    },
+  },
+  plateGrows: {
+    variants: 1,
+    gain: 0.35,
+    echo: 0.6,
+    make: (r) => mix(chime(r, [784, 1175], 0.09, 0.9, GLASS), strain(0.5, 900, 1900, 3), 0.18),
   },
   coldBlast: {
     variants: 2,

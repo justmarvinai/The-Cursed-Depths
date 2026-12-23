@@ -182,6 +182,11 @@ export function react(out: Player, e: SimEvent, world: World): void {
       hit(out, e);
       break;
     case 'quake':
+      if (e.ice) {
+        out.play('iceRow', { x: e.x });
+        out.push(0.25, 0.2);
+        break;
+      }
       out.play('quake', { x: e.x, pitch: e.heavy ? 0.9 : 1.15, gain: e.heavy ? 1 : 0.65 });
       out.push(e.heavy ? 0.6 : 0.3, 0.35);
       break;
@@ -190,6 +195,15 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'bladeGone':
       out.play('bladeBack', { x: e.x });
+      break;
+    case 'heartbeat':
+      out.play('heartbeat', { x: e.x });
+      out.push(0.5, 0.4);
+      break;
+    case 'emberRing':
+    case 'plateBreaks':
+    case 'plateGrows':
+      out.play(e.type, { x: e.x });
       break;
     case 'guardian':
       out.play('guardian', { x: e.x });

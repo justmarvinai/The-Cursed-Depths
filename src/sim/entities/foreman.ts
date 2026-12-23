@@ -226,7 +226,7 @@ export class Foreman extends Boss<Special> {
       this.struck = true;
       const angle = angleOf(dx, dz);
       const side = Math.sign(angleDelta(this.facing, angle)) || 1;
-      p.takeHit(world, this.damage * a.damage, this.facing + side * 0.8, true);
+      p.takeHit(world, this.damage * a.damage, this.facing + side * 0.8, true, { by: this });
     }
     const pillar = this.meetsPillar();
     if (pillar >= 0) {

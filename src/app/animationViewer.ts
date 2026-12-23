@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { ELITE_MODIFIERS } from '../content/elites.ts';
 import { ENEMIES, type EnemyKind } from '../content/enemies.ts';
+import { baseOf } from '../content/items/bases.ts';
 import { type BaseId, type Item, RARITIES } from '../content/items/types.ts';
+import { UNIQUES } from '../content/items/uniques.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
 import { HeroActor } from '../render/characters/heroActor.ts';
@@ -69,12 +71,20 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     const actor = new HeroActor(library, detail);
     scene.add(actor.group);
     const rarity = RARITIES.find((r) => r === params.get('rarity')) ?? 'uncommon';
-    const piece = (base: string): Item => ({ id: 1, base: base as BaseId, rarity, level: 1, affixes: [] });
+    // `level=11` shows pieces from the ice.
+    const level = Number(params.get('level') ?? 1);
+    const piece = (base: string): Item => ({ id: 1, base: base as BaseId, rarity, level, affixes: [] });
     const weapon = params.get('weapon');
     if (weapon) player.gear.worn.weapon = piece(weapon);
     const wear = params.get('wear');
     for (const slot of ['helmet', 'chest', 'gloves', 'trousers', 'boots'] as const)
       if (wear) player.gear.worn[slot] = wear === 'none' ? null : piece(`${wear}-${slot}`);
+    // `uniques=pale-gloves,colossus-plate` puts them on over everything else.
+    for (const u of UNIQUES.filter((q) => params.get('uniques')?.split(',').includes(q.id))) {
+      const { slot } = baseOf(u.base);
+      if (slot !== 'accessory')
+        player.gear.worn[slot] = { ...piece(u.base), rarity: 'legendary', unique: u.id };
+    }
     player.refresh();
     const attack = [...player.weapon.combo, player.weapon.heavy].find((a) => a.id === clip);
     const walking = params.has('speed') && attack !== undefined;

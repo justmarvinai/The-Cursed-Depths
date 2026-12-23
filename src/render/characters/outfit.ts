@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { baseOf } from '../../content/items/bases.ts';
+import { isFrosted } from '../../content/items/look.ts';
 import { FAMILIES, type Item, type Rarity, type WornSlot } from '../../content/items/types.ts';
 import { UNIQUES } from '../../content/items/uniques.ts';
 import { WEAPON_CLASSES } from '../../content/weapons.ts';
@@ -29,6 +30,16 @@ export type Outfit = Readonly<Record<WornSlot, Item | null>>;
 type Part = 'helmet' | 'chest' | 'gloves' | 'trousers' | 'boots';
 const PARTS: readonly Part[] = ['helmet', 'chest', 'gloves', 'trousers', 'boots'];
 
+/** Fur and crystals that the craftsmen of the ice add to every piece, whatever family it is from. */
+export const trimOf = (
+  library: ModelLibrary,
+  item: Pick<Item, 'base' | 'unique' | 'level'> | null | undefined,
+): string | null => {
+  if (!item || !isFrosted(item)) return null;
+  const name = `frostTrim-${baseOf(item.base).slot}`;
+  return library.has(name) ? name : null;
+};
+
 /** Everything the hero can put on. All pieces exist from the start and share one skeleton. */
 export class Wardrobe {
   readonly group = new THREE.Group();
@@ -42,58 +53,80 @@ export class Wardrobe {
   private readonly hood: THREE.SkinnedMesh;
   private readonly parts: Record<Part, Map<string, THREE.SkinnedMesh>>;
   private readonly weapons = new Map<string, THREE.Mesh>();
-  private readonly tints: Record<Part, THREE.Color>;
+  private readonly looks: Record<Part, SculptMaterial>;
+  private readonly trimLook: SculptMaterial;
+  private readonly trims = new Map<string, THREE.SkinnedMesh>();
+  private readonly matrices: Float32Array;
   private readonly worn: THREE.SkinnedMesh[] = [];
   private readonly library: ModelLibrary;
 
   constructor(library: ModelLibrary, detail: THREE.Texture, skin: SculptMaterial, matrices: Float32Array) {
     this.library = library;
+    this.matrices = matrices;
     this.body = createSkinned(library.get('hero'), skin, matrices);
-    const { skeleton } = this.body;
-    const wear = (name: string, material: THREE.Material): THREE.SkinnedMesh => {
-      const mesh = createSkinned(library.get(name), material, matrices, skeleton);
-      mesh.visible = false;
-      this.group.add(mesh);
-      return mesh;
-    };
-    this.hood = this.head = wear('hood', skin);
+    this.hood = this.head = this.wear('hood', skin);
     this.group.add(this.body);
     const parts = {} as Record<Part, Map<string, THREE.SkinnedMesh>>;
-    const tints = {} as Record<Part, THREE.Color>;
+    const looks = {} as Record<Part, SculptMaterial>;
     for (const part of PARTS) {
       const tint = new THREE.Color(1, 1, 1);
-      const material = createSculptMaterial(detail, 0, { ...skin.u, uTint: { value: tint } });
-      const names: string[] = FAMILIES.map((f) => `${f}-${part}`);
-      for (const u of UNIQUES) if (baseOf(u.base).slot === part && library.has(u.id)) names.push(u.id);
-      parts[part] = new Map(names.map((n) => [n, wear(n, material)]));
-      tints[part] = tint;
+      const look = createSculptMaterial(detail, 0, {
+        ...skin.u,
+        uTint: { value: tint },
+        uRime: { value: 0 },
+      });
+      parts[part] = new Map(FAMILIES.map((f) => [`${f}-${part}`, this.wear(`${f}-${part}`, look)]));
+      looks[part] = look;
     }
     this.parts = parts;
-    this.tints = tints;
+    this.looks = looks;
+    this.trimLook = createSculptMaterial(detail, 0.2, { ...skin.u, uRim: { value: 0.2 } });
     const u: SculptUniforms = {
       ...skin.u,
       uRim: { value: 0.35 },
       uTint: { value: new THREE.Color(1, 1, 1) },
       uAura: { value: new THREE.Color(0, 0, 0) },
+      uRime: { value: 0 },
     };
     this.blade = createSculptMaterial(detail, 0.35, u);
-    const hold = (name: string): THREE.Mesh => {
-      const mesh = new THREE.Mesh(library.get(name).geometry, this.blade);
-      mesh.castShadow = true;
-      castSimpleShadow(mesh);
-      mesh.matrixAutoUpdate = false;
-      mesh.frustumCulled = false;
-      mesh.visible = false;
-      this.group.add(mesh);
-      return mesh;
-    };
-    for (const name of WEAPON_CLASSES) this.weapons.set(name, hold(name));
-    for (const q of UNIQUES)
-      if (baseOf(q.base).slot === 'weapon' && library.has(q.id)) this.weapons.set(q.id, hold(q.id));
+    for (const name of WEAPON_CLASSES) this.weapons.set(name, this.hold(name));
     this.weapon = this.weapons.get('longsword') as THREE.Mesh;
-    this.offhand = hold('daggers');
-    for (const m of [this.body, this.hood, ...PARTS.flatMap((p) => [...parts[p].values()])])
-      m.matrixAutoUpdate = false;
+    this.offhand = this.hold('daggers');
+    this.body.matrixAutoUpdate = false;
+    this.learn();
+  }
+
+  private wear(name: string, material: THREE.Material): THREE.SkinnedMesh {
+    const mesh = createSkinned(this.library.get(name), material, this.matrices, this.body.skeleton);
+    mesh.visible = mesh.matrixAutoUpdate = false;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  private hold(name: string): THREE.Mesh {
+    const mesh = new THREE.Mesh(this.library.get(name).geometry, this.blade);
+    mesh.castShadow = true;
+    castSimpleShadow(mesh);
+    mesh.matrixAutoUpdate = mesh.frustumCulled = mesh.visible = false;
+    this.group.add(mesh);
+    return mesh;
+  }
+
+  /** The models of a deeper layer have arrived. */
+  learn(): void {
+    const { library } = this;
+    for (const { id, base } of UNIQUES) {
+      if (!library.has(id)) continue;
+      const { slot } = baseOf(base);
+      if (slot === 'weapon') {
+        if (!this.weapons.has(id)) this.weapons.set(id, this.hold(id));
+      } else if (slot !== 'accessory' && !this.parts[slot].has(id))
+        this.parts[slot].set(id, this.wear(id, this.looks[slot]));
+    }
+    for (const part of PARTS) {
+      const name = `frostTrim-${part}`;
+      if (library.has(name) && !this.trims.has(name)) this.trims.set(name, this.wear(name, this.trimLook));
+    }
   }
 
   /** Puts on what is worn. Without a weapon the hands stay empty. */
@@ -106,7 +139,11 @@ export class Wardrobe {
       const item = outfit[part];
       const mesh = item && this.parts[part].get(modelOf(this.library, item));
       if (!item || !mesh) continue;
-      this.tints[part].setRGB(...RARITY_TINT[item.rarity]);
+      const { u } = this.looks[part];
+      u.uTint.value.setRGB(...RARITY_TINT[item.rarity]);
+      u.uRime.value = isFrosted(item) ? 1 : 0;
+      const trim = this.trims.get(trimOf(this.library, item) ?? '');
+      if (trim) this.worn.push(trim);
       if (part === 'helmet') this.head = mesh;
       else this.worn.push(mesh);
     }
@@ -118,6 +155,7 @@ export class Wardrobe {
     if (weapon && held) {
       this.weapon = held;
       this.blade.u.uTint.value.setRGB(...RARITY_TINT[weapon.rarity]);
+      this.blade.u.uRime.value = isFrosted(weapon) ? 1 : 0;
     }
     this.weapon.visible = !!held;
     this.offhand.visible = !!weapon && baseOf(weapon.base).weapon === 'daggers';

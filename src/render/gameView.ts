@@ -150,6 +150,8 @@ export class GameView {
           Array.from({ length: poolSize(kind) }, () => this.createActor(kind)),
         );
     if (isFrozen(map)) this.effects.frost.build(this.stage.library, this.stage.detail);
+    this.hero.wardrobe.learn();
+    this.portraits?.learn();
     this.boss.freeze(isFrozen(map));
     this.effects.fx.enter(isFrozen(map));
   }

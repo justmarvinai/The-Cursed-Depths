@@ -536,6 +536,7 @@ export class Enemy {
         this.struck = true;
         const amount = this.damage * a.damage;
         const hit = p.takeHit(world, amount, dist > 0.05 ? angle : this.facing, a.heavy, {
+          by: this,
           ...(a.element && { element: a.element }),
           ...(a.chill !== undefined && { chill: a.chill }),
         });
