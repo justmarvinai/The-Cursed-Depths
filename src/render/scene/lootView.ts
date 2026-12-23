@@ -3,6 +3,7 @@ import { baseOf } from '../../content/items/bases.ts';
 import { isFrosted, RARITY_BEAM, RARITY_COLOR } from '../../content/items/look.ts';
 import { LOOT } from '../../content/items/loot.ts';
 import { RARITIES, type Rarity } from '../../content/items/types.ts';
+import { isPair } from '../../content/weapons.ts';
 import { clamp, smoothstep } from '../../shared/math.ts';
 import type { Fallen } from '../../sim/items/loot.ts';
 import type { World } from '../../sim/world.ts';
@@ -113,7 +114,8 @@ export class LootView {
     if (base.weapon) {
       // Point first into the ground, leaning a little
       const reach = shape.center.y + shape.size.y / 2;
-      const deep = base.weapon === 'hammer' ? 0.02 : 0.2 * Math.min(1, reach);
+      const blunt = base.weapon === 'hammer' || base.weapon === 'twinhammers';
+      const deep = blunt ? 0.02 : 0.2 * Math.min(1, reach);
       const lean = 0.3 + (1 - t) * 5;
       mesh.rotation.set(Math.PI - lean, Math.sin(turn) * 0.9, 0, 'YXZ');
       mesh.scale.setScalar(1);
@@ -122,8 +124,8 @@ export class LootView {
         ground + (reach - deep) * Math.cos(0.3),
         loot.z - Math.sin(0.3) * reach * 0.6,
       );
-      if (base.weapon !== 'daggers') return;
-      mesh.scale.setScalar(1.7);
+      if (!isPair(base.weapon)) return;
+      mesh.scale.setScalar(blunt ? 1.25 : 1.7);
       mesh.position.y += 0.12;
       twin.visible = true;
       twin.scale.copy(mesh.scale);

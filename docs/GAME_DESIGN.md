@@ -155,12 +155,12 @@ Afterwards it needs a pause **[feedback after 0.5]**: 3.2 seconds for the longsw
 | Dodge        | Right mouse  | Space       |
 | Heavy attack | Space        | Right mouse |
 | Potion       | not defined  | Q           |
-| Interact     | E            | E           |
-| Inventory    | I            | I           |
+| Interact     | E            | F           |
+| Inventory    | I            | E           |
 | Map          | not defined  | M           |
 | Menu         | ESC          | ESC         |
 
-All keys can be rebound, and the GDD layout is a one-click preset. Opening the inventory or menu pauses the game.
+E for the equipment and F for traders, camps, chests and levers is the owner's wish from milestone 7. All keys can be rebound, and the GDD layout for mouse and space bar is a one-click preset. Opening the inventory or menu pauses the game.
 
 ## 7. Combat rules
 

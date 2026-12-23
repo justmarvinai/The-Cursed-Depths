@@ -7,7 +7,7 @@ import { lerpAngle } from '../shared/math.ts';
 import { fbm } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
 import { HeroActor } from './characters/heroActor.ts';
-import { modelOf, trimOf } from './characters/outfit.ts';
+import { inBothHands, modelOf, trimOf } from './characters/outfit.ts';
 import { createSculptMaterial, type SculptMaterial } from './materials/sculptMaterial.ts';
 import { displayMesh, displayOf } from './models/display.ts';
 import type { ModelLibrary } from './models/library.ts';
@@ -64,6 +64,7 @@ interface Drawn {
   name: string;
   trim: string | null;
   frosted: boolean;
+  pair: boolean;
 }
 /** Without a level it is an ordinary piece of the first layer. */
 type Pictured = Pick<Item, 'base' | 'unique'> & { level?: number };
@@ -71,7 +72,12 @@ type Pictured = Pick<Item, 'base' | 'unique'> & { level?: number };
 const FROSTED_LEVEL = 11;
 const drawnOf = (library: ModelLibrary, item: Pictured): Drawn => {
   const known = { ...item, level: item.level ?? 1 };
-  return { name: modelOf(library, item), trim: trimOf(library, known), frosted: isFrosted(known) };
+  return {
+    name: modelOf(library, item),
+    trim: trimOf(library, known),
+    frosted: isFrosted(known),
+    pair: inBothHands(item),
+  };
 };
 const keyOf = (d: Drawn): string => (d.frosted ? `${d.name}*` : d.name);
 
@@ -201,8 +207,9 @@ export class Portraits {
   learn(): void {
     this.hero.wardrobe.learn();
     const { library } = this;
-    const all: Drawn[] = [...BASES.keys()].map((base) => ({ name: base, trim: null, frosted: false }));
-    for (const { id } of UNIQUES) if (library.has(id)) all.push({ name: id, trim: null, frosted: false });
+    const all: Drawn[] = [...BASES.values()].map(({ id }) => drawnOf(library, { base: id }));
+    for (const { id, base } of UNIQUES)
+      if (library.has(id)) all.push({ ...drawnOf(library, { base }), name: id });
     if (library.has('frostTrim-chest'))
       for (const { id } of BASES.values()) all.push(drawnOf(library, { base: id, level: FROSTED_LEVEL }));
     this.names = all;
@@ -275,14 +282,13 @@ export class Portraits {
   }
 
   /** Turns the piece to its best side and moves it so that it fills the picture. */
-  private arrange({ name, trim, frosted }: Drawn): void {
+  private arrange({ name, trim, frosted, pair }: Drawn): void {
     const { shelf, piece, twin, ground, lens } = this;
     this.look.u.uRime.value = frosted ? 1 : 0;
     this.trim.visible = trim !== null;
     if (trim) this.trim.geometry = displayOf(this.library, trim).geometry;
     const { geometry, center } = displayOf(this.library, name);
     const [yaw, pitch, roll] = POSES.find(([r]) => r.test(name))?.[1] ?? BLADE;
-    const pair = name === 'daggers';
     piece.geometry = geometry;
     twin.geometry = geometry;
     twin.visible = pair;

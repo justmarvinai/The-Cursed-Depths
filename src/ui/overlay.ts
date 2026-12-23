@@ -8,6 +8,7 @@ import { isBetter } from '../sim/items/actions.ts';
 import type { Target, Use } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
 import { nameOf } from './itemText.ts';
+import { MoveRings } from './moveRings.ts';
 
 interface NumberSlot {
   el: HTMLElement;
@@ -105,12 +106,14 @@ export class Overlay {
   private readonly tags: TagSlot[] = [];
   private next = 0;
   private readonly root: HTMLElement;
+  private readonly moves: MoveRings;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
     this.root.className = 'overlay';
     this.root.setAttribute('aria-hidden', 'true');
     parent.prepend(this.root);
+    this.moves = new MoveRings(this.root);
     this.prompt.className = 'use-prompt';
     this.prompt.append(this.promptKey, this.promptText);
     this.root.append(this.prompt);
@@ -231,6 +234,9 @@ export class Overlay {
       case 'gold':
         this.number(`+${e.amount}`, 'gold', e.x, 1.6, e.z, 1.05, 1);
         break;
+      case 'heavyNotReady':
+        this.moves.refuse('heavy');
+        break;
       case 'noPotion':
         words(TEXT.noPotion, 'dull', world.player.x, world.player.z);
         break;
@@ -285,6 +291,7 @@ export class Overlay {
   }
 
   update(world: World, view: GameView, dt: number): void {
+    this.moves.update(world, view, dt);
     this.showPrompt(world, view);
     this.showTags(world, view);
     for (const n of this.numbers) {

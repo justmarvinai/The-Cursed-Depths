@@ -73,13 +73,32 @@ describe('settings', () => {
     const second = JSON.stringify({ version: 2, data: { keys: { ...before, potion: 'KeyM' } } });
     expect(loadSettings(memory({ settings: second })).keys).toMatchObject({
       potion: 'KeyM',
-      interact: 'KeyE',
+      interact: 'KeyF',
       map: 'Tab',
-      inventory: 'KeyI',
+      inventory: 'KeyE',
     });
     const { inventory: _____, ...third } = KEY_PRESETS.standard;
     const busy = JSON.stringify({ version: 3, data: { keys: { ...third, map: 'KeyI' } } });
     expect(loadSettings(memory({ settings: busy })).keys).toMatchObject({ map: 'KeyI', inventory: 'KeyC' });
+  });
+
+  it('the equipment moved to E, but only for those who never chose keys of their own', () => {
+    const fifth = (keys: object) =>
+      loadSettings(
+        memory({
+          settings: JSON.stringify({ version: 5, data: { keys: { ...KEY_PRESETS.standard, ...keys } } }),
+        }),
+      ).keys;
+    const old = { interact: 'KeyE', inventory: 'KeyI' };
+    expect(fifth(old)).toEqual(KEY_PRESETS.standard);
+    // F already belongs to something else, so using things gets the next free key.
+    expect(fifth({ ...old, dash: 'KeyF' })).toMatchObject({
+      dash: 'KeyF',
+      inventory: 'KeyE',
+      interact: 'KeyR',
+    });
+    const own = { interact: 'KeyE', inventory: 'Tab' };
+    expect(fifth(own)).toMatchObject(own);
   });
 
   it('every key preset covers every action without using a key twice', () => {

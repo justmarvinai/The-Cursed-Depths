@@ -24,8 +24,8 @@ _Pictures from the running game. Every model, texture, sound, note of music and 
 | Right mouse | Heavy attack, breaks the guard of a Timber Guard  |
 | Space       | Dash. You cannot be hit during most of it         |
 | Q           | Drink a potion                                    |
-| E           | Use: rest, open, pull, touch, trade               |
-| I           | Equipment, attributes and bag                     |
+| E           | Equipment, attributes and bag                     |
+| F           | Use: rest, open, pull, touch, trade               |
 | M           | Map                                               |
 | Escape      | Pause and settings. All keys can be changed there |
 | F1          | Developer menu, in the game (test builds only)    |

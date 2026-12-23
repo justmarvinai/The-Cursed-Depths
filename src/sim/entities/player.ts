@@ -4,7 +4,7 @@ import { CHILL, ICE } from '../../content/frost.ts';
 import { type Element, POTION } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
 import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
-import { angleDelta, angleOf, clamp, dirX, dirZ, turnTowards } from '../../shared/math.ts';
+import { angleDelta, angleOf, clamp, dirX, dirZ, TAU, turnTowards } from '../../shared/math.ts';
 import { chargeUp, force, growSlag, leaveAsh, openGround } from '../combat/firePowers.ts';
 import { hitEnemy } from '../combat/playerHit.ts';
 import { brush, footing, sendIce, stepPowers, warm } from '../combat/powers.ts';
@@ -107,6 +107,13 @@ export class Player {
   private wedgeZ = 0;
   private wedged = 0;
   private readonly alreadyHit = new Set<number>();
+  /** How far a whirl has turned, in radians, and where it touched whom. */
+  turned = 0;
+  pturned = 0;
+  /** It always ends where it began. */
+  private rounds = 1;
+  private readonly touched = new Map<number, number>();
+  private touch: AttackDef | null = null;
 
   get weapon(): WeaponDef {
     return this.stats.weapon;
@@ -167,6 +174,12 @@ export class Player {
     this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
   }
 
+  /** Turns with both arms stretched out. */
+  get whirling(): boolean {
+    const a = this.attack;
+    return this.state === 'attack' && !!a?.whirl && this.t >= a.windup && this.t < a.windup + a.active - 1e-6;
+  }
+
   /** 0-1 wind-up, 1-2 active, 2-3 recovery. Animation uses it to stay in step with the rules. */
   attackPhase(time: number): number {
     const a = this.attack;
@@ -181,6 +194,7 @@ export class Player {
     this.pz = this.z;
     this.pfacing = this.facing;
     this.pt = this.t;
+    this.pturned = this.turned;
     if (this.state === 'dead') {
       this.t += dt;
       this.applyKnockback(world, dt);
@@ -203,7 +217,8 @@ export class Player {
       return;
     }
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
-    if (this.heavyCooldown > 0) {
+    // A whirl is over before the pause begins.
+    if (this.heavyCooldown > 0 && !this.attack?.whirl) {
       this.heavyCooldown = Math.max(0, this.heavyCooldown - dt);
       if (this.heavyCooldown === 0) world.emit({ type: 'heavyReady', x: this.x, z: this.z });
     }
@@ -230,7 +245,7 @@ export class Player {
       return;
     }
     if (this.state !== 'attack') this.t += dt;
-    else if (!chargeUp(world, this, input.holdHeavy, dt)) this.t += dt * this.pace;
+    else if (!chargeUp(world, this, input.holdHeavy, dt)) this.t += dt * (this.whirling ? 1 : this.pace);
 
     if (this.bufferedDash > 0 && this.dashCooldown <= 0 && this.state !== 'dash')
       this.startDash(world, input);
@@ -406,6 +421,11 @@ export class Player {
     this.lungeLeft = attack.lunge;
     this.gustNow = this.gust > 0;
     this.charge = 0;
+    this.turned = this.pturned = 0;
+    this.touched.clear();
+    if (attack.whirl) this.rounds = Math.max(1, Math.round(attack.whirl.turns * this.pace * attack.active));
+    // Many small touches: they sound and shake like light blows.
+    this.touch = attack.whirl ? { ...attack, weight: 'light' } : null;
 
     // Gentle help: if the player aims roughly at an enemy, the swing goes exactly there
     // and the step forward ends at a good distance.
@@ -443,7 +463,8 @@ export class Player {
     const recoverFrom = a.windup + a.active;
     const end = recoverFrom + a.recovery;
     // Attack speed makes the clock of the attack run faster, never the clock of the world.
-    const beat = dt * this.pace;
+    // How long a whirl lasts depends only on the piece. Attack speed makes it turn faster.
+    const beat = a.whirl ? this.t - this.pt : dt * this.pace;
 
     if (this.t < activeFrom * 0.6) this.facing = turnTowards(this.facing, this.aimAngle(input), 5 * dt);
 
@@ -476,7 +497,8 @@ export class Player {
         world.blows.sendWind(world, a, this.x, this.z, this.facing);
       }
     }
-    if (this.t >= activeFrom && this.t - beat < recoverFrom)
+    if (a.whirl && this.t >= activeFrom && this.pt < recoverFrom) this.whirl(world, a, input, dt);
+    else if (this.t >= activeFrom && this.t - beat < recoverFrom)
       this.hitEnemies(world, a, clamp((this.t - activeFrom) / a.active, 0, 1));
     if (this.t >= recoverFrom && this.t - beat < recoverFrom) this.endSwing(world, a);
 
@@ -510,12 +532,42 @@ export class Player {
       world.bombs.plant(world, this.x + dirX(this.facing) * 1.4, this.z + dirZ(this.facing) * 1.4);
   }
 
+  /** One moment of a whirl. Both hammers move on and touch everybody on their way. */
+  private whirl(world: World, a: AttackDef, input: PlayerInput, dt: number): void {
+    if (!a.whirl || !this.touch) return;
+    const before = this.turned;
+    this.turned = this.rounds * TAU * clamp((this.t - a.windup) / a.active, 0, 1);
+    this.facing = turnTowards(this.facing, this.aimAngle(input), 6 * dt);
+    const half = Math.floor(this.turned / Math.PI);
+    if (before === 0 || half > Math.floor(before / Math.PI)) {
+      if (half > 0) this.gustNow = false;
+      world.emit({ type: 'whirl', x: this.x, z: this.z, half });
+    }
+    // Everybody can be touched once by each hammer in every turn.
+    for (const [id, at] of this.touched)
+      if (this.turned - at >= Math.PI * 0.95) {
+        this.touched.delete(id);
+        this.alreadyHit.delete(id);
+      }
+    // The hands begin at both sides, a quarter turn away from where the hero looks.
+    const from = (before + Math.PI / 2) % Math.PI;
+    const step = this.turned - before;
+    // Whole turns look better. What rounding adds or takes is made up for here, so attack speed always counts.
+    const share = (a.whirl.turns * this.pace * a.active) / this.rounds;
+    this.sweep(world, this.touch, from, from + step, 0, share);
+    this.sweep(world, this.touch, from - Math.PI, from - Math.PI + step, 0, share);
+    for (const id of this.alreadyHit) if (!this.touched.has(id)) this.touched.set(id, this.turned);
+  }
+
   private hitEnemies(world: World, a: AttackDef, progress: number): void {
     const now = a.sweepFrom + (a.sweepTo - a.sweepFrom) * progress;
-    const lo = Math.min(a.sweepFrom, now);
-    const hi = Math.max(a.sweepFrom, now);
+    this.sweep(world, a, Math.min(a.sweepFrom, now), Math.max(a.sweepFrom, now), HIT_STOP[a.weight]);
+  }
+
+  /** Hits everything between two angles, relative to where the hero looks. */
+  private sweep(world: World, a: AttackDef, lo: number, hi: number, holds: number, share = 1): void {
     let hits = 0;
-    let stop: number = HIT_STOP[a.weight];
+    let stop = holds;
     // Copies of a splitting elite appear in the middle of this loop. They are not hit by the same swing.
     // Thrown blades do their own work, the empty hands hit only things.
     const count = a.throws ? 0 : world.enemies.length;
@@ -537,11 +589,11 @@ export class Player {
         e,
         a,
         angleOf(dx, dz),
-        force(this, a),
+        force(this, a) * share,
         this.gustNow ? POWERS.wind.damage : 0,
       );
       if (landed) this.onLanded();
-      if (e.state === 'dead' && e.elite) stop = HIT_STOP.eliteKill;
+      if (e.state === 'dead' && e.elite && !a.whirl) stop = HIT_STOP.eliteKill;
       // Steel on wood: the blow comes back.
       if (!landed) {
         this.knockX = -dirX(this.facing) * 2.6;
@@ -680,7 +732,8 @@ export class Player {
     if (killed) {
       this.enter('dead');
       this.freeze = 0.16;
-    } else if (heavy && this.state !== 'dash' && this.state !== 'drink') this.enter('stagger');
+    } else if (heavy && this.state !== 'dash' && this.state !== 'drink' && !this.whirling)
+      this.enter('stagger');
     world.emit({ type: 'playerHurt', amount: dealt, x: this.x, z: this.z, angle, heavy, killed });
     if (cause.element === 'frost') this.chill.add(world, cause.chill ?? CHILL.perHit);
     if (cause.burn && !killed) this.blaze.ignite(world);

@@ -240,6 +240,43 @@ function hammer(): Sculpt {
   };
 }
 
+/** One of a pair: a short haft, a square head and a beak behind it. Both faces are worn bright. */
+function twinHammer(): Sculpt {
+  const s = new Sculptor();
+  const head = 0.64;
+  s.layer(M.wood, {
+    relief: (x, y, z) => Math.sin(Math.atan2(z, x) * 5 + y * 9) * 0.0016,
+    reliefMax: 0.002,
+  }).add(capsule([0, -0.16, 0], [0, head, 0], 0.0215, 0.0195));
+  s.layer(M.darkSteel)
+    .add(box([0.012, head, 0], [0.075, 0.058, 0.055], 0.012))
+    .add(box([0.104, head, 0], [0.03, 0.078, 0.074], 0.014), undefined, 0.012)
+    .add(box([-0.088, head, 0], [0.022, 0.066, 0.063], 0.012), undefined, 0.012)
+    .add(capsule([0, head + 0.05, 0], [0, head + 0.108, 0], 0.026, 0.01), undefined, 0.016);
+  const bright = s.layer(M.steel);
+  bright
+    .add(box([0.135, head, 0], [0.007, 0.066, 0.062], 0.004))
+    .add(box([-0.111, head, 0], [0.006, 0.055, 0.052], 0.004));
+  for (const k of [1, -1]) bright.add(box([0, head - 0.14, 0.021 * k], [0.011, 0.09, 0.0045], 0.003));
+  s.layer(M.gold)
+    .add(box([0.062, head, 0], [0.0095, 0.0635, 0.0605], 0.005))
+    .add(box([-0.052, head, 0], [0.0095, 0.0635, 0.0605], 0.005))
+    .add(torus([0, head - 0.072, 0], 0.0235, 0.0085))
+    .add(torus([0, 0.095, 0], 0.0225, 0.007))
+    .add(ellipsoid([0, -0.178, 0], [0.032, 0.026, 0.032]));
+  s.layer(M.redCloth, { relief: wound, reliefMax: 0.002 }).add(
+    capsule([0, -0.14, 0], [0, 0.085, 0], 0.0245, 0.0235),
+  );
+  return {
+    name: 'twinhammers',
+    layers: s.layers,
+    min: [-0.15, -0.23, -0.1],
+    max: [0.17, 0.78, 0.1],
+    cell: 0.0048,
+    vertices: 3000,
+  };
+}
+
 /** The foreman counted his workers with this. The tally is cut into the iron. */
 function maul(): Sculpt {
   const s = new Sculptor();
@@ -403,6 +440,7 @@ export const MODELS = {
   greatsword,
   daggers: dagger,
   hammer,
+  twinhammers: twinHammer,
   'foremans-maul': maul,
   spear,
   pickaxe,

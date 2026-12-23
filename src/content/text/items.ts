@@ -36,6 +36,7 @@ export const ITEM_TEXT = {
     greatsword: 'Greatsword',
     daggers: 'Twin Daggers',
     hammer: 'War Hammer',
+    twinhammers: 'Twin Hammers',
     spear: 'Spear',
     'leather-helmet': 'Leather Cap',
     'chain-helmet': 'Chain Coif',
@@ -63,6 +64,7 @@ export const ITEM_TEXT = {
     greatsword: 'Rimesteel Greatsword',
     daggers: 'Rimesteel Daggers',
     hammer: 'Rimesteel Hammer',
+    twinhammers: 'Rimesteel Twin Hammers',
     spear: 'Rimesteel Spear',
     'leather-helmet': 'Sealskin Cap',
     'chain-helmet': 'Rimed Coif',
@@ -90,6 +92,7 @@ export const ITEM_TEXT = {
     greatsword: 'Slow, with the widest blows of all. Staggers almost everybody.',
     daggers: 'Fastest and shortest. The heavy attack throws both blades.',
     hammer: 'Slow. The ground shakes, and shields break.',
+    twinhammers: 'One in each hand. The heavy attack whirls them around you, longer with a rarer pair.',
     spear: 'Long, narrow thrusts. The heavy attack sweeps a full circle.',
   } satisfies Record<WeaponClass, string>,
   /** Words that a bonus adds to the name: before it, or after "of". */
@@ -286,6 +289,7 @@ export const ITEM_TEXT = {
   } satisfies Record<UniqueId, { name: string; effect: string; story: string }>,
   itemLevel: (level: number): string => `Level ${level}`,
   damagePerHit: 'Damage per hit',
+  whirls: (seconds: number) => `Whirls for ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`,
   armour: 'Armour',
 
   bag: 'Bag',

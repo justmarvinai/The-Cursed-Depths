@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { FEW_PICTURES, mine, open, player, playing } from './helpers.ts';
+import { FEW_PICTURES, mine, open, player, playing, use } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
 
@@ -22,7 +22,7 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
 
   await go(page, 9.4, 35.2);
   await expect(page.getByText('Open', { exact: false }).first()).toBeVisible();
-  await page.keyboard.press('KeyE');
+  await page.keyboard.press('KeyF');
   await expect.poll(() => gold(page), { timeout: 15_000 }).toBeGreaterThan(10);
 
   await page.keyboard.press('KeyM');
@@ -36,8 +36,7 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
     if (p) p.gold = 60;
   });
   await go(page, 10.6, 15.8);
-  await page.keyboard.press('KeyE');
-  await expect(page.getByRole('heading', { name: 'Entrance Camp' })).toBeVisible();
+  await use(page, 'Entrance Camp');
   await page.getByRole('button', { name: 'Sharpen the blade' }).click();
   await expect.poll(() => gold(page)).toBe(20);
   await page.keyboard.press('Escape');

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FEW_PICTURES, mine, open, playing } from './helpers.ts';
+import { FEW_PICTURES, mine, open, playing, use } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
 
@@ -33,7 +33,7 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
   await expect.poll(bag, { timeout: 20_000 }).toBe(2);
   await expect(page.getByText('Greatsword').first()).toBeVisible();
 
-  await page.keyboard.press('KeyI');
+  await page.keyboard.press('KeyE');
   const sheet = page.getByRole('dialog', { name: 'Equipment' });
   await expect(sheet).toBeVisible();
   const sword = sheet.getByRole('button', { name: /Greatsword/ });
@@ -59,12 +59,12 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
   await expect.poll(hero).toMatchObject({ bag: 0 });
   const rich = (await hero()).gold ?? 0;
   expect(rich).toBeGreaterThan(0);
-  await page.keyboard.press('KeyI');
+  await page.keyboard.press('KeyE');
   await playing(page);
 
   // Every time the bag is opened the hero stands in it again, in a picture of the right size.
   for (let i = 0; i < 2; i++) {
-    await page.keyboard.press('KeyI');
+    await page.keyboard.press('KeyE');
     await expect(sheet).toBeVisible();
     const sharp = () =>
       page.locator('canvas[title]').evaluate((c: HTMLCanvasElement) => {
@@ -76,7 +76,7 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
         return c.width > c.clientWidth * 0.85 && c.height > c.clientHeight * 0.85 && light > 90;
       });
     await expect.poll(sharp, { timeout: 20_000 }).toBe(true);
-    await page.keyboard.press('KeyI');
+    await page.keyboard.press('KeyE');
     await playing(page);
   }
 
@@ -97,8 +97,7 @@ test('the trader sells and buys, and says goodbye', async ({ page }) => {
     cd.game.world.player.gold = 5000;
     await cd.go(spot.x, spot.z + 2);
   });
-  await page.keyboard.press('KeyE');
-  await expect(page.getByRole('heading', { name: 'The Trader' })).toBeVisible();
+  await use(page, 'The Trader');
   const purse = () =>
     page.evaluate(() => {
       const p = window.__cd?.game.world.player;
@@ -113,7 +112,7 @@ test('the trader sells and buys, and says goodbye', async ({ page }) => {
   await panel.locator('button[data-rarity]:not([data-rarity=none])').last().click();
   await expect.poll(purse).toMatchObject({ bag: 0 });
   expect((await purse()).gold).toBeGreaterThan(gold);
-  await page.keyboard.press('KeyE');
+  await page.keyboard.press('KeyF');
   await playing(page);
   expect(problems).toEqual([]);
 });

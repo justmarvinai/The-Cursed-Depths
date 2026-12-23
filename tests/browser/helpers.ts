@@ -61,3 +61,12 @@ export async function practice(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Longsword' }).click();
   await playing(page);
 }
+
+/** Uses what is next to the hero. Right after a jump the key can come too early, so it is pressed again. */
+export async function use(page: Page, heading: string): Promise<void> {
+  await expect(async () => {
+    const screen = await page.evaluate(() => window.__cd?.ui.getState().screen);
+    if (screen === 'playing') await page.keyboard.press('KeyF');
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 40_000 });
+}

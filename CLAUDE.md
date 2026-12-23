@@ -36,7 +36,7 @@
 - The first picture after a room change redraws the shadows of all lamps at once. Measure the load only after several pictures.
 - A hidden mesh compiles its shader when it first appears, which stutters. `GameView.warmUp` draws everything once while loading, so new effects need no extra work as long as they are in the scene from the start.
 - The browser empties the drawing buffer at every pause. Draw again before `readPixels` after an `await`.
-- `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops. `await cd.begin()` starts a new game, `await cd.go(x, z)` jumps in the open world, `await cd.visit(room)` opens a practice room, `cd.use()` presses E.
+- `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops. `await cd.begin()` starts a new game, `await cd.go(x, z)` jumps in the open world, `await cd.visit(room)` opens a practice room, `cd.use()` presses F.
 - After a jump, lamps must let go of their old source first, or they stay dark (`lights.ts`).
 - Triangles do not depend on the picture size. Measure the load with a window of 480 x 270, that is ten times faster.
 

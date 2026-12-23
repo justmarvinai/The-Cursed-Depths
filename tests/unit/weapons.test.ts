@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Item, UniqueId } from '../../src/content/items/types.ts';
+import type { Item, Rarity, UniqueId } from '../../src/content/items/types.ts';
 import { POWERS, uniqueOf } from '../../src/content/items/uniques.ts';
 import { WEAPON_CLASSES, WEAPONS, type WeaponClass } from '../../src/content/weapons.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
@@ -48,7 +48,7 @@ const target = (w: World, dx: number, dz: number, kind: Enemy['def']['kind'] = '
 const hits = (events: SimEvent[]): Extract<SimEvent, { type: 'hit' }>[] =>
   events.filter((e): e is Extract<SimEvent, { type: 'hit' }> => e.type === 'hit');
 
-describe('six weapon classes', () => {
+describe('seven weapon classes', () => {
   it('have different names for all attacks and stay close together in strength', () => {
     const all = WEAPON_CLASSES.flatMap((c) => [...WEAPONS[c].combo, WEAPONS[c].heavy]);
     expect(new Set(all.map((a) => a.id)).size).toBe(all.length);
@@ -64,7 +64,9 @@ describe('six weapon classes', () => {
       const swings = (events: SimEvent[]): number =>
         events.filter((e) => e.type === 'swing' && e.weight === 'heavy').length;
       press(w, { heavy: true });
-      expect(swings(run(w, 1.6))).toBe(1);
+      // The pause of a whirl begins when it is over.
+      const lasts = WEAPONS[id].whirls ? 1.7 : 0;
+      expect(swings(run(w, 1.6 + lasts))).toBe(1);
       press(w, { heavy: true });
       const early = [...w.drainEvents(), ...run(w, 0.3)];
       expect(early.some((e) => e.type === 'heavyNotReady')).toBe(true);
@@ -301,5 +303,103 @@ describe('elements on equipment', () => {
       return n;
     };
     expect(blows('hammer')).toBeLessThan(blows('daggers'));
+  });
+});
+
+describe('twin hammers', () => {
+  const held = (rarity: Rarity): World => {
+    const w = armed('twinhammers');
+    const { weapon } = w.player.gear.worn;
+    if (weapon) w.player.gear.worn.weapon = { ...weapon, rarity };
+    w.player.refresh();
+    return w;
+  };
+  const beat = (a: { windup: number; active: number; recovery: number; chainAt: number }): number =>
+    a.windup + a.active + a.recovery * a.chainAt;
+  const pace = (id: WeaponClass): number => {
+    const { combo } = WEAPONS[id];
+    return combo.reduce((s, a) => s + beat(a), 0) / combo.length;
+  };
+
+  it('are faster than a greatsword, but slower than a shortsword and daggers', () => {
+    expect(pace('twinhammers')).toBeLessThan(pace('greatsword') * 0.8);
+    expect(pace('twinhammers')).toBeGreaterThan(pace('shortsword') * 1.15);
+    expect(pace('twinhammers')).toBeGreaterThan(pace('daggers') * 1.15);
+  });
+
+  it.each([
+    ['common', 1],
+    ['uncommon', 2],
+    ['rare', 3],
+    ['epic', 4],
+    ['legendary', 5],
+  ] as const)('%s: whirl around the hero for %i seconds and end where they began', (rarity, seconds) => {
+    const w = held(rarity);
+    const p = w.player;
+    press(w, { heavy: true });
+    let whirling = 0;
+    for (let t = 0; t < 7; t += 1 / 60) {
+      run(w, 1 / 60);
+      if (p.whirling) whirling += 1 / 60;
+    }
+    expect(whirling).toBeCloseTo(seconds, 1);
+    expect(p.turned % (Math.PI * 2)).toBeCloseTo(0, 5);
+  });
+
+  it('touch everybody around again and again, and nobody more than twice in a turn', () => {
+    const w = held('rare');
+    const all = [
+      target(w, 0, 1.8),
+      target(w, 1.8, 0),
+      target(w, -1.6, -0.8),
+      target(w, 0.4, -1.5),
+      // Close enough to be touched all the time
+      target(w, 0.5, 0.5),
+    ];
+    const far = target(w, 0, 4.5);
+    press(w, { heavy: true });
+    const landed = hits(run(w, 3.7));
+    const turns = w.player.turned / (Math.PI * 2);
+    expect(turns).toBeGreaterThan(4);
+    for (const e of all) {
+      const count = landed.filter((h) => h.enemy === e.id).length;
+      expect(count).toBeGreaterThanOrEqual(turns * 2 - 2);
+      expect(count).toBeLessThanOrEqual(turns * 2 + 1);
+    }
+    expect(landed.some((h) => h.enemy === far.id)).toBe(false);
+  });
+
+  it('cannot be stopped by a heavy blow, but the hero can walk and dash out of the whirl', () => {
+    const w = held('epic');
+    const p = w.player;
+    p.health = p.maxHealth;
+    press(w, { heavy: true });
+    run(w, 0.8);
+    expect(p.whirling).toBe(true);
+    p.takeHit(w, 5, 0, true);
+    run(w, 0.3);
+    expect(p.whirling).toBe(true);
+    const z = p.z;
+    run(w, 0.6, { moveZ: 1 });
+    expect(p.z - z).toBeGreaterThan(1.5);
+    press(w, { dash: true });
+    run(w, 0.1);
+    expect(p.whirling).toBe(false);
+    // Now the pause begins.
+    expect(p.heavyCooldown).toBeGreaterThan(p.weapon.heavyCooldown - 0.3);
+  });
+
+  it('do more damage in the same time with more attack speed', () => {
+    const total = (extra: number): number => {
+      const w = held('common');
+      const e = target(w, 0, 1.6);
+      e.health = 99999;
+      w.player.stats = { ...w.player.stats, attackSpeed: 1 + extra, critChance: 0 };
+      press(w, { heavy: true });
+      return hits(run(w, 1.8)).reduce((n, h) => n + h.amount, 0);
+    };
+    const slow = total(0);
+    expect(total(0.2)).toBeGreaterThan(slow * 1.05);
+    expect(total(0.5)).toBeGreaterThan(slow * 1.25);
   });
 });

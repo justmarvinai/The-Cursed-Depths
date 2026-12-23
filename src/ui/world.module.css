@@ -14,8 +14,8 @@
 }
 .minimap {
   position: relative;
-  width: 14.5rem;
-  height: 14.5rem;
+  width: 18.5rem;
+  height: 18.5rem;
 }
 .minimap::before {
   content: "";

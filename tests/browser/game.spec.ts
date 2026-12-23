@@ -170,14 +170,14 @@ test('settings are kept, keys can be changed', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('tab', { name: 'Keys' }).click();
   await page.getByRole('button', { name: 'Space' }).click();
-  await page.keyboard.press('KeyF');
-  await expect(page.getByRole('button', { name: 'F', exact: true })).toBeVisible();
+  await page.keyboard.press('KeyG');
+  await expect(page.getByRole('button', { name: 'G', exact: true })).toBeVisible();
   // A mouse button works as well. Its own click must not open the next question.
-  await page.getByRole('button', { name: 'F', exact: true }).click();
+  await page.getByRole('button', { name: 'G', exact: true }).click();
   await page.getByRole('button', { name: 'Press a key' }).click({ button: 'middle' });
   await expect(page.getByRole('button', { name: 'Middle mouse' })).toBeVisible();
   await page.getByRole('button', { name: 'Middle mouse' }).click();
-  await page.keyboard.press('KeyF');
+  await page.keyboard.press('KeyG');
   await page.getByRole('tab', { name: 'Game' }).click();
   await page.getByText('Damage numbers').locator('..').getByRole('button', { name: 'Off' }).click();
   // Both ways out: the round button and Escape.
@@ -189,7 +189,7 @@ test('settings are kept, keys can be changed', async ({ page }) => {
   await page.reload({ waitUntil: 'commit' });
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 60_000 });
   const settings = await page.evaluate(() => window.__cd?.ui.getState().settings);
-  expect(settings?.keys.dash).toBe('KeyF');
+  expect(settings?.keys.dash).toBe('KeyG');
   expect(settings?.damageNumbers).toBe(false);
   expect(problems).toEqual([]);
 });

@@ -7,7 +7,7 @@ import { useUi } from './store.ts';
 import css from './world.module.css';
 
 /** Metres from the middle to the edge. */
-const REACH = 23;
+const REACH = 26;
 
 /** The surroundings in a round window at the top right. */
 export function Minimap({ game }: { game: Game }) {

@@ -422,7 +422,7 @@ function cart(): Sculpt {
     min: [-1.02, -0.01, -0.72],
     max: [1.82, 2.16, 0.72],
     cell: 0.0125,
-    vertices: 14500,
+    vertices: 12800,
   };
 }
 
@@ -529,7 +529,7 @@ function mole(): Sculpt {
     min: [-0.58, -0.01, -0.78],
     max: [0.58, 0.75, 0.72],
     cell: 0.0095,
-    vertices: 11000,
+    vertices: 9400,
   };
 }
 

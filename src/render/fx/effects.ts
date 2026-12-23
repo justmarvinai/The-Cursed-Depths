@@ -154,6 +154,24 @@ export class Effects {
         } else camera.kick(e.facing, 0.03);
         break;
       }
+      case 'whirl': {
+        // Whatever lies on the ground is swept outwards.
+        const a = e.half * 2.4;
+        for (const k of [0, Math.PI])
+          fx.dust(
+            e.x + dirX(a + k) * 1.3,
+            0.05,
+            e.z + dirZ(a + k) * 1.3,
+            3,
+            0.35,
+            1.9,
+            0.26,
+            DUST,
+            0.45,
+            0.6,
+          );
+        break;
+      }
       case 'heavyWindup':
         marks.add(MARK.ring, e.x, e.z, 1.1, e.duration, 0x9db8ff, { power: 0.35 });
         break;

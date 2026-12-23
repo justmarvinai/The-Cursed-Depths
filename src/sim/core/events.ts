@@ -38,6 +38,8 @@ export type SimEvent =
   /** The ground shakes under a blow of the player. */
   /** `ice`: spikes of ice instead of dust. */
   | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean; ice: boolean }
+  /** Another half turn of a whirl. */
+  | { type: 'whirl'; x: number; z: number; half: number }
   | { type: 'throwBlade'; blade: number; x: number; z: number; angle: number }
   | { type: 'bladeGone'; blade: number; x: number; z: number }
   | { type: 'windBlade'; blade: number; x: number; z: number; angle: number }

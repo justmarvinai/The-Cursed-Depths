@@ -126,6 +126,80 @@ body {
   border-image: var(--art-tag) 14 fill / 0.75em;
   font: 700 0.95em / 1 var(--caps);
 }
+/* The heavy attack and the dash, close to the hero */
+.move-rings {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.move-rings svg {
+  position: absolute;
+  overflow: visible;
+  width: 1px;
+  height: 1px;
+}
+.move-rings .heavy {
+  --ring: #ffc98a;
+}
+.move-rings .dash {
+  --ring: #a9e4e8;
+}
+.move-rings path {
+  fill: none;
+  stroke-linecap: round;
+}
+.move-rings .track {
+  stroke: rgba(8, 5, 6, 0.72);
+  stroke-width: 0.72rem;
+}
+.move-rings .fill {
+  stroke: var(--ring);
+  stroke-width: 0.34rem;
+}
+.move-rings g {
+  opacity: 0.95;
+  transition: opacity 0.4s;
+}
+/* A move that is ready does not have to shout. */
+.move-rings g.ready {
+  opacity: 0.42;
+}
+.move-rings g.shines {
+  opacity: 1;
+  transition: none;
+}
+.move-rings g.shines .fill {
+  stroke: #fffaf0;
+  stroke-width: 0.5rem;
+}
+.move-rings g.refused {
+  animation: refused 0.32s;
+}
+@keyframes refused {
+  25%,
+  75% {
+    opacity: 1;
+    transform: translateX(-0.4rem);
+  }
+  50% {
+    transform: translateX(0.4rem);
+  }
+}
+.move-rings i {
+  position: absolute;
+  width: 1.9rem;
+  height: 1.9rem;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 2px #000);
+  transition: opacity 0.2s;
+}
+.move-rings i.heavy {
+  background-image: var(--art-blowReady);
+}
+.move-rings i.dash {
+  background-image: var(--art-wingReady);
+}
 /* Names of things on the ground */
 .loot-tag {
   position: absolute;

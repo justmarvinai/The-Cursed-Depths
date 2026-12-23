@@ -63,6 +63,24 @@ export const SOUNDS = {
       );
     },
   },
+  /** Two iron heads on their way around the hero. */
+  whirl: {
+    variants: 4,
+    gain: 0.5,
+    echo: 0.2,
+    make: (r) => {
+      const out = whoosh(r, 0.34, 150, 1250 + r() * 260, 0.5, 1.5);
+      return mix(
+        out,
+        swell(
+          tone(0.34, (t) => 74 + t * 26),
+          0.5,
+          2.4,
+        ),
+        0.5,
+      );
+    },
+  },
   charge: {
     variants: 2,
     gain: 0.3,

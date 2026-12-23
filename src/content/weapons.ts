@@ -1,3 +1,5 @@
+import type { Rarity } from './items/types.ts';
+
 const DEG = Math.PI / 180;
 
 export type AttackWeight = 'light' | 'finisher' | 'heavy';
@@ -30,15 +32,19 @@ export interface AttackDef {
   impact?: { ahead: number; radius: number /** Share of the attack's damage. */; damage: number };
   /** The weapon leaves the hands and comes back. */
   throws?: { count: number; spread: number; range: number; speed: number };
+  /** Both arms are stretched out and the hero turns, so many times in a second. Every weapon hits whoever it passes. */
+  whirl?: { turns: number };
 }
 
-export type WeaponClass = 'shortsword' | 'longsword' | 'greatsword' | 'daggers' | 'hammer' | 'spear';
+export type WeaponClass =
+  'shortsword' | 'longsword' | 'greatsword' | 'daggers' | 'hammer' | 'twinhammers' | 'spear';
 export const WEAPON_CLASSES: readonly WeaponClass[] = [
   'shortsword',
   'longsword',
   'greatsword',
   'daggers',
   'hammer',
+  'twinhammers',
   'spear',
 ];
 
@@ -54,6 +60,8 @@ export interface WeaponDef {
   heavy: AttackDef;
   /** Seconds after a heavy attack until the next one. Attack speed does not change it. */
   heavyCooldown: number;
+  /** Seconds that the heavy attack goes on. Better pieces are balanced better. The pause begins after it. */
+  whirls?: Readonly<Record<Rarity, number>>;
 }
 
 export const LONGSWORD: WeaponDef = {
@@ -416,6 +424,86 @@ export const HAMMER: WeaponDef = {
   }),
 };
 
+/** A hammer in each hand: quicker than a greatsword, heavier than any small blade. */
+export const TWIN_HAMMERS: WeaponDef = {
+  id: 'twinhammers',
+  baseDamage: 14,
+  heavyCooldown: 5,
+  whirls: { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 },
+  comboReset: 0.75,
+  combo: [
+    light('twin1', {
+      windup: 0.16,
+      active: 0.09,
+      recovery: 0.22,
+      chainAt: 0.4,
+      sweepFrom: -72 * DEG,
+      sweepTo: 48 * DEG,
+      reach: 2,
+      lunge: 0.55,
+      walk: 0.76,
+      knockback: 3,
+      poise: 15,
+    }),
+    light('twin2', {
+      windup: 0.16,
+      active: 0.09,
+      recovery: 0.22,
+      chainAt: 0.4,
+      sweepFrom: 72 * DEG,
+      sweepTo: -48 * DEG,
+      reach: 2,
+      lunge: 0.55,
+      walk: 0.76,
+      knockback: 3,
+      poise: 15,
+    }),
+    light('twin3', {
+      windup: 0.17,
+      active: 0.09,
+      recovery: 0.23,
+      chainAt: 0.4,
+      damage: 1.15,
+      sweepFrom: -60 * DEG,
+      sweepTo: 60 * DEG,
+      reach: 2.05,
+      lunge: 0.6,
+      walk: 0.72,
+      knockback: 3.4,
+      poise: 18,
+    }),
+    last('twin4', {
+      windup: 0.26,
+      active: 0.09,
+      recovery: 0.36,
+      damage: 1.7,
+      sweepFrom: -34 * DEG,
+      sweepTo: 34 * DEG,
+      reach: 2.1,
+      lunge: 0.85,
+      walk: 0.6,
+      knockback: 6.5,
+      poise: 34,
+      impact: { ahead: 1.35, radius: 1.5, damage: 0.4 },
+    }),
+  ],
+  heavy: strong('twinWhirl', {
+    windup: 0.3,
+    active: 1,
+    recovery: 0.34,
+    damage: 0.7,
+    sweepFrom: -180 * DEG,
+    sweepTo: 180 * DEG,
+    reach: 2.35,
+    lunge: 0,
+    walk: 0.82,
+    // Whoever is touched should stay within reach.
+    knockback: 0.7,
+    poise: 14,
+    whirl: { turns: 1.9 },
+  }),
+};
+
 /** Keeps everything at a distance. Narrow thrusts need good aim, the heavy attack clears a circle. */
 export const SPEAR: WeaponDef = {
   id: 'spear',
@@ -472,5 +560,24 @@ export const WEAPONS: Readonly<Record<WeaponClass, WeaponDef>> = {
   greatsword: GREATSWORD,
   daggers: DAGGERS,
   hammer: HAMMER,
+  twinhammers: TWIN_HAMMERS,
   spear: SPEAR,
 };
+
+const whirling = new Map<string, WeaponDef>();
+
+/** A weapon as it lies in the hand. The same piece always gives the same object, so a change can be noticed. */
+export function weaponOf(id: WeaponClass, rarity: Rarity = 'common'): WeaponDef {
+  const def = WEAPONS[id];
+  if (!def.whirls) return def;
+  const key = `${id}-${rarity}`;
+  let own = whirling.get(key);
+  if (!own) {
+    own = { ...def, heavy: { ...def.heavy, active: def.whirls[rarity] } };
+    whirling.set(key, own);
+  }
+  return own;
+}
+
+/** One in each hand. */
+export const isPair = (id: WeaponClass | undefined): boolean => id === 'daggers' || id === 'twinhammers';
