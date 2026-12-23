@@ -59,7 +59,8 @@ function Niche({ game }: { game: Game }) {
       title={TEXT.item.turn}
       onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
       onPointerMove={(e) => {
-        if (e.buttons & 1) game.view.portraits.turn += (e.movementX / e.currentTarget.clientWidth) * 4.4;
+        if (e.buttons & 1)
+          game.view.portraits.turn += (e.movementX / Math.max(1, e.currentTarget.clientWidth)) * 4.4;
       }}
     />
   );

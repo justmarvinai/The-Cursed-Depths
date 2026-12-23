@@ -102,7 +102,6 @@ export class Portraits {
   private readonly names: readonly string[];
   private readonly ground = groundHeight(0, 0);
   private yaw = -0.42;
-  private shown = '';
   private swing = -1;
 
   constructor(
@@ -316,13 +315,10 @@ export class Portraits {
     );
     const w = Math.max(2, Math.round(canvas.clientWidth * ratio * fit));
     const h = Math.max(2, Math.round(canvas.clientHeight * ratio * fit));
-    const size = `${w}x${h}`;
-    if (size !== this.shown) {
-      this.shown = size;
-      large.setSize(w, h);
-      canvas.width = w;
-      canvas.height = h;
-    }
+    large.setSize(w, h);
+    // Every time the bag is opened the interface brings a new canvas, which starts with a size of its own.
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
     eye.aspect = w / h;
     eye.position.set(0, ground + 1.72, 8.1);
     eye.lookAt(0, ground + 1.06, 0);
