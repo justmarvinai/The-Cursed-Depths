@@ -1,0 +1,105 @@
+/* Pages of the title: records and credits */
+.page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  background: rgba(5, 3, 5, 0.45);
+  animation: appear 0.3s ease-out;
+}
+.page h3 {
+  font: 700 1.45rem / 1.2 var(--caps);
+  color: var(--gold);
+}
+
+.records {
+  width: min(84rem, 96vw);
+}
+.records h2 {
+  text-align: center;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 3.2rem;
+}
+.columns section + section {
+  position: relative;
+}
+.columns section + section::before {
+  content: "";
+  position: absolute;
+  left: -1.6rem;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  width: 1px;
+  background: linear-gradient(transparent, #6b5038 20% 80%, transparent);
+}
+.columns h3 {
+  margin-bottom: 0.5rem;
+  text-align: center;
+}
+.columns dl {
+  display: grid;
+}
+.columns dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.42rem 0;
+  border-bottom: 1px solid rgba(138, 104, 70, 0.22);
+}
+.columns dl > div:last-child {
+  border-bottom: 0;
+}
+.columns dt {
+  color: var(--bone-dim);
+}
+.columns dd {
+  margin: 0;
+  font: 700 1.5rem / 1.1 var(--text);
+  color: #fff2da;
+}
+.columns section > p {
+  margin-top: 0.6rem;
+  text-align: center;
+  font-style: italic;
+  color: var(--bone-dim);
+}
+.columns section > .badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  font: 700 1.2rem / 1.2 var(--caps);
+  color: #ff9a80;
+}
+.badge img {
+  width: 3.4rem;
+}
+
+.credits {
+  width: min(62rem, 96vw);
+  text-align: center;
+}
+.credits section {
+  margin-bottom: 1rem;
+}
+.credits p {
+  line-height: 1.35;
+}
+.credits .thanks {
+  margin-top: 0.5rem;
+  font: italic 500 1.55rem / 1.2 var(--text);
+}
+.credits a {
+  text-decoration: none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

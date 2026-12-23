@@ -266,7 +266,8 @@
   color: #cdb2f2;
 }
 .ending p {
-  max-width: 48rem;
+  max-width: 50rem;
+  text-wrap: balance;
   text-align: center;
 }
 .ending .more {

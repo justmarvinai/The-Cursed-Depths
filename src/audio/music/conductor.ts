@@ -1,7 +1,7 @@
 import type { World } from '../../sim/world.ts';
 import type { Cue } from './player.ts';
 
-export type Stage = 'title' | 'play' | 'death';
+export type Stage = 'title' | 'play' | 'death' | 'ending';
 
 /** Seconds a fight has to be over before the music believes it. */
 const CALM_AFTER = 3;
@@ -31,6 +31,7 @@ export class Conductor {
       this.boss = false;
       return TITLE;
     }
+    if (stage === 'ending') return TITLE;
     if (stage === 'death') return SILENCE;
     const { realm, prologue } = world;
     if (prologue) return prologue.inside > 0 ? SILENCE : VILLAGE;

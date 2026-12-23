@@ -734,6 +734,7 @@ export class Game {
     this.input.release();
     this.input.enabled = true;
     this.audio.setPaused(false);
+    this.audio.setStage('play');
     this.view.hero.resting = false;
     this.view.camera.focus = null;
     useUi.getState().set({ screen: 'playing', settingsOpen: false });
@@ -940,7 +941,8 @@ export class Game {
         this.input.enabled = false;
         this.input.release();
         this.save();
-        useUi.getState().set({ screen: e.type === 'descend' ? 'ending' : 'found' });
+        if (e.type === 'descend') this.ending();
+        else useUi.getState().set({ screen: 'found' });
         break;
       case 'victory':
         this.slow = { left: 0.42, scale: 0.3 };
@@ -997,6 +999,20 @@ export class Game {
   private triumph(boss: string): void {
     const records = this.ledger.beaten(this.world, boss);
     if (records) useUi.getState().set({ records });
+  }
+
+  /** The way down is open. What it has cost so far, and the melody of the title. */
+  private ending(): void {
+    const { realm, kills, time } = this.world;
+    if (!realm) return;
+    const { place, deaths, hard } = realm;
+    this.audio.setStage('ending');
+    useUi.getState().set({
+      screen: 'ending',
+      summary: { mode: 'world', place: place.id, kills, time, deaths, lost: 0, hard },
+      banner: null,
+      toast: null,
+    });
   }
 
   private afterDeath(dt: number): void {
