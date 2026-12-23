@@ -22,7 +22,10 @@ const level = (share: number): CSSProperties => ({ '--share': share }) as CSSPro
 function Health() {
   const health = useUi((s) => s.hud.health);
   const most = useUi((s) => s.hud.maxHealth);
+  const venom = useUi((s) => s.hud.venom);
   const share = health / most;
+  // Poison never takes the last bit of health.
+  const ill = Math.min(venom, share);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this bar
     <div
@@ -32,11 +35,12 @@ function Health() {
       aria-valuenow={health}
       aria-valuemin={0}
       aria-valuemax={most}
-      style={level(share)}
+      style={{ ...level(share), '--ill': ill } as CSSProperties}
     >
       <div className={css.trough}>
         <i className={css.lag} />
         <i className={css.blood} />
+        <i className={css.venom} data-ill={ill > 0} />
         <i className={css.ticks} />
       </div>
       <span className={css.amount}>
@@ -241,6 +245,7 @@ const TURNS: Readonly<Record<string, readonly number[]>> = {
   foreman: BOSS_PLANS.foreman.phases,
   warden: BOSS_PLANS.frostWarden.phases,
   flameColossus: BOSS_PLANS.flameColossus.phases,
+  ancientRoot: BOSS_PLANS.ancientRoot.phases,
 };
 
 /** The life of a boss, at the top of the screen. The marks show where he changes. */

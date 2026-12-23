@@ -104,6 +104,25 @@
 .low .blood {
   animation: throb 0.8s ease-in-out infinite;
 }
+/* What the poison will still take: the last piece of the blood is green, and it bubbles. */
+.trough .venom {
+  transform: translateX(calc((var(--share) - var(--ill)) * 100%)) scaleX(var(--ill));
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 42%, rgba(0, 0, 0, 0.4)), #7c9c12;
+  opacity: 0;
+  transition:
+    transform 0.2s linear,
+    opacity 0.15s linear;
+}
+.trough .venom[data-ill="true"] {
+  opacity: 1;
+  animation: seethe 0.9s ease-in-out infinite;
+}
+@keyframes seethe {
+  50% {
+    filter: brightness(1.45) saturate(1.2);
+  }
+}
 .ticks {
   background: repeating-linear-gradient(
     90deg,
@@ -518,7 +537,8 @@
     animation-name: fade;
   }
   .ready,
-  .low .blood {
+  .low .blood,
+  .trough .venom[data-ill="true"] {
     animation: none;
   }
 }

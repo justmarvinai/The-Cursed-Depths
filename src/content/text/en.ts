@@ -433,11 +433,11 @@ export const TEXT = {
   ending: {
     title: 'The Way Down',
     lines: [
-      'Behind you the lake turns black and cold. For the first time in years the forge below the mountain is silent.',
-      'Damp air climbs out of the shaft. It smells of earth and rotting leaves, so far below any sun. Something green is growing up the last steps. One seal is still missing.',
+      'Behind you the leaves come down, all of them at once, without a sound. You hold the fourth seal, and you think of the fifth mould, the one that nobody ever filled.',
+      'The roots have let go of the last door. The stairs behind it are older than the mine, older than the mountain. Nothing grows on them. Somewhere below, something breathes in, and it does not breathe out again.',
     ],
-    explore: 'Stay in the chambers',
-    more: 'The Enchanted Jungle opens in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
+    explore: 'Stay in the jungle',
+    more: 'The last layer opens in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
     charLevel: 'Level',
   },
   records: {

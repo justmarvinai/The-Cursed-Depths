@@ -71,4 +71,7 @@ export const LESSON_TEXT = {
   cold: 'The cold makes you slow. Stay out of it for a moment, or you freeze.',
   struggle: 'Frozen! Press again and again to break free.',
   plates: 'Ice protects it. Heavy blows and the end of a combo break the plates.',
+  venom: 'Poison takes the green part of your health. Clear water, a blue flower or a potion washes it out.',
+  held: 'Roots hold you. Strike them, or press again and again to tear them off.',
+  seeds: 'Step on the seeds before they hatch.',
 } as const;

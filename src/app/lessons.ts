@@ -30,6 +30,9 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   cold: { keys: [], stays: 6, read: true },
   struggle: { keys: ['dash'], stays: 2.5, urgent: true },
   plates: { keys: ['heavy'], stays: 7, urgent: true, read: true },
+  venom: { keys: [], stays: 8, urgent: true, read: true },
+  held: { keys: ['attack', 'dash'], stays: 3.2, urgent: true },
+  seeds: { keys: [], stays: 5, read: true },
 };
 const IDS = Object.keys(LESSONS) as LessonId[];
 
@@ -121,6 +124,18 @@ export class Lessons {
       case 'struggle':
       case 'heroThawed':
         this.learn('struggle');
+        break;
+      case 'heroPoisoned':
+        this.show('venom');
+        break;
+      case 'heroHeld':
+        this.show('held');
+        break;
+      case 'heroFreed':
+        this.learn('held');
+        break;
+      case 'tossLands':
+        if (e.seed) this.show('seeds');
         break;
       case 'lootTaken':
         this.show('inventory');
