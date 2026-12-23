@@ -42,6 +42,9 @@
 
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
+- The first download has to stay under 9 MB. `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- White effects cannot be seen on snow. Draw wind and cold in blue, and look at every effect in both layers.
+- `npm run build` bakes again, and the dev server then reloads all its pages. Do not build while pictures are taken.
 - Models are stored as differences (`modelFormat.ts`). Vertices must be stored in the order in which the triangles use them. After a change of the format, run `npm run bake` before taking pictures: old files in the new reader give wild colours, not an error.
 
 **Interface facts learned so far:**
@@ -58,6 +61,8 @@
 
 **Test facts learned so far:**
 
+- Travellers need a long time for two layers. `heroes.ts` remembers heroes in `node_modules/.cache/cursed-heroes`. Delete that folder after changes to items or enemies.
+- A hero with random pieces can be twice as tough as another. Compare several seeds before changing a number.
 - Vitest hides `console.log` of passing tests. Write results to a file in the scratchpad.
 - The hero starts with 106 health, because the first equipment adds some. Tests compare with `maxHealth`.
 - A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.

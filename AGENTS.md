@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 to 4 are merged. Milestone 5 (0.5, The Foreman) is finished and waits for the owner's test.** Milestone 6 starts only after the approval. Update this section when that changes.
+**Milestones 1 to 5 are merged. Milestone 6 (0.6, Frost Caverns) is finished and waits for the owner's test.** Milestone 7 starts only after the approval. Update this section when that changes.
 
 ## What we are building
 
@@ -38,15 +38,17 @@ npm run test:browser # Playwright against dist, so build first
 npm run shots        # screenshots of models and the room
 node tests/shots/sheet.ts out.png  # all ornaments of the interface
 node tests/tools/balance.ts 0.55 3 lancer # plays the whole mine: skill 0 to 1, seed, style
+node tests/tools/balance.ts 0.6 1 sword long 2 # the same in the Frost Caverns
+node tests/tools/deaths.ts lancer 2 0.6 # who kills a traveller in the Frost Caverns
 node tests/tools/weapons.ts        # compares the six weapon classes
-node tests/tools/load.ts           # triangles in every place, needs the dev server on 5199
-node tests/tools/boss.ts 0.5 4     # how often travellers beat the Foreman
+node tests/tools/load.ts           # triangles in every place, needs the dev server on 5199, third argument = layer
+node tests/tools/boss.ts 0.3,0.6,0.9 4 2 # how often travellers beat a boss: skills, fights, layer
 node tests/tools/music.ts out title:20 foreman-all:27 # music as WAV and picture, needs the dev server
 npm run format       # fix formatting
 npm run build        # production build, same as Vercel
 ```
 
-Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`. `?room=mine-cart-crossing` shows another room. In the game, F1 opens the developer menu.
+Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`, `?anim=hero&level=11&uniques=pale-gloves` for equipment from the ice. `?room=mine-cart-crossing` shows another room. In the game, F1 opens the developer menu.
 
 Pictures of the real game at an exact moment. A bot plays, `cd` is the test access from `src/app/testApi.ts`:
 

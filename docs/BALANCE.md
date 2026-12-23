@@ -214,29 +214,29 @@ Small rooms with endless waves, in the title menu.
 
 ## Change log
 
-| Version | Change                                                                                        | Why                                                                   |
-| ------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Plan    | Start values                                                                                  | GDD 0.4 and the model above                                           |
-| 0.1     | Finisher hit-stop 65 ms, between light and heavy                                              | The end of a combo should feel stronger than its parts                |
-| 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                    | Otherwise fast clicking kept every miner from ever attacking          |
-| 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers | Constant pressure without two hits at the same moment                 |
-| 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                  | Dash and attack at once did nothing                                   |
-| 0.2     | Attacks keep 55 to 80 % of the running speed. Before, the hero almost stopped                 | Feedback: fighting should flow while walking                          |
-| 0.2     | Bat damage 8 to 7, at most 4 bats per wave instead of 6                                       | Bats caused 31 to 39 % of all damage to the test bots, now 22 to 27 % |
-| 0.3     | Enemy health per depth 16 to 25 %, damage 9 to 20 %                                           | Blade, armour and full healing at camps make the hero stronger        |
-| 0.3     | Potions are filled at camps, three instead of one at the start                                | Distances between camps are longer than one room                      |
-| 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19       |
-| 0.4     | Leather 60 % armour with speed and critical chance, plate 200 % with a slower dash            | Chain was the best choice for everybody                               |
-| 0.4     | Practice: enemies grow by one depth per room of four waves, before every second wave          | A better player no longer got further than a careless one             |
-| 0.4     | An enemy without a way to the hero digs itself in and comes up near them                      | Some got stuck in narrow gaps, and a wave never ended                 |
-| 0.5     | Boss phases at 68 and 36 % instead of 65 and 30 %                                             | The last phase was over before all pillars mattered                   |
-| 0.5     | A boss can be thrown off balance only every 9 seconds                                         | Hammers and bombs kept him helpless                                   |
-| 0.6     | Heavy attacks: 220 to 270 % damage (longsword), but 2.6 to 4.6 s until the next one           | Feedback: right click should have a cooldown                          |
-| 0.6     | Health per depth +25 to 125 % of `f`, damage up to 160 %, armour counts less in the depths    | Feedback: enemies die too fast with a few good pieces                 |
-| 0.6     | Groups 1.5 to 2 times larger, reserves climb out of the ground, up to 4 attackers at once     | Feedback: "you really have to fight through hordes"                   |
-| 0.6     | From his second visit on the merchant brings a weapon of the kind the hero carries            | A hero with an old greatsword lost to the Foreman ten times in a row  |
-| 0.6     | The Foreman: 12750 health instead of 6600, five new moves, strings, phases at 70 and 38 %     | Feedback: beaten at the first try within two minutes                  |
+| Version | Change                                                                                        | Why                                                                      |
+| ------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Plan    | Start values                                                                                  | GDD 0.4 and the model above                                              |
+| 0.1     | Finisher hit-stop 65 ms, between light and heavy                                              | The end of a combo should feel stronger than its parts                   |
+| 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                    | Otherwise fast clicking kept every miner from ever attacking             |
+| 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers | Constant pressure without two hits at the same moment                    |
+| 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                  | Dash and attack at once did nothing                                      |
+| 0.2     | Attacks keep 55 to 80 % of the running speed. Before, the hero almost stopped                 | Feedback: fighting should flow while walking                             |
+| 0.2     | Bat damage 8 to 7, at most 4 bats per wave instead of 6                                       | Bats caused 31 to 39 % of all damage to the test bots, now 22 to 27 %    |
+| 0.3     | Enemy health per depth 16 to 25 %, damage 9 to 20 %                                           | Blade, armour and full healing at camps make the hero stronger           |
+| 0.3     | Potions are filled at camps, three instead of one at the start                                | Distances between camps are longer than one room                         |
+| 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                       | Careless test bots reach about wave 12, good ones about wave 19          |
+| 0.4     | Leather 60 % armour with speed and critical chance, plate 200 % with a slower dash            | Chain was the best choice for everybody                                  |
+| 0.4     | Practice: enemies grow by one depth per room of four waves, before every second wave          | A better player no longer got further than a careless one                |
+| 0.4     | An enemy without a way to the hero digs itself in and comes up near them                      | Some got stuck in narrow gaps, and a wave never ended                    |
+| 0.5     | Boss phases at 68 and 36 % instead of 65 and 30 %                                             | The last phase was over before all pillars mattered                      |
+| 0.5     | A boss can be thrown off balance only every 9 seconds                                         | Hammers and bombs kept him helpless                                      |
+| 0.6     | Heavy attacks: 220 to 270 % damage (longsword), but 2.6 to 4.6 s until the next one           | Feedback: right click should have a cooldown                             |
+| 0.6     | Health per depth +25 to 125 % of `f`, damage up to 160 %, armour counts less in the depths    | Feedback: enemies die too fast with a few good pieces                    |
+| 0.6     | Groups 1.5 to 2 times larger, reserves climb out of the ground, up to 4 attackers at once     | Feedback: "you really have to fight through hordes"                      |
+| 0.6     | From his second visit on the merchant brings a weapon of the kind the hero carries            | A hero with an old greatsword lost to the Foreman ten times in a row     |
+| 0.6     | The Foreman: 12750 health instead of 6600, five new moves, strings, phases at 70 and 38 %     | Feedback: beaten at the first try within two minutes                     |
+| 0.6     | Champions call only small helpers, and those leave when the champion is left alone            | The Colossus called ice golems. 44 deaths of one traveller in one corner |
+| 0.6     | The Frost Warden: damage 9 to 11.5                                                            | Travellers beat her three times as often as the Foreman                  |
 
 **Test bots, version 0.2** (5 runs each through all rooms): a careless bot reaches wave 13 on average, a middling one 19, an attentive one 22. In 0.1 the numbers were 12 and 19. Bots do not feel stress and do not enjoy anything, so this only shows that skill pays off and that no single danger dominates.
-| 0.6 | Champions call only small helpers, and those leave when the champion is left alone | The Colossus called ice golems. 44 deaths of one traveller in one corner |
-| 0.6 | The Frost Warden: damage 9 to 11.5 | Travellers beat her three times as often as the Foreman |

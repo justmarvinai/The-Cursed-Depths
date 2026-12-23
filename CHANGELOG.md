@@ -4,22 +4,49 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
+Milestone 6 "Frost Caverns". The second of five layers is complete, and the Old Mine became harder and richer after the first playtest.
+
 ### Added
 
-- Four new enemies in the Old Mine: the Fuse Rat with a burning bundle on its back, the Shard Crawler that leaps, the Driller that charges and gets stuck in walls, and the Dowser who lets crystals break out of the ground
+**The Frost Caverns**
+
+- A second open world below the shaft: ten places with six fires, twenty chests, nine keepsakes, three seals, two shortcuts, secret chambers, a trader and a map of its own
+- Ice: everybody slides, and whoever is hit flies far. Cold: blows make the hero slower until the hero stands still in ice. Any key breaks it
+- Six enemies: Frostling, Frozen Miner, Frost Spider, Ice Hunter, Ice Golem and Frost Wraith, each with its own answer
+- Eight champions of the ice, and new dangers: frost vents and spears of ice out of the ground and out of walls
+- The Frost Warden, the second boss: a shield that has to be opened, a beam and a storm that only pillars stop, and a last phase without a shield. She drops her spear, always
+- Ten unique pieces, two of them from the first design document: the Frost Amulet and the Blade of the Gale, which sends a wind through everybody with every third blow
+- The equipment has a second look: from item level 11 on, all fifteen pieces of armour carry fur and ice and have new names
+- Music for the caverns and for the Warden, played by three new instruments, sounds for everything in the ice, and surroundings for each place
+- All layers belong to one game. From any fire you can travel to every other fire that burns. The fires of each layer have their own page
+- Hints for the ice, the cold and the cover, each shown once
+
+**The Old Mine**
+
+- Four new enemies: the Fuse Rat with a burning bundle on its back, the Shard Crawler that leaps, the Driller that charges and gets stuck in walls, and the Dowser who lets crystals break out of the ground
 - Eight champions: enemies with a name, two powers and good loot, each in a corner of its own. The map counts them, and they stay dead
 - Hordes: groups are up to twice as large, and reserves climb out of the ground during the fight
+
+**For testing**
+
+- The developer menu (F1) goes to any layer and gives the equipment that fits the place
 
 ### Changed
 
 - The Foreman is a real first challenge. He runs, leaps with a shock ring, whirls, throws dynamite, pushes away, jumps back, punishes drinking, joins his blows to changing strings, calls his dead shift and charges up to three times in a row. He has about twice the health
 - Enemies grow faster with the depth, so a few good pieces of equipment no longer end every fight
-- From his second visit on, the merchant always brings a weapon of the kind you carry
 - The heavy attack of every weapon has a pause of 2.6 to 4.6 seconds, shown next to the health. It hits harder for that
+- From his second visit on, the merchant always brings a weapon of the kind you carry
+- Weapon and armour can be improved at the fires in ten steps, five for each layer
+- The title appears sooner: what is only needed later is loaded and computed behind it
+- Saved games of version 0.5 go on where they stopped
 
 ### Fixed
 
 - The hero no longer disappears in the equipment window after some time
+- The hero can no longer get stuck in a gap between two rocks
 
 ## [0.5.1] - 2026-12-23
 

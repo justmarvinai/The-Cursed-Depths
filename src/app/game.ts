@@ -462,6 +462,11 @@ export class Game {
     this.arrive(layer, at, go, down ? READING : 0);
   }
 
+  /** For testing: the same hero at the first fire of another layer, no matter what is open. */
+  visitLayer(layer: number): void {
+    if (layer !== this.world.layer) this.changeLayer(layer, startOf(layer).camp);
+  }
+
   /** Down the shaft behind a boss. Whoever has seen everything there is gets a look back instead. */
   descend(): void {
     const { layer } = this.world;

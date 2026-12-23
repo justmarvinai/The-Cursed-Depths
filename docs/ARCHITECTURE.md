@@ -90,6 +90,7 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 ### The open world
 
 - **Data.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe ten places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. `oldMine.ts` joins them and fills the space between with lamps, crystals and debris (`dress.ts`).
+- **Layers.** `content/world` has what every layer shares: joining places, filling the space between, lookups. `content/caverns` describes the ten places of the Frost Caverns in the same way as `content/mine`. `sim/realm/layers.ts` opens a layer when it is needed. A game knows all layers it has visited, and each keeps its own realm.
 - **Rules.** `sim/realm/realm.ts` holds everything that lasts: camps, chests, gates, seals, keepsakes, upgrades, explored ground. `packs.ts` wakes and puts to sleep the enemies around the hero, so 125 enemies cost no more than the few nearby. `ambush.ts` runs the fights at the seals.
 - **Picture.** `render/scene/worldMesh.ts` cuts the map into squares of 16 m. Web Workers build rock, floor and pebbles, always the square next that is closest to the hero. A finished square stays. The whole mine is ready after a while in the background, and nobody ever waits except at the start and after fast travel.
 - **Lights.** The pool moves to the lamps closest to the camera. Lights are never added.
@@ -97,10 +98,10 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 
 ### The boss
 
-- **Data:** `content/foreman.ts`. All his attacks and numbers.
-- **Rules:** `sim/entities/foreman.ts` is a subclass of `Enemy` that chooses attacks by phase, charges, breaks pillars and calls the carts. `sim/realm/bossFight.ts` owns the fight: waiting, intro, fight, victory, treasure, seal, and starting again after a death. Its record is part of the saved game.
+- **Data:** `content/foreman.ts` and `content/warden.ts`. All their attacks and numbers.
+- **Rules:** `sim/entities/boss.ts` is a subclass of `Enemy` with everything bosses share: phases, strings of attacks, pillars. `foreman.ts` and `warden.ts` choose the attacks. `sim/room/cold.ts` holds the beam, the storm and all other cold. `sim/realm/bossFight.ts` owns the fight: waiting, intro, fight, victory, treasure, seal, and starting again after a death. Its record is part of the saved game.
 - **Picture:** `render/characters` for the body, `render/scene/bossView.ts` for pillars and carts, `render/fx/bossEffects.ts` for warnings and impacts.
-- A new boss needs these four files, a place with a `boss` spot, a theme in `audio/music/scores.ts` and texts.
+- A new boss needs these files, a place with a `boss` spot, a theme in `audio/music/scores.ts` and texts.
 
 ### The village and the opening
 
@@ -152,7 +153,7 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-**Measured in milestone 5** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): 1.01 to 1.54 million triangles on average, for moments 1.68 million in the Drowned Quarters, which is a little above the budget, 1.37 million in the village, and 133 to 285 draw calls. No shader is compiled after loading, not even for the boss. The download is 8.8 MB, 8.0 of them models. Frame rates could not be measured, because the development container has no graphics card.
+**Measured in milestone 6** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): LOADLINE The first download is 8.99 MB, measured in the browser until the title appears. The unique pieces and the models of the ice follow quietly, together 4.4 MB (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
 
 | Measure            | Budget                                                       |
 | ------------------ | ------------------------------------------------------------ |

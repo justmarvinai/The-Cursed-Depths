@@ -21,10 +21,11 @@ CI runs on every push. A milestone is not finished while anything is red.
 
 Five measurements are separate commands:
 
-- `node tests/tools/balance.ts 0.55 3 lancer`: health, gold and deaths at every goal for a player of that skill, seed and style (`styles.ts`). With `short` at the end it prints one line
+- `node tests/tools/balance.ts 0.55 3 lancer`: health, gold and deaths at every goal for a player of that skill, seed and style (`styles.ts`). With `short` after the style it prints one line. A `2` after that plays the Frost Caverns, with a hero who really walked through the mine before (`heroes.ts` keeps these heroes)
 - `node tests/tools/weapons.ts`: how far a bot gets with each of the six weapon classes
-- `node tests/tools/boss.ts 0.5 4`: how often travellers with the equipment they found beat the Foreman
-- `node tests/tools/load.ts`: triangles and draw calls in the village and all ten places (needs the dev server on port 5199)
+- `node tests/tools/deaths.ts lancer 2 0.6`: who or what kills a traveller in the Frost Caverns
+- `node tests/tools/boss.ts 0.3,0.6,0.9 4 2`: how often travellers with the equipment they found beat a boss, for several skills. The last number is the layer
+- `node tests/tools/load.ts`: triangles and draw calls in the village and all ten places (needs the dev server on port 5199). The third argument is the layer
 - `node tests/tools/music.ts folder title:20 foreman-all:27`: renders music into WAV files and pictures of all tones (needs the dev server)
 
 Keep the suites fast: independent groups run in parallel, and quick checks finish in about a minute. Long bot runs are a separate command.
@@ -33,10 +34,7 @@ Keep the suites fast: independent groups run in parallel, and quick checks finis
 
 ## Developer menu
 
-Available in test builds, removed from the 1.0 release. Opens with `F1` in the game. It has: the opening, the village, go to any place, to the boss or to the trader, show the whole map, gold, levels, drop any piece in any rarity, break all seals, all enemies, elites with any modifier, weapon elements, god mode, one-hit kills, healing, endless potions, slow motion, hitboxes, frame rate and seed. In practice also wave and room. Later:
-
-- jump to any layer
-- enter a seed to play the same game again
+Available in test builds, removed from the 1.0 release. Opens with `F1` in the game. It has: the opening, the village, **go to any layer, equipment for this place** (a level, pieces and camp upgrades as somebody would have who played up to here, `app/readyHero.ts`), go to any place, to the boss or to the trader, show the whole map, gold, levels, drop any piece in any rarity, break all seals, all enemies, elites with any modifier, weapon elements, god mode, one-hit kills, healing, endless potions, slow motion, hitboxes, frame rate and seed. In practice also wave, room and seed. A game with cheats does not count for the records.
 
 ## Playtest after each milestone
 

@@ -63,6 +63,8 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 | Enchanted Jungle    | dark green, teal, magenta | glowing plants, water light | giant leaves, mushrooms, spores, vines        |
 | Origin of the Curse | bone white, black, violet | candles and ghost light     | burial halls, grave seals, floating tools     |
 
+**What we learned in the ice:** snow is bright, so everything that must be seen on it needs a dark edge or a glow. Red warnings stay readable, white effects do not: wind and cold are drawn in blue. Snow melts in the shader around everything that glows warm, so gold stays easy to find. White heaps on enemies look like discs from above and need ragged edges.
+
 ## Making a model
 
 1. **Sculpt** in TypeScript with spheres, capsules, boxes and custom shapes, blended smoothly. Each part has a colour, roughness, metal and glow value.

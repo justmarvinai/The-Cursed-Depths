@@ -91,6 +91,15 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 Only special fights lock the hero in **[Q21]**. Everything else can be left at any time.
 
+### From layer to layer
+
+The First Grave Seal opens the shaft at the end of the mine. Every layer is a world of its own with its own map, camps, chests and champions. All of them belong to the same saved game: from any fire the hero can travel to every other fire that burns, in all layers. The title screen shows the world where the last game stopped.
+
+### Ground that fights along
+
+- **Ice** (from layer 2 on): everybody slides, strangers more than those who live there. Whoever is hit flies far.
+- **Cover:** some attacks stop at pillars and rocks. Bosses have such attacks from layer 2 on, and their hall has something to hide behind.
+
 ## 5. Camera
 
 - Perspective camera, tilted about 60 degrees **[Q1]**. It follows the hero softly and leans a little towards the mouse.
@@ -185,6 +194,8 @@ Enemies take roughly twice the damage the player takes from the same trap.
 | Poison  | Stacks up to 5 times. Slow, but ignores armour.                          |
 | Shadow  | Marks the target. The next heavy hit consumes the mark for burst damage. |
 
+The hero suffers from them as well. Cold is the first: every icy blow makes the hero slower, by up to 38 %. At the end the hero stands still in ice for 1.1 s. Pressing keys breaks out sooner, and afterwards nothing can freeze the hero for 4.5 s. Fires and potions drive the cold out.
+
 ## 8. Equipment and inventory
 
 - Slots: weapon, helmet, chest, gloves, trousers, boots, accessory 1, accessory 2.
@@ -251,7 +262,7 @@ The spirit is evil. There is no twist that excuses it.
 - Minimap and map show only what the hero has seen.
 - **Lessons:** nothing is explained before it is needed. A lesson is one line with the right keys, one at a time: walk, attack, heavy attack, dash, breaking a guard, potion, camp, map, bag. It disappears when the player has done it, and is never shown again. The first big blow of a miner comes in slow motion, so there is time to read. Lessons can be switched off or started again in the settings.
 - **Records** in the title menu: time, games, slain, deaths and highest level over all games, the best victories over each boss, and practice.
-- **After the first boss** a page sums up the journey. The mine stays open, and the saved game will continue in layer 2.
+- **After each boss** a page sums up the journey. After the last boss that is in the game, the caves stay open and the saved game goes on with the next version.
 - Screens: title, opening, settings, records, credits, camp, map, inventory and character, merchant, pause, death, ending.
 - Style: dark, calm and warm, see ART_DIRECTION.md. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.
