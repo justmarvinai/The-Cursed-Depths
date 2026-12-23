@@ -31,6 +31,9 @@ export interface Style {
   tombs?: number;
   webs?: number;
   spires?: boolean;
+  /** Metres between two people of ash, and between two ovens or moulds of the old smelters. */
+  kneelers?: number;
+  works?: number;
 }
 
 /** One place of the world. All positions count from its centre. */
@@ -58,6 +61,12 @@ export interface PlacePlan {
   /** Cracks that breathe ice, and spears in the walls: x, z and direction in degrees. */
   vents?: readonly (readonly [number, number, number])[];
   spears?: readonly (readonly [number, number, number])[];
+  /** Melted rock. Pillars are islands and bridges in it. */
+  lava?: readonly Carve[];
+  /** Flames out of walls (x, z, direction, turn on the common clock), holes that spit lava, and floating basalt. */
+  jets?: readonly (readonly [number, number, number, number])[];
+  geysers?: readonly Spot[];
+  slabs?: readonly Spot[];
   camps?: readonly CampSpot[];
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];

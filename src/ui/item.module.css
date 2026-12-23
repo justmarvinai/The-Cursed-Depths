@@ -122,6 +122,10 @@
   font: 700 2.1rem / 1 var(--text);
   color: #fff3df;
 }
+.main span {
+  display: block;
+  color: #ffc98a;
+}
 .old .main strong {
   font-size: 1.6rem;
 }

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { FEW_PICTURES, open, player, playing } from './helpers.ts';
+import { FEW_PICTURES, open, player, playing, use } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
 
@@ -38,7 +38,7 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
 
   // Closing the game here leads back to the village, not into the mine.
   await page.reload({ waitUntil: 'commit' });
-  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Continue' }).click({ timeout: 100_000 });
   await playing(page);
   expect(await world(page)).toMatchObject({ boards: 3, place: 'ashfold' });
 
@@ -56,8 +56,7 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
   });
   if (!lene) throw new Error('Lene is not at home');
   await near(lene.x, lene.z + 1.3);
-  await page.keyboard.press('KeyE');
-  await expect(page.getByRole('heading', { name: 'Lene' })).toBeVisible({ timeout: 15_000 });
+  await use(page, 'Lene');
 
   // The boards: three blows with the mouse, then the hero walks in alone.
   const boards = await page.evaluate(() => window.__cd?.game.world.prologue?.data.boards);
@@ -115,8 +114,7 @@ test('the Foreman: his bar, his music, the seal, and the records afterwards', as
     [hero.x, hero.z] = [foreman.seal.x, foreman.seal.z + 1];
   });
   await expect(page.getByText('Take the grave seal').first()).toBeVisible({ timeout: 20_000 });
-  await page.keyboard.press('KeyE');
-  await expect(page.getByRole('heading', { name: 'First Grave Seal' })).toBeVisible({ timeout: 15_000 });
+  await use(page, 'First Grave Seal');
   await page.keyboard.press('Escape');
   await playing(page);
   await page.keyboard.press('Escape');

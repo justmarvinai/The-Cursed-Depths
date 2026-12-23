@@ -18,6 +18,7 @@ export class Atmosphere {
   }[] = [];
   private readonly center: THREE.IUniform<THREE.Vector2> = { value: new THREE.Vector2() };
   private readonly density: THREE.IUniform<number> = { value: 1 };
+  private readonly heat: THREE.IUniform<number> = { value: 0 };
   private readonly mists: THREE.Mesh[] = [];
   private goal = 1;
 
@@ -30,6 +31,7 @@ export class Atmosphere {
       uTime: time,
       uCenter: this.center,
       uDensity: this.density,
+      uHeat: this.heat,
       uLamp: { value: this.positions },
       uLampColor: { value: this.colors },
     };
@@ -50,18 +52,22 @@ export class Atmosphere {
       new THREE.ShaderMaterial({
         uniforms: { ...shared, uHeight: { value: 1080 } },
         vertexShader: /* glsl */ `
-          attribute vec4 aSeed; varying vec3 vColor; uniform vec2 uCenter; uniform float uTime; uniform float uHeight; ${lit}
+          attribute vec4 aSeed; varying vec3 vColor; uniform vec2 uCenter; uniform float uTime; uniform float uHeight; uniform float uHeat; ${lit}
           void main(){
             float t=uTime*(.35+aSeed.w*.5);
             vec3 p=vec3(aSeed.x*28.-14.,aSeed.y*4.2,aSeed.z*18.-9.);
             p+=vec3(sin(t*.31+aSeed.y*40.)*.9,sin(t*.23+aSeed.x*50.)*.45,cos(t*.27+aSeed.z*60.)*.9);
             p.x+=t*.12;
+            /* In a world of fire most specks are ash that falls, and some are embers that rise. */
+            float ember=uHeat*step(.8,aSeed.w);
+            p.y=mix(p.y,mod(aSeed.y*4.4+(ember>.5?1.:-.42)*t,4.4),uHeat);
             /* The same few specks surround the camera wherever it goes. */
             p.x=mod(p.x-uCenter.x+14.,28.)-14.+uCenter.x; p.z=mod(p.z-uCenter.y+9.,18.)-9.+uCenter.y;
             float twinkle=.55+.45*sin(uTime*(1.+aSeed.x*2.)+aSeed.z*40.);
-            vColor=(lampLight(p)*1.5+vec3(.012,.016,.026))*twinkle*(.4+aSeed.w);
+            vColor=(lampLight(p)*1.5+vec3(.012,.016,.026))*mix(twinkle,.8,uHeat*.6)*(.4+aSeed.w);
+            vColor=mix(vColor,vec3(2.6,.62,.07)*twinkle*smoothstep(4.3,2.6,p.y)*smoothstep(0.,.5,p.y),ember);
             vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
-            gl_PointSize=(.022+aSeed.w*.035)*projectionMatrix[1][1]*uHeight*.5/-mv.z;
+            gl_PointSize=(.022+aSeed.w*.035)*(1.+uHeat*.45*(1.-ember))*projectionMatrix[1][1]*uHeight*.5/-mv.z;
           }`,
         fragmentShader:
           'varying vec3 vColor; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.1,d); gl_FragColor=vec4(vColor*a,1.); }',
@@ -125,6 +131,11 @@ export class Atmosphere {
       this.group.add(halo);
       this.halos.push({ mesh: halo, power, color });
     }
+  }
+
+  /** Dust turns into ash and embers. */
+  setHeat(hot: boolean): void {
+    this.heat.value = hot ? 1 : 0;
   }
 
   /** 1 is normal, more is thicker. */

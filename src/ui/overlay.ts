@@ -8,6 +8,7 @@ import { isBetter } from '../sim/items/actions.ts';
 import type { Target, Use } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
 import { nameOf } from './itemText.ts';
+import { MoveRings } from './moveRings.ts';
 
 interface NumberSlot {
   el: HTMLElement;
@@ -49,8 +50,16 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   iceHunter: { bar: 2.6, number: 2.25, width: 3.4 },
   iceGolem: { bar: 3.25, number: 2.8, width: 5.2 },
   frostWraith: { bar: 2.75, number: 2.3, width: 3.4 },
+  magmaTick: { bar: 1.25, number: 1.15, width: 2.4 },
+  salamander: { bar: 1.45, number: 1.3, width: 3.8 },
+  fireDemon: { bar: 2.65, number: 2.25, width: 3.4 },
+  ashHound: { bar: 1.6, number: 1.4, width: 3 },
+  lavaGolem: { bar: 3.2, number: 2.75, width: 5.4 },
+  cinderPriest: { bar: 2.65, number: 2.25, width: 3.4 },
   foreman: { bar: 3.6, number: 3, width: 6 },
   frostWarden: { bar: 3.3, number: 2.7, width: 6 },
+  flameColossus: { bar: 6.5, number: 3.4, width: 9 },
+  colossusHand: { bar: 2, number: 1.9, width: 3 },
 };
 
 interface TagSlot {
@@ -97,12 +106,14 @@ export class Overlay {
   private readonly tags: TagSlot[] = [];
   private next = 0;
   private readonly root: HTMLElement;
+  private readonly moves: MoveRings;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
     this.root.className = 'overlay';
     this.root.setAttribute('aria-hidden', 'true');
     parent.prepend(this.root);
+    this.moves = new MoveRings(this.root);
     this.prompt.className = 'use-prompt';
     this.prompt.append(this.promptKey, this.promptText);
     this.root.append(this.prompt);
@@ -223,6 +234,9 @@ export class Overlay {
       case 'gold':
         this.number(`+${e.amount}`, 'gold', e.x, 1.6, e.z, 1.05, 1);
         break;
+      case 'heavyNotReady':
+        this.moves.refuse('heavy');
+        break;
       case 'noPotion':
         words(TEXT.noPotion, 'dull', world.player.x, world.player.z);
         break;
@@ -277,6 +291,7 @@ export class Overlay {
   }
 
   update(world: World, view: GameView, dt: number): void {
+    this.moves.update(world, view, dt);
     this.showPrompt(world, view);
     this.showTags(world, view);
     for (const n of this.numbers) {

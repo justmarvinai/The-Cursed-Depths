@@ -1,8 +1,9 @@
-import { DROPS, PLAYER } from '../content/balance.ts';
+import { DROPS, enemyHealthScale, PLAYER } from '../content/balance.ts';
 import { ELITE } from '../content/elites.ts';
 import type { EnemyKind } from '../content/enemies.ts';
+import { TICK_BOMB } from '../content/fire.ts';
 import { WARD } from '../content/frost.ts';
-import { POTION } from '../content/hazards.ts';
+import { BLAST, POTION } from '../content/hazards.ts';
 import type { GameMap } from '../content/map.ts';
 import { XP } from '../content/progress.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
@@ -25,6 +26,7 @@ import { newRun, type RunState } from './realm/state.ts';
 import { Cold } from './room/cold.ts';
 import { RoomField } from './room/field.ts';
 import { Hazards } from './room/hazards.ts';
+import { Heat } from './room/heat.ts';
 import { WaveDirector } from './run/waves.ts';
 import { Prologue } from './village/prologue.ts';
 
@@ -63,8 +65,11 @@ export class World {
   map: GameMap;
   field: RoomField;
   flow: FlowField;
+  /** The way for those who walk through lava. The same one where there is none. */
+  wadeFlow: FlowField;
   hazards: Hazards;
   cold: Cold;
+  heat: Heat;
   /** The open world. Practice rooms have none. */
   readonly realm: Realm | null;
   /** The village before the mine. */
@@ -87,8 +92,10 @@ export class World {
     this.layer = map.layer ?? 1;
     this.field = field;
     this.flow = new FlowField(field);
+    this.wadeFlow = field.lava ? new FlowField(field, undefined, false) : this.flow;
     this.hazards = new Hazards(map);
     this.cold = new Cold(map);
+    this.heat = new Heat(map);
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
@@ -102,7 +109,12 @@ export class World {
       : null;
     this.prologue = map.village ? new Prologue(field, map.village) : null;
     if (this.realm || this.prologue) this.waves.enabled = false;
+    this.updateFlow();
+  }
+
+  private updateFlow(): void {
     this.flow.update(this.player.x, this.player.z);
+    if (this.wadeFlow !== this.flow) this.wadeFlow.update(this.player.x, this.player.z);
   }
 
   /** Moves the player into another room. Everything left in the old one is gone. */
@@ -111,9 +123,10 @@ export class World {
     for (const _ of this.pickups) this.player.addPotion();
     this.map = map;
     this.field = field;
-    this.flow = new FlowField(field);
+    this.flow = this.wadeFlow = new FlowField(field);
     this.hazards = new Hazards(map);
     this.cold = new Cold(map);
+    this.heat = new Heat(map);
     this.enemies.length = 0;
     this.pickups.length = 0;
     // Forgotten finds come along, as far as the bag has room.
@@ -181,14 +194,32 @@ export class World {
     if (e.bursts) this.cold.burst(this, e.x, e.z);
     if (this.player.stats.powers.has('pale-gloves') && diesCold(e)) this.cold.snap(e.x, e.z);
     if (e.def.role === 'support') this.unward(e);
+    if (e.def.kind === 'magmaTick' && !e.spent)
+      this.emit({
+        type: 'tickLit',
+        enemy: e.id,
+        x: e.x,
+        z: e.z,
+        radius: BLAST.magma.radius,
+        duration: TICK_BOMB.wait,
+      });
+    this.leaveAshes(e);
     this.realm?.onKill(this, e);
     const { stats } = this.player;
     if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
     // In practice rooms nobody grows and nothing is found: there only the fight counts.
     // What a boss leaves behind is decided by his fight.
-    if (e.def.role === 'boss') return;
+    if (e.def.role === 'boss' || e.raised) return;
     if (this.realm) this.reward(e);
     if (this.lootRng.chance(e.elite ? DROPS.elite : DROPS.normal)) this.dropPotion(e.x, e.z);
+  }
+
+  /** Where a cinder priest is near, nobody is gone for good at once. */
+  private leaveAshes(e: Enemy): void {
+    const { role, kind } = e.def;
+    if (e.elite || e.raised || role === 'boss' || role === 'support' || role === 'swarm') return;
+    if (!this.enemies.some((o) => o.def.kind === 'cinderPriest' && o.engaged)) return;
+    this.heat.ashes.push({ kind, x: e.x, z: e.z, floor: e.floor, home: e.home, t: 0 });
   }
 
   private reward(e: Enemy): void {
@@ -215,6 +246,11 @@ export class World {
     return (this.field.onIce(x, z) && !this.cold.snowed(x, z)) || this.cold.slippery(x, z);
   }
 
+  /** How much more than in the first room everybody here can take. Traps hit them this much harder. */
+  get toughness(): number {
+    return enemyHealthScale(this.layer, this.floor);
+  }
+
   /** How deep it is here, counted through all layers. */
   get depth(): number {
     return (this.layer - 1) * 10 + this.floor;
@@ -235,7 +271,7 @@ export class World {
     for (let i = 0; i < copies; i++) {
       const a = e.facing + Math.PI / 2 + (i / copies) * Math.PI * 2;
       const at = { x: e.x + Math.sin(a) * 0.8, z: e.z + Math.cos(a) * 0.8 };
-      this.field.resolve(at, e.def.radius, e.def.flying);
+      this.field.resolve(at, e.def.radius, e.def.flying, !e.def.wades);
       const copy = this.spawn(e.def.kind, at.x, at.z, {
         size: size * (e.elite?.champion ? 1.2 : 1),
         health: health * (e.elite?.champion ? 2 : 1),
@@ -261,7 +297,7 @@ export class World {
 
   dropPotion(x: number, z: number): void {
     const at = { x, z };
-    this.field.resolve(at, 0.4);
+    this.field.resolve(at, 0.4, false, true);
     const p: Pickup = { id: this.nextPickup++, x: at.x, z: at.z, t: 0 };
     this.pickups.push(p);
     this.emit({ type: 'drop', pickup: p.id, x: p.x, z: p.z });
@@ -273,7 +309,7 @@ export class World {
     if (wasAlive) this.time += STEP;
     if (this.cheats.endlessPotions) this.player.potions = POTION.most;
     this.player.step(this, input, STEP);
-    if (this.tick % 10 === 1) this.flow.update(this.player.x, this.player.z);
+    if (this.tick % 10 === 1) this.updateFlow();
     this.shareAuras();
     // While time is slow, only the player keeps their speed.
     const pace = this.slow > 0 ? STEP * SLOW_PACE : STEP;
@@ -288,6 +324,7 @@ export class World {
     this.shocks.step(this, pace);
     this.shots.step(this, pace);
     this.cold.step(this, pace);
+    this.heat.step(this, pace);
     this.stepPickups();
     this.loot.step(this, STEP);
     for (let i = this.enemies.length - 1; i >= 0; i--) {

@@ -66,7 +66,25 @@ export type PropKind =
   | 'frostRockB'
   | 'frostCocoon'
   | 'frostNet'
-  | 'frostStove';
+  | 'frostStove'
+  // The Lava Chambers
+  | 'lavaColumnsA'
+  | 'lavaColumnsB'
+  | 'lavaColumnsC'
+  | 'lavaRockA'
+  | 'lavaRockB'
+  | 'lavaEmber'
+  | 'lavaAsh'
+  | 'lavaBrazier'
+  | 'lavaOven'
+  | 'lavaIngots'
+  | 'lavaMould'
+  | 'lavaAnvil'
+  | 'lavaCrucible'
+  | 'lavaStatue'
+  | 'lavaKneeler'
+  | 'lavaAltar'
+  | 'lavaRibs';
 
 export interface PropPlacement {
   kind: PropKind;
@@ -82,7 +100,7 @@ export interface PropPlacement {
 }
 
 export interface RoomLight {
-  kind: 'lantern' | 'crystal' | 'fire' | 'ice';
+  kind: 'lantern' | 'crystal' | 'fire' | 'ice' | 'lava';
   x: number;
   y: number;
   z: number;
@@ -104,6 +122,12 @@ export interface RoomTraps {
   vents?: readonly (readonly [number, number, number])[];
   /** Spears of ice in a wall: x, z of the wall, and the direction they come out of it. */
   spears?: readonly (readonly [number, number, number])[];
+  /** Flames out of a wall: x, z, direction in degrees, and when it is their turn, from 0 to 1. */
+  jets?: readonly (readonly [number, number, number, number])[];
+  /** Holes that spit lava. */
+  geysers?: readonly (readonly [number, number])[];
+  /** Basalt that floats on the lava and does not carry for long. */
+  slabs?: readonly (readonly [number, number])[];
 }
 
 export interface RoomTemplate {
@@ -163,4 +187,19 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   frostRockB: { r: 0.5 },
   frostCocoon: { r: 0.34 },
   frostStove: { r: 0.32 },
+  lavaColumnsA: { r: 0.56 },
+  lavaColumnsB: { r: 0.5 },
+  lavaColumnsC: { r: 0.46 },
+  lavaRockA: { r: 0.52 },
+  lavaRockB: { r: 0.48 },
+  lavaEmber: { r: 0.55 },
+  lavaBrazier: { r: 0.4 },
+  lavaOven: { w: 1.1, d: 0.72 },
+  lavaIngots: { w: 0.55, d: 0.36 },
+  lavaMould: { w: 0.82, d: 0.5 },
+  lavaAnvil: { w: 0.5, d: 0.34 },
+  lavaCrucible: { r: 0.52 },
+  lavaStatue: { r: 0.62 },
+  lavaKneeler: { r: 0.42 },
+  lavaAltar: { w: 1.05, d: 0.5 },
 };

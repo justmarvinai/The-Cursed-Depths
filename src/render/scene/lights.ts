@@ -10,6 +10,7 @@ const FLAME = new THREE.Color(1, 0.53, 0.2);
 const FIRE = new THREE.Color(1, 0.45, 0.13);
 const CURSE = new THREE.Color(0.52, 0.16, 1);
 const ICE = new THREE.Color(0.3, 0.68, 1);
+const LAVA = new THREE.Color(1, 0.3, 0.06);
 
 export type LightKind = RoomLight['kind'];
 
@@ -59,11 +60,18 @@ const POWER: Record<LightKind, { alone: number; far: number; withSpot: number; n
   fire: { alone: 40, far: 15, withSpot: 22, near: 9 },
   crystal: { alone: 15, far: 8, withSpot: 15, near: 8 },
   ice: { alone: 17, far: 9.5, withSpot: 9, near: 6.5 },
+  lava: { alone: 26, far: 16, withSpot: 12, near: 8 },
 };
 
-const COLOR: Record<LightKind, THREE.Color> = { lantern: FLAME, fire: FIRE, crystal: CURSE, ice: ICE };
+const COLOR: Record<LightKind, THREE.Color> = {
+  lantern: FLAME,
+  fire: FIRE,
+  crystal: CURSE,
+  ice: ICE,
+  lava: LAVA,
+};
 /** How far it shines into dust and mist. */
-const REACH: Record<LightKind, number> = { lantern: 6.5, fire: 8, crystal: 4, ice: 5.5 };
+const REACH: Record<LightKind, number> = { lantern: 6.5, fire: 8, crystal: 4, ice: 5.5, lava: 6 };
 
 const FADE_TIME = 0.45;
 /** The look of the mine without a special mood. */

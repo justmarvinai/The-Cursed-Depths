@@ -190,7 +190,7 @@ export class Pack {
       const x = p.x + Math.sin(a) * r;
       const z = p.z + Math.cos(a) * r;
       if (
-        world.field.distance(x, z) > radius + 0.3 &&
+        world.field.dry(x, z) > radius + 0.3 &&
         world.field.lineClear(p.x, p.z, x, z, 0.3) &&
         !world.realm?.peaceful(x, z)
       )
@@ -218,7 +218,7 @@ export class Pack {
       const a = rng.range(0, 6.283);
       const r = Math.sqrt(rng.range(0.05, 1)) * radius * wide;
       const at = { x: x + Math.sin(a) * r, z: z + Math.cos(a) * r };
-      if (world.field.distance(at.x, at.z) >= 0.8 && world.field.lineClear(x, z, at.x, at.z, 0.3)) return at;
+      if (world.field.dry(at.x, at.z) >= 0.8 && world.field.lineClear(x, z, at.x, at.z, 0.3)) return at;
     }
     return { x, z };
   }

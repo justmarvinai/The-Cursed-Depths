@@ -80,6 +80,7 @@ export class InputReader {
     out.potion = this.pressed.has('potion');
     out.interact = this.pressed.has('interact');
     out.holdAttack = this.held('attack');
+    out.holdHeavy = this.held('heavy');
     this.pressed.clear();
   }
 }

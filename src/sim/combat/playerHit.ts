@@ -4,6 +4,7 @@ import { POWERS } from '../../content/items/uniques.ts';
 import type { AttackDef } from '../../content/weapons.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
+import { addEmber, fervour } from './firePowers.ts';
 
 /**
  * One enemy is hit by something the player did: a blade, a thrown blade or a shaking ground.
@@ -15,7 +16,9 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   const rng = world.combatRng;
   const crit = rng.chance(stats.critChance);
   const spread = 1 + rng.range(-PLAYER.damageSpread, PLAYER.damageSpread);
-  const kind = a.weight === 'heavy' ? stats.heavyDamage : a.weight === 'finisher' ? stats.finisherDamage : 0;
+  // A whirl touches lightly, but it is still the heavy attack.
+  const heavy = a.weight === 'heavy' || a.whirl !== undefined;
+  const kind = heavy ? stats.heavyDamage : a.weight === 'finisher' ? stats.finisherDamage : 0;
   let main: Element | null = null;
   let extra = 0;
   for (const el of ELEMENTS) {
@@ -33,11 +36,12 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     share *
     (1 + kind + bonus) *
     (1 + avalanche) *
+    fervour(p) *
     (1 + (e.elite ? stats.eliteDamage : 0)) *
     (1 + extra) *
     spread *
     (crit ? stats.critDamage : 1);
-  if (a.weight === 'heavy' && e.status.mark > 0) {
+  if (heavy && e.status.mark > 0) {
     // A heavy hit uses up the shadow mark.
     e.status.mark = 0;
     base += stats.hit * STATUS.shadow.burst;
@@ -50,6 +54,7 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   const weight = (stats.weapon.baseDamage * a.damage * share) / 10;
   for (const el of ELEMENTS)
     if (stats.elements[el] > 0) e.status.add(world, e, el, weight, stats.hit / stats.weapon.baseDamage);
+  if (stats.powers.has('ember-twins')) addEmber(world, p, e, a);
   if (crit) {
     let heal = stats.critHeal;
     if (stats.powers.has('ring-of-blood'))

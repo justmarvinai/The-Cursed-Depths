@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { UNIQUES } from '../../content/items/uniques.ts';
 import type { ModelLibrary } from './library.ts';
 import { castSimpleShadow } from './shadowRange.ts';
 
@@ -8,6 +9,9 @@ export interface Display {
   center: THREE.Vector3;
   size: THREE.Vector3;
 }
+
+/** A special piece is shown like the ordinary one that it replaces. */
+export const shownAs = (name: string): string => UNIQUES.find((u) => u.id === name)?.base ?? name;
 
 const cache = new WeakMap<ModelLibrary, Map<string, Display>>();
 /** Gloves are shaped on outstretched arms, boots on legs. On their own, the pair belongs together. */
@@ -25,7 +29,7 @@ export function displayOf(library: ModelLibrary, name: string): Display {
   const before = known.get(name);
   if (before) return before;
   let { geometry } = library.get(name);
-  const shift = CLOSER.find(([r]) => r.test(name))?.[1];
+  const shift = CLOSER.find(([r]) => r.test(shownAs(name)))?.[1];
   if (shift) {
     const from = geometry;
     const position = from.getAttribute('position').clone() as THREE.BufferAttribute;

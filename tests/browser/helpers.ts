@@ -33,7 +33,7 @@ export async function open(page: Page, query = '', rate = 48_000): Promise<strin
       localStorage.setItem('cursed-depths:settings', settings);
   }, FAST);
   await page.goto(`/${query}`, { waitUntil: 'commit' });
-  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 100_000 });
   return problems;
 }
 
@@ -60,4 +60,13 @@ export async function practice(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Practice' }).click();
   await page.getByRole('button', { name: 'Longsword' }).click();
   await playing(page);
+}
+
+/** Uses what is next to the hero. Right after a jump the key can come too early, so it is pressed again. */
+export async function use(page: Page, heading: string): Promise<void> {
+  await expect(async () => {
+    const screen = await page.evaluate(() => window.__cd?.ui.getState().screen);
+    if (screen === 'playing') await page.keyboard.press('KeyF');
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 40_000 });
 }

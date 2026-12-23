@@ -1,7 +1,7 @@
 /**
  * Plays a piece of music without speakers, much faster than real time, and measures it.
  *
- * node tests/tools/music.ts out-folder title:40 mine:32 mine-combat:24 foreman-3:32 frost:40 warden-all:60
+ * node tests/tools/music.ts out-folder title:40 mine:32 mine-combat:24 foreman-3:32 frost:40 lava-switch:40 warden-all:60 colossus-all:60
  *
  * Needs the dev server on port 5199. Writes a WAV file and a picture of all tones for each piece.
  */
@@ -71,11 +71,12 @@ const results = await Promise.all(
       const cue = (t: number): unknown => {
         const u = t / seconds;
         if (track === 'title') return part === 'village' ? cues.VILLAGE : cues.TITLE;
-        if (track === 'mine' || track === 'frost') {
-          const { calm, combat } = cues.LAYERS[track === 'mine' ? 0 : 1];
+        const layer = ['mine', 'frost', 'lava'].indexOf(track);
+        if (layer >= 0) {
+          const { calm, combat } = cues.LAYERS[layer];
           return part === 'combat' || (part === 'switch' && u > 0.3 && u < 0.7) ? combat : calm;
         }
-        const boss = cues.BOSS[track === 'warden' ? 'frostWarden' : track];
+        const boss = cues.BOSS[{ warden: 'frostWarden', colossus: 'flameColossus' }[track] ?? track];
         return boss[part === 'all' ? Math.floor(u * 3) : Number(part || 1) - 1];
       };
       for (let t = 0; t < seconds; t += 0.2)

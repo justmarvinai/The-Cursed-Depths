@@ -60,12 +60,23 @@ export const TEXT = {
     'breathing-hall': 'Breathing Hall',
     'blue-quarry': 'Blue Quarry',
     'warden-lake': 'The Warden’s Lake',
+    'scorched-stair': 'The Scorched Stair',
+    'basalt-organ': 'The Basalt Organ',
+    'ember-river': 'River of Embers',
+    'old-foundry': 'The Old Foundry',
+    'smoking-mouths': 'The Smoking Mouths',
+    'ash-fields': 'Ash Fields',
+    'cinder-chapel': 'Cinder Chapel',
+    'broken-causeway': 'The Broken Causeway',
+    'slag-works': 'The Slag Works',
+    'burning-lake': 'The Burning Lake',
   } as Readonly<Record<string, string>>,
   /** By number, from top to bottom. */
-  layers: ['', 'The Old Mine', 'The Frost Caverns'] as readonly string[],
+  layers: ['', 'The Old Mine', 'The Frost Caverns', 'The Lava Chambers'] as readonly string[],
   /** What somebody reads on the way down, by the number of the layer they come to. */
   descent: {
     2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
+    3: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
   camps: {
@@ -81,6 +92,13 @@ export const TEXT = {
     'camp-breath': 'Out of the Wind',
     'camp-quarry': 'Quarry Fire',
     'camp-warden': 'Last Warmth',
+    'camp-stair': 'Foot of the Stair',
+    'camp-foundry': 'Beside the Cold Oven',
+    'camp-mouths': 'Above the Smoke',
+    'camp-chapel': 'The Sacristy',
+    'camp-toll': 'The Toll Collector’s Fire',
+    'camp-slag': 'The Quenching Room',
+    'camp-hearth': 'Last Shade',
   } as Readonly<Record<string, string>>,
   /** One line about each of those who never came home. Nine in every layer. */
   keepsakes: {
@@ -156,6 +174,42 @@ export const TEXT = {
       name: 'Small Portrait',
       note: '“She stood at the gate before there was a gate. We asked her for the way, and she wept ice.”',
     },
+    'keep-rope': {
+      name: 'Burnt Rope',
+      note: '“We let ourselves down from the ice, forty fathoms. The lower half came back up as smoke.”',
+    },
+    'keep-tongs': {
+      name: 'Old Tongs',
+      note: '“These are older than the mine. Older than the village. The handle is worn down by one pair of hands.”',
+    },
+    'keep-flask': {
+      name: 'Dry Flask',
+      note: '“A full one for each at dawn. By noon we listened to every flask, as if one of them might be lying.”',
+    },
+    'keep-apron': {
+      name: 'Leather Apron',
+      note: '“They did not dig here. They poured. Gold, for the most part, and always the same round thing.”',
+    },
+    'keep-coin': {
+      name: 'Melted Coin',
+      note: '“We came for gold. Down here it runs out of the walls, and nobody can pick it up.”',
+    },
+    'keep-collar': {
+      name: 'Dog Collar',
+      note: '“Cinder. We tied her up twice, and twice she came after us. She still turns around when I call.”',
+    },
+    'keep-candle': {
+      name: 'Black Candle',
+      note: '“They pray that the fire stays awake. As long as it is awake, they say, the other one sleeps.”',
+    },
+    'keep-mould': {
+      name: 'Clay Mould',
+      note: '“Four hollows for four seals. There is a fifth one next to them, bigger. It has never been filled.”',
+    },
+    'keep-key': {
+      name: 'Furnace Key',
+      note: '“Old Veit put out one of the ovens, to have a quiet night. The whole mountain held its breath.”',
+    },
   } as Readonly<Record<string, { name: string; note: string }>>,
   keepsakeGain: (health: number, found: number, all: number): string =>
     `+${health} health · keepsake ${found} of ${all}`,
@@ -212,6 +266,19 @@ export const TEXT = {
       won: 'Relieved of duty',
       wonSub: 'The Warden sits down, for the first time',
     },
+    flameColossus: {
+      name: 'The Flame Colossus',
+      phase: ['Tide', 'Meltdown'],
+      line: [
+        '“WHO LETS THE COLD IN?”',
+        '“THEY POURED ME TO KEEP IT ASLEEP. THE LAKE WILL HELP.”',
+        '“THEN BURN WITH ME. ONE OF US HAS TO.”',
+      ],
+      open: 'It has fallen. Strike now!',
+      pillar: 'A core has gone out. Heavy blows break them.',
+      won: 'The fire goes out',
+      wonSub: 'The lake turns to stone. Far below, something stops snoring',
+    },
   } as Readonly<
     Record<
       string,
@@ -236,6 +303,11 @@ export const TEXT = {
       name: 'Second Grave Seal',
       note: '“She was told to guard it until somebody came to relieve her. That was four hundred winters ago.”',
       gain: 'Grave seal 2 of 4 · the gate behind her opens',
+    },
+    flameColossus: {
+      name: 'Third Grave Seal',
+      note: '“They did not build it to keep us out. They built it to keep the other one warm. It only sleeps when it is warm.”',
+      gain: 'Grave seal 3 of 4 · a way leads over the cold lake',
     },
   } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
@@ -283,11 +355,11 @@ export const TEXT = {
   ending: {
     title: 'The Way Down',
     lines: [
-      'Behind you the lake is still. Nobody keeps watch any more, and nobody has to.',
-      'Warm air climbs out of the shaft. A little further down it is hot, and something glows there that is not a lamp. Two seals are still missing.',
+      'Behind you the lake turns black and cold. For the first time in years the forge below the mountain is silent.',
+      'Damp air climbs out of the shaft. It smells of earth and rotting leaves, so far below any sun. Something green is growing up the last steps. One seal is still missing.',
     ],
-    explore: 'Stay in the caverns',
-    more: 'The Lava Chambers open in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
+    explore: 'Stay in the chambers',
+    more: 'The Enchanted Jungle opens in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
     charLevel: 'Level',
   },
   records: {
@@ -358,8 +430,16 @@ export const TEXT = {
     iceHunter: 'Ice Hunter',
     iceGolem: 'Ice Golem',
     frostWraith: 'Frost Wraith',
+    magmaTick: 'Magma Tick',
+    salamander: 'Salamander',
+    fireDemon: 'Fire Demon',
+    ashHound: 'Ash Hound',
+    lavaGolem: 'Lava Golem',
+    cinderPriest: 'Cinder Priest',
     foreman: 'The Cursed Foreman',
     frostWarden: 'The Frost Warden',
+    flameColossus: 'The Flame Colossus',
+    colossusHand: 'Hand of the Colossus',
   } satisfies Record<EnemyKind, string>,
   elite: {
     enraged: 'Enraged',
@@ -388,6 +468,14 @@ export const TEXT = {
     lund: { name: 'Surveyor Lund', title: 'Who Had to Know' },
     paleSister: { name: 'The Pale Sister', title: 'Singing under the Ice' },
     colossus: { name: 'The Old Colossus', title: 'It Carried the Mountain' },
+    emberjaw: { name: 'Emberjaw', title: 'First out of the River' },
+    twotail: { name: 'Twotail', title: 'Cut Him, and Count Again' },
+    abel: { name: 'Abel of the Embers', title: 'Burned, and Kept Burning' },
+    vesna: { name: 'Grey Vesna', title: 'She Runs on Both Sides of You' },
+    cinder: { name: 'Cinder', title: 'Once Somebody’s Good Dog' },
+    motherAsh: { name: 'Mother Ash', title: 'Nobody Stays Dead for Her' },
+    kilnheart: { name: 'Kilnheart', title: 'The Oven That Walked Away' },
+    slagfist: { name: 'Slagfist', title: 'Poured, Not Born' },
   } satisfies Record<ChampionId, { name: string; title: string }>,
   championBeaten: (name: string): string => `${name} is no more`,
   championsLeft: (left: number): string =>

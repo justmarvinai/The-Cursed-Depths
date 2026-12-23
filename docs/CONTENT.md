@@ -14,11 +14,11 @@ Everything that has to be built for 1.0. Rules are in [GAME_DESIGN.md](GAME_DESI
 | Places of the open world                                 |        10 |                   50 |
 | Champions                                                |         8 |                   40 |
 | Unique items                                             |   6 to 10 |                   40 |
-| Weapon classes                                           |         - |                    6 |
+| Weapon classes                                           |         - |                    7 |
 | Armour families (each with 5 slots and 5 layer looks)    |         - |                    3 |
 | Music tracks (calm and combat versions) plus boss themes |     1 + 1 | 5 + 5, title, ending |
 
-Every layer also gets six camps, twenty chests, three seals, nine keepsakes, shortcuts and secret chambers.
+Every layer also gets six or seven camps, twenty chests, three seals, nine keepsakes, shortcuts and secret chambers.
 
 ---
 
@@ -205,24 +205,86 @@ Teaches: guard breaking, cover, movement on ice. Key: Second Grave Seal.
 
 ## Layer 3: Lava Chambers
 
-Black basalt, glowing cracks, heat shimmer, ash in the air.
+Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.7.
 
-| Enemy         | Role     | Health | Damage | Cost | From | Behaviour                                                             |
-| ------------- | -------- | -----: | -----: | ---: | ---: | --------------------------------------------------------------------- |
-| Magma Tick    | swarm    |     10 |     14 |  1.2 |    1 | Runs at the player, glows, explodes. Also hurts enemies.              |
-| Salamander    | melee    |     38 |     12 |    2 |    1 | Bite and tail swing. Leaves a short fire trail.                       |
-| Fire Demon    | ranged   |     30 |     14 |  2.5 |    2 | Three fireballs in a fan. Teleports when cornered.                    |
-| Ash Hound     | assassin |     26 |     12 |  2.5 |    3 | Hunts in pairs from two sides.                                        |
-| Lava Golem    | defender |    110 |     20 |    5 |    6 | Slow slams leave lava pools. Back is weak.                            |
-| Cinder Priest | support  |     36 |      8 |  3.5 |    6 | Sets allies' weapons on fire. Revives one fallen enemy if left alone. |
+**What is new here:** ground that kills, ground that is safe, and both of them change. All numbers are in `src/content/fire.ts`.
 
-**Traps:** fire jets in a rhythm, lava streams (dash across), eruption vents, crumbling basalt plates.
+- **Lava.** It burns and slows. A dash carries over a stream. Thin dark crust at the edge still holds. Enemies who are thrown in take a lot of damage and climb out, those who are made of fire just wade through.
+- **Burning ground.** Golems, geysers and salamanders leave it behind for two to three seconds. It never burns at once: it has to grow first.
+- **Burning clothes.** Fire keeps burning on the hero for 2.2 seconds. The wind of a dash puts it out.
+- **Slabs.** Basalt that floats on the lava. It carries for a second, sinks and comes up again.
 
-**Boss: The Flame Colossus.** Arena: platform above a lava lake. The colossus rises from the lake.
+| Enemy         | Role     | Health | Damage | Cost | From | Behaviour                                                                                 |
+| ------------- | -------- | -----: | -----: | ---: | ---: | ----------------------------------------------------------------------------------------- |
+| Magma Tick    | swarm    |     11 |     14 |  1.2 |    1 | Runs at the hero, swells and bursts. A dead one is a bomb that flies where it was hit.    |
+| Salamander    | melee    |     40 |   10.6 |    2 |    1 | Darts in a line and leaves a burning trail. Strikes with its tail all around it.          |
+| Fire Demon    | ranged   |     30 |     14 |  2.5 |    2 | Three fireballs in a fan. Cornered, it is gone in smoke and stands somewhere else.        |
+| Ash Hound     | assassin |     26 |     12 |  2.4 |    3 | Hunts in pairs. They go to opposite sides, and when one leaps, the other does too.        |
+| Lava Golem    | defender |    105 |     19 |  6.5 |    6 | Hard crust in front, open core in its back. Its fists leave pools, and it throws lava.    |
+| Cinder Priest | support  |     36 |      9 |  3.5 |    6 | Sets the weapon of a friend on fire, and calls somebody back who has fallen not long ago. |
 
-1. _Rising._ Hand slams and sweeps. A hand stays stuck after a slam, and that is when it can be hit.
-2. _Tide._ Lava floods parts of the platform in a clear pattern. Fire rain.
-3. _Meltdown._ Three cooling cores open on the body. Heavy attacks break them and end the fight early.
+**How to beat them:**
+
+| Enemy         | Warning                                      | Answer                                                                                |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Magma Tick    | hiss that rises, red circle                  | Hit it towards its friends. It hurts them more than it hurts you.                     |
+| Salamander    | crackling, red lane or red circle            | Step aside, away from the trail. The tail comes when somebody stands behind it.       |
+| Fire Demon    | deep breath, three red lanes                 | Between two lanes, or strike the balls with the blade. Do not chase it into the pack. |
+| Ash Hound     | growl from two sides, red lane               | Dash through one of them. Both land where you were.                                   |
+| Lava Golem    | rumble, red cone, or a circle where it lands | Walk around it. From behind every blow counts 1.7 times, from the front about half.   |
+| Cinder Priest | chant, orange ring, or a purple one          | Always first. Raising the dead takes 2.3 seconds, and any stagger ends it.            |
+
+**Traps:** flames out of walls in a rhythm that runs like a wave (a good second of fire, then almost three seconds of peace), geysers (the ground swells for 1.2 seconds, then a column of lava), floating slabs, and lava itself. All of them work against enemies that are not made of fire.
+
+**The ten places** (all in `src/content/chambers`):
+
+| Depth | Place               | Mood and special things                                                             |
+| ----: | ------------------- | ----------------------------------------------------------------------------------- |
+|     1 | The Scorched Stair  | A stair somebody cut long ago. First fire, first stream, a crack in the wall        |
+|     2 | The Basalt Organ    | Black columns like the pipes of an organ. The first flames out of the wall          |
+|     3 | River of Embers     | A wide river with slabs in it. **First seal**, lever gate                           |
+|     4 | The Old Foundry     | Ovens, moulds and rails from a time nobody remembers. Fire, trader, a hidden store  |
+|     5 | The Smoking Mouths  | Geysers everywhere. Fire                                                            |
+|     6 | Ash Fields          | Everything is grey and soft, and hounds hunt in it. **Second seal**                 |
+|     7 | Cinder Chapel       | They prayed to the fire here. Sacristy with a fire, and a secret behind the altar   |
+|     8 | The Broken Causeway | What is left of a road over the lake. A fire at its beginning, slabs to two islands |
+|     9 | The Slag Works      | They poured away what nobody could carry. **Third seal**, fire, the Hearth Gate     |
+|    10 | The Burning Lake    | Last fire, a platform of stone, and all around it something that is not only a lake |
+
+**Champions:**
+
+| Champion           | Is a          | Powers               | Place               |
+| ------------------ | ------------- | -------------------- | ------------------- |
+| Emberjaw           | Salamander    | Swift, Commanding    | The Basalt Organ    |
+| Twotail            | Salamander    | Enraged, Splitting   | River of Embers     |
+| Abel of the Embers | Fire Demon    | Shielded, Swift      | The Old Foundry     |
+| Grey Vesna         | Ash Hound     | Commanding, Swift    | The Smoking Mouths  |
+| Cinder             | Ash Hound     | Enraged, Splitting   | Ash Fields          |
+| Mother Ash         | Cinder Priest | Defiling, Shielded   | Cinder Chapel       |
+| Kilnheart          | Lava Golem    | Volatile, Commanding | The Broken Causeway |
+| Slagfist           | Lava Golem    | Vampiric, Shielded   | The Slag Works      |
+
+**Keepsakes:** a burnt rope, old tongs, a dry flask, a leather apron, a melted coin, a dog collar, a black candle, a clay mould and a furnace key. Together they tell of people who came down for gold with their dog Cinder, and of the founders long before them: these did not dig here, they poured the four seals, and next to the four moulds there is a fifth one that has never been filled.
+
+**Boss: The Flame Colossus.** 2700 health, which depth 10 turns into about 38,400. It fills the lake behind the platform, and only its hands can be reached. All numbers are in `src/content/colossus.ts`.
+
+1. _Rising (100 to 70 %)._ Slams and sweeps in strings of up to two, rain of lava, fans of fire. A hand that ends a string stays stuck in the rock for more than two seconds, and that is when it can be hit. When the hands have taken enough, the whole giant falls onto the platform for about four seconds.
+2. _Tide (70 to 36 %)._ The lake rises over parts of the platform, always in a pattern that glows first for 2.2 seconds. Walls of fire run over it with two holes in them. The hands clap.
+3. _Meltdown (36 to 0 %)._ It climbs up and burns everything around it. Then it lies there empty, with three open cores. A heavy blow puts one out, which costs it 7 % of its health. One core each time it lies there. The third one ends the fight.
+
+| Attack      | Warning | Sign on the ground            | Answer                                                          |
+| ----------- | ------: | ----------------------------- | --------------------------------------------------------------- |
+| Slam        |     1 s | circle that follows           | Keep walking, leave the circle when it stops. Then hit the hand |
+| Second slam |  0.74 s | circle that follows           | The same, a little faster                                       |
+| Sweep       |     1 s | band over the whole platform  | Dash through the hand, or stand in front of or behind the band  |
+| Clap        |  1.15 s | two lanes that meet           | Away from the middle. A ring of fire follows                    |
+| Rain        |   0.7 s | circles                       | Walk in one direction                                           |
+| Spit        |   0.8 s | a deep breath, then balls     | Between two balls, or strike them                               |
+| Wall        |  1.05 s | burning line with two holes   | Through a hole, or dash through the flames                      |
+| Tide        |     3 s | glowing parts of the platform | To the dark parts                                               |
+| Nova        |   1.9 s | circle around the Colossus    | Run south. Then come back and use the heavy attack              |
+
+Reward: Colossus' Fists, two more pieces, 320 gold and the Third Grave Seal.
 
 Teaches: patience, reading safe zones, target priority. Key: Third Grave Seal.
 
@@ -296,14 +358,15 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 
 ## Weapon classes
 
-| Class        | Speed     | Reach      | Damage per hit | Signature                                                       |
-| ------------ | --------- | ---------- | -------------- | --------------------------------------------------------------- |
-| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.       |
-| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                          |
-| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.            |
-| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return. |
-| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle. |
-| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.            |
+| Class        | Speed     | Reach      | Damage per hit | Signature                                                                                                               |
+| ------------ | --------- | ---------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.                                                               |
+| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                                                                                  |
+| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.                                                                    |
+| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return.                                                         |
+| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle.                                                         |
+| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.                                                                    |
+| Twin Hammers | medium    | short      | 14             | Four blows, the last one with both. Heavy: they spin around the hero for 1 to 5 seconds, a second more for each rarity. |
 
 ## Armour and accessories
 
@@ -343,7 +406,7 @@ A piece of level 1 has the lower number, one of level 50 the upper one, and the 
 
 ## Unique items
 
-Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
 | Layer | Item                       | Slot         | Effect                                                                                 |
 | ----: | -------------------------- | ------------ | -------------------------------------------------------------------------------------- |

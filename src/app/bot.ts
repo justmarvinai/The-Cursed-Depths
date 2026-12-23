@@ -7,6 +7,7 @@ import type { Enemy } from '../sim/entities/enemy.ts';
 import { FrostWarden } from '../sim/entities/warden.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import type { World } from '../sim/world.ts';
+import { fireDangers, fireStep, keepDry, waitFor, wantsHeavy } from './botFire.ts';
 
 const step = { x: 0, z: 0 };
 
@@ -67,6 +68,7 @@ export class Bot {
     for (const n of w.cold.novas) if (this.sees(`v${n.id}`)) out.push([n.x, n.z, NOVA.radius, n.wait]);
     for (const t of w.cold.webs)
       if (t.wait > 0 && this.sees(`t${t.id}`)) out.push([t.x, t.z, WEB.radius, t.wait]);
+    fireDangers((key) => this.sees(key), w, out);
     return out;
   }
   /** Boss moves that run in a line: out of the way, or behind a pillar. Returns true if there is something to do. */
@@ -242,6 +244,11 @@ export class Bot {
     return true;
   }
   play(w: World): PlayerInput {
+    const input = this.think(w);
+    keepDry(w, input);
+    return input;
+  }
+  private think(w: World): PlayerInput {
     const input = idleInput();
     const p = w.player;
     this.clickGap -= 1 / 60;
@@ -250,6 +257,7 @@ export class Bot {
       if (input.attack) this.clickGap = 0.16;
       return input;
     }
+    if (fireStep((key) => this.sees(key), w, input)) return input;
     if (this.shelter(w, input) || this.sidestep(w, input)) return input;
     let near = null;
     let best = 1e9;
@@ -260,10 +268,11 @@ export class Bot {
     /** Spots where somebody comes down or goes off. */
     const jumps: [number, number, number, number][] = [];
     for (const e of w.enemies) {
-      if (e.state === 'dead') continue;
+      if (e.state === 'dead' || (e.def.hot && e.def.role === 'boss' && !e.targetable)) continue;
       const d = Math.hypot(e.x - p.x, e.z - p.z);
       // Ice held by a wraith is a waste of time: the wraith comes first.
-      const rank = d + (e.ward && p.heavyCooldown > 0 ? 4 : 0) - (e.def.kind === 'frostWraith' ? 2 : 0);
+      const rank =
+        d + (e.ward && p.heavyCooldown > 0 ? 4 : 0) - (/frostWraith|cinderPriest/.test(e.def.kind) ? 2 : 0);
       if (rank < rated) {
         rated = rank;
         best = d;
@@ -369,7 +378,10 @@ export class Bot {
       return input;
     }
     if (p.health < p.maxHealth * 0.45 && p.potions > 0 && best > 2.6) input.potion = true;
-    if (!near) return input;
+    if (!near) {
+      waitFor(w, input);
+      return input;
+    }
     input.aimX = near.x;
     input.aimZ = near.z;
     if (input.dash) return input;
@@ -387,7 +399,10 @@ export class Bot {
     } else if (this.circle(w, near, input)) {
       return input;
     } else if (this.clickGap <= 0) {
-      if (p.heavyCooldown <= 0 && (near.guarding || near.plates > 0 || near.ward || this.strongIn >= 1)) {
+      if (
+        p.heavyCooldown <= 0 &&
+        (near.guarding || near.plates > 0 || near.ward || wantsHeavy(near) || this.strongIn >= 1)
+      ) {
         input.heavy = true;
         this.strongIn = 0;
       } else {

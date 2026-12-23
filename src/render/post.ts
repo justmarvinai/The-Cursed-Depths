@@ -20,7 +20,16 @@ class GradeEffect extends Effect {
     super(
       'GradeEffect',
       /* glsl */ `
-      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost;
+      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost; uniform float uHeat;
+      /* Hot air bends the light. It rises, and it is stronger far away than near the hero. */
+      void mainUv(inout vec2 uv){
+        if(uHeat>.001){
+          vec2 p=uv*vec2(1.78,1.);
+          float a=sin(p.y*94.-uTime*6.1+sin(p.x*21.+uTime*.9)*2.1), b=sin(p.y*51.-uTime*4.3+sin(p.x*33.-uTime*1.3)*1.7);
+          float far=.35+.65*smoothstep(.02,.24,dot(uv-vec2(.5,.44),uv-vec2(.5,.44)));
+          uv.x+=(a*.6+b)*.00062*uHeat*far;
+        }
+      }
       void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
         vec3 c=inputColor.rgb;
         float l=dot(c,vec3(.2126,.7152,.0722));
@@ -57,6 +66,7 @@ class GradeEffect extends Effect {
           ['uTime', new THREE.Uniform(0)],
           ['uSlow', new THREE.Uniform(0)],
           ['uFrost', new THREE.Uniform(0)],
+          ['uHeat', new THREE.Uniform(0)],
         ]),
       },
     );
@@ -127,7 +137,7 @@ export class PostStack {
     this.composer.addPass(new EffectPass(camera, new SMAAEffect()));
   }
 
-  set(name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost', value: number): void {
+  set(name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost' | 'uHeat', value: number): void {
     const u = this.grade.uniforms.get(name);
     if (u) u.value = value;
   }

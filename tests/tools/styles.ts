@@ -39,6 +39,13 @@ export const TASTES = {
     bite: 0.65,
     heavies: 0.08,
   },
+  smith: {
+    weapon: 'twinhammers',
+    family: 'plate',
+    attributes: ['strength', 'vitality', 'resistance'],
+    bite: 0.45,
+    heavies: 0.25,
+  },
   lancer: {
     weapon: 'spear',
     family: 'chain',

@@ -2,6 +2,9 @@ import type * as THREE from 'three';
 import { ENEMIES, type EnemyKind } from '../../content/enemies.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { BatActor } from './batActor.ts';
+import { BeastActor } from './beastActor.ts';
+import { ColossusActor } from './colossusActor.ts';
+import { ColossusArmActor } from './colossusArm.ts';
 import type { EnemyActor } from './enemyLook.ts';
 import { GolemActor, HunterActor, WraithActor } from './frostEnemy.ts';
 import {
@@ -11,6 +14,7 @@ import {
   LanternBearerActor,
   PowderManActor,
 } from './humanEnemy.ts';
+import { DemonActor, LavaGolemActor, PriestActor } from './lavaEnemy.ts';
 import { RatActor } from './ratActor.ts';
 import { SpiderActor } from './spiderActor.ts';
 import { WardenActor } from './wardenActor.ts';
@@ -33,8 +37,16 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   iceHunter: { middle: 1.25, top: 2.1, size: 1 },
   iceGolem: { middle: 1.6, top: 2.8, size: 1.7 },
   frostWraith: { middle: 1.4, top: 2.2, size: 1 },
+  magmaTick: { middle: 0.5, top: 0.8, size: 0.65 },
+  salamander: { middle: 0.6, top: 0.95, size: 1 },
+  fireDemon: { middle: 1.3, top: 2.1, size: 1 },
+  ashHound: { middle: 0.7, top: 1.1, size: 0.85 },
+  lavaGolem: { middle: 1.6, top: 2.7, size: 1.75 },
+  cinderPriest: { middle: 1.35, top: 2.15, size: 1 },
   foreman: { middle: 1.9, top: 3.2, size: 2 },
   frostWarden: { middle: 1.7, top: 2.9, size: 1.7 },
+  flameColossus: { middle: 2.6, top: 6.5, size: 3.6 },
+  colossusHand: { middle: 0.9, top: 1.7, size: 1.6 },
 };
 
 export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail: THREE.Texture): EnemyActor {
@@ -44,6 +56,7 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
       return new RatActor(library, detail, kind);
     case 'crawler':
     case 'frostSpider':
+    case 'magmaTick':
       return new SpiderActor(kind, library, detail);
     case 'iceHunter':
       return new HunterActor(library, detail);
@@ -51,6 +64,19 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
       return new GolemActor(library, detail);
     case 'frostWraith':
       return new WraithActor(library, detail);
+    case 'salamander':
+    case 'ashHound':
+      return new BeastActor(kind, library, detail);
+    case 'fireDemon':
+      return new DemonActor(library, detail);
+    case 'lavaGolem':
+      return new LavaGolemActor(library, detail);
+    case 'flameColossus':
+      return new ColossusActor(library, detail);
+    case 'colossusHand':
+      return new ColossusArmActor(library, detail);
+    case 'cinderPriest':
+      return new PriestActor(library, detail);
     case 'driller':
       return new DrillerActor(library, detail);
     case 'bat':
@@ -70,4 +96,4 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
 
 /** Bodies prepared at the start. The dead need theirs for a moment longer, so there are a few more. */
 export const poolSize = (kind: EnemyKind): number =>
-  ENEMIES[kind].role === 'boss' ? 1 : ENEMIES[kind].most + 3;
+  kind === 'colossusHand' ? 2 : ENEMIES[kind].role === 'boss' ? 1 : ENEMIES[kind].most + 3;

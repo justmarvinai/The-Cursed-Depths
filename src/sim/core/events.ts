@@ -9,7 +9,10 @@ import type { AttackWeight } from '../../content/weapons.ts';
 
 /** Who caused damage: the player's weapon, a trap or explosion, or a lasting effect. */
 export type HitBy = 'player' | 'hazard' | 'status';
-export type BlastKind = 'dynamite' | 'charge' | 'keg';
+export type BlastKind = 'dynamite' | 'charge' | 'keg' | 'magma';
+
+/** What burns the hero without throwing them back. */
+export type Scorch = 'lava' | 'fire' | 'burn';
 
 /** Everything the simulation tells the outside world. Effects, sound and interface react to these. */
 export type SimEvent =
@@ -35,6 +38,8 @@ export type SimEvent =
   /** The ground shakes under a blow of the player. */
   /** `ice`: spikes of ice instead of dust. */
   | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean; ice: boolean }
+  /** Another half turn of a whirl. */
+  | { type: 'whirl'; x: number; z: number; half: number }
   | { type: 'throwBlade'; blade: number; x: number; z: number; angle: number }
   | { type: 'bladeGone'; blade: number; x: number; z: number }
   | { type: 'windBlade'; blade: number; x: number; z: number; angle: number }
@@ -159,9 +164,9 @@ export type SimEvent =
   | { type: 'heroFrozen'; x: number; z: number }
   | { type: 'struggle'; x: number; z: number }
   | { type: 'heroThawed'; x: number; z: number }
-  | { type: 'shot'; shot: number; x: number; z: number; angle: number }
+  | { type: 'shot'; shot: number; x: number; z: number; angle: number; fire: boolean }
   /** `broken` by the hero's blade. */
-  | { type: 'shotEnd'; shot: number; x: number; z: number; angle: number; broken: boolean }
+  | { type: 'shotEnd'; shot: number; x: number; z: number; angle: number; broken: boolean; fire: boolean }
   | {
       type: 'web';
       web: number;
@@ -192,6 +197,79 @@ export type SimEvent =
   | { type: 'ward'; enemy: number; by: number; x: number; z: number; up: boolean }
   /** Somebody jumps aside. */
   | { type: 'skip'; enemy: number; kind: EnemyKind; x: number; z: number; angle: number }
+  // Lava and fire
+  /** A small burn without a push: from lava, from burning ground or from the hero's own clothes. */
+  | { type: 'scorch'; x: number; z: number; amount: number; from: Scorch }
+  /** The clothes of the hero catch fire, and a dash puts it out. */
+  | { type: 'heroBurns'; x: number; z: number }
+  | { type: 'heroDoused'; x: number; z: number }
+  /** Somebody steps or falls into the lava. 0 is the hero. */
+  | { type: 'lavaHiss'; x: number; z: number; enemy: number }
+  | {
+      type: 'fire';
+      fire: number;
+      x: number;
+      z: number;
+      radius: number;
+      duration: number;
+      pool: boolean;
+      own: boolean;
+    }
+  | {
+      type: 'jet';
+      jet: number;
+      x: number;
+      z: number;
+      angle: number;
+      phase: 'warn' | 'blow';
+      duration: number;
+    }
+  | {
+      type: 'geyser';
+      geyser: number;
+      x: number;
+      z: number;
+      radius: number;
+      phase: 'warn' | 'blow';
+      duration: number;
+    }
+  | { type: 'slab'; slab: number; x: number; z: number; phase: 'crack' | 'sink' | 'rise' }
+  | {
+      type: 'lump';
+      lump: number;
+      x: number;
+      z: number;
+      fromX: number;
+      fromZ: number;
+      radius: number;
+      duration: number;
+    }
+  | { type: 'lumpLands'; lump: number; x: number; z: number; radius: number }
+  /** A dead tick is about to burst. */
+  | { type: 'tickLit'; enemy: number; x: number; z: number; radius: number; duration: number }
+  | {
+      type: 'blink';
+      enemy: number;
+      x: number;
+      z: number;
+      toX: number;
+      toZ: number;
+      duration: number;
+    }
+  | { type: 'kindle'; enemy: number; by: number; x: number; z: number; up: boolean }
+  /** Somebody who can be called back has fallen, and somebody is back. */
+  | { type: 'raised'; enemy: number; by: number; x: number; z: number }
+  /** A golem was hit: into the glowing opening, or only on its shell. */
+  | { type: 'core'; enemy: number; x: number; z: number; angle: number; weak: boolean }
+  // Pieces of the Lava Chambers
+  /** The blade grows hotter while the hero waits: 1, 2 or 3. */
+  | { type: 'charge'; x: number; z: number; step: number }
+  /** Embers in a body go off together. */
+  | { type: 'emberBurst'; x: number; z: number; radius: number; count: number }
+  /** Gold has touched the ring. */
+  | { type: 'smelt'; x: number; z: number }
+  /** The crust of slag is complete, or broken. */
+  | { type: 'slag'; x: number; z: number; up: boolean }
   // Bosses
   | {
       type: 'boss';
@@ -202,6 +280,24 @@ export type SimEvent =
       /** 0, 1 or 2. */
       phase: number;
     }
+  /** A hand of the Colossus has hit the rock and is stuck in it, or it goes up again. */
+  | {
+      type: 'hand';
+      hand: number;
+      x: number;
+      z: number;
+      phase: 'land' | 'lift';
+      job: 'slam' | 'swipe' | 'clap';
+      duration: number;
+    }
+  /** The lake is about to rise, it rises, and it goes back. */
+  | { type: 'tide'; phase: 'warn' | 'rise' | 'ebb'; duration: number }
+  /** A wall of flames is on its way. */
+  | { type: 'fireWall'; wall: number; x: number; z: number; duration: number }
+  /** Everything around the Colossus burns at once. */
+  | { type: 'nova'; x: number; z: number; radius: number }
+  /** One of its cores has gone out. */
+  | { type: 'coreOut'; core: number; x: number; z: number; left: number }
   /** The ground breaks open in a line. */
   | { type: 'shock'; shock: number; x: number; z: number; angle: number; big: boolean }
   /** Somebody comes down after a jump. */

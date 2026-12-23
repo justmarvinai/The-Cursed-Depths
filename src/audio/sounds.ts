@@ -1,4 +1,5 @@
 import { BOSS_SOUNDS } from './bossSounds.ts';
+import { COLOSSUS_SOUNDS } from './colossusSounds.ts';
 import { DANGER_SOUNDS } from './dangerSounds.ts';
 import {
   drive,
@@ -18,6 +19,7 @@ import {
   whiteNoise,
 } from './dsp.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
+import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
 import { MINE_SOUNDS } from './mineSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
@@ -33,6 +35,8 @@ export const SOUNDS = {
   ...FROST_SOUNDS,
   ...BOSS_SOUNDS,
   ...WARDEN_SOUNDS,
+  ...LAVA_SOUNDS,
+  ...COLOSSUS_SOUNDS,
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,
   ...VILLAGE_SOUNDS,
@@ -56,6 +60,24 @@ export const SOUNDS = {
           2,
         ),
         0.35,
+      );
+    },
+  },
+  /** Two iron heads on their way around the hero. */
+  whirl: {
+    variants: 4,
+    gain: 0.5,
+    echo: 0.2,
+    make: (r) => {
+      const out = whoosh(r, 0.34, 150, 1250 + r() * 260, 0.5, 1.5);
+      return mix(
+        out,
+        swell(
+          tone(0.34, (t) => 74 + t * 26),
+          0.5,
+          2.4,
+        ),
+        0.5,
       );
     },
   },

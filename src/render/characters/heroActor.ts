@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { DASH, PLAYER } from '../../content/balance.ts';
 import { ELEMENTS, type Element, POTION } from '../../content/hazards.ts';
 import type { WeaponClass } from '../../content/weapons.ts';
-import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
+import { clamp, lerp, lerpAngle, smoothstep, TAU } from '../../shared/math.ts';
 import type { Player } from '../../sim/entities/player.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
@@ -66,7 +66,9 @@ export class HeroActor {
     tremble: 0,
     striding: false,
   };
-  private readonly previous = { phase: 0, x: 0, z: 0, yaw: 0, attack: '' };
+  private readonly previous = { phase: 0, x: 0, z: 0, yaw: 0, turned: 0, attack: '' };
+  /** How far a whirl has turned. */
+  private turned = 0;
   private action = 0;
   private lastState = '';
   private flash = 0;
@@ -140,7 +142,9 @@ export class HeroActor {
     }
     const x = lerp(p.px, p.x, alpha);
     const z = lerp(p.pz, p.z, alpha);
-    const yaw = lerpAngle(p.pfacing, p.facing, alpha);
+    this.turned = p.attack?.whirl ? lerp(p.pturned, p.turned, alpha) : 0;
+    const facing = lerpAngle(p.pfacing, p.facing, alpha);
+    const yaw = facing + this.turned;
     const t = smoothTime(p, alpha);
     const i = this.input;
     i.x = x;
@@ -159,7 +163,7 @@ export class HeroActor {
     switch (p.state) {
       case 'attack':
         i.clip = p.attack?.id ?? null;
-        i.phase = p.attackPhase(t);
+        i.phase = this.turned > 0 && p.attackPhase(t) < 2 ? 1 + ((this.turned / TAU) % 1) : p.attackPhase(t);
         i.fade = 0.055;
         if (i.striding && p.freeze <= 0) {
           i.vx = (p.x - p.px) * 60;
@@ -195,7 +199,7 @@ export class HeroActor {
     i.key = `${p.state}${p.attack?.id ?? ''}${this.action}${i.clip === 'rest' ? 'rest' : ''}`;
     this.animator.update(i, dt);
     const pose = this.animator.current;
-    this.sampleTrail(i, p);
+    this.sampleTrail(i, p, facing);
 
     placeRoot(
       this.root,
@@ -280,23 +284,26 @@ export class HeroActor {
   }
 
   /** Re-poses the hero a few times between frames, so fast swings leave a round trail. */
-  private sampleTrail(i: HumanInput, p: Player): void {
+  private sampleTrail(i: HumanInput, p: Player, facing: number): void {
     const last = this.previous;
     this.trailCount = 0;
     const cutting = p.state === 'attack' && i.clip !== null && i.phase > 0.96 && last.phase < 2.3;
-    if (cutting && i.clip && i.phase > last.phase && last.attack === i.clip) {
+    const turns = Math.max(0, this.turned - last.turned);
+    if (cutting && i.clip && (i.phase > last.phase || turns > 0) && last.attack === i.clip) {
       const pose = this.animator.current.slice();
-      const n = Math.min(this.trail.length, 2 + Math.ceil((i.phase - last.phase) * 9));
+      const steps = turns > 0 ? turns * 6 : (i.phase - last.phase) * 9;
+      const n = Math.min(this.trail.length, 2 + Math.ceil(steps));
       for (let k = 1; k <= n; k++) {
         const u = k / n;
-        const phase = lerp(last.phase, i.phase, u);
+        const turned = last.turned + turns * u;
+        const phase = turns > 0 ? 1 + ((turned / TAU) % 1) : lerp(last.phase, i.phase, u);
         if (phase < 0.96 || phase > 2.3) continue;
         this.animator.solveAt(i.clip, phase);
         placeRoot(
           this.root,
           lerp(last.x, i.x, u),
           lerp(last.z, i.z, u),
-          lerpAngle(last.yaw, i.yaw, u) + this.animator.spinAt() * RAD,
+          lerpAngle(last.yaw, facing, u) + turned + this.animator.spinAt() * RAD,
           HERO_STYLE.scale,
           0,
           0,
@@ -316,7 +323,8 @@ export class HeroActor {
     last.phase = p.state === 'attack' ? i.phase : 0;
     last.x = i.x;
     last.z = i.z;
-    last.yaw = i.yaw;
+    last.yaw = facing;
+    last.turned = this.turned;
     last.attack = i.clip ?? '';
   }
 }

@@ -28,6 +28,10 @@ export interface GroundPlan {
   roads: readonly (readonly [number, number, number])[];
   /** A world of ice: the walls break into tall faces, snow lies where elsewhere there is gravel. */
   frozen: boolean;
+  /** A world of fire: walls are basalt columns, ash lies where elsewhere there is gravel. */
+  molten: boolean;
+  /** Distance to the edge of the lava, positive in it. */
+  lava: Float32Array | null;
   /** Distance to the edge of slippery ground, positive on it. */
   ice: Float32Array | null;
   /** Crystals: x, z and strength. */
@@ -45,7 +49,7 @@ export interface RockPart {
 }
 export interface FloorPart {
   position: Float32Array;
-  /** Distance to walls, gravel, water, curse. In the frozen world: walls, snow, ice, curse. */
+  /** Distance to walls, gravel, water, curse. In the frozen world: walls, snow, ice, curse. In the world of fire: walls, ash, lava, heat. */
   zone: Uint8Array;
   index: Uint32Array;
 }
@@ -211,8 +215,21 @@ export class ChunkMesher {
     if (!any) return null;
     const tops = this.tops(gx, gz);
 
-    const { frozen } = this.plan;
+    const { frozen, molten } = this.plan;
     const cell = { d1: 0, d2: 0, id: 0 };
+    /** Columns do not stand quite straight, and whole groups of them lean the same way. */
+    const lean = (x: number, z: number): number => noise3(x * 0.11, 3.3, z * 0.11) * 0.42;
+    const column = (x: number, y: number, z: number): void => {
+      const bend = lean(x, z) * y;
+      const wx = x + bend + noise3(x * 0.5, 1.5, z * 0.5) * 0.3;
+      cells3(wx * 1.02, 4.5, (z + bend * 0.5) * 1.02 + noise3(x * 0.5, 7.5, z * 0.5) * 0.3, cell);
+    };
+    if (molten)
+      for (let i = 0; i < tops.length; i++) {
+        // Each of them has broken off somewhere else.
+        column((gx + (i % NX)) * H, 2.4, (gz + Math.floor(i / NX)) * H);
+        tops[i] += (((cell.id * 13.7) % 1) - 0.42) * 1.25;
+      }
     const coarse = (side0: number, top: number, y: number): number => {
       const side = side0 + Math.max(0, y) * 0.16;
       const above = (y - top) * 0.8;
@@ -222,6 +239,15 @@ export class ChunkMesher {
     /** Blocky layers of stone with cracks between them. */
     const detail = (base: number, x: number, y: number, z: number): number => {
       if (Math.abs(base) > 1.1) return base;
+      if (molten) {
+        column(x, y, z);
+        const face = (cell.id - 0.5) * 0.95;
+        const gap = Math.max(0, 1 - (cell.d2 - cell.d1) / 0.2) * 0.2;
+        const piece = Math.floor(y * 1.35 + cell.id * 9);
+        const joint = ((piece * 0.618 + cell.id * 31.7) % 1) * 0.09;
+        const foot = smoothstep(-0.1, 0.35, y) * 0.8 + 0.2;
+        return base + (face + gap + joint) * foot + fbm(x * 2.1, y * 1.6, z * 2.1, 3) * 0.07;
+      }
       const wx = x + noise3(x * 0.8, y * 0.8, z * 0.8) * 0.5;
       const wy = y + noise3(x * 0.8 + 9, y * 0.8, z * 0.8) * 0.35;
       const wz = z + noise3(x * 0.8, y * 0.8, z * 0.8 + 9) * 0.5;
@@ -249,7 +275,7 @@ export class ChunkMesher {
         const side = columns[center];
         for (let J = 0; J * BLOCK < NY; J++) {
           const c = coarse(side, tops[center], Y0 + (J * BLOCK + mid) * H);
-          const far = side < DEEP - 0.9 || Math.abs(c) > half * 1.25 + 0.75;
+          const far = side < DEEP - 0.9 || Math.abs(c) > half * 1.25 + (molten ? 1.25 : 0.75);
           for (let k = K * BLOCK; k < Math.min(NX, (K + 1) * BLOCK); k++)
             for (let j = J * BLOCK; j < Math.min(NY, (J + 1) * BLOCK); j++)
               for (let i = I * BLOCK; i < Math.min(NX, (I + 1) * BLOCK); i++) {
@@ -416,9 +442,22 @@ export class ChunkMesher {
       }
       slot[o] = position.length / 3;
       position.push(x, groundHeight(x, z), z);
-      const ground = q.frozen
-        ? [d / 2, snow, q.ice ? this.wall(x, z, q.ice) * 0.5 + 0.5 : 0, curse]
-        : [(d / 2) * shade, gravel, q.clearing ? 0 : puddle, curse];
+      const lava = q.lava ? this.wall(x, z, q.lava) : -9;
+      const ash = Math.max(
+        smoothstep(1.5, 0.1, d + rough * 1.5) * (0.6 + this.waterAt(x, z) * 0.4),
+        smoothstep(0.5, 0.02, 0.42 - this.waterAt(x, z) * 0.45 - rough) * 0.8,
+      );
+      const ground = q.molten
+        ? [
+            d / 2,
+            // The heat of the lava blows it away.
+            ash * smoothstep(-0.25, -1.1, lava),
+            lava / 4 + 0.5,
+            Math.max(curse, smoothstep(-1.9, -0.1, lava + rough * 1.6)),
+          ]
+        : q.frozen
+          ? [d / 2, snow, q.ice ? this.wall(x, z, q.ice) * 0.5 + 0.5 : 0, curse]
+          : [(d / 2) * shade, gravel, q.clearing ? 0 : puddle, curse];
       for (const value of ground) zone.push(Math.round(clamp(value, 0, 1) * 255));
       return slot[o];
     };
@@ -444,11 +483,12 @@ export class ChunkMesher {
   private pebbles(cx: number, cz: number): PebblePart {
     const rng = new Rng(88 + cx * 731 + cz * 9137, 2);
     const kinds: { matrix: number[]; shade: number[] }[] = [0, 1, 2].map(() => ({ matrix: [], shade: [] }));
+    const { molten, lava } = this.plan;
     for (let i = 0; i < 800; i++) {
       const x = (cx + rng.next()) * CHUNK;
       const z = (cz + rng.next()) * CHUNK;
       const d = this.wall(x, z);
-      if (d < -0.05) continue;
+      if (d < -0.05 || (lava && this.wall(x, z, lava) > -0.12)) continue;
       if (!rng.chance(d < 0.5 ? 0.95 : d < 1.2 ? 0.4 : 0.075)) continue;
       const size =
         (d < 0.7 ? rng.range(0.5, 2.6) : rng.range(0.3, 1.0)) * (rng.chance(0.06) && d < 0.8 ? 1.7 : 1);
@@ -479,7 +519,7 @@ export class ChunkMesher {
         z,
         1,
       );
-      kind.shade.push(rng.range(0.8, 1.15));
+      kind.shade.push(rng.range(0.8, 1.15) * (molten ? 0.5 : 1));
     }
     const [a, b, c] = kinds;
     return {

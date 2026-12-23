@@ -18,7 +18,7 @@ function Line({ label, value }: { label: string; value: string | number }) {
 }
 
 /** Whoever waits at the end of each layer, from top to bottom. */
-const BOSSES = ['foreman', 'warden'] as const;
+const BOSSES = ['foreman', 'warden', 'flameColossus'] as const;
 
 function Boss({ best }: { best: BossBest | undefined }) {
   const { records: t } = TEXT;
@@ -61,7 +61,7 @@ export function Records({ back }: { back: () => void }) {
             </dl>
           </section>
           {BOSSES.map((id) => (
-            <section key={id}>
+            <section key={id} className={css.boss}>
               <h3>{r.bosses[id] ? TEXT.bosses[id].name : TEXT.map.boss}</h3>
               <Boss best={r.bosses[id]} />
             </section>

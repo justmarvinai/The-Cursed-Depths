@@ -1,4 +1,5 @@
 import { Bot } from '../../src/app/bot.ts';
+import { keepDry } from '../../src/app/botFire.ts';
 import { UPGRADES, type Upgrade } from '../../src/content/realm.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import type { Fallen } from '../../src/sim/items/loot.ts';
@@ -105,7 +106,52 @@ export const FROST_ROUTE = [
   'gate-grave-2',
   'exit',
 ] as const;
-export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE];
+/** The way through the Lava Chambers. What lies behind a stream is left out: a traveller never jumps. */
+export const LAVA_ROUTE = [
+  'camp-stair',
+  'keep-rope',
+  'crack-stair',
+  'chest-stair-secret',
+  'chest-organ-north',
+  'keep-tongs',
+  'seal-river',
+  'chest-river-seal',
+  'keep-flask',
+  'camp-foundry',
+  'chest-foundry-south',
+  'crack-foundry',
+  'chest-foundry-secret',
+  'gate-stair',
+  'camp-foundry',
+  'chest-mouths-west',
+  'camp-mouths',
+  'keep-coin',
+  'gate-river',
+  'seal-ash',
+  'chest-ash-seal',
+  'keep-collar',
+  'camp-mouths',
+  'camp-chapel',
+  'keep-candle',
+  'chest-chapel-crypt',
+  'crack-chapel',
+  'chest-chapel-secret',
+  'camp-toll',
+  'chest-causeway-east',
+  'camp-slag',
+  'keep-key',
+  'chest-slag-south',
+  'seal-slag',
+  'chest-slag-seal',
+  'camp-slag',
+  'gate-hearth',
+  'camp-hearth',
+  'boss-flameColossus',
+  'grave-flameColossus',
+  'gate-grave-3',
+  'exit',
+] as const;
+export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE, LAVA_ROUTE];
 
 /** The same hero, one layer deeper. */
 export function deeper(world: World): World {
@@ -198,7 +244,7 @@ export class Traveller {
       for (let c = 0; c < cols; c++)
         if (
           Math.hypot(c * CELL - x, r * CELL - z) < 1.7 &&
-          world.field.distance(c * CELL, r * CELL) > CLEAR * 0.7
+          world.field.dry(c * CELL, r * CELL) > CLEAR * 0.7
         ) {
           far[r * cols + c] = 0;
           queue.push(r * cols + c);
@@ -209,7 +255,7 @@ export class Traveller {
         const q = queue[i];
         for (const j of [q - 1, q + 1, q - cols, q + cols]) {
           if (j < 0 || j >= far.length || far[j] < 1e9) continue;
-          if (world.field.distance((j % cols) * CELL, Math.floor(j / cols) * CELL) < room) continue;
+          if (world.field.dry((j % cols) * CELL, Math.floor(j / cols) * CELL) < room) continue;
           far[j] = far[q] + 1;
           queue.push(j);
         }
@@ -234,7 +280,10 @@ export class Traveller {
           here = i;
         }
       }
-    if (here < 0) throw new Error(`no way from ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+    if (here < 0 || near > 1.2) {
+      this.hop();
+      return;
+    }
     let best = this.far[here];
     if (near < CELL)
       for (const j of [here - 1, here + 1, here - this.cols, here + this.cols])
@@ -273,6 +322,34 @@ export class Traveller {
       [input.moveX, input.moveZ] = [input.moveZ * side, -input.moveX * side];
       if (this.stuck > 2.4) this.stuck = 0;
     }
+    keepDry(world, input);
+    world.step(input);
+  }
+
+  /** Somewhere behind a stream, after a fight for example. Back over it with a dash. */
+  private hop(): void {
+    const { world } = this;
+    const p = world.player;
+    const input = idleInput();
+    let best = 1e9;
+    for (let i = 0; i < this.far.length; i++) {
+      if (this.far[i] >= 1e9) continue;
+      const [x, z] = [(i % this.cols) * CELL - p.x, Math.floor(i / this.cols) * CELL - p.z];
+      const d = Math.hypot(x, z);
+      if (d >= best) continue;
+      best = d;
+      input.moveX = x / (d || 1);
+      input.moveZ = z / (d || 1);
+    }
+    // Travellers do not know how to use floating stones. Somebody carries them back from an island.
+    if (best > 20) throw new Error(`no way from ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+    if (best > 4.5) p.place(p.x + input.moveX * best, p.z + input.moveZ * best);
+    input.aimX = p.x + input.moveX;
+    input.aimZ = p.z + input.moveZ;
+    if (world.field.dry(p.x + input.moveX * 0.5, p.z + input.moveZ * 0.5) < 0.1) {
+      input.dash = p.dashCooldown <= 0;
+      if (!input.dash && !world.heat.molten(world, p.x, p.z)) input.moveX = input.moveZ = 0;
+    }
     world.step(input);
   }
 
@@ -280,7 +357,10 @@ export class Traveller {
     const { player: p, enemies } = this.world;
     return enemies.some(
       (e) =>
-        e.engaged && (e.def.role === 'boss' ? e.state !== 'alert' : Math.hypot(e.x - p.x, e.z - p.z) < 8.5),
+        e.engaged &&
+        (e.def.role === 'boss'
+          ? e.def.kind !== 'colossusHand' && e.state !== 'alert'
+          : Math.hypot(e.x - p.x, e.z - p.z) < 8.5),
     );
   }
 
@@ -305,6 +385,7 @@ export class Traveller {
     }
     input.aimX = it.x;
     input.aimZ = it.z;
+    keepDry(this.world, input);
     this.world.step(input);
     this.tried += STEP;
     if (this.tried < 2.5) return;

@@ -99,6 +99,10 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
   const ice: Carve[] = [];
   const vents: (readonly [number, number, number])[] = [];
   const spears: (readonly [number, number, number])[] = [];
+  const lava: Carve[] = [];
+  const jets: (readonly [number, number, number, number])[] = [];
+  const geysers: Spot[] = [];
+  const slabs: Spot[] = [];
   for (const p of plans) {
     const { x, z } = p;
     for (const s of p.stamps ?? []) {
@@ -122,6 +126,10 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     for (const c of p.ice ?? []) ice.push(carve(c, x, z));
     vents.push(...rings(p.vents, x, z));
     spears.push(...rings(p.spears, x, z));
+    for (const c of p.lava ?? []) lava.push(carve(c, x, z));
+    for (const [jx, jz, turn, beat] of p.jets ?? []) jets.push([jx + x, jz + z, turn, beat]);
+    geysers.push(...spots(p.geysers, x, z));
+    slabs.push(...spots(p.slabs, x, z));
   }
   const all = <T extends { x: number; z: number }>(pick: (p: PlacePlan) => readonly T[] | undefined): T[] =>
     plans.flatMap((p) => move(pick(p), p.x, p.z));
@@ -160,6 +168,10 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
         bars: b.bars.map(([x, z, turn]) => [x + p.x, z + p.z, turn] as const),
         pillars: spots(b.pillars, p.x, p.z),
         ...(b.snow && { snow: [b.snow[0] + p.x, b.snow[1] + p.z, b.snow[2], b.snow[3]] as const }),
+        ...(b.lake && {
+          lake: [b.lake[0] + p.x, b.lake[1] + p.z, b.lake[2] + p.x, b.lake[3] + p.z] as const,
+        }),
+        ...(b.trophy && { trophy: [b.trophy[0] + p.x, b.trophy[1] + p.z] as const }),
       })),
     ),
     exit,
@@ -173,7 +185,8 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     lights,
     tracks,
     ...(ice.length > 0 && { ice }),
-    traps: { spikes, kegs, rockfall, vents, spears },
+    ...(lava.length > 0 && { lava }),
+    traps: { spikes, kegs, rockfall, vents, spears, jets, geysers, slabs },
     start,
     spawns: [],
     realm,
@@ -204,15 +217,18 @@ function fixtures(realm: Realm, field: RoomField): PropPlacement[] {
 }
 
 /** Things that come out of a wall are only roughly placed in the plan. Here they get their exact spot at the rock. */
-function hung(list: RoomTraps['vents'], field: RoomField): (readonly [number, number, number])[] {
-  return (list ?? []).map(([x0, z0, turn]) => {
+function hung<T extends readonly number[]>(
+  list: readonly (readonly [number, number, number, ...T])[] | undefined,
+  field: RoomField,
+): (readonly [number, number, number, ...T])[] {
+  return (list ?? []).map(([x0, z0, turn, ...rest]) => {
     const [dx, dz] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
     let [x, z] = [x0 + dx * 2.5, z0 + dz * 2.5];
     for (let far = 0; far < 5.5 && field.wallDistance(x, z) > 0.12; far += 0.05) {
       x -= dx * 0.05;
       z -= dz * 0.05;
     }
-    return [x, z, turn] as const;
+    return [x, z, turn, ...rest] as const;
   });
 }
 
@@ -227,7 +243,13 @@ export function buildLayer(
   const { map, realm } = compose(plan);
   const field = build(map);
   const { traps } = map;
-  if (traps) map.traps = { ...traps, vents: hung(traps.vents, field), spears: hung(traps.spears, field) };
+  if (traps)
+    map.traps = {
+      ...traps,
+      vents: hung(traps.vents, field),
+      spears: hung(traps.spears, field),
+      jets: hung(traps.jets, field),
+    };
   const { props, lights } = plan.dress(map, realm, plan.plans, field);
   props.push(...fixtures(realm, field));
   field.addProps(props);

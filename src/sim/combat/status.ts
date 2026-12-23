@@ -5,6 +5,11 @@ import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
 import { TICK } from './hitSource.ts';
 
+/** What a body is made of decides how much cold and fire do to it. */
+const bodyOf = ({ def }: Enemy): { chill: number; burn: number } =>
+  def.cold ? STATUS.cold : def.hot ? STATUS.hot : PLAIN;
+const PLAIN = { chill: 1, burn: 1 };
+
 /** Lasting effects on one enemy. All values count down to zero. */
 export class StatusSet {
   /** Build-up from 0 to 1. At 1 the enemy freezes solid. */
@@ -44,7 +49,7 @@ export class StatusSet {
           Math.min(2.5, weight) *
           (amulet ? POWERS.amulet.chill : 1) *
           (e.def.role === 'boss' ? planOf(e.def.kind).chill : 1) *
-          (e.def.cold ? STATUS.cold.chill : 1);
+          bodyOf(e).chill;
         if (this.chill >= 1) {
           this.solidify(world, e);
           frozen = true;
@@ -98,8 +103,7 @@ export class StatusSet {
       this.burnTick -= dt;
       if (this.burnTick <= 0) {
         this.burnTick += STATUS.fire.tick;
-        const amount =
-          STATUS.fire.perSecond * STATUS.fire.tick * this.burnPower * (e.def.cold ? STATUS.cold.burn : 1);
+        const amount = STATUS.fire.perSecond * STATUS.fire.tick * this.burnPower * bodyOf(e).burn;
         e.melt(world, STATUS.fire.tick);
         e.takeHit(world, amount, false, TICK, e.hitAngle, 'status', 'fire');
       }

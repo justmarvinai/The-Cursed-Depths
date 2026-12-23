@@ -32,6 +32,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   await library.need(1);
   await library.need(TREASURES);
   await library.need(2);
+  await library.need(3);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1d1a1c);

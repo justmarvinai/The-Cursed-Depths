@@ -59,7 +59,8 @@ export class Ambush {
       return;
     }
     let alive = 0;
-    for (const e of world.enemies) if (!e.home && e.state !== 'dead') alive++;
+    // A boss that sleeps in the next cave does not count.
+    for (const e of world.enemies) if (!e.home && e.def.role !== 'boss' && e.state !== 'dead') alive++;
     if (this.pending.length > 0) {
       if (this.timer > 0 || alive >= AMBUSH.most) return;
       const next = this.pending.shift();
@@ -113,7 +114,7 @@ export class Ambush {
         const a = (i / g.count) * 6.283 + n;
         const r = g.count > 1 || n >= spots.length - 1 ? 0.8 : 0;
         const at = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
-        world.field.resolve(at, 0.6);
+        world.field.resolve(at, 0.6, false, true);
         this.pending.push({ kind: g.kind, x: at.x, z: at.z, ...(g.elite ? { elite: g.elite } : {}) });
       }
     });

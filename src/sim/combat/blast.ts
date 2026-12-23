@@ -24,7 +24,11 @@ export function explode(
   if (!options.sparePlayer && !own && pd < b.radius + PLAYER.radius * 0.4) {
     const angle = pd > 0.05 ? angleOf(p.x - x, p.z - z) : p.facing + Math.PI;
     const amount = b.player * share(pd) * enemyDamageScale(world.layer, world.floor);
-    p.takeHit(world, amount, angle, true, { element: kind === 'charge' ? 'shadow' : 'fire', blast: true });
+    p.takeHit(world, amount, angle, true, {
+      element: kind === 'charge' ? 'shadow' : 'fire',
+      blast: true,
+      burn: kind === 'magma',
+    });
   }
 
   const source = hazardHit(b.knockback);

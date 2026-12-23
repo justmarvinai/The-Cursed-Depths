@@ -24,12 +24,15 @@ export class FlowField {
   private readonly queue = new Int32Array(COLS * ROWS * 8);
   private readonly field: RoomField;
   private readonly clearance: number;
+  /** Keeps away from lava. */
+  private readonly dry: boolean;
   private ox = 0;
   private oz = 0;
 
-  constructor(field: RoomField, clearance = 0.42) {
+  constructor(field: RoomField, clearance = 0.42, dry = true) {
     this.field = field;
     this.clearance = clearance;
+    this.dry = dry && field.lava !== null;
   }
 
   update(targetX: number, targetZ: number): void {
@@ -71,8 +74,12 @@ export class FlowField {
     }
   }
 
+  private room(x: number, z: number): number {
+    return this.dry ? this.field.dry(x, z) : this.field.distance(x, z);
+  }
+
   private priceAt(c: number, r: number): number {
-    const d = this.field.distance(this.ox + (c + 0.5) * CELL, this.oz + (r + 0.5) * CELL);
+    const d = this.room(this.ox + (c + 0.5) * CELL, this.oz + (r + 0.5) * CELL);
     return d > this.clearance ? 1 : (TIGHT.find((t) => d > t.clearance)?.cost ?? 0);
   }
 
@@ -87,10 +94,10 @@ export class FlowField {
 
   /** Squeezed between walls, where no cell knows the way: go to where there is more room. */
   private away(x: number, z: number, out: { x: number; z: number }): void {
-    let most = this.field.distance(x, z) + 0.01;
+    let most = this.room(x, z) + 0.01;
     for (let i = 0; i < 8; i++) {
       const [dx, dz] = [Math.sin((i * Math.PI) / 4) * 0.3, Math.cos((i * Math.PI) / 4) * 0.3];
-      const d = this.field.distance(x + dx, z + dz);
+      const d = this.room(x + dx, z + dz);
       if (d <= most) continue;
       most = d;
       out.x = dx;

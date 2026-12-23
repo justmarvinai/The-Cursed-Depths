@@ -7,7 +7,7 @@ import { Style, type StyleName } from './styles.ts';
 
 const FOLDER = 'node_modules/.cache/cursed-heroes';
 /** The last fire before the boss of each layer. */
-const LAST = ['camp-foreman', 'camp-warden'];
+const LAST = ['camp-foreman', 'camp-warden', 'camp-hearth'];
 
 export const newWorld = (seed: number): World => {
   const { map, field } = openLayer(1);

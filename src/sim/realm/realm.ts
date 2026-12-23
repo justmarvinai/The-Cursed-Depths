@@ -33,6 +33,7 @@ import {
 import type { AttackWeight } from '../../content/weapons.ts';
 import { angleDelta, angleOf } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
+import { touchGold } from '../combat/firePowers.ts';
 import type { PlayerInput } from '../core/input.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import { gainXp } from '../items/actions.ts';
@@ -610,6 +611,7 @@ export class Realm {
     const gold = Math.round(rng.range(lo, hi) * depth * world.player.stats.goldFound);
     world.emit({ type: 'chest', chest: id, x, z, gold, rich: rich ?? false });
     world.player.gold += gold;
+    touchGold(world, world.player);
     world.emit({ type: 'gold', x, z, amount: gold });
     if (rich || rng.chance(CHEST.potion)) world.dropPotion(x + 0.9, z + 0.9);
     world.loot.from(world, rng, rich ? 'rich' : 'chest', x, z, this.placeAt(x, z).depth, gift);
@@ -710,7 +712,6 @@ export class Realm {
   // ---- Gold
 
   onKill(world: World, e: Enemy): void {
-    for (const b of this.bosses) if (b.body === e) b.win(world);
     if (e.def.role === 'boss') return;
     const champion = e.elite?.champion;
     if (champion) this.beat(world, champion, e);
@@ -746,7 +747,7 @@ export class Realm {
     for (let i = 0; i < heaps; i++) {
       const a = (i / heaps) * Math.PI * 2;
       const at = { x: x + Math.sin(a) * 2.3, z: z + Math.cos(a) * 2.3 };
-      world.field.resolve(at, 0.4);
+      world.field.resolve(at, 0.4, false, true);
       const amount = Math.round((gold / heaps) * world.player.stats.goldFound);
       this.coins.push({ id: this.nextCoin++, x: at.x, z: at.z, amount, t: -0.3 });
       world.emit({ type: 'coins', x: at.x, z: at.z, amount });
@@ -770,6 +771,7 @@ export class Realm {
       if (d < 0.5) {
         this.coins.splice(i, 1);
         p.gold += c.amount;
+        touchGold(world, p);
         world.emit({ type: 'gold', x: c.x, z: c.z, amount: c.amount });
         continue;
       }

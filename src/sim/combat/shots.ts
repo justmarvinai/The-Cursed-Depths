@@ -17,9 +17,14 @@ export interface Shot {
   heavy: boolean;
   element: Element | null;
   chill: number;
+  /** Sets the hero on fire. */
+  burn: boolean;
 }
 
-type Load = Pick<Shot, 'damage' | 'shape' | 'heavy' | 'chill'> & { element?: Element };
+type Load = Pick<Shot, 'damage' | 'shape' | 'heavy' | 'chill'> & {
+  element?: Element;
+  burn?: boolean;
+};
 
 /** Things that fly straight at the hero. Rock, pillars and crates stop them, and so does a blade. */
 export class Shots {
@@ -40,14 +45,16 @@ export class Shots {
       heavy: load.heavy,
       element: load.element ?? null,
       chill: load.chill,
+      burn: load.burn ?? false,
     };
     this.list.push(s);
-    world.emit({ type: 'shot', shot: s.id, x: s.x, z: s.z, angle });
+    world.emit({ type: 'shot', shot: s.id, x: s.x, z: s.z, angle, fire: s.element === 'fire' });
   }
 
   private end(world: World, i: number, broken: boolean): void {
     const [s] = this.list.splice(i, 1);
-    world.emit({ type: 'shotEnd', shot: s.id, x: s.x, z: s.z, angle: s.angle, broken });
+    const fire = s.element === 'fire';
+    world.emit({ type: 'shotEnd', shot: s.id, x: s.x, z: s.z, angle: s.angle, broken, fire });
   }
 
   /** The hero's blade meets something that flies. */
@@ -85,6 +92,7 @@ export class Shots {
         const hit = p.takeHit(world, s.damage, s.angle, s.heavy, {
           ...(s.element && { element: s.element }),
           chill: s.chill,
+          burn: s.burn,
         });
         if (hit) {
           this.end(world, i, false);

@@ -21,6 +21,10 @@ export const LAYERS: readonly { calm: Cue; combat: Cue }[] = [
     calm: { track: 'frost', levels: { calm: 1 }, fade: 3 },
     combat: { track: 'frost', levels: { calm: 0.6, combat: 1 }, fade: 3 },
   },
+  {
+    calm: { track: 'lava', levels: { calm: 1 }, fade: 3 },
+    combat: { track: 'lava', levels: { calm: 0.6, combat: 1 }, fade: 3 },
+  },
 ];
 const FOREMAN: readonly Cue[] = [
   { track: 'foreman', levels: { first: 0.82 }, fade: 1 },
@@ -32,8 +36,17 @@ const WARDEN: readonly Cue[] = [
   { track: 'warden', levels: { first: 0.95, second: 1 }, fade: 1 },
   { track: 'warden', levels: { first: 1, second: 0.95, third: 1.2 }, fade: 1 },
 ];
+const COLOSSUS: readonly Cue[] = [
+  { track: 'colossus', levels: { first: 0.9 }, fade: 1 },
+  { track: 'colossus', levels: { first: 0.95, second: 1 }, fade: 1 },
+  { track: 'colossus', levels: { first: 1, second: 0.95, third: 1.2 }, fade: 1 },
+];
 /** What plays in each phase of a boss. */
-export const BOSS: Readonly<Record<BossKind, readonly Cue[]>> = { foreman: FOREMAN, frostWarden: WARDEN };
+export const BOSS: Readonly<Record<BossKind, readonly Cue[]>> = {
+  foreman: FOREMAN,
+  frostWarden: WARDEN,
+  flameColossus: COLOSSUS,
+};
 const SILENCE: Cue = { track: null, levels: {}, fade: 1.4 };
 
 /** Watches the game and decides what the musicians play. */

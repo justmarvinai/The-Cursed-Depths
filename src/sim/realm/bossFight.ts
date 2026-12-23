@@ -6,6 +6,7 @@ import { GRAVE_SEAL, PACK } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
 import { TICK } from '../combat/hitSource.ts';
 import type { Boss } from '../entities/boss.ts';
+import { Colossus } from '../entities/colossus.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import { Foreman } from '../entities/foreman.ts';
 import { FrostWarden } from '../entities/warden.ts';
@@ -16,7 +17,7 @@ import type { RoomField } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { hash } from './packs.ts';
 
-const BODY = { foreman: Foreman, frostWarden: FrostWarden } as const;
+const BODY = { foreman: Foreman, frostWarden: FrostWarden, flameColossus: Colossus } as const;
 
 export const bossBar = (boss: string, i: number): string => `${boss}/bar${i}`;
 export const bossPillar = (boss: string, i: number): string => `${boss}/pillar${i}`;
@@ -93,14 +94,15 @@ export class BossFight {
     );
     this.lock(world, false);
     this.rebuild(world);
+    this.quench(world, record.won);
     if (!record.won) {
       this.cover(world);
       return;
     }
     this.phase = 'won';
     const [x0, z0, x1, z1] = spot.hall;
-    if (!record.taken || !record.paid)
-      Object.assign(this.seal, { x: (x0 + x1) / 2, z: (z0 + z1) / 2, t: 99 });
+    const [x, z] = spot.trophy ?? [(x0 + x1) / 2, (z0 + z1) / 2];
+    if (!record.taken || !record.paid) Object.assign(this.seal, { x, z, t: 99 });
   }
 
   get active(): boolean {
@@ -128,6 +130,11 @@ export class BossFight {
     });
   }
 
+  /** The lake turns to stone, or melts again. */
+  private quench(world: World, cold: boolean): void {
+    if (this.spot.lake) world.field.cooled = cold ? this.spot.lake : null;
+  }
+
   /** Snow falls on the ice again. */
   private cover(world: World): void {
     if (this.spot.snow) world.cold.snow = this.spot.snow;
@@ -152,14 +159,18 @@ export class BossFight {
     if (this.seal.t >= 0) this.seal.t += dt;
     const p = world.player;
     this.timer -= dt;
+    // The deadly blow comes out of the middle of a loop over enemies, bombs or fires. Cleaning up waits until here.
+    if (this.active && this.body?.state === 'dead') this.win(world);
     switch (this.phase) {
       case 'wait': {
         if (this.body && !world.enemies.includes(this.body)) this.body = null;
         const far = Math.hypot(p.x - spot.x, p.z - spot.z);
-        if (!this.body && far < PACK.wake + 8)
+        if (!this.body && far < PACK.wake + 8) {
           this.body = world.summon(
             (id) => new BODY[spot.kind](world, id, spot.x, spot.z, this, { floor: this.depth }),
           );
+          this.body.arrive(world);
+        }
         if (!this.body || !this.inside(world)) return;
         this.phase = 'intro';
         this.timer = this.plan.intro;
@@ -235,7 +246,7 @@ export class BossFight {
   }
 
   /** He falls. What he guarded belongs to the player. */
-  win(world: World): void {
+  private win(world: World): void {
     const { spot, record } = this;
     const body = this.body;
     if (!body || this.phase === 'won') return;
@@ -247,8 +258,11 @@ export class BossFight {
     world.bombs.clear();
     world.shots.clear();
     world.cold.clear();
+    world.heat.clear();
     this.endShift(world);
-    const at = { x: body.x, z: body.z };
+    world.dismiss((e) => body.parts.includes(e));
+    this.quench(world, true);
+    const at = spot.trophy ? { x: spot.trophy[0], z: spot.trophy[1] } : { x: body.x, z: body.z };
     // Away from the walls, so the seal can always be reached.
     world.field.resolve(at, 1.2);
     Object.assign(this.seal, { ...at, t: -GRAVE_SEAL.falls });
@@ -282,13 +296,15 @@ export class BossFight {
   /** The player fell. He goes back to work, and the hall is whole again. */
   reset(world: World): void {
     if (this.phase === 'won') return;
-    world.dismiss((e) => e === this.body || this.shift.includes(e));
+    const parts = this.body?.parts ?? [];
+    world.dismiss((e) => e === this.body || this.shift.includes(e) || parts.includes(e));
     this.shift.length = 0;
     this.body = null;
     this.phase = 'wait';
     world.shocks.clear();
     world.shots.clear();
     world.cold.clear();
+    world.heat.clear();
     this.lock(world, false);
     this.rebuild(world);
     this.cover(world);

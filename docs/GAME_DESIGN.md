@@ -98,6 +98,9 @@ The First Grave Seal opens the shaft at the end of the mine. Every layer is a wo
 ### Ground that fights along
 
 - **Ice** (from layer 2 on): everybody slides, strangers more than those who live there. Whoever is hit flies far.
+- **Lava** (layer 3): it burns, and it slows down. A dash carries over a stream. Whoever is thrown in takes a lot of damage, except for those who are made of fire.
+- **Burning ground** (layer 3): grows for a moment before it hurts, and is gone after two to three seconds.
+- **Safe ground that changes** (layer 3): slabs in the lava sink under the hero after a second, and the lake of the third boss rises over parts of the platform. What will drown glows long before.
 - **Cover:** some attacks stop at pillars and rocks. Bosses have such attacks from layer 2 on, and their hall has something to hide behind.
 
 ## 5. Camera
@@ -138,7 +141,9 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 
 0.38 s wind-up, 270 % damage, strong knockback, wide arc, breaks guards and cracked walls. It can end a light combo. It cannot be cancelled except by dashing.
 
-Afterwards it needs a pause **[feedback after 0.5]**: 3.2 seconds for the longsword, 2.6 to 4.6 for the others. The symbol next to the health shows it. Attack speed does not shorten it.
+Afterwards it needs a pause **[feedback after 0.5]**: 3.2 seconds for the longsword, 2.6 to 5 for the others. Attack speed does not shorten it. If a hard blow breaks the attack off before it lands, the pause is only 0.8 seconds.
+
+**Both pauses are shown around the hero [feedback after 0.6]:** two thin arcs, the heavy attack on the left in warm orange, the dash on the right in pale blue. They fill up from below, shine for a moment when they are ready, and disappear after the fight. The symbols next to the health show the same.
 
 ### Potions
 
@@ -155,12 +160,12 @@ Afterwards it needs a pause **[feedback after 0.5]**: 3.2 seconds for the longsw
 | Dodge        | Right mouse  | Space       |
 | Heavy attack | Space        | Right mouse |
 | Potion       | not defined  | Q           |
-| Interact     | E            | E           |
-| Inventory    | I            | I           |
+| Interact     | E            | F           |
+| Inventory    | I            | E           |
 | Map          | not defined  | M           |
 | Menu         | ESC          | ESC         |
 
-All keys can be rebound, and the GDD layout is a one-click preset. Opening the inventory or menu pauses the game.
+E for the equipment and F for traders, camps, chests and levers is the owner's wish from milestone 7. All keys can be rebound, and the GDD layout for mouse and space bar is a one-click preset. Opening the inventory or menu pauses the game.
 
 ## 7. Combat rules
 
@@ -194,18 +199,18 @@ Enemies take roughly twice the damage the player takes from the same trap.
 | Poison  | Stacks up to 5 times. Slow, but ignores armour.                          |
 | Shadow  | Marks the target. The next heavy hit consumes the mark for burst damage. |
 
-The hero suffers from them as well. Cold is the first: every icy blow makes the hero slower, by up to 38 %. At the end the hero stands still in ice for 1.1 s. Pressing keys breaks out sooner, and afterwards nothing can freeze the hero for 4.5 s. Fires and potions drive the cold out.
+The hero suffers from them as well. Cold is the first: every icy blow makes the hero slower, by up to 38 %. At the end the hero stands still in ice for 1.1 s. Pressing keys breaks out sooner, and afterwards nothing can freeze the hero for 4.5 s. Fires and potions drive the cold out. Fire is the second: burning clothes hurt for 2.2 seconds, and the wind of a dash puts them out.
 
 ## 8. Equipment and inventory
 
 - Slots: weapon, helmet, chest, gloves, trousers, boots, accessory 1, accessory 2.
 - Worn equipment is visible on the character. The red hood and cape always stay, so nobody loses sight of the hero.
-- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear. Each has its own stance, combo and heavy attack.
+- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear, and twin hammers **[feedback after 0.6]**. Each has its own stance, combo and heavy attack. The twin hammers are quicker than a greatsword and slower than the small blades. Their heavy attack lets both hammers spin around the hero for 1 to 5 seconds, one second for each step of rarity.
 - Armour weights: leather (speed, critical chance), chain (health), plate (twice the armour, but every piece slows the dash by 3 %).
 - Affixes by rarity: Common 0, Uncommon 1, Rare 2, Epic 3, Legendary 3 plus a unique effect.
 - The bag holds 24 items. Potions, gold and keys do not use space. With a full bag, finds stay on the ground.
 - Loot lies on the ground with a beam, a sound and its name in the colour of its rarity. Walking over it picks it up. The better the piece, the higher the beam and the longer the sound. Weapons and armour lying around stay there, also after saving.
-- `I` opens equipment, attributes and bag on one screen and pauses the game. A click puts a piece on, Shift and click breaks it down, dragging works too. A green arrow marks pieces that are probably better.
+- `E` opens equipment, attributes and bag on one screen and pauses the game. A click puts a piece on, Shift and click breaks it down, dragging works too. A green arrow marks pieces that are probably better.
 - Tooltips compare with the equipped item and show the change in damage and survivability.
 - Unwanted items can be broken down for a little gold anywhere, or sold to a merchant for more.
 - Rarity is shown by colour **and** by border shape and name, so it works for colour-blind players.

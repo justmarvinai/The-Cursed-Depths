@@ -340,6 +340,92 @@ export const INSTRUMENTS = {
       return out;
     },
   },
+  /** The wind in the columns of basalt: a church that nobody built. */
+  organ: {
+    notes: [43, 57, 71],
+    variants: 1,
+    held: true,
+    gain: 0.24,
+    echo: 0.8,
+    rise: 0.35,
+    fall: 0.9,
+    make: (r, note) => {
+      const f = hertz(note);
+      const out = silence(3.2);
+      // Rows of pipes, from the long ones to the small ones. No two are tuned alike.
+      for (const [k, g] of [
+        // Small speakers cannot play the longest pipes, so the low notes get more of the short ones.
+        [0.5, note < 50 ? 0.1 : 0.4],
+        [1, 1],
+        [1.002, 0.55],
+        [2.001, note < 50 ? 1 : 0.62],
+        [3.003, note < 50 ? 0.62 : 0.3],
+        [4.002, note < 50 ? 0.5 : 0.26],
+        [5.99, 0.09],
+        [8.01, 0.07],
+      ]) {
+        const [speed, start] = [4.1 + r() * 0.7, r() * 6.28];
+        mix(
+          out,
+          tone(3.2, (t) => f * k * (1 + Math.sin(t * speed + start) * 0.0011), 'sine', r()),
+          g,
+        );
+      }
+      // Reeds give the low notes their teeth, wind leaks out of every joint.
+      mix(out, filter(tone(3.2, f * 0.9985, 'saw', r()), 'low', Math.min(2600, 900 + f * 3), 0.8), 0.5);
+      mix(out, filter(whiteNoise(3.2, r), 'band', Math.min(5200, f * 6), 1.4), 0.05);
+      return loop(out, 1.1);
+    },
+  },
+  /** A disc of bronze as large as a gate. It answers late and does not stop. */
+  gong: {
+    notes: [38],
+    variants: 1,
+    held: false,
+    gain: 0.6,
+    echo: 0.7,
+    make: (r) => {
+      const out = silence(4.2);
+      const f = hertz(38);
+      for (const [k, g, tail] of [
+        [1, 0.6, 4],
+        [1.013, 0.4, 3.8],
+        [2.42, 0.8, 3.8],
+        [3.29, 0.6, 3.2],
+        [4.61, 0.46, 2.6],
+        [6.13, 0.26, 2.2],
+        [8.4, 0.18, 1.6],
+        [11.7, 0.13, 1.1],
+      ])
+        mix(out, pluck(tone(4.2, f * k, 'sine', r()), 0.012, tail), g);
+      // The bloom: metal that begins to sing only after the blow
+      mix(
+        out,
+        swell(
+          filter(whiteNoise(2.6, r), 'band', (t) => 700 + t * 900, 1.6),
+          0.22,
+          1.6,
+        ),
+        0.4,
+      );
+      mix(out, thud(0.5, 150, 60, 0.35), 0.9);
+      return pluck(drive(out, 1.4), 0.004, 3.8, 0.3);
+    },
+  },
+  /** Wood that snaps in the heat. */
+  ember: {
+    notes: [86],
+    variants: 5,
+    held: false,
+    gain: 0.34,
+    echo: 0.35,
+    make: (r) => {
+      const out = silence(0.16);
+      mix(out, click(r, 1500 + r() * 2200, 0.014), 1);
+      for (let i = 0; i < 3; i++) mix(out, click(r, 2600 + r() * 3600, 0.008), 0.55, r() * 0.06);
+      return mix(out, pluck(filter(whiteNoise(0.14, r), 'high', 3800), 0.001, 0.07), 0.3);
+    },
+  },
   /** Air and metal that grow towards the next bar. */
   rise: {
     notes: [62],

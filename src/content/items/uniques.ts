@@ -32,6 +32,14 @@ export const UNIQUES: readonly UniqueDef[] = [
   { id: 'colossus-plate', base: 'plate-chest', layer: 2, fixed: [{ stat: 'health', value: 20 }] },
   { id: 'frost-amulet', base: 'amulet', layer: 2, fixed: [{ stat: 'frost', value: 0.12 }] },
   { id: 'blade-of-the-gale', base: 'longsword', layer: 2, fixed: [{ stat: 'attackSpeed', value: 0.08 }] },
+  { id: 'colossus-fists', base: 'plate-gloves', layer: 3, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
+  { id: 'salamander-hide', base: 'leather-chest', layer: 3, fixed: [{ stat: 'resistFire', value: 0.2 }] },
+  { id: 'ember-twins', base: 'daggers', layer: 3, fixed: [{ stat: 'finisherDamage', value: 0.15 }] },
+  { id: 'ashwalkers', base: 'chain-boots', layer: 3, fixed: [{ stat: 'dashCooldown', value: 0.08 }] },
+  { id: 'crown-of-cinders', base: 'chain-helmet', layer: 3, fixed: [{ stat: 'critDamage', value: 0.15 }] },
+  { id: 'smelters-ring', base: 'ring', layer: 3, fixed: [{ stat: 'goldFound', value: 0.25 }] },
+  { id: 'furnace-blade', base: 'greatsword', layer: 3, fixed: [{ stat: 'fire', value: 0.1 }] },
+  { id: 'slag-greaves', base: 'plate-trousers', layer: 3, fixed: [{ stat: 'health', value: 20 }] },
 ];
 export const uniqueOf = (id: UniqueId): UniqueDef => {
   const u = UNIQUES.find((q) => q.id === id);
@@ -78,4 +86,23 @@ export const POWERS = {
    * Metres, metres a second and half of its width.
    */
   gale: { edge: 0.82, every: 3, damage: 1.05, range: 9.5, speed: 15, half: 1.05 },
+  /** A line of lava in front of the heavy attack. Damage is a share of a normal hit for every touch. */
+  fists: { count: 5, first: 1.7, step: 1.3, radius: 0.85, lasts: 3, damage: 0.22 },
+  /** Share of all health that burning ground gives back with every touch. */
+  hide: { heal: 0.02 },
+  /** Embers for each light blow, and what every one of them does when the last blow sets them off. */
+  twins: { most: 6, lasts: 4, damage: 0.32, radius: 2.4 },
+  /** Fire behind a dash. */
+  ashwalkers: { gap: 0.9, radius: 0.75, lasts: 3, damage: 0.2 },
+  /** Extra damage with no health left. In between it grows evenly. */
+  crown: { most: 0.5 },
+  /** After every coin. */
+  smelter: { damage: 0.2, lasts: 8 },
+  /**
+   * The heavy attack waits while the button is held: from this share of the swing on, for so many seconds, until it
+   * hits this many times as hard. It can be kept back a little longer.
+   */
+  furnace: { from: 0.86, time: 1.5, most: 3, keeps: 0.9 },
+  /** Seconds of standing still until the crust is complete, seconds of walking until it is gone, and what it holds. */
+  slag: { grows: 1.4, breaks: 0.7, holds: 0.35, still: 0.6 },
 } as const;

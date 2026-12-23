@@ -2,35 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { STATUS } from '../../src/content/hazards.ts';
 import type { UniqueId } from '../../src/content/items/types.ts';
 import { POWERS, uniqueOf } from '../../src/content/items/uniques.ts';
-import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
-import { equip } from '../../src/sim/items/actions.ts';
 import { hitOf } from '../../src/sim/items/stats.ts';
-import type { World } from '../../src/sim/world.ts';
-import { emptyWorld, press, run } from './helpers.ts';
-
-/** Puts a unique piece on, without its random bonuses. Without an id the hero wears only simple things. */
-const wearing = (id: UniqueId | null): World => {
-  const w = emptyWorld();
-  w.player.stats.critChance = 0;
-  if (!id) return w;
-  const { base } = uniqueOf(id);
-  w.player.gear.add({ id: 901, base, rarity: 'legendary', level: 1, affixes: [], unique: id });
-  equip(w, 901);
-  w.player.stats.critChance = 0;
-  w.drainEvents();
-  return w;
-};
-/** Stands there and does nothing. */
-const dummy = (w: World, dx: number, dz: number, kind: Enemy['def']['kind'] = 'miner'): Enemy => {
-  const e = w.spawn(kind, w.player.x + dx, w.player.z + dz);
-  e.enter('stagger');
-  e.staggerFor = 99;
-  e.health = 9999;
-  return e;
-};
-const hits = (events: SimEvent[]): Extract<SimEvent, { type: 'hit' }>[] =>
-  events.filter((e): e is Extract<SimEvent, { type: 'hit' }> => e.type === 'hit');
+import { dummy, hits, press, run, wearing } from './helpers.ts';
 
 describe('unique pieces of the Frost Caverns', () => {
   it("Warden's Vigil: a heavy thrust sends ice further than the spear reaches, once through everybody", () => {

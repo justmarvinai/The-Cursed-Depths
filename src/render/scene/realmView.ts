@@ -38,6 +38,15 @@ const KEEPSAKE_MODEL: Readonly<Record<string, string>> = {
   'keep-tag': 'frostKeepTag',
   'keep-compass': 'frostKeepCompass',
   'keep-portrait': 'frostKeepPortrait',
+  'keep-rope': 'lavaKeepRope',
+  'keep-tongs': 'lavaKeepTongs',
+  'keep-flask': 'lavaKeepFlask',
+  'keep-apron': 'lavaKeepApron',
+  'keep-coin': 'lavaKeepCoin',
+  'keep-collar': 'lavaKeepCollar',
+  'keep-candle': 'lavaKeepCandle',
+  'keep-mould': 'lavaKeepMould',
+  'keep-key': 'lavaKeepKey',
 };
 
 interface Door {

@@ -15,6 +15,8 @@ export interface PlayerInput {
   interact: boolean;
   /** The attack button is down. Holding it plays the whole combo again and again. */
   holdAttack: boolean;
+  /** The heavy button is down. Only one blade cares. */
+  holdHeavy: boolean;
 }
 
 export const idleInput = (): PlayerInput => ({
@@ -28,4 +30,5 @@ export const idleInput = (): PlayerInput => ({
   potion: false,
   interact: false,
   holdAttack: false,
+  holdHeavy: false,
 });

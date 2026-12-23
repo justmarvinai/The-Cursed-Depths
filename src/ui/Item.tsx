@@ -13,6 +13,7 @@ import { baseOf } from '../content/items/bases.ts';
 import type { Item, Rarity, WornSlot } from '../content/items/types.ts';
 import { uniqueOf } from '../content/items/uniques.ts';
 import { TEXT } from '../content/text/en.ts';
+import { WEAPONS } from '../content/weapons.ts';
 import { statsWith } from '../sim/items/actions.ts';
 import { armourOf, bonusesOf, hitOf, strengthOf, toughnessOf } from '../sim/items/stats.ts';
 import type { World } from '../sim/world.ts';
@@ -125,6 +126,7 @@ function Card({ item, title, children }: { item: Item; title?: string; children?
   const { rarity, base, style, itemLevel, damagePerHit, armour } = TEXT.item;
   const def = baseOf(item.base);
   const unique = item.unique ? uniqueOf(item.unique) : null;
+  const whirls = def.weapon && WEAPONS[def.weapon].whirls?.[item.rarity];
   return (
     <article className={`${css.card} ${title ? css.old : ''}`} style={rarityStyle(item.rarity)}>
       {title && <small className={css.when}>{title}</small>}
@@ -136,6 +138,7 @@ function Card({ item, title, children }: { item: Item; title?: string; children?
       {def.weapon && (
         <p className={css.main}>
           <strong>{Math.round(hitOf(item))}</strong> {damagePerHit}
+          {whirls && <span>{TEXT.item.whirls(whirls)}</span>}
         </p>
       )}
       {def.armour > 0 && (

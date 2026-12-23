@@ -21,6 +21,8 @@ export interface SculptUniforms {
   uSnow: THREE.IUniform<number>;
   /** 1: made in the Frost Caverns. */
   uRime: THREE.IUniform<number>;
+  /** 1: made in the Lava Chambers. */
+  uCinder: THREE.IUniform<number>;
 }
 
 export type SculptMaterial = THREE.MeshStandardMaterial & { u: SculptUniforms };
@@ -32,8 +34,8 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uRime;
-float gRime;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uRime; uniform float uCinder;
+float gRime; float gHot;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
 vec3 gBlend;
@@ -89,6 +91,7 @@ export function createSculptMaterial(
     uFrost: { value: 0 },
     uSnow: { value: 0 },
     uRime: { value: 0 },
+    uCinder: { value: 0 },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as SculptMaterial;
   m.u = u;
@@ -145,6 +148,19 @@ export function createSculptMaterial(
             gRime=smoothstep(.56,.78,n+(1.-vTint.a)*.12)*uRime;
             base=mix(base,vec3(.42,.56,.68),gRime*.55);
           }
+          gHot=0.;
+          if(uCinder>0.){
+            /* Steel is burnt black, gold turns to copper, leather and cloth to the colour of coal. The gaps still glow. */
+            float lum=dot(base,vec3(.35,.5,.15)), warm=smoothstep(.02,.22,base.r-base.b);
+            vec3 soft=vec3(.135,.05,.032)*(.3+lum*4.2), hard=mix(vec3(.16,.135,.14)*(.2+lum*1.5),vec3(.62,.235,.09)*(.3+lum*1.7),warm);
+            base=mix(base,mix(soft,hard,smoothstep(.3,.7,vSurf.g)),uCinder*.92);
+            /* A few long cracks, only here and there: more of them look like glitter. */
+            float n=texture2D(uDetail,vDet.xy*.55+vDet.z*.43).r*.7+texture2D(uDetail,vDet.zy*.9+vDet.x*.3).b*.3;
+            float here=smoothstep(.5,.66,texture2D(uDetail,vDet.zy*.31+vDet.xy*.23+.3).b+(1.-vTint.a)*.12);
+            float off=abs(n-.5);
+            gHot=clamp((smoothstep(.022,.004,off)*.75+smoothstep(.065,.0,off)*.18)*here+smoothstep(.45,.12,vTint.a)*.1,0.,1.)*uCinder;
+            base*=1.-smoothstep(.07,.01,off)*here*.7*uCinder;
+          }
           diffuseColor.rgb=base*mix(.55,1.45,clamp(gDetail,0.,1.))*mix(1.,vTint.a,.6);
           gKeep=1.;
           if(uDissolve>0.){
@@ -177,7 +193,7 @@ export function createSculptMaterial(
         .replace(
           '#include <emissivemap_fragment>',
           /* glsl */ `
-          totalEmissiveRadiance+=base*vSurf.b*16.*uGlow;
+          totalEmissiveRadiance+=base*vSurf.b*16.*uGlow+vec3(1.7,.2,.012)*gHot;
           {
             float f=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
             float soft=kind>.5&&kind<1.5?.35:1.;

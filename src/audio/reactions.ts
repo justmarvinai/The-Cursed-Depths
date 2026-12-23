@@ -82,6 +82,30 @@ const WARNING: Readonly<Record<string, SoundName>> = {
   wardenLeapAgain: 'warnWardenLeapAgain',
   wardenDance: 'warnWardenDance',
   wardenVow: 'warnWardenVow',
+  swell: 'warnSwell',
+  dart: 'warnDart',
+  tail: 'warnTail',
+  bite: 'warnBite',
+  fan: 'warnFan',
+  houndLeap: 'warnHoundLeap',
+  snap: 'warnSnap',
+  slam: 'warnSlagSlam',
+  lump: 'warnLump',
+  slagWhirl: 'warnSlagWhirl',
+  kindle: 'warnKindle',
+  raise: 'warnRaise',
+  emberRing: 'warnEmberRing',
+  colossusSlam: 'warnColossusSlam',
+  colossusSlamAgain: 'warnColossusSlamAgain',
+  colossusSwipe: 'warnColossusSwipe',
+  colossusSwipeBack: 'warnColossusSwipeBack',
+  colossusClap: 'warnColossusClap',
+  colossusRain: 'warnColossusRain',
+  colossusSpit: 'warnColossusSpit',
+  colossusWall: 'warnColossusWall',
+  colossusTide: 'warnColossusTide',
+  colossusNova: 'warnColossusNova',
+  colossusCry: 'warnColossusCry',
 };
 const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   leap: ['leap'],
@@ -139,11 +163,41 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   wardenLeapAgain: ['wardenJump', { pitch: 1.12, gain: 0.9 }],
   wardenDance: ['wardenDance'],
   wardenVow: ['wardenVow'],
+  dart: ['dartRun'],
+  tail: ['swingBig', { pitch: 1.05, gain: 0.9 }],
+  bite: ['jawsShut'],
+  fan: ['fanThrown'],
+  houndLeap: ['leap', { pitch: 0.86, gain: 1.2 }],
+  snap: ['jawsShut', { pitch: 1.15 }],
+  slam: ['slagSlam'],
+  lump: ['lumpThrown'],
+  slagWhirl: ['swingHuge', { pitch: 0.7, gain: 1.1 }],
+  kindle: ['kindled'],
+  raise: ['kindled', { pitch: 0.7, gain: 1.2 }],
+  emberRing: ['emberBlast'],
+  colossusSlam: ['handFalls'],
+  colossusSlamAgain: ['handFalls', { pitch: 1.1 }],
+  colossusSwipe: ['handSweeps'],
+  colossusSwipeBack: ['handSweeps', { pitch: 1.08 }],
+  colossusClap: ['handFalls', { pitch: 1.2 }],
+  colossusRain: ['spitsFire', { pitch: 0.82, gain: 0.8 }],
+  colossusSpit: ['spitsFire'],
+  colossusWall: ['colossusCries', { pitch: 1.15, gain: 0.5 }],
+  colossusTide: ['handLands', { pitch: 0.8 }],
+  colossusCry: ['colossusCries'],
 };
+/** The voices of these belong to what they set free. */
+const SILENT: ReadonlySet<string> = new Set(['blowUp', 'swell', 'colossusNova']);
 type BossEvent = Extract<SimEvent, { type: 'boss' }>['event'];
 const BOSS_CUE: Readonly<Record<string, Readonly<Record<BossEvent, SoundName>>>> = {
   foreman: { start: 'bossStart', phase: 'bossPhase', cart: 'cartHit', won: 'bossFalls' },
   warden: { start: 'wardenStart', phase: 'bossPhase', cart: 'cartHit', won: 'wardenFalls' },
+  flameColossus: {
+    start: 'colossusStart',
+    phase: 'colossusCries',
+    cart: 'colossusDrops',
+    won: 'colossusFalls',
+  },
 };
 const DROP: Readonly<Record<Rarity, SoundName>> = {
   common: 'dropCommon',
@@ -154,9 +208,21 @@ const DROP: Readonly<Record<Rarity, SoundName>> = {
 };
 const ELEMENT = { frost: 'chill', fire: 'ignite', poison: 'venom', shadow: 'shadowMark' } as const;
 
-const SMALL: ReadonlySet<EnemyKind> = new Set(['rat', 'fuseRat', 'crawler', 'frostling', 'frostSpider']);
+const SMALL: ReadonlySet<EnemyKind> = new Set([
+  'rat',
+  'fuseRat',
+  'crawler',
+  'frostling',
+  'frostSpider',
+  'magmaTick',
+]);
 /** How deep somebody is when they climb out of the ground, and when they call. */
-const DEPTH: Readonly<Partial<Record<EnemyKind, number>>> = { guard: 0.76, lantern: 1.15, iceGolem: 0.62 };
+const DEPTH: Readonly<Partial<Record<EnemyKind, number>>> = {
+  guard: 0.76,
+  lantern: 1.15,
+  iceGolem: 0.62,
+  lavaGolem: 0.55,
+};
 const VOICE: Readonly<Partial<Record<EnemyKind, number>>> = {
   guard: 0.65,
   lantern: 1.3,
@@ -164,6 +230,11 @@ const VOICE: Readonly<Partial<Record<EnemyKind, number>>> = {
   iceHunter: 1.12,
   iceGolem: 0.5,
   frostWraith: 1.6,
+  salamander: 0.9,
+  fireDemon: 1.35,
+  ashHound: 0.78,
+  lavaGolem: 0.45,
+  cinderPriest: 1.06,
 };
 
 /** How deep somebody's breath sounds before they speak. */
@@ -189,6 +260,10 @@ export function react(out: Player, e: SimEvent, world: World): void {
       }
       out.play('quake', { x: e.x, pitch: e.heavy ? 0.9 : 1.15, gain: e.heavy ? 1 : 0.65 });
       out.push(e.heavy ? 0.6 : 0.3, 0.35);
+      break;
+    case 'whirl':
+      // Both heads pass by, a little higher and quicker with every round.
+      out.play('whirl', { x: e.x, pitch: 0.92 + Math.min(8, e.half) * 0.02 });
       break;
     case 'throwBlade':
       out.play('throwBlade', { x: e.x });
@@ -288,6 +363,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       if (e.kind === 'bat' || e.kind === 'frostWraith') out.play('swoop', { x: e.x, pitch: 0.8 });
       else if (SMALL.has(e.kind)) out.play('digSmall', { x: e.x });
       else out.play('dig', { x: e.x, pitch: DEPTH[e.kind] ?? 1 });
+      if (ENEMIES[e.kind].hot) out.play('fireLives', { x: e.x, gain: 0.8 });
       if (ENEMIES[e.kind].cold) out.play('iceCrack', { x: e.x, pitch: 0.7, gain: 0.8 });
       break;
     case 'windup':
@@ -295,13 +371,13 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.push(isBoss(e.kind) ? 0.5 : 0.35, 0.3);
       break;
     case 'strike': {
-      // The explosion has its own voice.
-      if (e.attack === 'blowUp') break;
+      if (SILENT.has(e.attack)) break;
       const [name, options] = STRIKE[e.attack] ?? ['swingBig'];
       out.play(name, { x: e.x, ...options });
       break;
     }
     case 'land':
+      if (e.kind === 'colossusHand') break;
       if (e.kind === 'foreman') out.play('bossSlam', { x: e.x, pitch: 0.86 });
       else if (e.kind === 'frostWarden') out.play('golemPound', { x: e.x, pitch: 1.1 });
       else out.play('land', { x: e.x, pitch: 1.1 - Math.min(0.4, e.radius * 0.1) });
@@ -338,6 +414,8 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.push(0.8, 3);
       break;
     case 'stagger':
+      // Its fall has a sound of its own.
+      if (e.kind === 'flameColossus') break;
       if (e.kind === 'foreman') out.play('bossDazed', { x: e.x });
       else if (e.kind === 'frostWarden') out.play('wardenDazed', { x: e.x });
       else if (!SMALL.has(e.kind) && e.kind !== 'bat')
@@ -396,6 +474,11 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('fuse', { x: e.x, gain: 1.5, pitch: 1.25 });
       break;
     case 'blast':
+      if (e.kind === 'magma') {
+        out.play('tickBursts', { x: e.x });
+        out.push(0.35, 0.25);
+        break;
+      }
       out.play('blast', { x: e.x, pitch: e.kind === 'keg' ? 0.85 : 1.1, gain: e.kind === 'keg' ? 1 : 0.8 });
       out.push(0.8, 0.5);
       break;
@@ -430,7 +513,11 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('wardBreak', { x: e.x, pitch: 0.85 });
       break;
     case 'shotEnd':
-      out.play('icicleBreak', { x: e.x, gain: e.broken ? 1.3 : 0.8, pitch: e.broken ? 1.15 : 1 });
+      out.play(e.fire ? 'fireballEnds' : 'icicleBreak', {
+        x: e.x,
+        gain: e.broken ? 1.3 : 0.8,
+        pitch: e.broken ? 1.15 : 1,
+      });
       break;
     case 'webLands':
       out.play('webLands', { x: e.x });
@@ -457,6 +544,92 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'skip':
       out.play('leap', { x: e.x, pitch: 1.3, gain: 0.6 });
+      break;
+
+    case 'scorch':
+      out.play('scorch', { x: e.x, gain: e.from === 'burn' ? 0.6 : 1 });
+      break;
+    case 'heroBurns':
+      out.play('clothesBurn', { x: e.x });
+      break;
+    case 'heroDoused':
+      out.play('clothesOut', { x: e.x });
+      break;
+    case 'lavaHiss':
+      out.play('lavaHiss', { x: e.x, gain: e.enemy ? 0.8 : 1 });
+      break;
+    case 'fire':
+      if (!e.pool) out.play('fireLives', { x: e.x, gain: e.own ? 0.7 : 0.45 });
+      break;
+    case 'jet':
+      out.play(e.phase === 'warn' ? 'jetWarn' : 'jetBlow', { x: e.x });
+      break;
+    case 'geyser':
+      out.play(e.phase === 'warn' ? 'geyserWarn' : 'geyserBlow', { x: e.x });
+      if (e.phase === 'blow') out.push(0.4, 0.4);
+      break;
+    case 'slab':
+      out.play(e.phase === 'crack' ? 'slabCracks' : e.phase === 'sink' ? 'slabSinks' : 'slabRises', {
+        x: e.x,
+      });
+      break;
+    case 'lumpLands':
+      out.play('lumpLands', { x: e.x });
+      break;
+    case 'tickLit':
+      out.play('warnSwell', { x: e.x, pitch: 1.25, gain: 0.8 });
+      break;
+    case 'blink':
+      out.play('blinkAway', { x: e.x });
+      out.play('blinkAway', { x: e.toX, pitch: 0.8, delay: e.duration });
+      break;
+    case 'kindle':
+      if (e.up) out.play('kindled', { x: e.x, pitch: 1.1, gain: 0.7 });
+      break;
+    case 'raised':
+      out.play('raised', { x: e.x });
+      out.push(0.5, 0.6);
+      break;
+    case 'core':
+      out.play(e.weak ? 'coreHit' : 'shellHit', { x: e.x });
+      break;
+    case 'charge':
+      out.play('bladeGlows', { x: e.x, pitch: 0.84 + e.step * 0.16, gain: 0.7 + e.step * 0.15 });
+      break;
+    case 'emberBurst':
+      out.play('emberBlast', { x: e.x, gain: 0.6 + Math.min(0.4, e.count * 0.05) });
+      break;
+    case 'smelt':
+      out.play('smelt', { x: e.x });
+      break;
+    case 'slag':
+      out.play(e.up ? 'slagGrows' : 'plateBreaks', { x: e.x });
+      break;
+    case 'hand':
+      if (e.phase === 'lift') out.play('handLifts', { x: e.x });
+      else {
+        out.play(e.job === 'clap' ? 'handsMeet' : 'handLands', {
+          x: e.x,
+          gain: e.job === 'swipe' ? 0.5 : 1,
+          pitch: e.job === 'swipe' ? 1.25 : 1,
+        });
+        out.push(0.6, 0.4);
+      }
+      break;
+    case 'tide':
+      out.play(e.phase === 'warn' ? 'lakeSwells' : e.phase === 'rise' ? 'lakeRises' : 'lakeFalls');
+      if (e.phase !== 'ebb') out.push(0.5, 1);
+      break;
+    case 'fireWall':
+      out.play('wallBurns', { x: e.x, delay: Math.max(0, e.duration - 0.2) });
+      break;
+    case 'nova':
+      out.play('novaBursts', { x: e.x });
+      out.push(0.9, 1.4);
+      break;
+    case 'coreOut':
+      out.play('coreGoesOut', { x: e.x, pitch: 0.92 + (3 - e.left) * 0.06 });
+      out.push(0.7, 1);
       break;
 
     case 'notice':
@@ -564,6 +737,8 @@ function swing(out: Player, e: Extract<SimEvent, { type: 'swing' }>): void {
   else if (attack.startsWith('spear'))
     out.play(heavy ? 'swingHuge' : 'stab', { x, pitch: heavy ? 1.2 : 0.86 });
   else if (attack.startsWith('great')) out.play('swingHuge', { x, pitch: heavy ? 0.8 : 1 });
+  else if (attack === 'twinWhirl') out.play('swingHuge', { x, pitch: 0.95 });
+  else if (attack.startsWith('twin')) out.play('swingBig', { x, pitch: attack === 'twin4' ? 0.78 : 0.94 });
   else if (attack.startsWith('hammer')) out.play('swingHuge', { x, pitch: heavy ? 0.72 : 0.88 });
   else
     out.play(e.weight === 'light' ? 'swing' : 'swingBig', {
