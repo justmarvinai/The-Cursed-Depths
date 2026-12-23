@@ -1,45 +1,19 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Bot } from '../../src/app/bot.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
-import { openOldMine } from '../../src/sim/realm/oldMine.ts';
-import { newRun, type RunState } from '../../src/sim/realm/state.ts';
-import { STEP, World } from '../../src/sim/world.ts';
-import { ROUTE, Traveller } from './journey.ts';
+import type { RunState } from '../../src/sim/realm/state.ts';
+import { STEP } from '../../src/sim/world.ts';
+import { heroAt, load } from './heroes.ts';
 import { Style, type StyleName } from './styles.ts';
 
 /**
  * How hard is the boss? Travellers collect their equipment in the mine, then fight him again and again.
- * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [new]
+ * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [layer] [new]
  */
 const skills = (process.argv[2] ?? '0.2,0.5,0.8').split(',').map(Number);
 const fights = Number(process.argv[3] ?? 4);
+const only = process.env.HEROES;
 const STYLES: readonly StyleName[] = ['sword', 'juggernaut', 'shadow', 'lancer'];
-const CACHE = 'node_modules/.cache/cursed-heroes.json';
-
-const { map, field } = openOldMine();
-
-/** Heroes as they arrive at the last fire. Walking there takes a while, so it is remembered. */
-function heroes(): Record<string, RunState> {
-  if (existsSync(CACHE) && process.argv[4] !== 'new') return JSON.parse(readFileSync(CACHE, 'utf8'));
-  const out: Record<string, RunState> = {};
-  for (const name of STYLES)
-    for (const seed of [1, 2]) {
-      const world = new World(seed, map, field, newRun(seed, false, 'camp-adit', map.start[0], map.start[1]));
-      const style = new Style(name);
-      const t = new Traveller(world, 0.5, seed, style);
-      for (const goal of ROUTE) {
-        t.visit(goal, 1500);
-        if (goal.startsWith('camp')) t.spend();
-        if (world.player.gold > 150) style.shop(world);
-        if (goal === 'camp-foreman') break;
-      }
-      const run = world.realm?.snapshot(world);
-      if (run) out[`${name}/${seed}`] = run;
-    }
-  mkdirSync('node_modules/.cache', { recursive: true });
-  writeFileSync(CACHE, JSON.stringify(out));
-  return out;
-}
+const layer = Number(process.argv[4] ?? 1);
 
 interface Result {
   won: boolean;
@@ -51,8 +25,8 @@ interface Result {
   pillars: number;
 }
 
-function fight(run: RunState, skill: number, seed: number): Result {
-  const world = new World(seed, map, field, structuredClone({ ...run, seed, bosses: {} }));
+function fight(name: string, run: RunState, skill: number, seed: number): Result {
+  const world = load({ ...run, bosses: {} }, seed);
   const p = world.player;
   const boss = world.realm?.bosses[0];
   if (!boss) throw new Error('no boss');
@@ -60,7 +34,7 @@ function fight(run: RunState, skill: number, seed: number): Result {
   p.place((x0 + x1) / 2, z1 - 0.6);
   p.health = p.maxHealth;
   const bot = new Bot(skill, seed);
-  bot.heavies = 0.12;
+  bot.heavies = new Style((name.split('/')[0] ?? 'sword') as StyleName).heavies;
   const out: Result = { won: false, time: 0, left: 1, phase: 0, hits: {}, carts: 0, pillars: 0 };
   let last = '';
   while (out.time < 400 && !boss.record.won && p.state !== 'dead') {
@@ -68,7 +42,9 @@ function fight(run: RunState, skill: number, seed: number): Result {
     out.time += STEP;
     out.left = Math.min(out.left, p.health / p.maxHealth);
     for (const e of world.drainEvents()) {
-      if (e.type === 'strike' && e.kind === 'foreman') last = e.attack;
+      if (e.type === 'strike' && e.kind === boss.spot.kind) last = e.attack;
+      if (e.type === 'shotEnd') last = 'splinter';
+      if (e.type === 'iceBurst') last = 'spikes';
       if (e.type === 'rockFall') last = 'rock';
       if (e.type === 'cartHit') last = 'cart';
       if (e.type === 'playerHurt') {
@@ -84,8 +60,9 @@ function fight(run: RunState, skill: number, seed: number): Result {
   return out;
 }
 
-const only = process.env.HEROES;
-const list = Object.entries(heroes()).filter(([name]) => !only || new RegExp(only).test(name));
+const list = STYLES.flatMap((name) => [1, 2].map((seed) => [name, seed] as const))
+  .filter(([name, seed]) => !only || new RegExp(only).test(`${name}/${seed}`))
+  .map(([name, seed]) => [`${name}/${seed}`, heroAt(name, seed, layer, process.argv[5] === 'new')] as const);
 for (const skill of skills) {
   const hits: Record<string, number[]> = {};
   let won = 0;
@@ -97,7 +74,7 @@ for (const skill of skills) {
   for (const [name, run] of list) {
     const row: string[] = [];
     for (let i = 0; i < fights; i++) {
-      const r = fight(run, skill, 100 + i);
+      const r = fight(name, run, skill, 100 + i);
       all++;
       carts += r.carts;
       pillars += r.pillars;

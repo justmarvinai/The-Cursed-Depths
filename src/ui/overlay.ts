@@ -50,6 +50,7 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   iceGolem: { bar: 3.25, number: 2.8, width: 5.2 },
   frostWraith: { bar: 2.75, number: 2.3, width: 3.4 },
   foreman: { bar: 3.6, number: 3, width: 6 },
+  frostWarden: { bar: 3.3, number: 2.7, width: 6 },
 };
 
 interface TagSlot {

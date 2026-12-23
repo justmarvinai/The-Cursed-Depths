@@ -163,8 +163,10 @@ export type SimEvent =
       duration: number;
     }
   | { type: 'webLands'; web: number; x: number; z: number }
-  | { type: 'iceWarn'; nova: number; x: number; z: number; radius: number; duration: number }
-  | { type: 'iceBurst'; x: number; z: number; radius: number }
+  | { type: 'iceWarn'; nova: number; x: number; z: number; radius: number; duration: number; spikes: boolean }
+  | { type: 'bareIce'; x: number; z: number }
+  | { type: 'gale'; x: number; z: number; angle: number; duration: number }
+  | { type: 'iceBurst'; x: number; z: number; radius: number; spikes: boolean }
   | {
       type: 'vent';
       vent: number;
@@ -198,6 +200,7 @@ export type SimEvent =
   | { type: 'ring'; x: number; z: number }
   | { type: 'shockEnd'; shock: number; x: number; z: number; big: boolean }
   | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
+  | { type: 'pillarWorn'; pillar: number; x: number; z: number }
   | { type: 'graveSeal'; boss: string; x: number; z: number }
   // The open world
   | { type: 'notice'; enemy: number; kind: EnemyKind; x: number; z: number; first: boolean }

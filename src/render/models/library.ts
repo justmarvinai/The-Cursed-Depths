@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { UNIQUES } from '../../content/items/uniques.ts';
 import { decodeModel } from '../../shared/modelFormat.ts';
 import { markShadowRange } from './shadowRange.ts';
 
@@ -13,7 +14,8 @@ export interface LoadedModel {
 }
 
 /** The first download holds only what the first layer needs. The rest follows while somebody plays. */
-const layerOf = (name: string): number => (/^frost/.test(name) ? 2 : 1);
+const layerOf = (name: string): number =>
+  UNIQUES.find((u) => u.id === name)?.layer ?? (/^frost/.test(name) ? 2 : 1);
 
 /** Loads the baked models once and hands out their geometry. */
 export class ModelLibrary {

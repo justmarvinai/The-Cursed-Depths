@@ -534,7 +534,7 @@ export class Player {
       world.emit({ type: 'guardian', x: this.x, z: this.z, angle });
       return false;
     }
-    const share = reductionOf(this.stats, world.floor, this.health / this.maxHealth, cause.element ?? null);
+    const share = reductionOf(this.stats, world.depth, this.health / this.maxHealth, cause.element ?? null);
     const dealt = Math.max(1, Math.round(amount * (1 - share)));
     if (!world.cheats.godMode) this.health = Math.max(0, this.health - dealt);
     const killed = this.health <= 0;

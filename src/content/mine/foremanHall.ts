@@ -1,3 +1,4 @@
+import { PILLAR } from '../foreman.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
 import { across, box, gateFrame, oval, type PlacePlan, way } from '../world/plan.ts';
 
@@ -105,6 +106,7 @@ export const foremanHall: PlacePlan = {
       turn: across(-0.1, -1),
       hall: [HALL.x - HALL.w + 0.5, HALL.z - HALL.d, HALL.x + HALL.w - 0.5, 1.7],
       bars: [[HALL.x, 3.9, 0]],
+      girth: PILLAR,
       pillars: [
         [HALL.x - 6, -8.7],
         [HALL.x + 6, -8.7],

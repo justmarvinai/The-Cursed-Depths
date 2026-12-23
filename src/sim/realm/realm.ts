@@ -1,6 +1,5 @@
 import { PLAYER } from '../../content/balance.ts';
 import { CHAMPION, type ChampionId } from '../../content/champions.ts';
-import { BOSS } from '../../content/foreman.ts';
 import { POTION } from '../../content/hazards.ts';
 import { TRADER } from '../../content/items/loot.ts';
 import type { BaseId } from '../../content/items/types.ts';
@@ -27,6 +26,7 @@ import {
   LAYERS,
   LEVER,
   PACK,
+  STEPS,
   UPGRADES,
   type Upgrade,
 } from '../../content/realm.ts';
@@ -132,6 +132,7 @@ export class Realm {
   night: number;
   deaths: number;
   finished: boolean;
+  readonly layer: number;
   /** Has talked to the trader since the game was loaded. He greets only once. */
   private dealt = false;
   /** Last place where nobody was after the player. Loading continues here. */
@@ -162,6 +163,7 @@ export class Realm {
     this.camp = run.camp;
     this.night = run.night;
     this.deaths = run.deaths;
+    this.layer = world.layer;
     this.finished = run.finished;
     this.safeX = run.x;
     this.safeZ = run.z;
@@ -577,7 +579,8 @@ export class Realm {
   }
 
   price(upgrade: Upgrade): number | null {
-    return UPGRADES[upgrade].price[this.upgrades[upgrade]] ?? null;
+    const step = this.upgrades[upgrade];
+    return step < STEPS * this.layer ? (UPGRADES[upgrade].price[step] ?? null) : null;
   }
 
   buy(world: World, upgrade: Upgrade): boolean {
@@ -738,13 +741,13 @@ export class Realm {
   }
 
   /** So much gold that it falls in several heaps. */
-  shower(world: World, x: number, z: number): void {
+  shower(world: World, x: number, z: number, gold: number): void {
     const heaps = 9;
     for (let i = 0; i < heaps; i++) {
       const a = (i / heaps) * Math.PI * 2;
       const at = { x: x + Math.sin(a) * 2.3, z: z + Math.cos(a) * 2.3 };
       world.field.resolve(at, 0.4);
-      const amount = Math.round((BOSS.gold / heaps) * world.player.stats.goldFound);
+      const amount = Math.round((gold / heaps) * world.player.stats.goldFound);
       this.coins.push({ id: this.nextCoin++, x: at.x, z: at.z, amount, t: -0.3 });
       world.emit({ type: 'coins', x: at.x, z: at.z, amount });
     }

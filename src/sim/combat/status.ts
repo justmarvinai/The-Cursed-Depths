@@ -1,4 +1,4 @@
-import { BOSS } from '../../content/foreman.ts';
+import { planOf } from '../../content/bosses.ts';
 import { type Element, STATUS } from '../../content/hazards.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
@@ -40,7 +40,7 @@ export class StatusSet {
         this.chill +=
           STATUS.frost.perHit *
           Math.min(2.5, weight) *
-          (e.def.role === 'boss' ? BOSS.chill : 1) *
+          (e.def.role === 'boss' ? planOf(e.def.kind).chill : 1) *
           (e.def.cold ? STATUS.cold.chill : 1);
         if (this.chill >= 1) {
           this.chill = 0;

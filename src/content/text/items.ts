@@ -165,6 +165,47 @@ export const ITEM_TEXT = {
       effect: 'Explosions do nothing to you. Finishers leave a small charge.',
       story: 'Do not ask what happened to the shirt.',
     },
+    'wardens-vigil': {
+      name: 'Warden’s Vigil',
+      effect: 'Heavy attacks send a row of ice through the ground ahead.',
+      story: 'She never let go of it. Not to eat, not to sleep, not to die.',
+    },
+    winterheart: {
+      name: 'Winterheart',
+      effect: 'The cold cannot freeze you. It freezes everybody around you instead, every 12 seconds.',
+      story: 'It beats. Slowly, about once each winter.',
+    },
+    'lunds-cleats': {
+      name: 'Lund’s Cleats',
+      effect: 'You never slip on ice, and frost cannot slow you down.',
+      story: 'The only pair of the expedition that came back. Without Lund.',
+    },
+    'pale-gloves': {
+      name: 'Pale Gloves',
+      effect: 'Enemies that die cold burst into ice and hurt everybody next to them.',
+      story: 'Four fingers on the left hand. The fifth hole is sewn shut from the inside.',
+    },
+    'halvars-avalanche': {
+      name: 'Halvar’s Avalanche',
+      effect: 'Deals 35% more damage to enemies that are dazed or frozen.',
+      story: 'First the silence. Then the mountain.',
+    },
+    'ember-flask': {
+      name: 'Ember Flask',
+      effect: 'Drinking a potion sets everybody around you on fire and drives out the cold.',
+      story: 'Somebody carried the last fire of the camp in it, for nine days.',
+    },
+    silkwalkers: {
+      name: 'Silkwalkers',
+      effect: 'Webs and mire do not hold you. Whoever you dash past is chilled.',
+      story: 'Woven by something with eight hands and a lot of time.',
+    },
+    'colossus-plate': {
+      name: 'Colossus Plate',
+      effect:
+        'Whoever hits you is chilled. Every 15 seconds ice grows on it and takes half of the next blow.',
+      story: 'It was not made for a person.',
+    },
   } satisfies Record<UniqueId, { name: string; effect: string; story: string }>,
   itemLevel: (level: number): string => `Level ${level}`,
   damagePerHit: 'Damage per hit',
@@ -234,7 +275,7 @@ export const ITEM_TEXT = {
       '“How I got in? The mole knows. I only follow.”',
       '“Everything here belonged to somebody. Now it belongs to me.”',
       '“Buy the good one. You will not find me here again.”',
-      '“Fair prices. The other shops in this mine have closed.”',
+      '“Fair prices. The other shops down here have closed.”',
       '“Do not feed the mole. It bites, then it sulks.”',
     ],
     goods: 'On the cart',

@@ -159,6 +159,7 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
         hall: [b.hall[0] + p.x, b.hall[1] + p.z, b.hall[2] + p.x, b.hall[3] + p.z] as const,
         bars: b.bars.map(([x, z, turn]) => [x + p.x, z + p.z, turn] as const),
         pillars: spots(b.pillars, p.x, p.z),
+        ...(b.snow && { snow: [b.snow[0] + p.x, b.snow[1] + p.z, b.snow[2], b.snow[3]] as const }),
       })),
     ),
     exit,

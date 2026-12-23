@@ -13,6 +13,7 @@ import {
 } from './humanEnemy.ts';
 import { RatActor } from './ratActor.ts';
 import { SpiderActor } from './spiderActor.ts';
+import { WardenActor } from './wardenActor.ts';
 
 /** Where effects belong on a body: middle, top and how big everything is compared to a miner. */
 export const BODY: Record<EnemyKind, { middle: number; top: number; size: number }> = {
@@ -33,6 +34,7 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   iceGolem: { middle: 1.6, top: 2.8, size: 1.7 },
   frostWraith: { middle: 1.4, top: 2.2, size: 1 },
   foreman: { middle: 1.9, top: 3.2, size: 2 },
+  frostWarden: { middle: 1.7, top: 2.9, size: 1.7 },
 };
 
 export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail: THREE.Texture): EnemyActor {
@@ -59,6 +61,8 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
       return new LanternBearerActor(library, detail);
     case 'foreman':
       return new ForemanActor(library, detail);
+    case 'frostWarden':
+      return new WardenActor(library, detail);
     default:
       return new HumanEnemyActor(kind, library, detail);
   }

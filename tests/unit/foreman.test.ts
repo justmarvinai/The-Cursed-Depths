@@ -7,7 +7,7 @@ import { slotOf, WORN_SLOTS } from '../../src/content/items/types.ts';
 import { Rng } from '../../src/shared/rng.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
-import type { Foreman } from '../../src/sim/entities/foreman.ts';
+import { Foreman } from '../../src/sim/entities/foreman.ts';
 import { rollItem } from '../../src/sim/items/roll.ts';
 import type { BossFight } from '../../src/sim/realm/bossFight.ts';
 import { openOldMine } from '../../src/sim/realm/oldMine.ts';
@@ -46,7 +46,7 @@ function hall(seed = 3, run: Partial<RunState> = {}): Hall {
       const [x0, , x1, z1] = fight.spot.hall;
       w.player.place((x0 + x1) / 2, z1 - 1);
       steps(BOSS.intro + 0.1);
-      if (!fight.body) throw new Error('nobody there');
+      if (!(fight.body instanceof Foreman)) throw new Error('nobody there');
       return fight.body;
     },
   };

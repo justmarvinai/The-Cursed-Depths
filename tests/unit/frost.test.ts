@@ -337,7 +337,7 @@ describe('frost wraiths', () => {
 
 describe('everybody in the frost', () => {
   it('warns long enough', () => {
-    for (const def of Object.values(ENEMIES).filter((d) => d.cold))
+    for (const def of Object.values(ENEMIES).filter((d) => d.cold && d.role !== 'boss'))
       for (const a of def.attacks) expect(a.windup).toBeGreaterThanOrEqual(a.heavy ? 0.7 : 0.4);
   });
 

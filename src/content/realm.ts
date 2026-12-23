@@ -74,12 +74,19 @@ export const AMBUSH = {
   most: 11,
 } as const;
 
-/** What gold buys at a camp. Prices of the steps, and what each step gives. */
+/** What gold buys at a camp: prices of the steps, and what each step gives. Every layer adds five. */
 export const UPGRADES = {
-  blade: { price: [40, 80, 140, 220, 320], step: 0.06 },
-  armour: { price: [40, 80, 140, 220, 320], step: 0.05 },
+  blade: { price: [40, 80, 140, 220, 320, 420, 560, 720, 900, 1100], step: [0.06, 0.06] },
+  armour: { price: [40, 80, 140, 220, 320, 420, 560, 720, 900, 1100], step: [0.05, 0.025] },
 } as const;
 export type Upgrade = keyof typeof UPGRADES;
+export const STEPS = 5;
+/** What so many steps give together. */
+export const upgradeGain = (upgrade: Upgrade, steps: number): number =>
+  UPGRADES[upgrade].step.reduce<number>(
+    (sum, gain, i) => sum + gain * Math.max(0, Math.min(STEPS, steps - i * STEPS)),
+    0,
+  );
 
 /** Explored ground is remembered in squares of this size. */
 export const FOG = { cell: 3, reach: 13 } as const;

@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
+import { BOSS_PLANS } from '../content/bosses.ts';
 import { CHAMPION, type ChampionId } from '../content/champions.ts';
-import { BOSS } from '../content/foreman.ts';
 import { POTION } from '../content/hazards.ts';
 import type { Rarity } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
@@ -243,7 +243,7 @@ function BossBar() {
   const open = useUi((s) => s.hud.bossOpen);
   if (!boss) return null;
   const champion = boss in TEXT.champion ? TEXT.champion[boss as ChampionId] : null;
-  const name = champion?.name ?? TEXT.enemy.foreman;
+  const name = champion?.name ?? TEXT.bosses[boss]?.name ?? '';
   return (
     <div key={boss} className={`${css.boss} ${champion ? css.champion : ''} ${open ? css.bossOpen : ''}`}>
       <h2>
@@ -263,7 +263,12 @@ function BossBar() {
           <i className={css.lag} />
           <i className={css.blood} />
         </span>
-        {(champion ? CHAMPION.calls : BOSS.phases).map((at) => (
+        {(champion
+          ? CHAMPION.calls
+          : boss === 'warden'
+            ? BOSS_PLANS.frostWarden.phases
+            : BOSS_PLANS.foreman.phases
+        ).map((at) => (
           <b key={at} className={share <= at ? css.past : ''} style={{ left: `${at * 100}%` }} />
         ))}
       </div>

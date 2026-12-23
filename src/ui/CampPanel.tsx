@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import type { Game } from '../app/game.ts';
-import { UPGRADES, type Upgrade } from '../content/realm.ts';
+import { STEPS, UPGRADES, type Upgrade, upgradeGain } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { ALL_CAMPS } from '../sim/realm/layers.ts';
 import { Art } from './art.tsx';
@@ -25,14 +25,18 @@ function Craft({ game, upgrade, name, gain }: { game: Game; upgrade: Upgrade; na
     >
       <b>{name}</b>
       <span className={css.steps}>
-        {UPGRADES[upgrade].price.map((p, i) => (
+        {UPGRADES[upgrade].price.slice(0, STEPS * realm.layer).map((p, i) => (
           <i key={p} className={i < step ? css.taken : ''} />
         ))}
       </span>
       <small>{gain}</small>
       <span className={css.price}>
         {price === null ? (
-          TEXT.camp.done
+          UPGRADES[upgrade].price[step] === undefined ? (
+            TEXT.camp.done
+          ) : (
+            TEXT.camp.deeper
+          )
         ) : (
           <>
             <Art name="coin" />
@@ -58,7 +62,11 @@ export function CampPanel({ game }: { game: Game }) {
   const lit = new Set(realm.fires);
   const fires = ALL_CAMPS.filter((c) => lit.has(c.id));
   const layers = [...new Set(fires.map((c) => c.layer))];
-  const percent = (upgrade: Upgrade): number => Math.round(UPGRADES[upgrade].step * 100);
+  /** What the next step adds. */
+  const percent = (upgrade: Upgrade): number => {
+    const step = Math.min(realm.upgrades[upgrade], UPGRADES[upgrade].price.length - 1);
+    return Math.round((upgradeGain(upgrade, step + 1) - upgradeGain(upgrade, step)) * 1000) / 10;
+  };
   return (
     <div className={`${ui.screen} ${css.camp}`} ref={ref}>
       <Panel title={TEXT.camps[realm.camp] ?? ''} className={css.campPanel}>

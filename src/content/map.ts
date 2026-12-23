@@ -1,5 +1,5 @@
 import type { ChampionId } from './champions.ts';
-import type { EnemyKind } from './enemies.ts';
+import type { BossKind, EnemyKind } from './enemies.ts';
 import type { Rarity, Slot } from './items/types.ts';
 import type { PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 
@@ -114,14 +114,17 @@ export interface AmbushSpot extends Marked {
 
 /** The hall of a boss. The fight begins as soon as the player stands in it. */
 export interface BossSpot extends Marked {
-  kind: EnemyKind;
+  kind: BossKind;
   /** Where he looks while he waits. */
   turn: number;
   /** Left, top, right and bottom edge. */
   hall: readonly [number, number, number, number];
   bars: readonly (readonly [number, number, number])[];
-  /** Wooden pillars that carry the ceiling. */
+  /** Pillars that carry the ceiling, and half of their width. */
   pillars: readonly Spot[];
+  girth: number;
+  /** Snow lies on the ice until the storm blows it away: middle and half size. */
+  snow?: readonly [number, number, number, number];
 }
 
 /** Everything the player can explore. Practice rooms leave this out. */

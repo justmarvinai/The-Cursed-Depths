@@ -4,7 +4,7 @@ export type MineKind =
   'rat' | 'miner' | 'bat' | 'powder' | 'guard' | 'lantern' | 'fuseRat' | 'driller' | 'dowser' | 'crawler';
 export type FrostKind =
   'frostling' | 'frozenMiner' | 'frostSpider' | 'iceHunter' | 'iceGolem' | 'frostWraith';
-export type BossKind = 'foreman';
+export type BossKind = 'foreman' | 'frostWarden';
 export type EnemyKind = MineKind | FrostKind | BossKind;
 export type EnemyRole = 'swarm' | 'melee' | 'assassin' | 'ranged' | 'defender' | 'support' | 'boss';
 
@@ -41,7 +41,9 @@ export interface EnemyAttack {
     /** Hits the ground: the blow itself, and lines of ice that run away from it. */
     | 'pound'
     /** Puts ice around a friend. */
-    | 'ward';
+    | 'ward'
+    /** A line of cold that sweeps through the room. */
+    | 'beam';
   windup: number;
   active: number;
   recovery: number;

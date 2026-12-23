@@ -1,16 +1,10 @@
 import { PLAYER } from '../../content/balance.ts';
 import { BOSS } from '../../content/foreman.ts';
+import type { ShockShape } from '../../content/frost.ts';
 import { angleOf, dirX, dirZ } from '../../shared/math.ts';
 import type { World } from '../world.ts';
 
 /** The ground breaks open in a line that runs away from whoever hit it. */
-export interface ShockShape {
-  /** Half of the width. */
-  half: number;
-  length: number;
-  speed: number;
-}
-
 export interface Shock {
   id: number;
   x: number;

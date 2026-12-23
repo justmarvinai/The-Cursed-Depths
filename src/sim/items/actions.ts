@@ -125,7 +125,7 @@ export function statsWith(world: World, slot: WornSlot, item: Item | null): Stat
 
 /** Damage times toughness grows with this piece on. Marks good finds. */
 export function isBetter(world: World, item: Item): boolean {
-  const worth = (s: Stats): number => strengthOf(s) * toughnessOf(s, world.floor);
+  const worth = (s: Stats): number => strengthOf(s) * toughnessOf(s, world.depth);
   const then = statsWith(world, world.player.gear.placeFor(item), item);
   return worth(then) > worth(world.player.stats) * 1.01;
 }

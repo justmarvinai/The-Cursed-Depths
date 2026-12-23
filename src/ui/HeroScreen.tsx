@@ -123,7 +123,7 @@ const more = (v: number): string => `${v >= 1 ? '+' : '−'}${percent(v - 1)}`;
 
 function Sheet({ game, preview }: { game: Game; preview: Stats | null }) {
   const { sheet } = TEXT.item;
-  const { floor, player } = game.world;
+  const { depth, player } = game.world;
   const now = player.stats;
   const row = (name: string, of: (s: Stats) => number, write: (v: number) => string): ReactNode => (
     <Value key={name} name={name} now={of(now)} {...(preview && { next: of(preview) })} write={write} />
@@ -137,7 +137,7 @@ function Sheet({ game, preview }: { game: Game; preview: Stats | null }) {
       {row(sheet.critDamage, (s) => s.critDamage, more)}
       {row(sheet.health, (s) => s.maxHealth, whole)}
       {row(sheet.armour, (s) => s.armour, whole)}
-      {row(sheet.reduction, (s) => reductionOf(s, floor), percent)}
+      {row(sheet.reduction, (s) => reductionOf(s, depth), percent)}
       {row(sheet.moveSpeed, (s) => s.moveSpeed, more)}
       {row(sheet.dash, (s) => s.dashCooldown, sheet.seconds)}
     </dl>

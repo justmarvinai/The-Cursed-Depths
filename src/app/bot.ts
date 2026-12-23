@@ -3,6 +3,8 @@ import { BLAST, ROCKFALL, SPIKES } from '../content/hazards.ts';
 import { angleDelta, angleOf } from '../shared/math.ts';
 import { FlowField } from '../sim/ai/flow.ts';
 import { idleInput, type PlayerInput } from '../sim/core/input.ts';
+import type { Enemy } from '../sim/entities/enemy.ts';
+import { FrostWarden } from '../sim/entities/warden.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import type { World } from '../sim/world.ts';
 
@@ -184,6 +186,61 @@ export class Bot {
     }
     return true;
   }
+  /** The line of cold sweeps over the lake: behind a pillar, or through it at the last moment. */
+  private shelter(w: World, input: PlayerInput): boolean {
+    const p = w.player;
+    const fight = w.realm?.bosses.find((b) => b.active);
+    const body = fight?.body;
+    if (!fight || !(body instanceof FrostWarden) || body.attack?.kind !== 'beam') return false;
+    if (body.state !== 'windup' && body.state !== 'attack') return false;
+    if (!this.sees(`x${Math.round(w.time - body.t - (body.state === 'attack' ? body.windup : 0))}`))
+      return false;
+    let best = 6.5;
+    let go: { x: number; z: number } | null = null;
+    for (const q of fight.pillars) {
+      if (!q.standing) continue;
+      const a = angleOf(q.x - body.x, q.z - body.z);
+      const at = { x: q.x + Math.sin(a) * 1.35, z: q.z + Math.cos(a) * 1.35 };
+      const far = Math.hypot(at.x - p.x, at.z - p.z);
+      if (far < best && w.field.distance(at.x, at.z) > 0.4) {
+        best = far;
+        go = at;
+      }
+    }
+    const angle = angleOf(p.x - body.x, p.z - body.z);
+    if (body.state === 'attack' && body.beam.on && (!go || best > 0.8)) {
+      // It comes from this side. Straight into it when it is close enough to jump through.
+      const left = angleDelta(body.beam.angle, angle) * body.beam.side;
+      const d = Math.hypot(p.x - body.x, p.z - body.z);
+      if (left > 0 && left * d < 1.5 && p.dashCooldown <= 0) {
+        input.moveX = Math.sin(angle - body.beam.side * 1.57);
+        input.moveZ = Math.cos(angle - body.beam.side * 1.57);
+        input.dash = true;
+        return true;
+      }
+    }
+    if (!go) return false;
+    if (best < 0.22) return true;
+    this.walkAround(w, go, input);
+    if (best < 1.6 || (input.moveX === 0 && input.moveZ === 0)) {
+      input.moveX = (go.x - p.x) / best;
+      input.moveZ = (go.z - p.z) / best;
+    }
+    return true;
+  }
+  /** A shield in front, and nothing ready to break it: around it. */
+  private circle(w: World, e: Enemy, input: PlayerInput): boolean {
+    const p = w.player;
+    if (e.def.role !== 'boss' || !e.guarding || p.heavyCooldown <= 0) return false;
+    const a = angleOf(p.x - e.x, p.z - e.z);
+    const off = angleDelta(e.facing, a);
+    if (Math.abs(off) > 1.5 || !this.sees(`u${Math.round(w.time / 2)}`)) return false;
+    const side = Math.sign(off) || 1;
+    input.moveX = Math.sin(a + side * 1.75);
+    input.moveZ = Math.cos(a + side * 1.75);
+    if (p.dashCooldown <= 0 && e.state === 'approach') input.dash = true;
+    return true;
+  }
   play(w: World): PlayerInput {
     const input = idleInput();
     const p = w.player;
@@ -193,7 +250,7 @@ export class Bot {
       if (input.attack) this.clickGap = 0.16;
       return input;
     }
-    if (this.sidestep(w, input)) return input;
+    if (this.shelter(w, input) || this.sidestep(w, input)) return input;
     let near = null;
     let best = 1e9;
     let rated = 1e9;
@@ -327,6 +384,8 @@ export class Bot {
         input.moveX = -input.moveZ;
         input.moveZ = x;
       }
+    } else if (this.circle(w, near, input)) {
+      return input;
     } else if (this.clickGap <= 0) {
       if (p.heavyCooldown <= 0 && (near.guarding || near.plates > 0 || near.ward || this.strongIn >= 1)) {
         input.heavy = true;

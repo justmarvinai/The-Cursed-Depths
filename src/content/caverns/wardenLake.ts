@@ -1,9 +1,9 @@
-import { gateFrame, oval, type PlacePlan, way } from '../world/plan.ts';
+import { across, gateFrame, oval, type PlacePlan, way } from '../world/plan.ts';
 
 /** Middle of the lake and half of its size. */
 export const LAKE = { x: -4, z: -1.5, w: 14.6, d: 9.2 } as const;
 /** Pillars of ice: the only cover against her breath. */
-export const PILLARS = [
+const PILLARS = [
   [LAKE.x - 8.4, LAKE.z - 3.4],
   [LAKE.x - 9.2, LAKE.z + 3.6],
   [LAKE.x - 2.6, LAKE.z + 5],
@@ -36,7 +36,8 @@ export const wardenLake: PlacePlan = {
     way(1.95, [LAKE.x, -9], [LAKE.x, -16]),
     oval(LAKE.x, -17, 6.4, 3.6),
   ],
-  ice: [oval(LAKE.x, LAKE.z, LAKE.w - 2.6, LAKE.d - 2.2)],
+  // All of it is ice. Until the storm begins, snow lies on it.
+  ice: [oval(LAKE.x, LAKE.z, LAKE.w - 0.6, LAKE.d - 0.6)],
   props: [
     ...gateFrame(LAKE.x, -11.9),
     { kind: 'frostFlag', x: 24.4, z: -5.8, turn: 24 },
@@ -61,6 +62,20 @@ export const wardenLake: PlacePlan = {
     { kind: 'ice', x: LAKE.x + 14.2, y: 1.5, z: LAKE.z - 0.4, strength: 1.3, shadow: true },
     { kind: 'ice', x: LAKE.x + 3.8, y: 1.3, z: -17.8, strength: 1 },
     { kind: 'ice', x: LAKE.x - 3.8, y: 1.3, z: -17.8, strength: 1 },
+  ],
+  bosses: [
+    {
+      id: 'warden',
+      kind: 'frostWarden',
+      x: LAKE.x,
+      z: LAKE.z - 6.4,
+      turn: across(0, 1),
+      hall: [LAKE.x - LAKE.w, LAKE.z - LAKE.d, LAKE.x + LAKE.w, LAKE.z + LAKE.d - 1],
+      bars: [[LAKE.x, 9.4, 0]],
+      pillars: PILLARS,
+      girth: 0.62,
+      snow: [LAKE.x, LAKE.z, LAKE.w, LAKE.d],
+    },
   ],
   camps: [{ id: 'camp-warden', x: 21.4, z: -2 }],
   gates: [{ id: 'gate-grave-2', x: LAKE.x, z: -12.2, turn: 0, boss: 'warden' }],

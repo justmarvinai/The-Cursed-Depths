@@ -283,6 +283,20 @@ export const WRAITH: HumanProportions = {
   foot: [0.1, 0.1, -0.02],
 };
 
+/** The second boss. Tall and upright: somebody who has stood guard for a very long time. */
+export const WARDEN: HumanProportions = {
+  hips: [0, 1.02, 0],
+  spine: [0, 1.15, 0.005],
+  chest: [0, 1.36, 0.015],
+  head: [0, 1.66, 0.045],
+  arm: [0.25, 1.55, 0.005],
+  elbow: [0.42, 1.27, -0.01],
+  hand: [0.535, 1.0, 0.06],
+  leg: [0.115, 0.99, 0],
+  knee: [0.135, 0.55, 0.02],
+  foot: [0.145, 0.1, -0.02],
+};
+
 /** Long thin legs, the body high above the ice. */
 export const WEAVER: SpiderProportions = { body: 0.44, hip: 0.12, knee: [0.47, 0.78], foot: 0.84 };
 
@@ -342,6 +356,7 @@ export const RIGS = {
   frostHunter: humanRig('frostHunter', HUNTER),
   frostGolem: humanRig('frostGolem', GOLEM),
   frostWraith: humanRig('frostWraith', WRAITH),
+  frostWarden: humanRig('frostWarden', WARDEN),
   frostSpider: spiderRig('frostSpider', WEAVER),
   trader: humanRig('trader', TRADER),
   odo: humanRig('odo', ODO),

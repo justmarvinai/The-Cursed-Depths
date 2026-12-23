@@ -22,6 +22,14 @@ export const UNIQUES: readonly UniqueDef[] = [
     layer: 1,
     fixed: [{ stat: 'finisherDamage', value: 0.12 }],
   },
+  { id: 'wardens-vigil', base: 'spear', layer: 2, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
+  { id: 'winterheart', base: 'amulet', layer: 2, fixed: [{ stat: 'resistFrost', value: 0.2 }] },
+  { id: 'lunds-cleats', base: 'chain-boots', layer: 2, fixed: [{ stat: 'moveSpeed', value: 0.08 }] },
+  { id: 'pale-gloves', base: 'leather-gloves', layer: 2, fixed: [{ stat: 'frost', value: 0.1 }] },
+  { id: 'halvars-avalanche', base: 'greatsword', layer: 2, fixed: [{ stat: 'finisherDamage', value: 0.15 }] },
+  { id: 'ember-flask', base: 'charm', layer: 2, fixed: [{ stat: 'potion', value: 0.2 }] },
+  { id: 'silkwalkers', base: 'leather-trousers', layer: 2, fixed: [{ stat: 'dashCooldown', value: 0.08 }] },
+  { id: 'colossus-plate', base: 'plate-chest', layer: 2, fixed: [{ stat: 'health', value: 20 }] },
 ];
 export const uniqueOf = (id: UniqueId): UniqueDef => {
   const u = UNIQUES.find((q) => q.id === id);

@@ -63,21 +63,19 @@ export function tell(e: SimEvent, world: World): Consequence {
       announce(TEXT.ambushWon, 'cleared', seal ? TEXT.sealBroken(realm.sealsLeft) : '');
       return 'victory';
     }
-    case 'boss':
-      if (e.event === 'cart') hint(TEXT.boss.cart);
+    case 'boss': {
+      const text = TEXT.bosses[e.boss];
+      if (e.event === 'cart') hint(text.open);
       if (e.event === 'cart') return null;
       if (e.event === 'won') {
-        announce(TEXT.boss.won, 'cleared', TEXT.boss.wonSub);
+        announce(text.won, 'cleared', text.wonSub);
         return 'triumph';
       }
-      announce(
-        e.phase === 0 ? TEXT.enemy.foreman : TEXT.boss.phase[e.phase - 1],
-        'danger',
-        TEXT.boss.line[e.phase],
-      );
+      announce(e.phase === 0 ? text.name : text.phase[e.phase - 1], 'danger', text.line[e.phase]);
       return null;
+    }
     case 'pillar':
-      hint(TEXT.boss.pillar);
+      hint(TEXT.bosses[realm.bosses.find((b) => b.active)?.spot.id ?? '']?.pillar ?? '');
       return null;
     case 'graveSeal':
       useUi.getState().set({ found: { id: e.boss, count: 1, all: 4 } });

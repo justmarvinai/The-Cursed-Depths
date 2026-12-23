@@ -48,6 +48,14 @@ export const NOVA = { wait: 0.95, radius: 2.05, player: 9, enemy: 16, chill: 0.4
 
 export const WEB = { flight: 0.65, radius: 1.55, lasts: 5.5, slow: 0.42, most: 3 } as const;
 
+/** Ground that breaks open in a line. */
+export interface ShockShape {
+  /** Half of the width. */
+  half: number;
+  length: number;
+  speed: number;
+}
+
 export interface ShotShape {
   speed: number;
   range: number;

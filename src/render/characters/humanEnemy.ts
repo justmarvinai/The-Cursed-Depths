@@ -22,6 +22,7 @@ import { DOWSER_STYLE, DRILLER_STYLE } from './mineStyles.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
 import { P } from './pose.ts';
 import { createSkinned } from './skinnedModel.ts';
+import { WARDEN_STYLE } from './wardenStyle.ts';
 
 interface HumanSpec {
   style: HumanStyle;
@@ -53,6 +54,7 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
     edge: [0.95, 1.55],
     weaponSize: 1.3,
   },
+  frostWarden: { style: WARDEN_STYLE, model: 'frostWarden', weapon: 'wardens-vigil', edge: [1.08, 1.68] },
 };
 
 const size = new THREE.Vector3();

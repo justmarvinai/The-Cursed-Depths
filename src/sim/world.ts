@@ -210,7 +210,12 @@ export class World {
 
   /** Slippery ground: frozen lakes, and ice that somebody has just made. */
   onIce(x: number, z: number): boolean {
-    return this.field.onIce(x, z) || this.cold.slippery(x, z);
+    return (this.field.onIce(x, z) && !this.cold.snowed(x, z)) || this.cold.slippery(x, z);
+  }
+
+  /** How deep it is here, counted through all layers. */
+  get depth(): number {
+    return (this.layer - 1) * 10 + this.floor;
   }
 
   /** The ice around the friends of this one breaks. */

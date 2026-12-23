@@ -5,6 +5,7 @@ import { type BaseId, type Item, RARITIES } from '../content/items/types.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
 import { HeroActor } from '../render/characters/heroActor.ts';
+import { WardenActor } from '../render/characters/wardenActor.ts';
 import { createReflections } from '../render/environment.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
 import { ModelLibrary } from '../render/models/library.ts';
@@ -143,6 +144,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     if (!known) throw new Error(`Unknown enemy "${kind}"`);
     const actor = createEnemyActor(known, library, detail);
     scene.add(actor.group);
+    if (actor instanceof WardenActor) actor.bare = params.has('bare');
     const elite = ELITE_MODIFIERS.find((m) => m === params.get('elite'));
     const e = world.spawn(known, 0, 0, elite ? { elite } : {});
     const broken = clip === 'broken' && e.def.guard;

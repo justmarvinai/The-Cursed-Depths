@@ -196,13 +196,13 @@ function Difference({
 }) {
   const now = world.player.stats;
   const then = statsWith(world, slot, item);
-  const { floor } = world;
+  const { depth } = world;
   return (
     <div className={css.difference}>
       <small>{title}</small>
       <ul>
         <Change name={TEXT.item.attack} now={strengthOf(now)} then={strengthOf(then)} />
-        <Change name={TEXT.item.toughness} now={toughnessOf(now, floor)} then={toughnessOf(then, floor)} />
+        <Change name={TEXT.item.toughness} now={toughnessOf(now, depth)} then={toughnessOf(then, depth)} />
       </ul>
     </div>
   );

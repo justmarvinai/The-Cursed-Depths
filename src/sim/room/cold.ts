@@ -31,6 +31,17 @@ export interface Nova {
   x: number;
   z: number;
   wait: number;
+  radius: number;
+  chill: number;
+  /** Ice that somebody lets grow out of the ground. It only hurts the hero, and this much. */
+  damage: number | null;
+}
+
+/** Air that carries everybody along who has no grip. */
+export interface Wind {
+  angle: number;
+  speed: number;
+  left: number;
 }
 
 /** Ice that covers the floor only for a while. */
@@ -43,6 +54,8 @@ export interface Sheet {
 
 /** Further away than this, vents are quiet. */
 const HEARD = 22;
+/** Something this close in front of the wind keeps it away. */
+const LEE = 3.2;
 
 /** Everything cold that is not alive: vents, webs, bursting ice and frozen ground. */
 export class Cold {
@@ -50,6 +63,9 @@ export class Cold {
   readonly webs: Web[] = [];
   readonly novas: Nova[] = [];
   readonly sheets: Sheet[] = [];
+  readonly wind: Wind = { angle: 0, speed: 0, left: 0 };
+  /** Snow that covers the ice of a hall: middle and half size. Nobody slides on it. */
+  snow: readonly [number, number, number, number] | null = null;
   private nextId = 1;
 
   constructor(map: GameMap) {
@@ -66,11 +82,20 @@ export class Cold {
 
   clear(): void {
     this.webs.length = this.novas.length = this.sheets.length = 0;
+    this.wind.left = 0;
   }
 
   slippery(x: number, z: number): boolean {
     for (const s of this.sheets) if (Math.hypot(x - s.x, z - s.z) < s.radius) return true;
     return false;
+  }
+
+  /** Is the ice hidden under snow here? */
+  snowed(x: number, z: number): boolean {
+    return (
+      this.snow !== null &&
+      Math.hypot((x - this.snow[0]) / this.snow[2], (z - this.snow[1]) / this.snow[3]) < 1
+    );
   }
 
   webbed(x: number, z: number): boolean {
@@ -92,12 +117,42 @@ export class Cold {
 
   /** Somebody full of ice has died here. */
   burst(world: World, x: number, z: number): void {
-    const nova: Nova = { id: this.nextId++, x, z, wait: NOVA.wait };
+    this.swell(world, x, z, { wait: NOVA.wait, radius: NOVA.radius, chill: NOVA.chill, damage: null });
+  }
+
+  /** Spikes grow out of the ground here. */
+  erupt(world: World, x: number, z: number, load: Omit<Nova, 'id' | 'x' | 'z'>): void {
+    this.swell(world, x, z, load);
+  }
+
+  private swell(world: World, x: number, z: number, load: Omit<Nova, 'id' | 'x' | 'z'>): void {
+    const nova: Nova = { id: this.nextId++, x, z, ...load };
     this.novas.push(nova);
-    world.emit({ type: 'iceWarn', nova: nova.id, x, z, radius: NOVA.radius, duration: NOVA.wait });
+    const { id, radius, wait: duration } = nova;
+    world.emit({ type: 'iceWarn', nova: id, x, z, radius, duration, spikes: nova.damage !== null });
+  }
+
+  /** The storm pushes in one direction for a while. */
+  blow(world: World, angle: number, speed: number, seconds: number): void {
+    Object.assign(this.wind, { angle, speed, left: seconds });
+    world.emit({ type: 'gale', x: world.player.x, z: world.player.z, angle, duration: seconds });
+  }
+
+  private stepWind(world: World, dt: number): void {
+    const { wind } = this;
+    if (wind.left <= 0) return;
+    wind.left -= dt;
+    const p = world.player;
+    if (p.state === 'dead' || !world.onIce(p.x, p.z)) return;
+    const [sin, cos] = [dirX(wind.angle), dirZ(wind.angle)];
+    // Whoever stands behind something does not feel it.
+    if (!world.field.lineClear(p.x, p.z, p.x - sin * LEE, p.z - cos * LEE, 0.05)) return;
+    const go = wind.speed * Math.min(1, wind.left * 2) * dt;
+    world.field.move(p, sin * go, cos * go, PLAYER.radius);
   }
 
   step(world: World, dt: number): void {
+    this.stepWind(world, dt);
     for (const v of this.vents) this.stepVent(world, v, dt);
     for (let i = this.sheets.length - 1; i >= 0; i--) {
       this.sheets[i].left -= dt;
@@ -123,14 +178,15 @@ export class Cold {
   }
 
   private explode(world: World, n: Nova): void {
-    world.emit({ type: 'iceBurst', x: n.x, z: n.z, radius: NOVA.radius });
+    world.emit({ type: 'iceBurst', x: n.x, z: n.z, radius: n.radius, spikes: n.damage !== null });
     const p = world.player;
     const d = Math.hypot(p.x - n.x, p.z - n.z);
-    if (d < NOVA.radius + PLAYER.radius * 0.4) {
+    if (d < n.radius + PLAYER.radius * 0.4) {
       const angle = d > 0.05 ? angleOf(p.x - n.x, p.z - n.z) : p.facing + Math.PI;
-      const amount = NOVA.player * enemyDamageScale(world.layer, world.floor);
-      p.takeHit(world, amount, angle, false, { element: 'frost', chill: NOVA.chill });
+      const amount = n.damage ?? NOVA.player * enemyDamageScale(world.layer, world.floor);
+      p.takeHit(world, amount, angle, false, { element: 'frost', chill: n.chill });
     }
+    if (n.damage !== null) return;
     const amount = Math.round(NOVA.enemy * enemyHealthScale(world.layer, world.floor));
     const count = world.enemies.length;
     for (let i = 0; i < count; i++) {

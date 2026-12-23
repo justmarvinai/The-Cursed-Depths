@@ -20,6 +20,8 @@ export interface HumanInput {
   tremble: number;
   /** The legs keep running below an action, for example when attacking on the move. */
   striding: boolean;
+  /** The feet stay below the body and slide with it, for example on ice or in the air. */
+  gliding?: boolean;
 }
 
 interface Foot {
@@ -301,12 +303,12 @@ export class HumanAnimator {
       const wantX = input.x + (cos * px + sin * pz) * scale;
       const wantZ = input.z + (-sin * px + cos * pz) * scale;
       const wantYaw = input.yaw + f.side * toeOut;
-      if (this.fresh || run > 0.55) {
+      if (this.fresh || input.gliding || run > 0.55) {
         f.x = input.x + (cos * gx + sin * gz) * scale;
         f.z = input.z + (-sin * gx + cos * gz) * scale;
         f.yaw = input.yaw + heading * 0.5;
         f.step = 1;
-        if (this.fresh) {
+        if (this.fresh || input.gliding) {
           f.x = wantX;
           f.z = wantZ;
           f.yaw = wantYaw;

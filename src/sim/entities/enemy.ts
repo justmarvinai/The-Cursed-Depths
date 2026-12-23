@@ -478,7 +478,7 @@ export class Enemy {
     });
   }
 
-  private stepWindup(world: World, dt: number): void {
+  protected stepWindup(world: World, dt: number): void {
     const a = this.attack;
     if (!a) {
       this.enter('approach');
@@ -611,7 +611,7 @@ export class Enemy {
   }
 
   /** Does a hit travelling in this direction meet the guard? */
-  private blocks(angle: number): boolean {
+  protected blocks(angle: number): boolean {
     const guard = this.def.guard;
     return (
       guard !== undefined &&

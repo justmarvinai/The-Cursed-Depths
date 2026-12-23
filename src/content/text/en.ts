@@ -184,24 +184,58 @@ export const TEXT = {
         ? 'One seal still holds this gate.'
         : `${left} seals still hold this gate.`,
   guarded: 'It does not move. A round hollow in the middle waits for a seal.',
-  boss: {
-    phase: ['Overtime', 'Cave-in'],
-    /** What he says when a phase begins. */
-    line: [
-      '“Nobody leaves before the bell.”',
-      '“Then we work through the night.”',
-      '“Let it all come down!”',
-    ],
-    cart: 'The cart hit him. Strike now!',
-    pillar: 'The pillar gave way. Strike now!',
-    won: 'The shift is over',
-    wonSub: 'The Foreman puts down his hammer',
-  },
+  bosses: {
+    foreman: {
+      name: 'The Cursed Foreman',
+      phase: ['Overtime', 'Cave-in'],
+      /** What is said when a phase begins. */
+      line: [
+        '“Nobody leaves before the bell.”',
+        '“Then we work through the night.”',
+        '“Let it all come down!”',
+      ],
+      open: 'The cart hit him. Strike now!',
+      pillar: 'The pillar gave way. Strike now!',
+      won: 'The shift is over',
+      wonSub: 'The Foreman puts down his hammer',
+    },
+    warden: {
+      name: 'The Frost Warden',
+      phase: ['Blizzard', 'Shattered'],
+      line: [
+        '“State your name. No? Then you stay here with the others.”',
+        '“I have stood here since the lake was water. I can wait longer than you.”',
+        '“I need no shield. I need you to stop breathing.”',
+      ],
+      open: 'Her guard is broken. Strike now!',
+      pillar: 'The ice breaks. There is less and less to hide behind.',
+      won: 'Relieved of duty',
+      wonSub: 'The Warden sits down, for the first time',
+    },
+  } as Readonly<
+    Record<
+      string,
+      {
+        name: string;
+        phase: readonly string[];
+        line: readonly string[];
+        open: string;
+        pillar: string;
+        won: string;
+        wonSub: string;
+      }
+    >
+  >,
   graveSeals: {
     foreman: {
       name: 'First Grave Seal',
       note: '“Four of these kept something asleep. We pried them out one by one, because they were gold.”',
       gain: 'Grave seal 1 of 4 · the gate behind him opens',
+    },
+    warden: {
+      name: 'Second Grave Seal',
+      note: '“She was told to guard it until somebody came to relieve her. That was four hundred winters ago.”',
+      gain: 'Grave seal 2 of 4 · the gate behind her opens',
     },
   } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
@@ -219,6 +253,8 @@ export const TEXT = {
     armourStep: (percent: number): string => `−${percent}% damage taken`,
     none: 'Not yet',
     done: 'Finished',
+    /** The fires of the next layer know more. */
+    deeper: 'More further down',
     travel: 'Travel to another fire',
     alone: 'No other fire is burning yet.',
     here: 'You are here',
@@ -322,6 +358,7 @@ export const TEXT = {
     iceGolem: 'Ice Golem',
     frostWraith: 'Frost Wraith',
     foreman: 'The Cursed Foreman',
+    frostWarden: 'The Frost Warden',
   } satisfies Record<EnemyKind, string>,
   elite: {
     enraged: 'Enraged',
