@@ -17,7 +17,7 @@ import { idleInput } from '../sim/core/input.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { STEP, World } from '../sim/world.ts';
 import { Overlay } from '../ui/overlay.ts';
-import { type Hud, type Screen, useUi } from '../ui/store.ts';
+import { type Screen, useUi } from '../ui/store.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
@@ -96,6 +96,11 @@ export class Game {
     await this.library.load((share) => ui.set({ progress: 0.02 + share * 0.33 }));
     await this.build(ui.settings.quality);
     ui.set({ step: TEXT.loading.sound, progress: 0.9 });
+    // The collision maps of all rooms, so no room change has to wait for one.
+    for (const room of ROOM_LIST) {
+      this.field(room);
+      await new Promise((done) => setTimeout(done, 0));
+    }
     await sounds;
     ui.set({ step: TEXT.loading.ready, progress: 1, screen: 'title' });
     this.apply(ui.settings);
@@ -201,7 +206,10 @@ export class Game {
         if (this.trip === trip) trip.room = room;
         else disposeRoom(room);
       },
-      (e) => this.fail(e),
+      (e) => {
+        // A lost graphics card is handled elsewhere: the picture is built again and the trip starts over.
+        if (this.trip === trip && !this.view.stage.renderer.getContext().isContextLost()) this.fail(e);
+      },
     );
   }
 
@@ -417,7 +425,12 @@ export class Game {
         const { set, emptyPotion } = useUi.getState();
         set({ emptyPotion: emptyPotion + 1 });
       } else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
-      else if (e.type === 'gameOver') this.slow = { left: 0.9, scale: 0.28 };
+      else if (e.type === 'gameOver') {
+        this.slow = { left: 0.9, scale: 0.28 };
+        // Whoever falls in the last explosion stays here.
+        this.cancelTrip();
+        this.fadeTarget = 1;
+      }
     }
   }
 
@@ -444,14 +457,6 @@ export class Game {
     });
   }
 
-  /** Which part of the interface the hero stands behind. */
-  private covered(): Hud['covers'] {
-    const at = this.view.project(this.world.player.x, 0.9, this.world.player.z);
-    if (at.y < window.innerHeight * 0.83) return '';
-    const x = at.x / window.innerWidth;
-    return x < 0.42 ? 'left' : x > 0.6 ? 'right' : '';
-  }
-
   /** Hands the numbers to the interface, but only when one of them changed. */
   private publish(): void {
     const { world } = this;
@@ -465,7 +470,6 @@ export class Game {
       drinking: p.state === 'drink' ? Math.round((p.t / POTION.time) * 30) / 30 : -1,
       wave: world.waves.wave,
       kills: world.kills,
-      covers: this.covered(),
     };
     if (
       hud.health !== next.health ||
@@ -474,8 +478,7 @@ export class Game {
       hud.potions !== next.potions ||
       hud.drinking !== next.drinking ||
       hud.wave !== next.wave ||
-      hud.kills !== next.kills ||
-      hud.covers !== next.covers
+      hud.kills !== next.kills
     )
       set({ hud: next });
   }

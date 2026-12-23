@@ -22,8 +22,6 @@ export interface Hud {
   drinking: number;
   wave: number;
   kills: number;
-  /** The hero stands behind this part of the interface, so it turns see-through. */
-  covers: '' | 'left' | 'right';
 }
 
 interface UiState {
@@ -50,7 +48,7 @@ export const useUi = create<UiState>()((set, get) => ({
   screen: 'loading',
   progress: 0,
   step: '',
-  hud: { health: 100, maxHealth: 100, dash: 1, potions: 1, drinking: -1, wave: 0, kills: 0, covers: '' },
+  hud: { health: 100, maxHealth: 100, dash: 1, potions: 1, drinking: -1, wave: 0, kills: 0 },
   emptyPotion: 0,
   banner: null,
   summary: null,

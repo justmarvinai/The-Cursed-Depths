@@ -135,6 +135,28 @@ test('a cleared room leads into the next one, and its name appears', async ({ pa
   expect(problems).toEqual([]);
 });
 
+test('falling right after the last wave ends the run in the same room', async ({ page }) => {
+  const problems = await open(page, FEW_PICTURES);
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => {
+    const world = window.__cd?.game.world;
+    if (!world) return;
+    world.waves.jumpTo(4);
+    const timer = setInterval(() => {
+      world.enemies.length = 0;
+      if (world.waves.phase !== 'travel') return;
+      clearInterval(timer);
+      world.player.health = 1;
+      world.bombs.drop(world, world.player.x, world.player.z);
+    }, 50);
+  });
+  await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeVisible({ timeout: 45_000 });
+  // Long enough for the change of rooms that must not happen.
+  await page.waitForTimeout(3500);
+  expect(await page.evaluate(() => window.__cd?.game.world.template.id)).toBe('mine-rail-hub');
+  expect(problems).toEqual([]);
+});
+
 test('the potion key drinks, and the developer menu changes the room', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);
   await page.keyboard.press('Enter');

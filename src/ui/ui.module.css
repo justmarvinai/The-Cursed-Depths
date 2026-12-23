@@ -106,11 +106,6 @@
   bottom: 1.8rem;
   display: flex;
   align-items: center;
-  transition: opacity 0.18s;
-}
-/* The hero stands behind it. */
-.seeThrough {
-  opacity: 0.35;
 }
 .dash {
   position: relative;
@@ -537,7 +532,8 @@
   font: 700 1.1em / 1 var(--caps);
 }
 .dev input[type="number"] {
-  width: 100%;
+  flex: 1 1 6rem;
+  width: 6rem;
   padding: 0.3rem 0.4rem;
   font: inherit;
   color: var(--bone);
@@ -556,12 +552,18 @@
 }
 .devGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, auto);
   gap: 0.3rem;
 }
-.devRow > *,
-.devGrid > * {
+.dev .devGrid button {
+  padding-inline: 0.3rem;
+}
+.devRow > * {
   min-width: 0;
+}
+.devRow > input + button {
+  flex: 0 0 auto;
+  min-width: 8rem;
 }
 .devRow select {
   flex: 1;
