@@ -619,7 +619,7 @@ export class Effects {
       if (e.state !== 'windup' || e instanceof AncientRoot) continue;
       const kind = e.attack?.kind;
       const at = kind === 'pounce' || kind === 'grasp' ? e.goal : e;
-      this.fx.marks.follow(e.id, at.x, at.z, e.facing);
+      this.fx.marks.follow(e.id, at.x, at.z, e.facing, world.field);
     }
     if (world.player.state === 'dash') {
       this.ghostTimer -= dt;

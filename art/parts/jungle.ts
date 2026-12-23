@@ -48,8 +48,8 @@ export const DEEP_LEAF = vary(LEAF, {
 });
 /** The head of a great mushroom. */
 export const CAP = material(
-  (x, y, z) => blend(hex('#0d2c33'), hex('#2a6a70'), clamp(fbm(x * 3, y * 3, z * 3, 4) * 1.5 + 0.42, 0, 1)),
-  { rough: 0.5, detail: 'skin', edge: hex('#8fd4c8'), wear: 0.4, crease: 0.7, vary: 0.3 },
+  (x, y, z) => blend(hex('#12404a'), hex('#38878c'), clamp(fbm(x * 3, y * 3, z * 3, 4) * 1.5 + 0.42, 0, 1)),
+  { rough: 0.5, glow: 0.1, detail: 'skin', edge: hex('#8fd4c8'), wear: 0.4, crease: 0.7, vary: 0.3 },
 );
 export const STALK = material('#8f9a86', {
   rough: 0.75,

@@ -126,7 +126,7 @@ export function createJungleFloorMaterial(
             vec3 bn2=normalize(unpackN(texture2D(uWaterN,w/5.6+bend*.3+drift),.3+skin*.5)+vec3(cp*dome*3.,0.));
             float hem=smoothstep(.0,.03,bog)*smoothstep(.2,.04,bog);
             col=mix(col,body,inBog); n=normalize(mix(n,bn2,inBog)); gR=mix(gR,mix(.12,.7,skin*(1.-dome)),inBog); gAO=mix(gAO,1.,inBog);
-            vec3 light=vec3(.38,.52,.02)*(.014+edge*.10+.07*smoothstep(.62,.9,t0.g)*(1.-skin)+hem*(.36+.12*sin(uTime*1.7+w.x+w.y))+dome*.09+ring*.28+spark*.5);
+            vec3 light=vec3(.38,.52,.02)*(.026+edge*.17+.07*smoothstep(.62,.9,t0.g)*(1.-skin)+hem*(.36+.12*sin(uTime*1.7+w.x+w.y))+dome*.09+ring*.28+spark*.5);
             light*=mix(1.,.72,smoothstep(.5,2.,deep));
             gGlow=mix(gGlow,light,inBog);
           }

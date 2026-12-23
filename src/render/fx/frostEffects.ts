@@ -10,7 +10,7 @@ import { createSculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { groundHeight } from '../scene/ground.ts';
 import { DANGER, type Emitter, ICE, type Rgb, r } from './emitter.ts';
-import { MARK } from './groundMarks.ts';
+import { freeWay, MARK } from './groundMarks.ts';
 
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
@@ -97,15 +97,10 @@ export class FrostEffects {
     switch (e.attack) {
       case 'icicle': {
         // The line ends where the shot would end.
-        let far = 1;
-        while (
-          far < ICICLE.range &&
-          world.field.distance(e.x + dirX(enemy.facing) * far, e.z + dirZ(enemy.facing) * far) > 0.08
-        )
-          far += 0.25;
         marks.add(MARK.lane, e.x, e.z, ICICLE.half * 1.3, e.duration, DANGER, {
           angle: enemy.facing,
-          length: far / 2,
+          length: freeWay(world.field, e.x, e.z, enemy.facing, ICICLE.range) / 2,
+          until: ICICLE.range,
           owner: e.enemy,
           power: 1.25,
         });

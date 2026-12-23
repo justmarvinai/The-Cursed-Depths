@@ -7,7 +7,7 @@ import type { World } from '../../sim/world.ts';
 import { MIRE } from '../materials/jungleMaterials.ts';
 import type { WildView } from '../scene/wildView.ts';
 import { DANGER, type Emitter, HEAL, PALE, type Rgb, r, VENOM } from './emitter.ts';
-import { MARK } from './groundMarks.ts';
+import { freeWay, MARK } from './groundMarks.ts';
 import { TaintedGround } from './taintedGround.ts';
 
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
@@ -78,12 +78,10 @@ export class JungleEffects {
     const { fx } = this;
     const { marks } = fx;
     const lane = (half: number, long: number, power: number): void => {
-      let far = 1;
-      const a = enemy.facing;
-      while (far < long && world.field.distance(e.x + dirX(a) * far, e.z + dirZ(a) * far) > 0.08) far += 0.25;
       marks.add(MARK.lane, e.x, e.z, half, e.duration, DANGER, {
-        angle: a,
-        length: Math.min(far, long) / 2,
+        angle: enemy.facing,
+        length: freeWay(world.field, e.x, e.z, enemy.facing, long) / 2,
+        until: long,
         owner: e.enemy,
         power,
       });

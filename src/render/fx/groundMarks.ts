@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { dirX, dirZ } from '../../shared/math.ts';
+import type { RoomField } from '../../sim/room/field.ts';
 import { groundHeight } from '../scene/ground.ts';
 
 export const MARK = {
@@ -29,10 +30,19 @@ export interface MarkOptions {
   owner?: number;
   /** Lanes: half of the length. The mark starts at the given point and reaches forward. */
   length?: number;
+  /** Lanes that turn with their owner: they reach this far, or to the next wall. */
+  until?: number;
   /** Slices: share of the radius that is safe in the middle. */
   inner?: number;
   /** Added to the angle, for several lanes of one owner. */
   offset?: number;
+}
+
+/** Metres from here to the next wall in this direction, but at most `until`. */
+export function freeWay(field: RoomField, x: number, z: number, angle: number, until: number): number {
+  let far = 1;
+  while (far < until && field.distance(x + dirX(angle) * far, z + dirZ(angle) * far) > 0.08) far += 0.25;
+  return Math.min(far, until);
 }
 
 interface Mark {
@@ -186,6 +196,7 @@ export class GroundMarks {
     m.owner = options.owner ?? -1;
     m.mesh.visible = true;
     const length = options.length ?? 0;
+    m.mesh.userData.until = options.until ?? 0;
     m.mesh.userData.length = length;
     const offset = options.offset ?? 0;
     m.mesh.userData.offset = offset;
@@ -211,11 +222,17 @@ export class GroundMarks {
     m.mesh.position.set(x + dirX(a) * l, groundHeight(x, z) + 0.015, z + dirZ(a) * l);
   }
 
-  /** Moves the danger marker of an enemy that is still turning. */
-  follow(owner: number, x: number, z: number, angle: number): void {
+  /** Moves the danger marker of an enemy that is still turning. A lane ends at the wall that it points at now. */
+  follow(owner: number, x: number, z: number, angle: number, field?: RoomField): void {
     for (const m of this.lights)
       if (m.mesh.visible && m.owner === owner) {
         m.mesh.rotation.y = angle + (m.mesh.userData.offset as number);
+        const { until } = m.mesh.userData as { until: number };
+        if (until > 0 && field) {
+          const length = freeWay(field, x, z, m.mesh.rotation.y, until) / 2;
+          m.mesh.userData.length = m.mesh.scale.z = length;
+          (m.uniforms.uSize.value as THREE.Vector2).y = length;
+        }
         this.put(m, x, z);
       }
   }

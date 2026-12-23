@@ -10,7 +10,7 @@ import { BodyFires } from './bodyFires.ts';
 import { BurningGround } from './burningGround.ts';
 import { DANGER, type Emitter, FIRE, type Rgb, r } from './emitter.ts';
 import { FlameField } from './flames.ts';
-import { MARK } from './groundMarks.ts';
+import { freeWay, MARK } from './groundMarks.ts';
 
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
@@ -53,14 +53,11 @@ export class LavaEffects {
     switch (e.attack) {
       case 'fan': {
         for (const offset of [-0.29, 0, 0.29]) {
-          let far = 1;
-          const a = enemy.facing + offset;
-          while (far < 11 && world.field.distance(e.x + dirX(a) * far, e.z + dirZ(a) * far) > 0.08)
-            far += 0.25;
           marks.add(MARK.lane, e.x, e.z, 0.4, e.duration, DANGER, {
             angle: enemy.facing,
             offset,
-            length: far / 2,
+            length: freeWay(world.field, e.x, e.z, enemy.facing + offset, 11) / 2,
+            until: 11,
             owner: e.enemy,
             power: 1.1,
           });
