@@ -89,8 +89,34 @@ function crystals(side: Side): Signal {
   return finish(loop(out, 2), 0.8);
 }
 
+/** Draught in tunnels of ice: a hollow tone that comes and goes, and the finest splinters. */
+function frost(side: Side): Signal {
+  const r = makeRandom(610 + side * 31);
+  const length = 19;
+  const air = whiteNoise(length, r);
+  const gust = (t: number): number =>
+    0.5 + 0.32 * Math.sin(t * 0.46 + side * 1.3) + 0.18 * Math.sin(t * 0.97 + side * 2.7);
+  const out = filter(air, 'low', (t) => 190 + gust(t) * 190, 0.8);
+  for (const [f, q, g] of [
+    [392, 26, 0.5],
+    [587, 30, 0.3],
+    [1174, 34, 0.12],
+  ] as const) {
+    const hollow = filter(air, 'band', (t) => f * (1 + (gust(t) - 0.5) * 0.05), q);
+    for (let i = 0; i < out.length; i++) out[i] += hollow[i] * g * gust(i / RATE + f) ** 2 * 1.6;
+  }
+  for (let i = 0; i < 26; i++)
+    mix(
+      out,
+      pluck(ring(0.5, 2400 + r() * 2600, GLASS, 0.35, r, 0.4), 0.001, 0.35),
+      0.012 + r() * 0.02,
+      r() * (length - 0.6),
+    );
+  return finish(loop(out, 2), 0.8);
+}
+
 /** Endless backgrounds, each with a left and a right side. */
-export const BEDS = { cave: makeAmbience, wind, water, crystals } as const;
+export const BEDS = { cave: makeAmbience, wind, water, crystals, frost } as const;
 export type Bed = keyof typeof BEDS;
 
 export interface Surroundings {
@@ -110,6 +136,16 @@ const PLACES: Readonly<Record<string, Surroundings>> = {
   'crystal-vein': { beds: { cave: 0.55, crystals: 0.9 }, calls: ['farPick', 'farMoan'] },
   'deep-shaft': { beds: { cave: 1, water: 0.25 }, calls: ['farPick', 'farMoan', 'farStones'] },
   'foreman-hall': { beds: { cave: 0.9, crystals: 0.35 }, calls: ['farPick', 'farStones'] },
+  'frost-landing': { beds: { frost: 0.8, cave: 0.3 }, calls: ['farIce', 'farDrip', 'farCreak'] },
+  'icicle-gallery': { beds: { frost: 0.8 }, calls: ['farDrip', 'farIce'] },
+  'mirror-lake': { beds: { frost: 0.7, crystals: 0.3 }, calls: ['farIce', 'farIce', 'farSong'] },
+  'lost-expedition': { beds: { frost: 0.75, wind: 0.35 }, calls: ['farCreak', 'farIce'] },
+  'glass-tunnels': { beds: { frost: 1.1 }, calls: ['farSong', 'farIce'] },
+  'white-web': { beds: { frost: 0.55, cave: 0.4 }, calls: ['farDrip', 'farMoan'] },
+  'frozen-shift': { beds: { frost: 0.8, cave: 0.35 }, calls: ['farPick', 'farIce', 'farMoan'] },
+  'breathing-hall': { beds: { frost: 1.1, wind: 0.3 }, calls: ['farSong', 'farMoan'] },
+  'blue-quarry': { beds: { frost: 0.8, crystals: 0.4 }, calls: ['farIce', 'farSong'] },
+  'warden-lake': { beds: { frost: 0.9, crystals: 0.35 }, calls: ['farIce', 'farSong'] },
 };
 
 export const surroundings = (place: string): Surroundings => PLACES[place] ?? MINE;

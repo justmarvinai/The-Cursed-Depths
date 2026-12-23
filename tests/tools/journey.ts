@@ -2,7 +2,8 @@ import { Bot } from '../../src/app/bot.ts';
 import { UPGRADES, type Upgrade } from '../../src/content/realm.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import type { Fallen } from '../../src/sim/items/loot.ts';
-import { STEP, type World } from '../../src/sim/world.ts';
+import { openLayer } from '../../src/sim/realm/layers.ts';
+import { STEP, World } from '../../src/sim/world.ts';
 import type { Style } from './styles.ts';
 
 /** Size of one square of the walking map, in metres. */
@@ -50,6 +51,69 @@ export const ROUTE = [
   'exit',
 ] as const;
 
+/** The way through the Frost Caverns. */
+export const FROST_ROUTE = [
+  'chest-landing-west',
+  'keep-mitten',
+  'crack-landing',
+  'chest-landing-secret',
+  'camp-landing',
+  'chest-gallery-north',
+  'keep-cup',
+  'chest-gallery-low',
+  'camp-expedition',
+  'chest-expedition-tent',
+  'keep-diary',
+  'crack-expedition',
+  'chest-expedition-secret',
+  'camp-expedition',
+  'chest-lake-bank',
+  'keep-skate',
+  'seal-lake',
+  'chest-lake-seal',
+  'gate-lake',
+  'camp-glass',
+  'chest-glass-north',
+  'chest-glass-south',
+  'keep-harmonica',
+  'camp-glass',
+  'chest-web-south',
+  'chest-web-larder',
+  'keep-goggles',
+  'seal-web',
+  'chest-web-seal',
+  'gate-web',
+  'chest-shift-east',
+  'keep-tag',
+  'chest-shift-west',
+  'camp-breath',
+  'chest-breath-south',
+  'keep-compass',
+  'seal-breath',
+  'chest-breath-seal',
+  'camp-quarry',
+  'chest-quarry-east',
+  'chest-quarry-south',
+  'keep-portrait',
+  'crack-quarry',
+  'chest-quarry-secret',
+  'gate-warden',
+  'camp-warden',
+  'boss-warden',
+  'grave-warden',
+  'gate-grave-2',
+  'exit',
+] as const;
+export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE];
+
+/** The same hero, one layer deeper. */
+export function deeper(world: World): World {
+  const to = openLayer(world.layer + 1);
+  if (!world.realm) throw new Error('no realm');
+  const run = world.realm.elsewhere(world, to);
+  return new World(run.seed, to.map, to.field, run);
+}
+
 export interface Leg {
   goal: string;
   deaths: number;
@@ -69,6 +133,7 @@ export class Traveller {
   private goalX = 0;
   private goalZ = 0;
   private breaking = false;
+  private down = false;
   private stuck = 0;
   private lastX = 0;
   private lastZ = 0;
@@ -109,7 +174,7 @@ export class Traveller {
   private done(id: string): boolean {
     const { realm } = this.world;
     if (!realm) return true;
-    if (id === 'exit') return realm.finished;
+    if (id === 'exit') return this.down;
     if (id.startsWith('boss')) return realm.bosses.some((b) => b.record.won);
     if (id.startsWith('grave')) return realm.bosses.some((b) => b.record.taken);
     if (id.startsWith('camp'))
@@ -294,7 +359,7 @@ export class Traveller {
       }
       this.style?.look(world);
       this.onStep(world);
-      world.drainEvents();
+      if (world.drainEvents().some((e) => e.type === 'descend')) this.down = true;
       const now = realm.gates.map((g) => g.done).join();
       if (now !== closed) {
         closed = now;

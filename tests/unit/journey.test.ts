@@ -18,7 +18,8 @@ describe('the whole way', () => {
       if (world.player.gold > 150) style.shop(world);
     }
     const { realm } = world;
-    expect(realm?.finished).toBe(true);
+    // The mine is not the end any more: its shaft leads into the ice.
+    expect(realm?.finished).toBe(false);
     expect(realm?.sealsLeft).toBe(0);
     expect(realm?.visited.size).toBe(10);
     expect(realm?.bosses[0].record).toMatchObject({ won: true, taken: true });
