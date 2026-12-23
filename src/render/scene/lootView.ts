@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { baseOf } from '../../content/items/bases.ts';
-import { isFrosted, RARITY_BEAM, RARITY_COLOR } from '../../content/items/look.ts';
+import { BURNT, FROSTED, makeOf, RARITY_BEAM, RARITY_COLOR } from '../../content/items/look.ts';
 import { LOOT } from '../../content/items/loot.ts';
 import { RARITIES, type Rarity } from '../../content/items/types.ts';
 import { isPair } from '../../content/weapons.ts';
 import { clamp, smoothstep } from '../../shared/math.ts';
 import type { Fallen } from '../../sim/items/loot.ts';
 import type { World } from '../../sim/world.ts';
-import { modelOf, RARITY_TINT, trimOf } from '../characters/outfit.ts';
+import { modelOf, RARITY_TINT, showMake, trimOf } from '../characters/outfit.ts';
 import type { Beams } from '../fx/beams.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import { displayMesh, displayOf } from '../models/display.ts';
@@ -32,26 +32,26 @@ export class LootView {
   private readonly library: ModelLibrary;
   private readonly shown: Shown[] = [];
   private readonly materials: Record<Rarity, SculptMaterial>;
-  /** The same, made in the ice. */
-  private readonly frosted: Record<Rarity, SculptMaterial>;
+  /** The same, made in a deeper layer. */
+  private readonly made = new Map<number, Record<Rarity, SculptMaterial>>();
   private readonly trimLook: SculptMaterial;
 
   constructor(library: ModelLibrary, detail: THREE.Texture) {
     this.library = library;
     this.group.name = 'loot';
-    const looks = (rime: number): Record<Rarity, SculptMaterial> =>
+    const looks = (make: number): Record<Rarity, SculptMaterial> =>
       Object.fromEntries(
         RARITIES.map((r) => {
           const m = createSculptMaterial(detail, 0.5);
-          m.u.uRime.value = rime;
+          showMake(m.u, make);
           m.u.uTint.value.setRGB(...RARITY_TINT[r]);
           // Enough light of its own to be found in dark corners
           m.u.uAura.value.setHex(RARITY_COLOR[r]).multiplyScalar(r === 'common' ? 0.12 : 0.3);
           return [r, m];
         }),
       ) as Record<Rarity, SculptMaterial>;
-    this.materials = looks(0);
-    this.frosted = looks(1);
+    this.materials = looks(1);
+    for (const make of [FROSTED, BURNT]) this.made.set(make, looks(make));
     this.trimLook = createSculptMaterial(detail, 0.5);
     for (let i = 0; i < LOOT.most + 1; i++) {
       const mesh = displayMesh(library, this.materials.common);
@@ -69,7 +69,7 @@ export class LootView {
     slot.loot = loot;
     const { geometry } = displayOf(this.library, modelOf(this.library, loot.item));
     slot.mesh.geometry = slot.twin.geometry = geometry;
-    const looks = isFrosted(loot.item) ? this.frosted : this.materials;
+    const looks = this.made.get(makeOf(loot.item)) ?? this.materials;
     slot.mesh.material = slot.twin.material = looks[loot.item.rarity];
     const trim = trimOf(this.library, loot.item);
     slot.trim.visible = trim !== null;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { baseOf } from '../../content/items/bases.ts';
-import { isFrosted } from '../../content/items/look.ts';
+import { BURNT, FROSTED, makeOf } from '../../content/items/look.ts';
 import { FAMILIES, type Item, type Rarity, type WornSlot } from '../../content/items/types.ts';
 import { UNIQUES } from '../../content/items/uniques.ts';
 import { isPair, WEAPON_CLASSES } from '../../content/weapons.ts';
@@ -33,14 +33,22 @@ const PARTS: readonly Part[] = ['helmet', 'chest', 'gloves', 'trousers', 'boots'
 /** Is there one of these for each hand? */
 export const inBothHands = (item: Pick<Item, 'base'>): boolean => isPair(baseOf(item.base).weapon);
 
-/** Fur and crystals that the craftsmen of the ice add to every piece, whatever family it is from. */
+/** What the craftsmen of a deeper layer add to every piece, whatever family it is from: fur and ice, horns and basalt. */
+const TRIMS: Readonly<Record<number, string>> = { [FROSTED]: 'frostTrim', [BURNT]: 'lavaTrim' };
 export const trimOf = (
   library: ModelLibrary,
   item: Pick<Item, 'base' | 'unique' | 'level'> | null | undefined,
 ): string | null => {
-  if (!item || !isFrosted(item)) return null;
-  const name = `frostTrim-${baseOf(item.base).slot}`;
+  const kind = item && TRIMS[makeOf(item)];
+  if (!kind) return null;
+  const name = `${kind}-${baseOf(item.base).slot}`;
   return library.has(name) ? name : null;
+};
+
+/** The material of a piece shows in which layer it was made. */
+export const showMake = (u: SculptUniforms, make: number): void => {
+  u.uRime.value = make === FROSTED ? 1 : 0;
+  u.uCinder.value = make === BURNT ? 1 : 0;
 };
 
 /** Everything the hero can put on. All pieces exist from the start and share one skeleton. */
@@ -78,6 +86,7 @@ export class Wardrobe {
         ...skin.u,
         uTint: { value: tint },
         uRime: { value: 0 },
+        uCinder: { value: 0 },
       });
       parts[part] = new Map(FAMILIES.map((f) => [`${f}-${part}`, this.wear(`${f}-${part}`, look)]));
       looks[part] = look;
@@ -91,6 +100,7 @@ export class Wardrobe {
       uTint: { value: new THREE.Color(1, 1, 1) },
       uAura: { value: new THREE.Color(0, 0, 0) },
       uRime: { value: 0 },
+      uCinder: { value: 0 },
     };
     this.blade = createSculptMaterial(detail, 0.35, u);
     for (const name of WEAPON_CLASSES) {
@@ -132,10 +142,11 @@ export class Wardrobe {
       } else if (slot !== 'accessory' && !this.parts[slot].has(id))
         this.parts[slot].set(id, this.wear(id, this.looks[slot]));
     }
-    for (const part of PARTS) {
-      const name = `frostTrim-${part}`;
-      if (library.has(name) && !this.trims.has(name)) this.trims.set(name, this.wear(name, this.trimLook));
-    }
+    for (const kind of Object.values(TRIMS))
+      for (const part of PARTS) {
+        const name = `${kind}-${part}`;
+        if (library.has(name) && !this.trims.has(name)) this.trims.set(name, this.wear(name, this.trimLook));
+      }
   }
 
   /** Puts on what is worn. Without a weapon the hands stay empty. */
@@ -150,7 +161,7 @@ export class Wardrobe {
       if (!item || !mesh) continue;
       const { u } = this.looks[part];
       u.uTint.value.setRGB(...RARITY_TINT[item.rarity]);
-      u.uRime.value = isFrosted(item) ? 1 : 0;
+      showMake(u, makeOf(item));
       const trim = this.trims.get(trimOf(this.library, item) ?? '');
       if (trim) this.worn.push(trim);
       if (part === 'helmet') this.head = mesh;
@@ -165,7 +176,7 @@ export class Wardrobe {
     if (weapon && held) {
       this.weapon = held;
       this.blade.u.uTint.value.setRGB(...RARITY_TINT[weapon.rarity]);
-      this.blade.u.uRime.value = isFrosted(weapon) ? 1 : 0;
+      showMake(this.blade.u, makeOf(weapon));
     }
     this.weapon.visible = !!held;
     const second = weapon && inBothHands(weapon) && this.seconds.get(modelOf(this.library, weapon));

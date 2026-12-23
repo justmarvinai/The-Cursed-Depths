@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { BASES } from '../content/items/bases.ts';
-import { isFrosted } from '../content/items/look.ts';
+import { BURNT, FROSTED, makeOf } from '../content/items/look.ts';
 import type { Item } from '../content/items/types.ts';
 import { UNIQUES } from '../content/items/uniques.ts';
 import { lerpAngle } from '../shared/math.ts';
 import { fbm } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
 import { HeroActor } from './characters/heroActor.ts';
-import { inBothHands, modelOf, trimOf } from './characters/outfit.ts';
+import { inBothHands, modelOf, showMake, trimOf } from './characters/outfit.ts';
 import { createSculptMaterial, type SculptMaterial } from './materials/sculptMaterial.ts';
-import { displayMesh, displayOf } from './models/display.ts';
+import { displayMesh, displayOf, shownAs } from './models/display.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { groundHeight } from './scene/ground.ts';
 
@@ -21,8 +21,8 @@ type Pose = readonly [yaw: number, pitch: number, roll: number];
 const BLADE: Pose = [0, 0, -45];
 const POSES: readonly (readonly [RegExp, Pose])[] = [
   [/ring/, [28, -28, 12]],
-  [/amulet|charm|cage|lamp/, [20, 6, 0]],
-  [/helmet|helm-/, [-30, 10, 0]],
+  [/amulet|charm/, [20, 6, 0]],
+  [/helmet/, [-30, 10, 0]],
   [/chest/, [-22, 8, 0]],
   [/gloves/, [0, 16, 0]],
   [/trousers/, [-16, 4, 0]],
@@ -59,27 +59,25 @@ void main(){
   gl_FragColor=vec4(o,a);
 }`;
 
-/** What an icon shows: a model, perhaps with the look of the ice. */
+/** What an icon shows: a model, perhaps with the look of a deeper layer. */
 interface Drawn {
   name: string;
   trim: string | null;
-  frosted: boolean;
+  make: number;
   pair: boolean;
 }
 /** Without a level it is an ordinary piece of the first layer. */
 type Pictured = Pick<Item, 'base' | 'unique'> & { level?: number };
-/** Any level at which things are made in the ice. */
-const FROSTED_LEVEL = 11;
 const drawnOf = (library: ModelLibrary, item: Pictured): Drawn => {
   const known = { ...item, level: item.level ?? 1 };
   return {
     name: modelOf(library, item),
     trim: trimOf(library, known),
-    frosted: isFrosted(known),
+    make: makeOf(known),
     pair: inBothHands(item),
   };
 };
-const keyOf = (d: Drawn): string => (d.frosted ? `${d.name}*` : d.name);
+const keyOf = (d: Drawn): string => (d.make > 1 ? `${d.name}*${d.make}` : d.name);
 
 /** A worn round of stone to stand on. Its top is flat, at height 0. */
 function boulder(): THREE.BufferGeometry {
@@ -210,8 +208,10 @@ export class Portraits {
     const all: Drawn[] = [...BASES.values()].map(({ id }) => drawnOf(library, { base: id }));
     for (const { id, base } of UNIQUES)
       if (library.has(id)) all.push({ ...drawnOf(library, { base }), name: id });
-    if (library.has('frostTrim-chest'))
-      for (const { id } of BASES.values()) all.push(drawnOf(library, { base: id, level: FROSTED_LEVEL }));
+    // As soon as the models of that layer are here
+    for (const make of [FROSTED, BURNT])
+      if (trimOf(library, { base: 'plate-chest', level: make * 10 }))
+        for (const { id } of BASES.values()) all.push(drawnOf(library, { base: id, level: make * 10 }));
     this.names = all;
   }
 
@@ -282,13 +282,13 @@ export class Portraits {
   }
 
   /** Turns the piece to its best side and moves it so that it fills the picture. */
-  private arrange({ name, trim, frosted, pair }: Drawn): void {
+  private arrange({ name, trim, make, pair }: Drawn): void {
     const { shelf, piece, twin, ground, lens } = this;
-    this.look.u.uRime.value = frosted ? 1 : 0;
+    showMake(this.look.u, make);
     this.trim.visible = trim !== null;
     if (trim) this.trim.geometry = displayOf(this.library, trim).geometry;
     const { geometry, center } = displayOf(this.library, name);
-    const [yaw, pitch, roll] = POSES.find(([r]) => r.test(name))?.[1] ?? BLADE;
+    const [yaw, pitch, roll] = POSES.find(([r]) => r.test(shownAs(name)))?.[1] ?? BLADE;
     piece.geometry = geometry;
     twin.geometry = geometry;
     twin.visible = pair;
