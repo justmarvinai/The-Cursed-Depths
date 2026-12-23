@@ -1,5 +1,5 @@
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
-import { across, box, gateFrame, oval, type PlacePlan, way } from './plan.ts';
+import { across, box, gateFrame, oval, type PlacePlan, way } from '../world/plan.ts';
 
 /** Middle of the hall, its half size, and the three tracks that cross it. */
 const HALL = { x: -3, z: -6, w: 13, d: 8.6 } as const;

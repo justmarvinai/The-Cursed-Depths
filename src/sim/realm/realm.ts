@@ -24,6 +24,7 @@ import {
   GOLD,
   GRAVE_SEAL,
   KEEPSAKE,
+  LAYERS,
   LEVER,
   PACK,
   UPGRADES,
@@ -137,12 +138,17 @@ export class Realm {
   private safeX: number;
   private safeZ: number;
   private readonly seed: number;
+  /** The game as it was loaded. What happened in other layers is only kept, never read. */
+  private readonly before: RunState;
+  private readonly mapId: string;
   private nextCoin = 1;
 
   constructor(world: World, map: GameMap, data: RealmData, run: RunState) {
     const mark = <T extends { id: string }>(spots: readonly T[], done: readonly string[]): Thing<T>[] =>
       spots.map((spot) => ({ spot, done: done.includes(spot.id), since: LONG_AGO }));
     this.data = data;
+    this.before = run;
+    this.mapId = map.id;
     this.seed = run.seed;
     this.hard = run.hard;
     this.camps = mark(data.camps, run.camps);
@@ -160,7 +166,8 @@ export class Realm {
     this.safeX = run.x;
     this.safeZ = run.z;
     this.fog = new Fog(map.bounds);
-    if (run.fog) this.fog.load(run.fog);
+    const fog = run.fogs[map.id];
+    if (fog) this.fog.load(fog);
     this.place = this.placeAt(run.x, run.z);
     world.floor = this.place.depth;
     const { field, player } = world;
@@ -218,8 +225,8 @@ export class Realm {
     for (const k of run.known) loot.known.add(k as BaseId);
     let highest = gear.highest;
     for (const f of run.loot) {
-      loot.list.push({ ...f, t: LONG_AGO });
       highest = Math.max(highest, f.item.id);
+      if (f.layer === run.layer) loot.list.push({ item: f.item, x: f.x, z: f.z, t: LONG_AGO });
     }
     for (const g of run.trader?.goods ?? []) highest = Math.max(highest, g.item.id);
     loot.nextId = highest + 1;
@@ -227,22 +234,38 @@ export class Realm {
 
   /** Puts what was found and bought into effect. */
   private strengthen({ player }: World): void {
-    player.keepsakes = this.keepsakes.filter((k) => k.done).length;
+    player.keepsakes = this.found.length;
     player.blade = this.upgrades.blade;
     player.plating = this.upgrades.armour;
     player.refresh();
   }
 
+  /** Ids of what is done here, and of what was done in other layers. */
+  private all(now: readonly Thing<{ id: string }>[], then: readonly string[]): string[] {
+    const here = new Set(now.map((t) => t.spot.id));
+    return [...then.filter((id) => !here.has(id)), ...now.filter((t) => t.done).map((t) => t.spot.id)];
+  }
+
+  /** Every keepsake that was found so far, in all layers. */
+  get found(): string[] {
+    return this.all(this.keepsakes, this.before.keepsakes);
+  }
+
+  /** Every fire that burns, in all layers. */
+  get fires(): string[] {
+    return this.all(this.camps, this.before.camps);
+  }
+
   /** The state to save. Fights are never saved: the player continues at the last quiet place. */
   snapshot(world: World): RunState {
     const { player } = world;
-    const done = (list: readonly Thing<{ id: string }>[]): string[] =>
-      list.filter((t) => t.done).map((t) => t.spot.id);
+    const { before } = this;
     const packs: RunState['packs'] = {};
     for (const p of this.packs) if (p.survivors.length < p.members.length) packs[p.spot.id] = p.survivors;
     return {
       seed: this.seed,
       hard: this.hard,
+      layer: world.layer,
       x: Math.round(this.safeX * 100) / 100,
       z: Math.round(this.safeZ * 100) / 100,
       camp: this.camp,
@@ -254,31 +277,41 @@ export class Realm {
       kills: world.kills,
       deaths: this.deaths,
       night: this.night,
-      camps: done(this.camps),
-      chests: done(this.chests),
-      gates: done(this.gates),
-      cracks: done(this.cracks),
-      keepsakes: done(this.keepsakes),
-      ambushes: this.ambushes.filter((a) => a.phase === 'won').map((a) => a.spot.id),
+      camps: this.fires,
+      chests: this.all(this.chests, before.chests),
+      gates: this.all(this.gates, before.gates),
+      cracks: this.all(this.cracks, before.cracks),
+      keepsakes: this.found,
+      ambushes: this.all(
+        this.ambushes.map((a) => ({ spot: a.spot, done: a.phase === 'won', since: 0 })),
+        before.ambushes,
+      ),
       champions: [...this.beaten],
       places: [...this.visited],
-      bosses: Object.fromEntries(this.bosses.map((b) => [b.spot.id, { ...b.record }])),
+      bosses: {
+        ...before.bosses,
+        ...Object.fromEntries(this.bosses.map((b) => [b.spot.id, { ...b.record }])),
+      },
       // Whoever stands in the mine has walked in.
       entered: true,
       finished: this.finished,
       packs,
-      fog: this.fog.save(),
+      fogs: { ...before.fogs, [this.mapId]: this.fog.save() },
       charLevel: player.growth.charLevel,
       xp: player.growth.xp,
       points: player.growth.points,
       attributes: { ...player.growth.attributes },
       worn: { ...player.gear.worn },
       bag: [...player.gear.bag],
-      loot: world.loot.list.map(({ item, x, z }) => ({
-        item,
-        x: Math.round(x * 100) / 100,
-        z: Math.round(z * 100) / 100,
-      })),
+      loot: [
+        ...before.loot.filter((f) => f.layer !== world.layer),
+        ...world.loot.list.map(({ item, x, z }) => ({
+          item,
+          x: Math.round(x * 100) / 100,
+          z: Math.round(z * 100) / 100,
+          layer: world.layer,
+        })),
+      ],
       dry: world.loot.dry,
       known: [...world.loot.known],
       trader: this.trader?.save() ?? null,
@@ -420,7 +453,7 @@ export class Realm {
         this.bosses.find((b) => b.spot.id === id)?.take(world);
         break;
       case 'exit':
-        this.finished = true;
+        if (world.layer >= LAYERS) this.finished = true;
         world.emit({ type: 'descend' });
         break;
       default:
@@ -493,6 +526,28 @@ export class Realm {
     this.fog.reveal(at.x, at.z);
     world.emit({ type: 'travel', camp: id });
     return true;
+  }
+
+  /**
+   * The state of the same hero in another layer. Without a camp they come down the shaft and stand at the start,
+   * next to a fire that already burns. Enemies everywhere are back, and the trader has a different cart to show.
+   */
+  elsewhere(world: World, to: { layer: number; map: GameMap }, camp?: string): RunState {
+    const camps = to.map.realm?.camps ?? [];
+    const fire = camps.find((c) => c.id === camp);
+    const at = fire ? { x: fire.x, z: fire.z + 1.7 } : { x: to.map.start[0], z: to.map.start[1] };
+    const now = this.snapshot(world);
+    const first = fire ?? camps[0];
+    return {
+      ...now,
+      layer: to.layer,
+      x: at.x,
+      z: at.z,
+      camp: first.id,
+      camps: now.camps.includes(first.id) ? now.camps : [...now.camps, first.id],
+      packs: {},
+      trader: null,
+    };
   }
 
   /** The player opens their eyes at the last fire. */

@@ -3,8 +3,8 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import { support } from '../rooms/parts.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
-import type { PlacePlan } from './plan.ts';
-import { PLACE_HALF } from './plan.ts';
+import type { PlacePlan } from '../world/plan.ts';
+import { PLACE_HALF } from '../world/plan.ts';
 
 type Ring = readonly [number, number, number];
 

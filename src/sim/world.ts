@@ -63,7 +63,8 @@ export class World {
   readonly realm: Realm | null;
   /** The village before the mine. */
   readonly prologue: Prologue | null;
-  layer = 1;
+  /** 1 is the Old Mine. */
+  readonly layer: number;
   floor = 1;
   time = 0;
   tick = 0;
@@ -77,6 +78,7 @@ export class World {
   constructor(seed: number, map: GameMap = RAIL_HUB, field = new RoomField(map), run?: RunState) {
     this.seed = seed;
     this.map = map;
+    this.layer = map.layer ?? 1;
     this.field = field;
     this.flow = new FlowField(field);
     this.hazards = new Hazards(map);

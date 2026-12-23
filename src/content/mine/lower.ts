@@ -1,6 +1,6 @@
 import { deepShaft } from '../rooms/deepShaft.ts';
+import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 import { foremanHall } from './foremanHall.ts';
-import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from './plan.ts';
 
 /** The pumps stopped long ago. Here the miners slept, ate and waited for the end of the shift. */
 const sumpPlace: PlacePlan = {

@@ -26,7 +26,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.3;
   const library = new ModelLibrary();
-  await library.load();
+  await library.need(1);
+  await library.need(2);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1d1a1c);

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { AudioEngine } from '../audio/audioEngine.ts';
 import { POTION } from '../content/hazards.ts';
-import type { GameMap, Realm as RealmData } from '../content/map.ts';
-import type { Upgrade } from '../content/realm.ts';
+import type { GameMap } from '../content/map.ts';
+import { LAYERS, type Upgrade } from '../content/realm.ts';
 import { RAIL_HUB, ROOM_LIST, ROOMS } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
 import { VILLAGE_TEXT } from '../content/text/village.ts';
@@ -20,7 +20,7 @@ import { damp } from '../shared/math.ts';
 import { idleInput } from '../sim/core/input.ts';
 import type { Enemy } from '../sim/entities/enemy.ts';
 import { isBetter, lendWeapon } from '../sim/items/actions.ts';
-import { openOldMine } from '../sim/realm/oldMine.ts';
+import { type Layer, layerOfCamp, openLayer, startOf } from '../sim/realm/layers.ts';
 import { lostGold, placeOf } from '../sim/realm/realm.ts';
 import { newRun, type RunState } from '../sim/realm/state.ts';
 import { RoomField } from '../sim/room/field.ts';
@@ -58,6 +58,13 @@ const ready = (left: number, whole: number): number => Math.round((1 - left / wh
 /** Metres from the fire to the middle of the picture while resting. */
 const CAMP_VIEW = 3.1;
 const TRADE_VIEW = 3.2;
+/** Seconds of darkness between two layers, enough for two sentences. */
+const READING = 5.2;
+
+interface Point {
+  x: number;
+  z: number;
+}
 /** Screens on which the rules stand still but fires keep burning. */
 const CALM: ReadonlySet<Screen> = new Set(['title', 'passage', 'camp', 'trader', 'found', 'ending']);
 /** What happens in a menu stays there: these effects would only burst out after it was closed. */
@@ -75,6 +82,8 @@ interface PracticeOptions {
 interface Passage {
   /** Seconds until the picture fades. */
   wait: number;
+  /** Seconds that the screen stays dark at least, so there is time to read. */
+  least: number;
   ready: boolean;
   go: () => void;
   /** Starts the same way once more, for a new graphics card context. */
@@ -92,9 +101,11 @@ export class Game {
   manual = false;
   /** Seconds between two pictures. Tests raise it where no graphics card is present. */
   drawEvery = 0;
-  /** The open world. Its collision map is shared by all games, because it is large. */
-  mine!: { map: GameMap; field: RoomField; realm: RealmData };
+  /** The layer on screen. Its collision map is shared by all games, because it is large. */
+  mine!: Layer;
   painter!: MapPainter;
+  /** Every layer that was needed so far. */
+  private readonly layers = new Map<number, { layer: Layer; painter: MapPainter }>();
   private lastDrawn = 0;
   private canvas: HTMLCanvasElement;
   /** Where the equipment screen shows the hero, while it is open. */
@@ -107,8 +118,10 @@ export class Game {
   private readonly icons = new Map<string, string>();
   private readonly fields = new Map<string, RoomField>();
   private passage: Passage | null = null;
-  /** The open world on the graphics card. */
+  /** The layer on screen, on the graphics card. */
   private mineMesh: WorldMesh | null = null;
+  /** The layer that was left. */
+  private leaving: WorldMesh | null = null;
   private readonly saver = new Saver(storage);
   private readonly ledger = new Ledger(storage);
   private readonly lessons = new Lessons(storage);
@@ -168,14 +181,14 @@ export class Game {
     const breathe = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
     ui.set({ step: TEXT.loading.models, progress: 0.02 });
     const sounds = this.audio.prepare();
-    await this.library.load((share) => ui.set({ progress: 0.02 + share * 0.33 }));
+    const { layer } = this.saver.load() ?? { layer: 1 };
+    await this.library.need(1, (share) => ui.set({ progress: 0.02 + share * 0.33 }));
+    await this.library.need(layer);
     ui.set({ step: TEXT.loading.map, progress: 0.38 });
     await breathe();
-    const { map, field } = openOldMine();
-    if (!map.realm) throw new Error('The open world is empty');
-    this.mine = { map, field, realm: map.realm };
+    // Behind the title lies the layer where the last game stopped.
+    this.choose(layer);
     await breathe();
-    this.painter = new MapPainter(map, map.realm, field);
     // The collision maps of all practice rooms, so no room change has to wait for one.
     for (const room of ROOM_LIST) {
       this.field(room);
@@ -191,6 +204,25 @@ export class Game {
     this.view.fade = 0;
     this.last = performance.now();
     requestAnimationFrame(this.frame);
+    // Quietly, so the way down does not have to wait for the network later.
+    for (let next = 2; next <= LAYERS; next++) void this.library.need(next).catch(() => undefined);
+  }
+
+  /** Makes one layer the current one. The first time, it has to be dug out. */
+  private choose(layer: number): void {
+    let known = this.layers.get(layer);
+    if (!known) {
+      const made = openLayer(layer);
+      known = { layer: made, painter: new MapPainter(made.map, made.realm, made.field) };
+      this.layers.set(layer, known);
+    }
+    if (this.mine === known.layer) return;
+    this.mine = known.layer;
+    this.painter = known.painter;
+    // Two layers at once would be a lot for a graphics card. The old one leaves as soon as the new one is shown.
+    if (this.mineMesh === this.view?.stage.world) this.leaving = this.mineMesh;
+    else this.mineMesh?.dispose();
+    this.mineMesh = null;
   }
 
   private async build(quality: QualityLevel): Promise<void> {
@@ -208,7 +240,8 @@ export class Game {
     };
     const { x, z } = world.player;
     await view.load(world.map, world.field, Math.min(1, QUALITY[quality].particles), x, z);
-    this.mineMesh = world.realm ? view.stage.world : null;
+    this.mineMesh = world.map === this.mine.map ? view.stage.world : null;
+    this.leaving = null;
     this.view = view;
     view.reset();
     view.jump(x, z);
@@ -278,8 +311,8 @@ export class Game {
 
   // ---- On the way to somewhere else
 
-  private pass(ready: Promise<unknown>, go: () => void, again: () => void, wait = 0): void {
-    const passage: Passage = { wait, ready: false, go, again };
+  private pass(ready: Promise<unknown>, go: () => void, again: () => void, wait = 0, least = 0): void {
+    const passage: Passage = { wait, least, ready: false, go, again };
     this.passage = passage;
     ready.then(
       () => {
@@ -298,30 +331,47 @@ export class Game {
     passage.wait -= dt;
     if (passage.wait > 0) return;
     this.fadeTarget = 0;
-    if (this.view.fade > 0.001 || !passage.ready) return;
+    if (this.view.fade > 0.001) return;
+    passage.least -= dt;
+    if (!passage.ready || passage.least > 0) return;
     this.passage = null;
     passage.go();
     this.overlay.clear();
     this.fadeTarget = 1;
   }
 
-  /** Goes to a point of the open world. `go` runs in the dark, as soon as the surroundings are there. */
-  private arrive(x: number, z: number, go: () => void): void {
+  /**
+   * Goes to a point of a layer. `go` runs in the dark, as soon as the surroundings are there.
+   * Another layer is dug out while the screen is black. Nobody notices that the picture stands still then.
+   */
+  private arrive(layer: number, spot: (to: Layer) => Point, go: () => void, wait = 0): void {
     this.input.enabled = false;
     this.input.release();
-    const { mine, view } = this;
-    const mesh = this.mineMesh;
-    const ready = mesh ? mesh.ready(x, z).then(() => mesh) : view.prepare(mine.map, mine.field, x, z);
+    const { view } = this;
+    const get = async (): Promise<void> => {
+      if (this.mine.layer !== layer) {
+        while (view.fade > 0.001) await new Promise((done) => setTimeout(done, 16));
+        await this.library.need(layer);
+        this.choose(layer);
+      }
+      const { mine } = this;
+      const { x, z } = spot(mine);
+      if (this.mineMesh) await this.mineMesh.ready(x, z);
+      else this.mineMesh = await view.prepare(mine.map, mine.field, x, z);
+    };
     this.pass(
-      ready.then((m) => {
-        this.mineMesh = m;
-      }),
+      get(),
       () => {
+        const { mine } = this;
         if (this.mineMesh && view.stage.world !== this.mineMesh)
           view.enter(mine.map, mine.field, this.mineMesh);
+        this.leaving?.dispose();
+        this.leaving = null;
         go();
       },
-      () => this.arrive(x, z, go),
+      () => this.arrive(layer, spot, go),
+      0,
+      wait,
     );
   }
 
@@ -352,6 +402,7 @@ export class Game {
       toast: null,
       finds: [],
       scene: null,
+      descent: null,
       talk: null,
       lesson: null,
       settingsOpen: false,
@@ -363,20 +414,57 @@ export class Game {
 
   private startWorld(run: RunState, arrival: () => void): void {
     this.audio.unlock();
-    const { mine } = this;
     useUi.getState().set({ screen: 'passage', settingsOpen: false });
-    this.arrive(run.x, run.z, () => {
-      this.world = new World(run.seed, mine.map, mine.field, run);
+    const at = (): Point => run;
+    this.arrive(run.layer, at, () => {
+      this.world = new World(run.seed, this.mine.map, this.mine.field, run);
       this.begin();
       arrival();
     });
   }
 
+  /** The same hero in another layer: at one of its fires, or at its beginning. */
+  private changeLayer(layer: number, camp?: string): void {
+    const { world } = this;
+    const { realm } = world;
+    if (!realm || realm.threatened(world)) return;
+    const down = camp === undefined;
+    const words = TEXT.descent[layer];
+    useUi.getState().set({
+      screen: 'passage',
+      settingsOpen: false,
+      descent: down ? (words ?? null) : null,
+    });
+    this.view.hero.resting = false;
+    const at = ({ map, realm: goal }: Layer): Point => {
+      const fire = goal.camps.find((c) => c.id === camp);
+      return fire ?? { x: map.start[0], z: map.start[1] };
+    };
+    const go = (): void => {
+      const run = realm.elsewhere(world, this.mine, camp);
+      this.world = new World(run.seed, this.mine.map, this.mine.field, run);
+      Object.assign(this.world.cheats, world.cheats);
+      this.begin();
+      const place = TEXT.places[this.world.realm?.place.id ?? ''] ?? '';
+      if (down) announce(TEXT.layers[layer] ?? '', 'place', place);
+      else announce(TEXT.camps[run.camp] ?? '', 'place', place);
+      this.save();
+    };
+    this.arrive(layer, at, go, down ? READING : 0);
+  }
+
+  /** Down the shaft behind a boss. Whoever has seen everything there is gets a look back instead. */
+  descend(): void {
+    const { layer } = this.world;
+    if (layer < LAYERS) this.changeLayer(layer + 1);
+    else this.ending();
+  }
+
   newGame(hard: boolean, seed = Math.floor(Math.random() * 1e9), where: Beginning = 'opening'): void {
-    const { map, realm } = this.mine;
     this.saver.erase();
     useUi.getState().set({ records: this.ledger.started() });
-    const run = newRun(seed, hard, realm.camps[0].id, map.start[0], map.start[1]);
+    const { camp, x, z } = startOf(1);
+    const run = newRun(seed, hard, camp, x, z);
     if (where === 'mine') {
       this.startWorld(run, () => this.save());
       return;
@@ -411,8 +499,8 @@ export class Game {
   /** Shows the beginning again without ending the saved game (developer menu). */
   stage(where: 'opening' | 'village'): void {
     if (this.passage) return;
-    const { map, realm } = this.mine;
-    const run = newRun(1, false, realm.camps[0].id, map.start[0], map.start[1]);
+    const { camp, x, z } = startOf(1);
+    const run = newRun(1, false, camp, x, z);
     this.enterVillage(this.world.realm?.snapshot(this.world) ?? this.pending ?? run, where === 'opening');
   }
 
@@ -491,12 +579,16 @@ export class Game {
     if (!realm || realm.hard) return;
     const camp = realm.camps.find((c) => c.spot.id === realm.camp) ?? realm.camps[0];
     useUi.getState().set({ screen: 'passage' });
-    this.arrive(camp.spot.x, camp.spot.z, () => {
-      realm.wakeUp(world);
-      this.begin();
-      announce(TEXT.camps[realm.camp] ?? '', 'place', TEXT.places[realm.place.id] ?? '');
-      this.save();
-    });
+    this.arrive(
+      world.layer,
+      () => camp.spot,
+      () => {
+        realm.wakeUp(world);
+        this.begin();
+        announce(TEXT.camps[realm.camp] ?? '', 'place', TEXT.places[realm.place.id] ?? '');
+        this.save();
+      },
+    );
   }
 
   private openCamp(): void {
@@ -519,16 +611,26 @@ export class Game {
 
   travel(camp: string): void {
     const { realm } = this.world;
-    const goal = realm?.camps.find((c) => c.spot.id === camp && c.done);
-    if (!realm || !goal || realm.camp === camp) return;
+    if (!realm || realm.camp === camp || !realm.fires.includes(camp)) return;
+    const layer = layerOfCamp(camp);
+    if (layer !== this.world.layer) {
+      this.changeLayer(layer, camp);
+      return;
+    }
+    const goal = realm.camps.find((c) => c.spot.id === camp);
+    if (!goal) return;
     this.view.hero.resting = false;
     useUi.getState().set({ screen: 'passage' });
-    this.arrive(goal.spot.x, goal.spot.z, () => {
-      realm.travel(this.world, camp);
-      const events = this.world.drainEvents();
-      this.begin();
-      for (const e of events) this.handle(e);
-    });
+    this.arrive(
+      layer,
+      () => goal.spot,
+      () => {
+        realm.travel(this.world, camp);
+        const events = this.world.drainEvents();
+        this.begin();
+        for (const e of events) this.handle(e);
+      },
+    );
   }
 
   /** Next to the cart. The trader moves to the left half of the picture. */
@@ -604,15 +706,19 @@ export class Game {
     if (!this.world.realm) return;
     const { screen, set } = useUi.getState();
     if (screen !== 'passage') set({ screen: 'passage' });
-    this.arrive(x, z, () => {
-      const at = { x, z };
-      this.world.field.resolve(at, 0.45);
-      this.world.realm?.abandon(this.world);
-      this.world.dismiss(() => true);
-      for (const p of this.world.realm?.packs ?? []) p.awake = false;
-      this.world.player.place(at.x, at.z);
-      this.begin();
-    });
+    this.arrive(
+      this.world.layer,
+      () => ({ x, z }),
+      () => {
+        const at = { x, z };
+        this.world.field.resolve(at, 0.45);
+        this.world.realm?.abandon(this.world);
+        this.world.dismiss(() => true);
+        for (const p of this.world.realm?.packs ?? []) p.awake = false;
+        this.world.player.place(at.x, at.z);
+        this.begin();
+      },
+    );
   }
 
   // ---- Practice
@@ -749,8 +855,11 @@ export class Game {
     this.save();
     this.audio.setPaused(false);
     useUi.getState().set({ screen: 'passage', settingsOpen: false, devOpen: false });
-    const { x, z } = this.titleSpot();
-    this.arrive(x, z, () => this.showTitle());
+    this.arrive(
+      this.mine.layer,
+      () => this.titleSpot(),
+      () => this.showTitle(),
+    );
   }
 
   /** Before the last gate, which the player has yet to find. */
@@ -763,7 +872,7 @@ export class Game {
   private titleWorld(): World {
     const { map, field, realm } = this.mine;
     const { x, z } = this.titleSpot();
-    return new World(1, map, field, newRun(1, false, realm.camps[0].id, x, z));
+    return new World(1, map, field, { ...newRun(1, false, realm.camps[0].id, x, z), layer: this.mine.layer });
   }
 
   private showTitle(): void {
@@ -798,8 +907,10 @@ export class Game {
   private savedGame(): Saved | null {
     const run = this.saver.load();
     if (!run) return null;
-    const place = run.entered ? placeOf(this.mine.realm, run.x, run.z).id : 'ashfold';
-    return { place, time: run.time, hard: run.hard };
+    if (!run.entered) return { place: TEXT.places.ashfold, time: run.time, hard: run.hard };
+    const { layer, realm } = this.mine;
+    const place = layer === run.layer ? TEXT.places[placeOf(realm, run.x, run.z).id] : TEXT.layers[run.layer];
+    return { place: place ?? '', time: run.time, hard: run.hard };
   }
 
   fail(error: unknown): void {
@@ -946,7 +1057,7 @@ export class Game {
         this.input.enabled = false;
         this.input.release();
         this.save();
-        if (e.type === 'descend') this.ending();
+        if (e.type === 'descend') this.descend();
         else useUi.getState().set({ screen: 'found' });
         break;
       case 'victory':

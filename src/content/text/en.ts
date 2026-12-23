@@ -51,7 +51,12 @@ export const TEXT = {
     'crystal-vein': 'Crystal Vein',
     'foreman-hall': 'Foreman’s Hall',
   } as Readonly<Record<string, string>>,
-  mine: 'The Old Mine',
+  /** By number, from top to bottom. */
+  layers: ['', 'The Old Mine', 'The Frost Caverns'] as readonly string[],
+  /** What somebody reads on the way down, by the number of the layer they come to. */
+  descent: {
+    2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
+  } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
   camps: {
     'camp-adit': 'Entrance Camp',

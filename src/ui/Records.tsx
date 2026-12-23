@@ -48,7 +48,7 @@ export function Records({ back }: { back: () => void }) {
       <Panel title={t.title} className={css.records}>
         <div className={css.columns}>
           <section>
-            <h3>{TEXT.mine}</h3>
+            <h3>{TEXT.layers[1]}</h3>
             <dl>
               <Line label={t.played} value={clock(r.played)} />
               <Line label={t.games} value={r.games} />

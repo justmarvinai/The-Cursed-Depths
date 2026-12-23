@@ -12,16 +12,33 @@ export interface LoadedModel {
   bones: string[];
 }
 
+/** The first download holds only what the first layer needs. The rest follows while somebody plays. */
+const layerOf = (name: string): number => (/^frost/.test(name) ? 2 : 1);
+
 /** Loads the baked models once and hands out their geometry. */
 export class ModelLibrary {
   private readonly models = new Map<string, LoadedModel>();
+  private readonly groups = new Map<number, Promise<void>>();
 
-  async load(onProgress?: (share: number) => void): Promise<void> {
-    const entries = Object.entries(urls);
+  /** Models of one layer. Everything that is not special to a deeper layer belongs to the first. */
+  need(layer: number, onProgress?: (share: number) => void): Promise<void> {
+    let group = this.groups.get(layer);
+    if (!group) {
+      group = this.load(layer, onProgress);
+      this.groups.set(layer, group);
+      // Whoever comes back later may try again.
+      group.catch(() => this.groups.delete(layer));
+    }
+    return group;
+  }
+
+  private async load(layer: number, onProgress?: (share: number) => void): Promise<void> {
+    const entries = Object.entries(urls)
+      .map(([path, url]) => ({ name: path.replace(/^.*\/(.*)\.bin$/, '$1'), url }))
+      .filter(({ name }) => layerOf(name) === layer);
     let done = 0;
     await Promise.all(
-      entries.map(async ([path, url]) => {
-        const name = path.replace(/^.*\/(.*)\.bin$/, '$1');
+      entries.map(async ({ name, url }) => {
         const response = await fetch(url);
         if (!response.ok || !response.body) throw new Error(`Model "${name}" could not be loaded`);
         const stream = response.body.pipeThrough(new DecompressionStream('gzip'));

@@ -69,7 +69,7 @@ export function MapScreen({ game }: { game: Game }) {
   const count = (list: readonly { done: boolean }[]): number => list.filter((t) => t.done).length;
   return (
     <div className={`${ui.screen} ${ui.dusk}`}>
-      <Panel title={TEXT.mine} className={css.map}>
+      <Panel title={TEXT.layers[game.world.layer] ?? ''} className={css.map}>
         <div className={css.sheet}>
           <canvas ref={ref} role="img" aria-label={TEXT.map.title} />
           {realm.data.places

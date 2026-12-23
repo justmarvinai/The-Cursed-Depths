@@ -20,6 +20,9 @@ export const PACK = {
   lost: 5,
 } as const;
 
+/** How many layers can be played so far. */
+export const LAYERS = 1;
+
 /** How crowded the depths are. */
 export const HORDE = {
   /** All groups of the map are this much bigger. Grows with the depth. */

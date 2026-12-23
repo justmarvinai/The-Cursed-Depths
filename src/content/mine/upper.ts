@@ -1,6 +1,6 @@
 import { powderStore } from '../rooms/powderStore.ts';
 import { railHub } from '../rooms/railHub.ts';
-import { across, gateFrame, oval, type PlacePlan, pillar, way } from './plan.ts';
+import { across, gateFrame, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 
 /** Where the village walks in. Easy ground: room to learn, a fire to come back to. */
 const oldAdit: PlacePlan = {

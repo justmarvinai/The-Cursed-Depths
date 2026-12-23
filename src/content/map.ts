@@ -169,6 +169,8 @@ export interface Village {
 /** One connected world without loading screens: a practice room, the village or a whole layer. */
 export interface GameMap {
   id: string;
+  /** Practice rooms and the village belong to the first. */
+  layer?: number;
   /** Left, top, right and bottom edge. */
   bounds: readonly [number, number, number, number];
   carve: readonly Carve[];

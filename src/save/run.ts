@@ -1,5 +1,5 @@
 import { CHAMPIONS, type ChampionId } from '../content/champions.ts';
-import { UPGRADES } from '../content/realm.ts';
+import { LAYERS, UPGRADES } from '../content/realm.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { Growth } from '../sim/entities/growth.ts';
 import { widen } from '../sim/realm/fog.ts';
@@ -29,9 +29,15 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.finished = false;
   },
   // 0.6 put hordes and champions into the depths. Who lives where is new, so everybody is back.
+  // It also opened the second layer.
   3: (data) => {
     data.packs = {};
     data.champions = [];
+    data.layer = 1;
+    data.finished = false;
+    data.fogs = typeof data.fog === 'string' ? { 'old-mine': data.fog } : {};
+    if (Array.isArray(data.loot))
+      for (const f of data.loot) if (typeof f === 'object' && f !== null) (f as Raw).layer = 1;
   },
 };
 
@@ -81,9 +87,13 @@ function clean(raw: Raw): RunState | null {
   if (typeof raw.packs === 'object' && raw.packs !== null)
     for (const [id, list] of Object.entries(raw.packs as Raw))
       if (Array.isArray(list)) packs[id] = list.filter((n): n is number => Number.isInteger(n) && n >= 0);
+  const fogs: RunState['fogs'] = {};
+  if (typeof raw.fogs === 'object' && raw.fogs !== null)
+    for (const [id, f] of Object.entries(raw.fogs as Raw)) if (typeof f === 'string') fogs[id] = f;
   return {
     seed: num(raw.seed, 1),
     hard: flag(raw.hard),
+    layer: Math.floor(num(raw.layer, 1, 1, LAYERS)),
     x: num(raw.x, 0, -1e4, 1e4),
     z: num(raw.z, 0, -1e4, 1e4),
     camp: raw.camp,
@@ -110,7 +120,7 @@ function clean(raw: Raw): RunState | null {
     entered: flag(raw.entered),
     finished: flag(raw.finished),
     packs,
-    fog: typeof raw.fog === 'string' ? raw.fog : '',
+    fogs,
     ...cleanBelongings(raw),
   };
 }

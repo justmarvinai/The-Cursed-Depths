@@ -81,6 +81,7 @@ export interface Find {
 
 /** The saved game, as the title shows it. */
 export interface Saved {
+  /** Name of the place where it goes on. */
   place: string;
   time: number;
   hard: boolean;
@@ -105,6 +106,8 @@ interface UiState {
   /** One line that helps for a moment. */
   toast: { id: number; text: string } | null;
   scene: Scene | null;
+  /** Words in the dark between two layers. */
+  descent: string | null;
   /** Somebody is speaking. `more` says whether there is something else to hear. */
   talk: { who: VillagerId; line: number; text: string; more: boolean } | null;
   /** What the player learns now. */
@@ -157,6 +160,7 @@ export const useUi = create<UiState>()((set, get) => ({
   banner: null,
   toast: null,
   scene: null,
+  descent: null,
   talk: null,
   lesson: null,
   found: null,

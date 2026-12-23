@@ -216,6 +216,13 @@
 .fires {
   display: grid;
 }
+.fires h4 {
+  margin: 0.5rem 0 0.1rem;
+  text-align: center;
+  font: 700 1.05em / 1.2 var(--caps);
+  letter-spacing: 0.06em;
+  color: var(--bone-dim);
+}
 .fires button {
   width: 100%;
   font-size: 1.3em;

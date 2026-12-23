@@ -1,6 +1,6 @@
 import { fallenHall } from '../rooms/fallenHall.ts';
 import { spikeGallery } from '../rooms/spikeGallery.ts';
-import { across, oval, type PlacePlan, pillar, way } from './plan.ts';
+import { across, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 
 /** Somebody built these plates to keep something down. They still work. */
 const spikePlace: PlacePlan = {

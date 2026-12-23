@@ -1,6 +1,8 @@
+import { Fragment } from 'react';
 import type { Game } from '../app/game.ts';
 import { UPGRADES, type Upgrade } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
+import { ALL_CAMPS } from '../sim/realm/layers.ts';
 import { Art } from './art.tsx';
 import { useMenuKeys } from './menuKeys.ts';
 import { Panel } from './Ornaments.tsx';
@@ -53,7 +55,9 @@ export function CampPanel({ game }: { game: Game }) {
   const ref = useMenuKeys<HTMLDivElement>(false);
   const { realm } = game.world;
   if (!realm) return null;
-  const fires = realm.camps.filter((c) => c.done);
+  const lit = new Set(realm.fires);
+  const fires = ALL_CAMPS.filter((c) => lit.has(c.id));
+  const layers = [...new Set(fires.map((c) => c.layer))];
   const percent = (upgrade: Upgrade): number => Math.round(UPGRADES[upgrade].step * 100);
   return (
     <div className={`${ui.screen} ${css.camp}`} ref={ref}>
@@ -86,17 +90,24 @@ export function CampPanel({ game }: { game: Game }) {
         {fires.length < 2 && <p className={css.rested}>{TEXT.camp.alone}</p>}
         <nav className={css.fires}>
           {fires.length > 1 &&
-            fires.map(({ spot }) => (
-              <button
-                key={spot.id}
-                type="button"
-                className={ui.button}
-                disabled={spot.id === realm.camp}
-                onClick={() => game.travel(spot.id)}
-              >
-                {TEXT.camps[spot.id]}
-                {spot.id === realm.camp && <small>{TEXT.camp.here}</small>}
-              </button>
+            layers.map((layer) => (
+              <Fragment key={layer}>
+                {layers.length > 1 && <h4>{TEXT.layers[layer]}</h4>}
+                {fires
+                  .filter((c) => c.layer === layer)
+                  .map(({ id }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={ui.button}
+                      disabled={id === realm.camp}
+                      onClick={() => game.travel(id)}
+                    >
+                      {TEXT.camps[id]}
+                      {id === realm.camp && <small>{TEXT.camp.here}</small>}
+                    </button>
+                  ))}
+              </Fragment>
             ))}
         </nav>
         <button type="button" className={`${ui.button} ${ui.hot} ${css.leave}`} onClick={() => game.resume()}>
