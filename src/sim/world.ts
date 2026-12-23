@@ -71,6 +71,8 @@ export class World {
 
   /** Moves the player into another room. Everything left in the old one is gone. */
   enterRoom(template: RoomTemplate, field: RoomField): void {
+    // Nothing the player has earned stays behind.
+    for (const _ of this.pickups) this.player.addPotion();
     this.template = template;
     this.field = field;
     this.flow = new FlowField(field);

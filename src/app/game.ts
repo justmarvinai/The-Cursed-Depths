@@ -17,7 +17,7 @@ import { idleInput } from '../sim/core/input.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { STEP, World } from '../sim/world.ts';
 import { Overlay } from '../ui/overlay.ts';
-import { type Screen, useUi } from '../ui/store.ts';
+import { type Hud, type Screen, useUi } from '../ui/store.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
@@ -444,6 +444,14 @@ export class Game {
     });
   }
 
+  /** Which part of the interface the hero stands behind. */
+  private covered(): Hud['covers'] {
+    const at = this.view.project(this.world.player.x, 0.9, this.world.player.z);
+    if (at.y < window.innerHeight * 0.83) return '';
+    const x = at.x / window.innerWidth;
+    return x < 0.42 ? 'left' : x > 0.6 ? 'right' : '';
+  }
+
   /** Hands the numbers to the interface, but only when one of them changed. */
   private publish(): void {
     const { world } = this;
@@ -457,6 +465,7 @@ export class Game {
       drinking: p.state === 'drink' ? Math.round((p.t / POTION.time) * 30) / 30 : -1,
       wave: world.waves.wave,
       kills: world.kills,
+      covers: this.covered(),
     };
     if (
       hud.health !== next.health ||
@@ -465,7 +474,8 @@ export class Game {
       hud.potions !== next.potions ||
       hud.drinking !== next.drinking ||
       hud.wave !== next.wave ||
-      hud.kills !== next.kills
+      hud.kills !== next.kills ||
+      hud.covers !== next.covers
     )
       set({ hud: next });
   }

@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { WAVES } from '../../src/content/balance.ts';
 import { ELITE, ELITE_MODIFIERS } from '../../src/content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind, MIN_WARNING } from '../../src/content/enemies.ts';
 import { BLAST, CART, DYNAMITE, KEG, POTION, ROCKFALL, SPIKES, STATUS } from '../../src/content/hazards.ts';
-import { RAIL_HUB, type RoomTemplate } from '../../src/content/rooms.ts';
+import { RAIL_HUB, ROOMS, type RoomTemplate } from '../../src/content/rooms.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import { RailPath } from '../../src/shared/rail.ts';
 import { Rng } from '../../src/shared/rng.ts';
+import type { SimEvent } from '../../src/sim/core/events.ts';
+import { idleInput } from '../../src/sim/core/input.ts';
 import type { SpawnOptions } from '../../src/sim/entities/enemy.ts';
+import { RoomField } from '../../src/sim/room/field.ts';
 import { groupCost, planEncounter } from '../../src/sim/run/encounter.ts';
 import { World } from '../../src/sim/world.ts';
 import { emptyWorld, field, press, run } from './helpers.ts';
@@ -444,5 +448,51 @@ describe('encounters', () => {
         kind,
       ).toBe(true);
     }
+  });
+});
+
+describe('the way through the rooms', () => {
+  const store = ROOMS.get('mine-powder-store');
+  if (!store) throw new Error('room is missing');
+  const storeField = new RoomField(store);
+
+  /** Clears waves without fighting until the predicate holds. */
+  const clear = (w: World, until: (e: SimEvent) => boolean): SimEvent | undefined => {
+    for (let i = 0; i < 60 * 240; i++) {
+      w.enemies.length = 0;
+      w.step(idleInput());
+      const found = w.drainEvents().find(until);
+      if (found) return found;
+    }
+    return undefined;
+  };
+
+  it('opens after every fourth wave, gives a potion and waits for the player', () => {
+    const w = new World(5, RAIL_HUB, field);
+    w.waves.route = [RAIL_HUB.id, store.id];
+    const potions = w.player.potions;
+    const done = clear(w, (e) => e.type === 'roomDone');
+    expect(done).toEqual({ type: 'roomDone', next: 'mine-powder-store' });
+    expect(w.waves.wave).toBe(WAVES.perRoom);
+    expect(w.player.potions).toBe(potions + 1);
+    run(w, 5);
+    expect(w.waves.wave).toBe(WAVES.perRoom);
+
+    w.enterRoom(store, storeField);
+    expect([w.player.x, w.player.z]).toEqual([...store.start]);
+    expect(w.hazards.kegs).toHaveLength(store.traps?.kegs?.length ?? 0);
+    run(w, WAVES.arriveDelay + 0.1);
+    expect(w.waves.wave).toBe(WAVES.perRoom + 1);
+  });
+
+  it('leaves nothing dangerous behind, but no potion either', () => {
+    const w = emptyWorld();
+    w.spawn('rat', 3, 3);
+    w.bombs.drop(w, 1, 1);
+    w.dropPotion(-6, -1);
+    const potions = w.player.potions;
+    w.enterRoom(store, storeField);
+    expect([w.enemies.length, w.bombs.list.length, w.pickups.length]).toEqual([0, 0, 0]);
+    expect(w.player.potions).toBe(potions + 1);
   });
 });

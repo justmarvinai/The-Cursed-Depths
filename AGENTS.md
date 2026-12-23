@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestone 1 is approved and merged. Milestone 2 is in development.** Update this section when that changes.
+**Milestone 1 is approved and merged. Milestone 2 is finished and waits for the owner's test. Do not start milestone 3 before the owner approves it.** Update this section when that changes.
 
 ## What we are building
 
@@ -40,7 +40,7 @@ npm run format       # fix formatting
 npm run build        # production build, same as Vercel
 ```
 
-Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`. In the game, F1 opens the developer menu.
+Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`. `?room=mine-cart-crossing` shows another room. In the game, F1 opens the developer menu.
 
 Pictures of the real game at an exact moment. A bot plays, `cd` is the test access from `src/app/testApi.ts`:
 

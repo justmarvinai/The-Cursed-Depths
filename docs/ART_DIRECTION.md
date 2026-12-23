@@ -37,7 +37,21 @@ These colours have a fixed meaning and are not used for decoration near fights.
 | Green                                    | Healing (poison is yellow-green with bubbles, so shape differs too) |
 | White, green, blue, purple, orange beams | Item rarity                                                         |
 
-Danger markers always combine colour with shape and motion, for colour-blind players.
+Danger markers always combine colour with shape and motion, for colour-blind players:
+
+| Marker                       | Meaning                                                  |
+| ---------------------------- | -------------------------------------------------------- |
+| Circle that fills to the rim | Explosion, falling rock, burst: when it is full, it hits |
+| Lane                         | A bat dives along it                                     |
+| Cone                         | A swing                                                  |
+| Glowing track bed            | A cart is coming                                         |
+| Red plate                    | Spikes come up                                           |
+| Purple dashed ring, turning  | Support circle. Not dangerous itself                     |
+| Purple bubbling patch        | Cursed ground, slows you                                 |
+| Red edge on a barrel         | Powder keg, not an ordinary barrel                       |
+| Blue bubble around an enemy  | Shield, takes the damage first                           |
+
+Elites wear a coloured outline for their modifier. White is kept for hits: big enemies flash weaker, because a fully white giant hides its own next attack.
 
 ## The five layers
 

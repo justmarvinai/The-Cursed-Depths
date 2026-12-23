@@ -151,7 +151,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
     kind: 'bat',
     role: 'assassin',
     health: 14,
-    damage: 8,
+    damage: 7,
     cost: 1.5,
     packSize: 2,
     most: 4,

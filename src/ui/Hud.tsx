@@ -104,6 +104,7 @@ function Hints() {
   const keys = useUi((s) => s.settings.keys);
   const learned = useUi((s) => s.records.runs > 2);
   const kills = useUi((s) => s.hud.kills);
+  const covers = useUi((s) => s.hud.covers);
   const name = TEXT.keyName;
   if (learned) return null;
   const items: [string, string][] = [
@@ -114,7 +115,7 @@ function Hints() {
     [name(keys.dash), TEXT.action.dash],
   ];
   return (
-    <div className={css.hints} style={{ opacity: kills > 7 ? 0 : 1 }}>
+    <div className={css.hints} style={{ opacity: kills > 7 ? 0 : covers === 'right' ? 0.3 : 1 }}>
       {items.map(([key, label]) => (
         <span key={label}>
           <kbd className={css.key}>{key}</kbd>
@@ -156,7 +157,7 @@ export function Hud() {
   const share = hud.health / hud.maxHealth;
   return (
     <div className={css.hud}>
-      <div className={css.vitals}>
+      <div className={`${css.vitals} ${hud.covers === 'left' ? css.seeThrough : ''}`}>
         <DashIcon share={hud.dash} />
         {/* biome-ignore lint/a11y/useSemanticElements: a real <meter> cannot be styled like this bar */}
         <div

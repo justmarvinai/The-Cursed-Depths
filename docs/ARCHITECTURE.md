@@ -28,22 +28,23 @@ src/
   sim/        Game rules. Pure TypeScript. No three.js, no DOM, no React.
     core/       fixed-step loop, seeded random streams, events, maths
     combat/     attacks, hitboxes, damage, status effects, poise
-    entities/   player, enemies, projectiles, traps, pickups
+    entities/   player, enemies, elites
+    room/       distance map, traps
     ai/         behaviours, attack tokens, steering, boss scripts
     dungeon/    floor generator, templates, encounters, doors
     items/      item rolls, affixes, inventory, loot tables
-    run/        run state, progression, records
+    run/        waves, encounter budget, later run state and progression
   content/    Data only: enemies, bosses, items, rooms, layers, balance, texts
   render/     Shows the simulation. Reads it, never changes it.
     scene/      room building, camera, lights, layer looks
     characters/ skeletons, animation, equipment on the body
     fx/         particles, trails, decals, screen effects
     materials/  shaders and procedural textures
-  audio/      sound synthesis, music, mixer
+  audio/      sound recipes, which event makes which sound, mixer
   ui/         React: HUD, inventory, menus, dialogs
   input/      keyboard and mouse to actions, rebinding
   platform/   storage, fullscreen, quit. Browser now, Electron later.
-  app/        start-up, screens, loading
+  app/        start-up, screens, loading, room changes, the test bot
 art/          Asset generators (sculpts, skeletons, icons), run at build time
 tests/        unit, simulation, browser
 ```
@@ -79,6 +80,14 @@ Characters are circles. Each room has one distance map with a cell size of 0.2 m
 
 Each enemy is a small state machine: spawn, approach, position, wind-up, attack, recover, stagger, die. A room director hands out attack tokens and spreads enemies around the player. Navigation uses a flow field per room, updated a few times per second and shared by all enemies.
 
+### Changing rooms
+
+The simulation says `roomDone` and waits. The game builds the next room in the background in small pieces, so pictures keep coming. After 2.3 seconds, and only when the room is ready, the picture fades out, the room is exchanged and the picture fades in. Lights are moved, never added, and every shader was compiled while loading. A browser test plays through several rooms.
+
+### Traps
+
+`sim/room/hazards.ts` owns all traps of a room and tells everything through events: clicked, struck, lit, warned, fell. `render/scene/trapView.ts` shows them, `render/fx/hazardEffects.ts` adds markers and particles, `audio/reactions.ts` the sound. A new trap needs all four places and a warning in each.
+
 ## Assets: all generated from code
 
 The look test (images in [concepts/](concepts/)) proved the method and gave real numbers: a full room with characters took about 8 seconds to generate on one CPU thread. That is fine for a build step and too slow for a loading screen, so work is split:
@@ -99,16 +108,16 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-**Measured in milestone 1** (High, wave 6): about 1.07 million triangles and 104 draw calls. One game step with ten enemies takes 0.4 ms. The download is about 3 MB. Frame rates could not be measured, because the development container has no graphics card.
+**Measured in milestone 2** (High, wave 11, 11 to 13 enemies, all six rooms): 1.19 to 1.29 million triangles and 132 to 160 draw calls. One game step takes 0.04 ms on average in Node, 12 ms at worst in a single step. The download is 4.9 MB, 4.1 MB of it models. No shader is compiled after loading. Frame rates could not be measured, because the development container has no graphics card.
 
 | Measure            | Budget                                                       |
 | ------------------ | ------------------------------------------------------------ |
 | Frame rate         | 60 fps, never below 50 in the busiest boss moment            |
 | Simulation         | 2 ms per frame                                               |
 | Draw calls         | 300 including shadows                                        |
-| Triangles          | 1,200,000 including shadows                                  |
+| Triangles          | 1,400,000 including shadows (was 1,200,000 before 0.2)       |
 | Lights             | fixed pool: 12 point lights, 3 with shadows                  |
-| First download     | under 3 MB, title screen in under 3 s on a normal connection |
+| First download     | under 5 MB (was 3 before 0.2), later layers load during play |
 | Full game download | under 25 MB                                                  |
 | Floor loading      | under 2 s                                                    |
 | Memory             | under 700 MB, stable after 50 floors                         |

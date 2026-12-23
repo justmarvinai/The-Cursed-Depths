@@ -106,6 +106,11 @@
   bottom: 1.8rem;
   display: flex;
   align-items: center;
+  transition: opacity 0.18s;
+}
+/* The hero stands behind it. */
+.seeThrough {
+  opacity: 0.35;
 }
 .dash {
   position: relative;

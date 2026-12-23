@@ -9,8 +9,10 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 - Built from layers: impact, body, tail. A sword hit is a click, a metal ring and a low thud.
 - Every common sound has 4 to 6 versions plus small random pitch changes, so nothing sounds repeated.
 - Sounds are placed left and right by position in the room. Each layer has its own echo.
-- Every enemy attack has its own warning sound. A player should be able to dodge by ear.
+- Every enemy attack and every trap has its own warning sound. A player should be able to dodge by ear. A test checks that no two attacks share a warning.
 - Important sounds win: player hit, danger warning and boss cues lower everything else for a moment.
+
+**In the code:** `parts.ts` has the building blocks, `sounds.ts` and `dangerSounds.ts` the recipes, `reactions.ts` decides which event makes which sound. Version 0.2 has 62 sounds, made in about 2 seconds in the background.
 
 ## Music
 

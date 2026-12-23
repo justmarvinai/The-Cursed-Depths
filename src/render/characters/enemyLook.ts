@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EliteModifier } from '../../content/elites.ts';
-import { damp, smoothstep } from '../../shared/math.ts';
+import { clamp, damp, smoothstep } from '../../shared/math.ts';
 import { CORPSE_TIME, type Enemy } from '../../sim/entities/enemy.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { WeaponSample } from './placement.ts';
@@ -64,7 +64,8 @@ export class EnemyLook {
     const u = this.material.u;
     this.time += dt;
     this.flash = Math.max(0, this.flash - dt * 9);
-    u.uFlash.value = this.flash * 0.85;
+    // A big body that turns fully white hides its own attack, so it flashes less.
+    u.uFlash.value = this.flash * clamp(1.3 - e.radius * 1.1, 0.45, 0.85);
     let charge = 0;
     if (e.state === 'windup')
       charge = 0.25 + smoothstep(0.3, 1, e.attackPhase(t)) * (e.attack?.heavy ? 1.1 : 0.6);
