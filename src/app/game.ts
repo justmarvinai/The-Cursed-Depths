@@ -7,7 +7,7 @@ import { RAIL_HUB, ROOM_LIST, ROOMS } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
 import { ENDING_TEXT, VILLAGE_TEXT } from '../content/text/village.ts';
 import { FINALE } from '../content/village/finale.ts';
-import type { WeaponClass } from '../content/weapons.ts';
+import { WEAPON_CLASSES, type WeaponClass } from '../content/weapons.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
 import { GameView } from '../render/gameView.ts';
@@ -238,8 +238,9 @@ export class Game {
     await this.build(ui.settings.quality);
     ui.set({ step: TEXT.loading.sound, progress: 0.9 });
     await sounds;
-    ui.set({ step: TEXT.loading.ready, progress: 1 });
     this.apply(ui.settings);
+    await this.firstPicture();
+    ui.set({ step: TEXT.loading.ready, progress: 1 });
     this.showTitle();
     this.view.fade = 0;
     this.last = performance.now();
@@ -251,6 +252,24 @@ export class Game {
       .then(learn)
       .catch(() => undefined);
     for (const { look } of PLANS) void this.library.need(look).catch(() => undefined);
+  }
+
+  /**
+   * Draws the title and the weapons of the practice menu behind the loading screen. Otherwise the title would
+   * stand there while the graphics card is still busy, and the first click would have to wait for it.
+   */
+  private async firstPicture(): Promise<void> {
+    const { view } = this;
+    const { x, gateZ } = this.titleSpot();
+    view.camera.focus = { x, z: gateZ + TITLE_VIEW };
+    view.reset();
+    view.update(this.world, 1, 0, x, gateZ);
+    view.render(0);
+    await view.stage.settled();
+    for (const base of WEAPON_CLASSES) {
+      view.portraits.icon({ base });
+      await view.stage.settled();
+    }
   }
 
   /** One level of one game. The first time, it has to be dug out. */
@@ -302,6 +321,7 @@ export class Game {
     this.view = view;
     view.reset();
     view.jump(x, z);
+    await view.stage.settled();
   }
 
   /** A new quality level needs a new graphics context, so the canvas is replaced. */

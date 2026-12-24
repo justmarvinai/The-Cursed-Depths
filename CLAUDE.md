@@ -113,6 +113,7 @@
 - An `OfflineAudioContext` can play the real music code: call `suspend(t)` for many times and `follow` in each.
 - Pages of the dev server that do not exist return the game itself. Tools that only need modules open an empty page with `page.route`.
 - A test that lets the clock run after `?manual` sets `drawEvery` as well. Otherwise this machine draws without a pause and clicks take longer than 15 seconds.
+- `readPixels` (pictures of items) waits until the graphics card has done everything it was given before. After heavy drawing, `await stage.settled()` first, while a loading screen is up. That is how the first click in the title once stood still for 15 seconds on GitHub.
 - Changing the quality takes 20 seconds without a graphics card, in 0.9 as in 0.10. A click that starts such work needs a longer limit of its own.
 - To compare with an older version, use `git worktree` in the scratchpad and start its preview server from there. Vite allows one per project.
 - The browser tests of the release: rebuild first, or they test the old `dist`.

@@ -167,6 +167,17 @@ export class Stage {
     this.post.render(dt);
   }
 
+  /** Waits until the graphics card has drawn everything it was given. The page stays alive meanwhile. */
+  async settled(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) return;
+    gl.flush();
+    while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED)
+      await new Promise((done) => setTimeout(done, 10));
+    gl.deleteSync(fence);
+  }
+
   dispose(): void {
     this.factory.dispose();
     this.world?.dispose();
