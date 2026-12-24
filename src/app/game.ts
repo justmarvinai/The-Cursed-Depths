@@ -1210,6 +1210,7 @@ export class Game {
       health: Math.max(0, Math.ceil(p.health)),
       maxHealth: p.maxHealth,
       venom: Math.ceil((p.venom.pending / p.maxHealth) * 100) / 100,
+      dread: Math.ceil(p.dread.left),
       dash: ready(p.dashCooldown, p.stats.dashCooldown),
       heavy: ready(p.heavyCooldown, p.weapon.heavyCooldown),
       potions: p.potions,

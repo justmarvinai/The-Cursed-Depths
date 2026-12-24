@@ -74,4 +74,10 @@ export const LESSON_TEXT = {
   venom: 'Poison takes the green part of your health. Clear water, a blue flower or a potion washes it out.',
   held: 'Roots hold you. Strike them, or press again and again to tear them off.',
   seeds: 'Step on the seeds before they hatch.',
+  candle: 'Strike a candle to light it. The dark keeps away from it, and the dead are weaker in its light.',
+  dread: 'A shadow lies on you: the next heavy blow hurts much more. Candlelight takes it away.',
+  void: 'Blows can carry you over the edge. You do not die down there, but it costs health.',
+  echoes: 'You cannot reach it up there. Strike its echoes while they stand.',
+  night: 'Steel hardly touches it in the dark. Light the candles and fight it there.',
+  seals: 'Put it to rest. Stand on each of the four signs until the seal lies, and do not get hit.',
 } as const;

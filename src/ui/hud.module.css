@@ -118,6 +118,26 @@
   opacity: 1;
   animation: seethe 0.9s ease-in-out infinite;
 }
+/* A shadow on the hero: smoke of the void drifts over all of the blood. */
+.trough .dread {
+  background:
+    radial-gradient(4rem 1rem at 22% 60%, rgba(20, 4, 42, 0.95), transparent 72%),
+    radial-gradient(5rem 1rem at 58% 40%, rgba(74, 26, 150, 0.85), transparent 72%),
+    radial-gradient(4rem 1rem at 88% 60%, rgba(20, 4, 42, 0.95), transparent 72%),
+    linear-gradient(rgba(150, 90, 255, 0.35), rgba(52, 14, 104, 0.6));
+  background-size: 200% 100%;
+  opacity: 0;
+  transition: opacity 0.2s linear;
+}
+.trough .dread[data-on="true"] {
+  opacity: 1;
+  animation: drift 2.4s linear infinite;
+}
+@keyframes drift {
+  to {
+    background-position-x: 200%;
+  }
+}
 @keyframes seethe {
   50% {
     filter: brightness(1.45) saturate(1.2);

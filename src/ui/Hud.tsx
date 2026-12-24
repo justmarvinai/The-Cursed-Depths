@@ -23,6 +23,7 @@ function Health() {
   const health = useUi((s) => s.hud.health);
   const most = useUi((s) => s.hud.maxHealth);
   const venom = useUi((s) => s.hud.venom);
+  const dread = useUi((s) => s.hud.dread > 0);
   const share = health / most;
   // Poison never takes the last bit of health.
   const ill = Math.min(venom, share);
@@ -41,6 +42,7 @@ function Health() {
         <i className={css.lag} />
         <i className={css.blood} />
         <i className={css.venom} data-ill={ill > 0} />
+        <i className={css.dread} data-on={dread} />
         <i className={css.ticks} />
       </div>
       <span className={css.amount}>

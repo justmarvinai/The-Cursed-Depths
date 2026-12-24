@@ -33,11 +33,17 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   venom: { keys: [], stays: 8, urgent: true, read: true },
   held: { keys: ['attack', 'dash'], stays: 3.2, urgent: true },
   seeds: { keys: [], stays: 5, read: true },
+  candle: { keys: ['attack'], stays: 8, read: true },
+  dread: { keys: [], stays: 7, urgent: true, read: true },
+  void: { keys: [], stays: 7, read: true },
+  echoes: { keys: [], stays: 8, urgent: true, read: true },
+  night: { keys: [], stays: 9, urgent: true, read: true },
+  seals: { keys: [], stays: 10, urgent: true, read: true },
 };
 const IDS = Object.keys(LESSONS) as LessonId[];
 
 /** Metres. */
-const NEAR = { boards: 3.6, enemy: 6.5, camp: 5, blow: 4.6, plates: 4 };
+const NEAR = { boards: 3.6, enemy: 6.5, camp: 5, blow: 4.6, plates: 4, candle: 4.5, edge: 2.2 };
 /** This much cold can be felt. */
 const COLD = 0.42;
 const VERSION = 1;
@@ -134,6 +140,18 @@ export class Lessons {
       case 'heroFreed':
         this.learn('held');
         break;
+      case 'heroMarked':
+        this.show('dread');
+        break;
+      case 'candle':
+        if (e.lit) this.learn('candle');
+        break;
+      case 'echo':
+        if (e.phase === 'land') this.show('echoes');
+        break;
+      case 'ritual':
+        if (e.phase === 'begin') this.show('seals');
+        break;
       case 'tossLands':
         if (e.seed) this.show('seeds');
         break;
@@ -188,7 +206,12 @@ export class Lessons {
       if (!this.show('attack') && world.kills > 0) this.show('heavy');
       break;
     }
+    const { gloom } = world;
+    if (gloom.night) this.show('night');
+    if (gloom.candles.some((c) => !c.lit && Math.hypot(c.x - p.x, c.z - p.z) < NEAR.candle))
+      this.show('candle');
     if (!realm || world.fighting) return;
+    if (world.field.chasmDistance(p.x, p.z) > -NEAR.edge) this.show('void');
     if (realm.camps.some((c) => Math.hypot(c.spot.x - p.x, c.spot.z - p.z) < NEAR.camp)) this.show('camp');
     if (realm.visited.size > 1) this.show('map');
   }

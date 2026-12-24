@@ -49,6 +49,8 @@ export interface Hud {
   maxHealth: number;
   /** Share of all health that the poison in the blood will still take. */
   venom: number;
+  /** Seconds that a shadow stays on the hero, rounded up. The next heavy blow hurts more. */
+  dread: number;
   /** 0 just used, 1 ready. */
   dash: number;
   /** The same for the heavy attack. */
@@ -143,6 +145,7 @@ export const useUi = create<UiState>()((set, get) => ({
     health: 100,
     maxHealth: 100,
     venom: 0,
+    dread: 0,
     dash: 1,
     heavy: 1,
     potions: 1,

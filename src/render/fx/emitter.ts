@@ -25,6 +25,7 @@ const GROUND: Readonly<Record<number, Rgb>> = {
   2: [0.34, 0.42, 0.5],
   3: [0.12, 0.108, 0.1],
   4: [0.13, 0.115, 0.066],
+  5: [0.19, 0.18, 0.2],
 };
 
 export const r = (a: number, b: number): number => a + Math.random() * (b - a);
