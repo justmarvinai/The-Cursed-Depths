@@ -2,6 +2,8 @@
 
 A dark top-down action RPG for the browser. Workers are vanishing in the old mine. You go in to find out why, and the entrance collapses behind you. Explore a large, connected underworld, fight what lives there, and break the seals that keep the way down closed. What you find on the way changes how you fight and how you look. If you fall, you wake at the last campfire. At the bottom of the first layer waits the Cursed Foreman.
 
+![The Ancient Root swings its arm through the clearing, a horde in the Mushroom Halls, and Spitting Blooms at the Mirror Ponds](docs/screenshots/milestone-8.jpg)
+
 ![The Flame Colossus strikes from the burning lake, twin hammers spin in the Slag Works, and geysers in the Smoking Mouths](docs/screenshots/milestone-7.jpg)
 
 ![The Frost Warden on her lake, the tents of the lost expedition, and enemies of the ice](docs/screenshots/milestone-6.jpg)

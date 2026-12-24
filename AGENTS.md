@@ -38,7 +38,7 @@ npm run test:browser # Playwright against dist, so build first
 npm run shots        # screenshots of models and the room
 node tests/shots/sheet.ts out.png  # all ornaments of the interface
 node tests/tools/balance.ts 0.55 3 lancer # plays the whole mine: skill 0 to 1, seed, style
-node tests/tools/balance.ts 0.6 1 sword long 3 # the same in another layer, here the Lava Chambers
+node tests/tools/balance.ts 0.6 1 sword long 3 # the same in another layer, here the Lava Chambers, 4 = the jungle
 node tests/tools/deaths.ts lancer 2 0.6 3 # who kills a traveller, and where, last argument = layer
 node tests/tools/hurts.ts lancer 2 0.6 3 # what costs a traveller their health
 node tests/tools/weapons.ts        # compares the seven weapon classes

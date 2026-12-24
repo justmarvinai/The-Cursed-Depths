@@ -51,7 +51,7 @@
 - Never empty a list (enemies, fires, bombs) in the middle of a step. A boss that fell once did, and the loop that had just struck him crashed. The victory is now handled in `BossFight.step`, at the end of the step.
 - A special attack of a weapon has to be tried against everything: walls that break, shields, cores. The whirl of the twin hammers first counted as a light blow and could not open secret chambers.
 - Look at every single attack of a new enemy as a picture. The slam of the lava golem had no mark on the ground, and no test noticed.
-- In `?manual` mode the ground is still built in real time. A picture right after a jump can show holes that no player sees.
+- In `?manual` mode the ground is still built in real time. A picture right after a jump can show holes that no player sees. Draw a few pictures with short pauses until `missing` of the `WorldMesh` is empty.
 - Fire that hurts a little adds up to more than all blows together. `hurts.ts` and `boss.ts` show what really costs health.
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
 

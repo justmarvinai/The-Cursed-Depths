@@ -4,7 +4,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
-## [0.8.0] - 2026-12-23
+## [0.8.0] - 2026-12-24
 
 Milestone 8 "Enchanted Jungle". The fourth of five layers is complete.
 
@@ -32,6 +32,7 @@ Milestone 8 "Enchanted Jungle". The fourth of five layers is complete.
 ### Fixed
 
 - The red lane of a charge or a shot follows an enemy that still turns, and always ends at the wall in front of it. Before, it could stay very short
+- The ground around the hero is put in place first after a jump, and slow computers no longer wait long for the rest
 
 ## [0.7.1] - 2026-12-23
 

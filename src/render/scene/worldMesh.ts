@@ -29,6 +29,9 @@ const RAIL_GAUGE = 0.42;
 const RAIL_PIECE = 9;
 /** Squares closer than this to the camera must be ready before the player sees anything. */
 const NEEDED = { w: 15, d: 11 } as const;
+/** Milliseconds between two squares that are put in place, and how many may come with one picture. */
+const PACE = 33;
+const MOST_AT_ONCE = 6;
 
 /** Materials that all maps share. */
 export interface WorldLook {
@@ -163,6 +166,7 @@ export class WorldMesh {
   private readonly key: string;
   private readonly missing = new Set<string>();
   private readonly arrived: { cx: number; cz: number; part: ChunkPart }[] = [];
+  private updated = 0;
   private waiting: { x: number; z: number; done: () => void }[] = [];
   private focusX: number;
   private focusZ: number;
@@ -271,14 +275,27 @@ export class WorldMesh {
   update(x: number, z: number, w: number, d: number): void {
     this.focusX = x;
     this.focusZ = z;
-    // One square per picture at most, so arriving squares never cause a hitch.
-    this.install();
+    // One square per picture, so arriving squares never cause a hitch. Slow machines draw few pictures and
+    // take more at once, or their players would stand in front of holes.
+    const now = performance.now();
+    const share = Math.min(Math.max(Math.round((now - this.updated) / PACE), 1), MOST_AT_ONCE);
+    this.updated = now;
+    for (let i = 0; i < share && this.arrived.length > 0; i++) this.install();
     this.props.update(x, z, w, d);
   }
 
   private install(): void {
-    const next = this.arrived.shift();
-    if (!next) return;
+    if (this.arrived.length === 0) return;
+    let nearest = 0;
+    let least = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < this.arrived.length; i++) {
+      const { cx, cz } = this.arrived[i];
+      const u = this.urgency((cx + 0.5) * CHUNK, (cz + 0.5) * CHUNK);
+      if (u >= least) continue;
+      least = u;
+      nearest = i;
+    }
+    const [next] = this.arrived.splice(nearest, 1);
     const { cx, cz, part } = next;
     this.missing.delete(`${cx},${cz}`);
     if (part.rock) {
