@@ -221,7 +221,7 @@ export function dress(
 
     // Slabs in the floor. Somebody lies under every one of them.
     for (const f of floor) {
-      if (!slabs.free(f.x, f.z, 3.6) || field.chasmDistance(f.x, f.z) > -1.1) continue;
+      if (!slabs.free(f.x, f.z, 5.4) || field.chasmDistance(f.x, f.z) > -1.1) continue;
       if (field.wallDistance(f.x, f.z) < 1.2) continue;
       props.push({ kind: 'tombSlab', x: f.x, z: f.z, turn: rng.pick([0, 0, 90, 180]) + rng.range(-3, 3) });
       slabs.add(f.x, f.z);

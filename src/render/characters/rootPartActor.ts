@@ -37,6 +37,38 @@ const HIDDEN = 7.2;
 
 const way = Array.from({ length: HIGH.length }, () => new THREE.Vector3());
 
+/**
+ * Lays one of the great roots from its hole to its target. `down`: 0 is high above it, 1 lies there. `gone`: 0 to 1, how
+ * much of it is back in the ground.
+ */
+export function layClub(
+  arm: RootArm,
+  hole: { x: number; z: number },
+  x: number,
+  z: number,
+  down: number,
+  gone: number,
+  shake: number,
+  time: number,
+): void {
+  const [dx, dz] = [(hole.x - x) / HOLE, (hole.z - z) / HOLE];
+  for (let i = 0; i < way.length; i++) {
+    const [a, h] = HIGH[i];
+    const [b, l] = LYING[i];
+    const back = lerp(a, b, down);
+    const wave = (Math.sin(time * 55 + i) * shake * (way.length - i)) / 4;
+    const calm = Math.sin(time * 2.4 + i * 0.7) * 0.08 * (1 - clamp(down, 0, 1));
+    way[i].set(
+      x + dx * back + dz * (wave + calm),
+      lerp(h, l, down) + wave,
+      z + dz * back - dx * (wave + calm),
+    );
+  }
+  arm.across.set(-dz, 0, dx);
+  RootArm.lay(way, gone * HIDDEN, arm.joints);
+  arm.show();
+}
+
 /** A root that falls on the hero, or a node that feeds the heart. */
 export class RootPartActor implements EnemyActor {
   readonly group = new THREE.Group();
@@ -127,22 +159,7 @@ export class RootPartActor implements EnemyActor {
         pulled = smoothstep(0, 1, p) * HIDDEN;
         break;
     }
-    const [dx, dz] = [(hole.x - x) / HOLE, (hole.z - z) / HOLE];
-    for (let i = 0; i < way.length; i++) {
-      const [a, h] = HIGH[i];
-      const [b, l] = LYING[i];
-      const back = lerp(a, b, down);
-      const wave = (Math.sin(this.time * 55 + i) * shake * (way.length - i)) / 4;
-      const calm = Math.sin(this.time * 2.4 + i * 0.7) * 0.08 * (1 - clamp(down, 0, 1));
-      way[i].set(
-        x + dx * back + dz * (wave + calm),
-        lerp(h, l, down) + wave,
-        z + dz * back - dx * (wave + calm),
-      );
-    }
-    arm.across.set(-dz, 0, dx);
-    RootArm.lay(way, pulled, arm.joints);
-    arm.show();
+    layClub(arm, hole, x, z, down, pulled / HIDDEN, shake, this.time);
     arm.mesh.visible = true;
     const { u } = this.look.material;
     const sure = part.mode === 'aim' ? 0.25 + smoothstep(0.3, 1, p) * 1 : part.mode === 'fall' ? 1.1 : 0;

@@ -468,10 +468,14 @@ function slab(): Sculpt {
     const rim = max(abs(x) / 0.46, abs(z) / 0.86);
     return (on && word ? 0.012 : 0) + (abs(rim - 0.88) < 0.025 ? 0.012 : 0) + fbm(x * 8, 0, z * 8, 3) * 0.006;
   };
-  const stone = s.layer(PALE, { relief: lines, reliefMax: 0.03 });
+  // Darker than all other stone here: people have walked over it for a hundred years.
+  const stone = s.layer(vary(PALE, { color: [0.2, 0.19, 0.2], rough: 0.86 }), {
+    relief: lines,
+    reliefMax: 0.03,
+  });
   stone
-    .add(box([0, -0.02, 0], [0.46, 0.052, 0.86], 0.014), undefined, 0)
-    .cut(crossOnTop(0.15, 0.016, [0, 0.033, -0.4]));
+    .add(box([0, -0.044, 0], [0.46, 0.052, 0.86], 0.014), undefined, 0)
+    .cut(crossOnTop(0.15, 0.016, [0, 0.009, -0.4]));
   return done('tombSlab', s, [-0.52, -0.03, -0.92], [0.52, 0.07, 0.92], 0.0115, 1500);
 }
 

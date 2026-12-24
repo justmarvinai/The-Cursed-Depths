@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { isBoss } from '../../content/bosses.ts';
-import { ENEMIES, type EnemyKind, isWild } from '../../content/enemies.ts';
+import { ENEMIES, type EnemyKind, isTomb, isWild } from '../../content/enemies.ts';
 import { CRACK_LINE } from '../../content/hazards.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
@@ -30,6 +30,7 @@ import { LootEffects } from './lootEffects.ts';
 import { PowerEffects } from './powerEffects.ts';
 import { RealmEffects } from './realmEffects.ts';
 import { SwordTrail } from './swordTrail.ts';
+import { BONE, TombEffects, VOID_LIGHT } from './tombEffects.ts';
 
 /** What an enemy is made of decides how it appears, bleeds and falls apart. */
 interface Tint {
@@ -40,7 +41,7 @@ interface Tint {
   ash: number;
   light: number;
 }
-const TINTS: Record<'cursed' | 'cold' | 'hot' | 'wild', Tint> = {
+const TINTS: Record<'cursed' | 'cold' | 'hot' | 'wild' | 'tomb', Tint> = {
   cursed: {
     circle: 0x8a34ff,
     spawn: 0x7a2cff,
@@ -52,10 +53,19 @@ const TINTS: Record<'cursed' | 'cold' | 'hot' | 'wild', Tint> = {
   cold: { circle: 0x5a7cff, spawn: 0x4a90ff, blood: ICE, burst: 0x3a80ff, ash: 0x4c6470, light: 0x5aa8ff },
   hot: { circle: 0x9a3cff, spawn: 0xff6a24, blood: FIRE, burst: 0xff6a1c, ash: 0x2a2422, light: 0xff7a30 },
   wild: { circle: 0x8a34ff, spawn: 0x7ac040, blood: SAP, burst: 0x6c9a18, ash: 0x1c2010, light: 0xb0e060 },
+  tomb: {
+    circle: 0x8a34ff,
+    spawn: 0x9050ff,
+    blood: VOID_LIGHT,
+    burst: 0x8a40ff,
+    ash: 0x3a363e,
+    light: 0xa070ff,
+  },
 };
 const tintOf = (kind: EnemyKind): Tint => {
   const { cold, hot } = ENEMIES[kind];
-  return hot ? TINTS.hot : cold ? TINTS.cold : isWild(kind) ? TINTS.wild : TINTS.cursed;
+  if (hot || cold) return hot ? TINTS.hot : TINTS.cold;
+  return isWild(kind) ? TINTS.wild : isTomb(kind) ? TINTS.tomb : TINTS.cursed;
 };
 
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
@@ -73,6 +83,7 @@ export class Effects {
   readonly frost: FrostEffects;
   readonly lava: LavaEffects;
   readonly jungle: JungleEffects;
+  readonly tomb: TombEffects;
   readonly beams = new Beams();
   readonly blades: FlyingBlades;
   private readonly bubbles = new Bubbles();
@@ -101,9 +112,10 @@ export class Effects {
     this.frost = new FrostEffects(this.fx);
     this.lava = new LavaEffects(this.fx);
     this.jungle = new JungleEffects(this.fx);
+    this.tomb = new TombEffects(this.fx, bossView);
     this.powers = new PowerEffects(this.fx, this.frost);
     this.gales = new GaleBlades(this.fx);
-    this.boss = new BossEffects(this.fx, bossView, this.frost, this.lava, this.jungle);
+    this.boss = new BossEffects(this.fx, bossView, this.frost, this.lava, this.jungle, this.tomb);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
     this.group.add(
@@ -134,6 +146,7 @@ export class Effects {
     this.frost.clear();
     this.lava.clear();
     this.jungle.clear();
+    this.tomb.clear();
     this.powers.clear();
     this.gales.clear();
     this.blades.clear();
@@ -184,7 +197,7 @@ export class Effects {
         marks.add(MARK.ring, e.x, e.z, 1.1, e.duration, 0x9db8ff, { power: 0.35 });
         break;
       case 'hit':
-        this.hit(e);
+        this.hit(e, world);
         break;
       case 'dash':
         fx.dust(e.x, 0.05, e.z, 9, 0.35, 1.8, 0.32, DUST, 0.5, 0.7);
@@ -276,7 +289,13 @@ export class Effects {
         this.gales.end(e.blade, e.x, e.z, e.angle);
         break;
       default:
-        if (this.lava.handle(e, world) || this.frost.handle(e, world) || this.jungle.handle(e)) break;
+        if (
+          this.tomb.handle(e, world) ||
+          this.lava.handle(e, world) ||
+          this.frost.handle(e, world) ||
+          this.jungle.handle(e)
+        )
+          break;
         this.loot.handle(e, world);
         this.powers.handle(e);
         this.hazards.handle(e);
@@ -306,7 +325,7 @@ export class Effects {
     if (e.elite) fx.camera.shake(0.3);
   }
 
-  private hit(e: EventOf<'hit'>): void {
+  private hit(e: EventOf<'hit'>, world: World): void {
     const { fx } = this;
     const { marks, lights, camera } = fx;
     const { middle, size } = BODY[e.kind];
@@ -346,7 +365,8 @@ export class Effects {
       fx.sparks(x, y, z, e.angle, 1.4, 10, 7, tint.blood);
       fx.dust(x, y - 0.2, z, 3, 0.2, 1.3, 0.34, SOOT, 0.5, 0.6);
     }
-    if (e.killed) this.kill(e);
+    // Whoever falls into the void leaves nothing behind.
+    if (e.killed && !world.enemies.find((n) => n.id === e.enemy)?.fell) this.kill(e);
   }
 
   private kill(e: EventOf<'hit'>): void {
@@ -370,6 +390,8 @@ export class Effects {
       small ? 0.7 : big,
     );
     if (isWild(e.kind)) this.jungle.leaves(e.x, middle, e.z, (small ? 6 : 14) * big, 4.4);
+    if (isTomb(e.kind))
+      fx.dust(e.x, middle * 0.7, e.z, (small ? 4 : 9) * big, 0.35, 1.5, 0.42, BONE, 0.55, 1.2);
     fx.motes(e.x, small ? 0.2 : 0.6, e.z, (small ? 12 : 26) * big, small ? 0.3 : 0.5, 2, CURSE, 1.3, 0.06);
     fx.sparks(e.x, middle, e.z, e.angle, 1.5, (small ? 10 : 22) * big, 8, tint.blood);
     if (hot) {
@@ -403,6 +425,7 @@ export class Effects {
     const boss = isBoss(e.kind);
     if (boss) this.boss.windup(e, world);
     const painted =
+      this.tomb.windup(e, enemy, world) ||
       this.frost.windup(e, enemy, world) ||
       this.lava.windup(e, enemy, world) ||
       this.jungle.windup(e, enemy, world);
@@ -456,18 +479,19 @@ export class Effects {
     const ahead = (d: number): [number, number] => [e.x + dirX(e.facing) * d, e.z + dirZ(e.facing) * d];
     if (isBoss(e.kind)) {
       this.boss.strike(e, world);
-      if (/^hammer|^ground|Leap$|^whirl$|Thrust|Sweep$|Lunge$|LeapAgain$|Dance$/.test(e.attack))
+      if (
+        /^hammer|^ground|Leap$|^whirl$|Thrust|Sweep$|Lunge$|LeapAgain$|Dance$|^bodyC|^dark(Claw|Reap|Rise)/.test(
+          e.attack,
+        )
+      )
         this.redTrail(e.enemy, 1.5);
       return;
     }
+    if (/^mirror|^graveSweep$|^riposte$|^shadeRise$/.test(e.attack))
+      this.redTrail(e.enemy, e.heavy ? 1.1 : 0.7);
     if (this.frost.strike(e) || this.lava.strike(e)) return;
-    if (
-      this.jungle.strike(
-        e,
-        world.enemies.find((n) => n.id === e.enemy),
-      )
-    )
-      return;
+    const enemy = world.enemies.find((n) => n.id === e.enemy);
+    if (this.jungle.strike(e, enemy) || this.tomb.strike(e, enemy)) return;
     switch (e.attack) {
       case 'overhead': {
         const [x, z] = ahead(1.75);
@@ -640,6 +664,7 @@ export class Effects {
     this.frost.update(world, alpha, dt, this.fx.frozen);
     this.lava.update(world, alpha, dt, this.fx.molten);
     this.jungle.update(world, alpha, dt, this.fx.green);
+    this.tomb.update(world, this.lava.flames, alpha, dt);
     this.lava.flames.end();
     this.fx.update(dt, world.field);
     this.trail.update(dt);

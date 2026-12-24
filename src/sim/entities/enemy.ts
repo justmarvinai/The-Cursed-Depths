@@ -183,7 +183,7 @@ export class Enemy {
   /** Longer way of an attack that began on ice. */
   private glide = 1;
   /** Seconds it still flies aside. */
-  private skipping = 0;
+  skipping = 0;
   /** Effect of lantern bearers and commanders nearby. The world sets both before each step. */
   auraSpeed = 1;
   auraDamage = 1;

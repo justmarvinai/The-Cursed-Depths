@@ -14,8 +14,10 @@ const LAVA = new THREE.Color(1, 0.3, 0.06);
 const GLOW = new THREE.Color(0.2, 1, 0.74);
 const BLOOM = new THREE.Color(1, 0.24, 0.6);
 const SOUL = new THREE.Color(0.46, 0.42, 1);
+const WAX = new THREE.Color(1, 0.62, 0.27);
 
-export type LightKind = RoomLight['kind'];
+/** Lamps that hang somewhere, and grave candles that only the hero can light. */
+export type LightKind = RoomLight['kind'] | 'candle';
 
 export interface LightSource {
   position: THREE.Vector3;
@@ -67,6 +69,7 @@ const POWER: Record<LightKind, { alone: number; far: number; withSpot: number; n
   glow: { alone: 24, far: 13, withSpot: 12, near: 7.5 },
   bloom: { alone: 18, far: 9.5, withSpot: 9, near: 6.5 },
   soul: { alone: 22, far: 12, withSpot: 11, near: 7.5 },
+  candle: { alone: 34, far: 10.5, withSpot: 20, near: 8 },
 };
 
 const COLOR: Record<LightKind, THREE.Color> = {
@@ -78,6 +81,7 @@ const COLOR: Record<LightKind, THREE.Color> = {
   glow: GLOW,
   bloom: BLOOM,
   soul: SOUL,
+  candle: WAX,
 };
 /** How far it shines into dust and mist. */
 const REACH: Record<LightKind, number> = {
@@ -89,6 +93,7 @@ const REACH: Record<LightKind, number> = {
   glow: 6,
   bloom: 5,
   soul: 6,
+  candle: 5.5,
 };
 
 const FADE_TIME = 0.45;
@@ -123,6 +128,8 @@ export class WorldLights {
   private lightGoal = 1;
   private lightNow = 1;
   private peddler!: LightSource;
+  /** Where the candles begin in the list of lamps. */
+  private candles = 0;
   private readonly order: { source: LightSource; d: number }[] = [];
   private turn = 0;
   private x = 0;
@@ -204,6 +211,12 @@ export class WorldLights {
       };
     };
     this.sources = map.lights.map((l) => make(l.kind, l.x, l.y, l.z, l.strength, l.shadow ?? false));
+    this.candles = this.sources.length;
+    for (const [x, z] of map.traps?.candles ?? []) {
+      const c = make('candle', x, 1.55, z, 1, true);
+      c.lit = false;
+      this.sources.push(c);
+    }
     // He carries his light with him, so its place is not known yet.
     this.peddler = make('lantern', 0, -50, 0, 0.85, false);
     this.peddler.awayX = this.peddler.awayZ = 0;
@@ -238,6 +251,11 @@ export class WorldLights {
   setFire(camp: number, count: number, lit: boolean): void {
     const fire = this.sources[this.sources.length - count + camp];
     if (fire) fire.lit = lit;
+  }
+
+  setCandle(id: number, lit: boolean): void {
+    const c = this.sources[this.candles + id];
+    if (c?.kind === 'candle') c.lit = lit;
   }
 
   setMood(mood: Mood, now = false): void {

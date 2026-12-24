@@ -162,7 +162,7 @@ function tombCaster(): Sculpt {
   grown.add(place(facets(0.026, 0.15, 5, 7), [-0.09, 1.42, -0.12], [-1, 0, 0.4]), 'chest', 0);
   grown.add(place(facets(0.022, 0.11, 5, 8), [0.03, 1.34, -0.13], [-1.2, 0, -0.2]), 'chest', 0);
 
-  // ---- A mask without a mouth under a split mitre
+  // ---- A mask without a mouth under a mitre
   const H = P.head;
   const at = (x: number, y: number, z: number): V3 => [x, H[1] + y, H[2] + z];
   const mask = deathMask(1.32);
@@ -183,33 +183,31 @@ function tombCaster(): Sculpt {
   // Three tears of violet
   for (const k of [-1, 0, 1])
     eyes.add(sphere(add(m, [k * 0.02, 0.075 - abs(k) * 0.008, 0.03]), 0.007), 'head', 0);
-  const horn = (k: number): readonly (readonly [number, number])[] => [
-    [-0.004 * k, -0.02],
-    [0.122 * k, -0.02],
-    [0.158 * k, 0.17],
-    [0.086 * k, 0.4],
-    [-0.004 * k, 0.21],
+  /** One stiff plate before the forehead and one behind it, like bishops wear them. */
+  const plate: (readonly [number, number])[] = [
+    [-0.098, 0],
+    [0.098, 0],
+    [0.136, 0.2],
+    [0, 0.43],
+    [-0.136, 0.2],
   ];
   const mitre = s.layer(HABIT, { bone: 'head', stiff: true });
   const rim = s.layer(TARNISH, { bone: 'head', stiff: true });
-  for (const k of [-1, 1]) {
-    const pts = k > 0 ? horn(1) : [...horn(-1)].reverse();
-    mitre.add(place(extrude(pts, 0.078, 0.03), at(0, 0.17, -0.02), [-0.14, 0, 0]), 'head', 0.01);
-    rim.add(
-      place(
-        capsule([0.158 * k, 0.17, 0], [0.086 * k, 0.41, 0], 0.013, 0.009),
-        at(0, 0.17, -0.02),
-        [-0.14, 0, 0],
-      ),
-      'head',
-      0,
-    );
-    rim.add(
-      place(capsule([0, 0.21, 0], [0.086 * k, 0.41, 0], 0.011, 0.009), at(0, 0.17, -0.02), [-0.14, 0, 0]),
-      'head',
-      0,
-    );
+  for (const k of [1, -1]) {
+    const [foot, lean]: [V3, V3] = [at(0, 0.17, k * 0.05 - 0.012), [k * 0.16 - 0.1, 0, 0]];
+    mitre.add(place(extrude(plate, 0.02, 0.012), foot, lean), 'head', 0.03);
+    for (const i of [1, 2, 3, 4]) {
+      const [p, q] = [plate[i], plate[(i + 1) % 5]];
+      rim.add(place(capsule([p[0], p[1], 0], [q[0], q[1], 0], 0.0125, 0.0125), foot, lean), 'head', 0);
+    }
   }
+  // The space between the plates
+  mitre.add(ellipsoid(at(0, 0.24, -0.012), [0.108, 0.17, 0.066]), 'head', 0.03);
+  s.layer(vary(VIOLET, { glow: 1.1 }), { bone: 'head', stiff: true }).add(
+    place(thornCross(0.075, 0.011), at(0, 0.38, 0.077), [0.06, 0, 0]),
+    'head',
+    0,
+  );
   rim.add(place(torus([0, 0, 0], 0.108, 0.018), at(0, 0.18, -0.01), [-0.1, 0, 0]), 'head', 0);
   // Veil that covers the back of the head
   mitre.add(

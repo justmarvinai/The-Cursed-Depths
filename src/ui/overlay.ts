@@ -210,7 +210,8 @@ export class Overlay {
         const enemy = world.enemies.find((n) => n.id === e.enemy);
         // A boss has his own bar at the top.
         if (enemy && enemy.state !== 'dead' && enemy.def.role !== 'boss') this.bar(enemy, 3.2);
-        if (!this.numbersOn) break;
+        // Nobody strikes the last blow against the Unquiet One. It falls asleep.
+        if (!this.numbersOn || (e.killed && e.kind === 'unquietOne')) break;
         const strong = e.weight !== 'light';
         const y = LABEL[e.kind].number;
         if (e.by === 'status') this.number(String(e.amount), e.element ?? '', e.x, y, e.z, 0.82, 0.7);

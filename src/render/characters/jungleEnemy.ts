@@ -10,6 +10,7 @@ import { HumanEnemyActor } from './humanEnemy.ts';
 import { BeetleAnimator, MantisAnimator, SpitterAnimator, ThornlingAnimator } from './jungleAnimators.ts';
 import { placeRoot, smoothTime } from './placement.ts';
 import { createSkinned } from './skinnedModel.ts';
+import { HandAnimator } from './tombAnimators.ts';
 
 const RAD = Math.PI / 180;
 const SPECS = {
@@ -25,10 +26,11 @@ const SPECS = {
   },
   bladeMantis: { model: 'jungleMantis', scale: MantisAnimator.scale, create: () => new MantisAnimator() },
   hornedBeetle: { model: 'jungleBeetle', scale: BeetleAnimator.scale, create: () => new BeetleAnimator() },
+  graveHand: { model: 'tombHand', scale: HandAnimator.scale, create: () => new HandAnimator() },
 } as const;
 export type CritterKind = keyof typeof SPECS;
 
-/** Bushes, blossoms and insects. */
+/** Bushes, blossoms, insects, and hands without anybody. */
 export class CritterActor implements EnemyActor {
   readonly group = new THREE.Group();
   readonly look: EnemyLook;

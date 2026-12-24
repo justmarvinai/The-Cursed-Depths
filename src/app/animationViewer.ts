@@ -7,6 +7,7 @@ import { UNIQUES } from '../content/items/uniques.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
 import { HeroActor } from '../render/characters/heroActor.ts';
+import { UnquietActor, type UnquietShape } from '../render/characters/unquietActor.ts';
 import { WardenActor } from '../render/characters/wardenActor.ts';
 import { createReflections } from '../render/environment.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
@@ -15,6 +16,8 @@ import { groundHeight } from '../render/scene/ground.ts';
 import { CORPSE_TIME } from '../sim/entities/enemy.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
+
+const SHAPES: readonly UnquietShape[] = ['body', 'aloft', 'dark'];
 
 /**
  * Developer page for judging animation: `?anim=hero&clip=slash`.
@@ -34,6 +37,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   await library.need(2);
   await library.need(3);
   await library.need(4);
+  await library.need(5);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1d1a1c);
@@ -158,6 +162,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     const actor = createEnemyActor(known, library, detail);
     scene.add(actor.group);
     if (actor instanceof WardenActor) actor.bare = params.has('bare');
+    // `shape=aloft` or `shape=dark` shows the last boss without the borrowed body.
+    if (actor instanceof UnquietActor) actor.shape = SHAPES.find((s) => s === params.get('shape')) ?? 'body';
     const elite = ELITE_MODIFIERS.find((m) => m === params.get('elite'));
     const e = world.spawn(known, 0, 0, elite ? { elite } : {});
     const broken = clip === 'broken' && e.def.guard;
