@@ -164,7 +164,7 @@ export const ANCIENT_ROOT: EnemyDef = {
   ...BODY,
   kind: 'ancientRoot',
   health: 2900,
-  damage: 6,
+  damage: 7.5,
   radius: 2.35,
   attacks: Object.values(ROOT_MOVES),
 };

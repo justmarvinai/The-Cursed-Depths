@@ -333,6 +333,17 @@ describe('the people of the jungle', () => {
     expect(Math.hypot(e.x - w.player.x, e.z - w.player.z)).toBeGreaterThan(4.5);
   });
 
+  it('a spitting bloom never just sits there, whatever the distance', () => {
+    for (const far of [4, 7, 9.5, 10.5, 11.5]) {
+      const w = clearing(-15, -9);
+      w.cheats.godMode = true;
+      const bloom = put(w, 'spittingBloom', -15 + far, -9);
+      bloom.cooldown = 0;
+      const events = run(w, 5);
+      expect(of(events, 'burrow').length + of(events, 'windup').length, `${far} m`).toBeGreaterThan(0);
+    }
+  });
+
   it('a mantis cannot be seen until it strikes, and a blow shows it for a while', () => {
     const w = clearing();
     sturdy(w);

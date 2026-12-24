@@ -144,5 +144,5 @@ export const BELLY = { damage: 1.4 } as const;
 /** Roots that reach for the feet of the hero from below. */
 export const GRASP = { radius: 1.25, holds: 1.6 } as const;
 
-/** A blossom that cannot reach anybody goes down and comes up again closer to the hero. */
-export const BURROW = { far: 12.5, time: 1.6, from: 5.2, to: 8.5 } as const;
+/** A blossom that cannot reach anybody goes down and comes up again closer to the hero. Further away nobody is allowed to attack. */
+export const BURROW = { far: 10, time: 1.6, from: 5.2, to: 8.5 } as const;

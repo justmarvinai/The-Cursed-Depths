@@ -18,6 +18,7 @@ const short = process.argv[5] === 'short';
 const layer = Number(process.argv[6] ?? 1);
 const world = arrival(wanted as StyleName, seed, layer);
 const began = world.time;
+const fallen = world.realm?.deaths ?? 0;
 const t = new Traveller(world, skill, seed, style);
 const { realm } = world;
 if (!realm) throw new Error('no realm');
@@ -55,7 +56,7 @@ for (const goal of ROUTES[layer - 1]) {
 }
 const { player } = world;
 console.log(
-  `${wanted} ${skill}/${seed}: ${((world.time - began) / 60).toFixed(1)} min, ${realm.deaths} deaths, lowest ${(deepest * 100).toFixed(0)} %, ${world.kills} kills, level ${player.growth.charLevel}, found ${JSON.stringify(found)}`,
+  `${wanted} ${skill}/${seed}: ${((world.time - began) / 60).toFixed(1)} min, ${realm.deaths - fallen} deaths, lowest ${(deepest * 100).toFixed(0)} %, ${world.kills} kills, level ${player.growth.charLevel}, found ${JSON.stringify(found)}`,
 );
 if (!short)
   for (const slot of WORN_SLOTS) {

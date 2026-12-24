@@ -84,6 +84,7 @@
 - A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
 
 - Do not run balance tools next to browser tests. Six of them failed only because the machine was busy.
+- Travellers must cross everything on their own. A helper that carries them over obstacles hides real mistakes, here an enemy that never attacked. If one stands still for minutes, look at what its enemies do.
 - After changes in layer 4 only the files `4-*` in `cursed-heroes` have to go, and so on for the others.
 
 **Sound facts learned so far:**
