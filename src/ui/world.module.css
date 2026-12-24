@@ -175,8 +175,8 @@
   animation: appear 0.35s ease-out;
 }
 .campPanel {
-  width: 35rem;
-  padding: 2.2rem 2.8rem 1.6rem;
+  width: 40rem;
+  padding: 2rem 2.6rem 1.4rem;
 }
 .campPanel h2 {
   margin-bottom: 0.3rem;
@@ -240,7 +240,11 @@
 }
 .steps {
   display: flex;
-  gap: 0.3rem;
+  align-items: center;
+  gap: 0.4rem;
+}
+.steps small {
+  margin-right: 0.35rem;
 }
 .steps i {
   width: 0.8rem;
@@ -252,50 +256,61 @@
 .steps .taken {
   background: linear-gradient(135deg, #ffd48a, #c07a2c);
 }
+/* One layer at a time: the arrows lead to the others */
 .layers {
-  display: flex;
-  justify-content: center;
-  gap: 1.6rem;
-  margin-bottom: 0.4rem;
+  display: grid;
+  grid-template-columns: 2.6rem 1fr 2.6rem;
+  align-items: center;
+  margin-bottom: 0.3rem;
+  text-align: center;
+  border-bottom: 1px solid rgba(138, 104, 70, 0.4);
+}
+.layers strong {
+  font: 700 1.3rem / 1.2 var(--caps);
+  color: var(--bone);
 }
 .layers button {
   all: unset;
   cursor: pointer;
-  padding-bottom: 0.25rem;
-  border-bottom: 2px solid transparent;
-  font: 700 1.15rem / 1.2 var(--caps);
-  color: var(--bone-dim);
+  font: 700 2rem / 1.1 var(--caps);
+  color: var(--gold);
 }
 .layers button:is(:hover, :focus-visible) {
   color: #fff2da;
 }
-.layers button[aria-pressed="true"] {
-  color: var(--bone);
-  border-bottom-color: var(--gold);
+.layers button:disabled {
+  visibility: hidden;
 }
+/* Down the left column first, then down the right one */
 .fires {
   display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1.2rem;
 }
 .fires button {
-  width: 100%;
-  padding-block: 0.28em;
-  font-size: 1.25em;
+  all: unset;
+  cursor: pointer;
+  padding: 0.3rem 0.4rem;
+  font: 600 1.18rem / 1.15 var(--text);
+  color: var(--bone);
+  white-space: nowrap;
 }
-.fires button:disabled {
-  color: var(--gold);
+.fires button:is(:hover, :focus-visible) {
+  color: #fff2da;
+  background: linear-gradient(90deg, rgba(224, 152, 74, 0.26), transparent);
+}
+.fires .here {
   cursor: default;
+  color: var(--gold);
 }
 .fires i {
   display: inline-block;
-  min-width: 1.6rem;
+  min-width: 1.5rem;
   margin-right: 0.5rem;
-  font: 700 0.86em / 1 var(--caps);
+  text-align: right;
+  font: 700 0.92em / 1 var(--caps);
   color: var(--gold);
-}
-.fires small {
-  margin-left: 0.8rem;
-  font: 500 0.8em / 1 var(--text);
-  color: var(--bone-dim);
 }
 .leave {
   align-self: center;

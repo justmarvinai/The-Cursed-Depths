@@ -3,7 +3,7 @@ import { SLEEPER } from '../../content/sleepers.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
-import { FIRE_HEIGHT, HEART_HEIGHT } from '../scene/realmView.ts';
+import { FIRE_HEIGHT, HEART_HEIGHT, SEALS } from '../scene/realmView.ts';
 import { CURSE, DUST, type Emitter, PALE, type Rgb, r, STEEL } from './emitter.ts';
 import { MARK } from './groundMarks.ts';
 
@@ -65,6 +65,32 @@ export class RealmEffects {
         this.door(e.x, e.z, 26);
         camera.shake(0.3);
         break;
+      case 'door':
+        // Two wings of oak, as wide as a cart. Cold air comes out of the dark behind them.
+        this.door(e.x, e.z + 0.5, 34);
+        for (let i = 0; i < 4; i++)
+          fx.dust(e.x + r(-1.4, 1.4), r(0.1, 2.6), e.z + 0.4, 8, 0.4, 0.8, 0.5, DUST, 0.4, 1.6);
+        fx.motes(e.x, 1.2, e.z + 0.2, 60, 1.2, 1.5, PALE, 1.7, 0.05);
+        lights.flash(e.x, 1.8, e.z + 0.8, 0xbfd4ff, 26, 1.4);
+        camera.shake(0.45);
+        break;
+      case 'shut':
+        // Whatever still holds it shut glows for a moment.
+        fx.motes(e.x, 1.9, e.z + 0.7, 26, 0.9, 0.7, e.foes > 0 ? CURSE : PALE, 0.9, 0.05);
+        lights.flash(e.x, 1.9, e.z + 0.9, e.foes > 0 ? 0x9a50ff : 0xbfd4ff, 14, 0.5);
+        break;
+      case 'foe':
+        fx.motes(e.x, 0.6, e.z, 40, 0.6, 2.6, CURSE, 1.6, 0.055);
+        this.crystal(world, e.left);
+        break;
+      case 'ready': {
+        const door = world.realm?.door?.spot;
+        if (!door) break;
+        fx.motes(door.x, 1.8, door.z + 0.7, 70, 1.3, 1.6, PALE, 2, 0.05);
+        marks.add(MARK.ring, door.x, door.z + 1.6, 3.4, 1.2, 0xbfd4ff, { power: 1.1 });
+        lights.flash(door.x, 2, door.z + 0.9, 0xbfd4ff, 24, 1.6);
+        break;
+      }
       case 'crack':
         this.crack(e.x, e.z, e.angle, e.broken);
         break;
@@ -99,6 +125,19 @@ export class RealmEffects {
     const { fx } = this;
     fx.dust(x, 0.05, z, count, GATE.w, 0.9, 0.5, DUST, 0.5, 1.4);
     fx.chunks(fx.debris, x, 0.2, z, r(0, 6), 8, 2.2, 0.5);
+  }
+
+  /** One of the crystals on the door bursts. */
+  private crystal(world: World, left: number): void {
+    const { fx } = this;
+    const { realm } = world;
+    const door = realm?.door?.spot;
+    if (!realm || !door) return;
+    const { foes } = realm.goals;
+    const x = door.x + (foes - left - 1 - (foes - 1) / 2) * SEALS.gap;
+    fx.chunks(fx.ice, x, SEALS.y, door.z + SEALS.z, Math.PI / 2, 9, 2.6, 1);
+    fx.motes(x, SEALS.y, door.z + SEALS.z, 24, 0.2, 1.4, CURSE, 1.2, 0.05);
+    fx.lights.flash(x, SEALS.y, door.z + SEALS.z + 0.4, 0x9a50ff, 18, 0.6);
   }
 
   private crack(x: number, z: number, angle: number, broken: boolean): void {

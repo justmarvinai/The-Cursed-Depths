@@ -269,6 +269,55 @@ export const WORLD_SOUNDS = {
       return mix(out, pluck(ring(1, 233, BELL, 0.9, r, 0.5), 0.003, 0.9), 0.35, 0.1);
     },
   },
+  /** The door to the next level: a bolt that nobody has moved for a year, then two wings of oak. */
+  doorOpens: {
+    variants: 1,
+    gain: 0.85,
+    echo: 0.7,
+    make: (r) => {
+      const out = silence(2.6);
+      mix(out, knock(r, 140, 0.22), 1.2);
+      mix(out, pluck(ring(0.6, 310, STEEL, 0.5, r, 0.6), 0, 0.5), 0.6, 0.02);
+      mix(out, creak(r, 1.3, 520, 190), 1, 0.22);
+      mix(out, creak(r, 1.2, 390, 150), 0.8, 0.34);
+      mix(
+        out,
+        swell(
+          filter(whiteNoise(2, r), 'band', (t) => 300 + t * 90, 1.4),
+          0.3,
+          1,
+        ),
+        0.7,
+        0.3,
+      );
+      mix(out, thud(0.6, 190, 62, 0.5), 1.3, 1.36);
+      return mix(out, rubble(r, 0.9, 22, 400, 1800), 0.6, 1.4);
+    },
+  },
+  /** Everything it has asked for is there. Heard wherever somebody is. */
+  doorReady: {
+    variants: 1,
+    gain: 0.55,
+    echo: 0.9,
+    make: (r) => {
+      const out = silence(3);
+      mix(out, knock(r, 120, 0.3), 0.8);
+      mix(out, chime(r, [220, 330, 440, 554], 0.16, 2), 1, 0.12);
+      return mix(out, pluck(ring(2.6, 110, BELL, 2.2, r, 0.45), 0.004, 2.2), 0.5, 0.05);
+    },
+  },
+  /** One of the crystals that hold the door shut is gone. */
+  doorCrystal: {
+    variants: 2,
+    gain: 0.5,
+    echo: 0.8,
+    make: (r) => {
+      const out = silence(1.7);
+      for (let i = 0; i < 6; i++)
+        mix(out, pluck(ring(1, 640 + r() * 1500, GLASS, 0.8, r, 0.55), 0, 0.7), 0.4, r() * 0.14);
+      return mix(out, pluck(ring(1.6, 165, BELL, 1.3, r, 0.45), 0.004, 1.3), 0.7);
+    },
+  },
   upgrade: {
     variants: 2,
     gain: 0.5,

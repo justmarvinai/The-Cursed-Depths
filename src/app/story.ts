@@ -3,7 +3,7 @@ import { SEAL_COUNT } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
 import type { SimEvent } from '../sim/core/events.ts';
-import { depthOfCamp, keepsakesOf } from '../sim/realm/layers.ts';
+import { depthOfCamp, homeOf, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 
@@ -23,7 +23,18 @@ export function speech(who: VillagerId, line: number, fame: Fame): { text: strin
 }
 
 /** Fires of the handmade places have a name. The others are called after the level they burn in. */
-export const campName = (camp: string): string => TEXT.camps[camp] ?? TEXT.threshold(depthOfCamp(camp).level);
+export const campName = (camp: string): string => {
+  const { layer, level } = depthOfCamp(camp);
+  return TEXT.camps[camp] ?? (levelsOf(layer) > 1 ? TEXT.threshold(level) : TEXT.lastStairs);
+};
+
+/** The same in a list of all fires. There the name of the level tells more. */
+export const fireName = (camp: string): string =>
+  TEXT.camps[camp] ?? TEXT.places[homeOf(depthOfCamp(camp))] ?? campName(camp);
+
+/** The last layer has only one level, and nobody has to count to one. */
+export const levelName = (layer: number, level: number): string =>
+  levelsOf(layer) > 1 ? TEXT.level(level) : '';
 
 /** What the game has to do after an event, beyond showing a message. */
 export type Consequence =

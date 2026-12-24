@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
+import { levelName } from '../app/story.ts';
 import { TEXT } from '../content/text/en.ts';
 import { CampPanel } from './CampPanel.tsx';
 import { Death } from './Death.tsx';
@@ -50,9 +51,7 @@ function Passage() {
   if (!to) return <div className={css.passage}>{TEXT.loading.room}</div>;
   return (
     <div className={`${css.passage} ${css.descent}`}>
-      <small>
-        {TEXT.layers[to.layer]} · {TEXT.level(to.level)}
-      </small>
+      <small>{[TEXT.layers[to.layer], levelName(to.layer, to.level)].filter(Boolean).join(' · ')}</small>
       <h2>{TEXT.places[to.name]}</h2>
       <Twig />
       {to.words && <p>{to.words}</p>}

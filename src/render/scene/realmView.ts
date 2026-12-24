@@ -23,7 +23,7 @@ export const HEART_HEIGHT = 1.38;
 
 /** Where the wings of a door hang, how far they swing, and where its crystals and its light are. */
 const WINGS = { x: 1.74, swing: 1.95 } as const;
-const SEALS = { y: 2.05, z: 0.62, gap: 0.62 } as const;
+export const SEALS = { y: 2.05, z: 0.62, gap: 0.62 } as const;
 const SOCKET = { y: 3.2, z: 0.56 } as const;
 
 interface Door {

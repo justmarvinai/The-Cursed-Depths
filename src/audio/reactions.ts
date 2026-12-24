@@ -1146,6 +1146,22 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'locked':
       out.play('sealed', { x: e.x, pitch: 1.3, gain: 0.6 });
       break;
+    case 'door':
+      out.play('doorOpens', { x: e.x });
+      out.push(0.5, 1);
+      break;
+    case 'shut':
+      out.play('sealed', { x: e.x });
+      break;
+    case 'foe':
+      out.play('doorCrystal', { delay: 0.5, pitch: 1 - Math.min(4, e.left) * 0.05 });
+      break;
+    case 'ready':
+      out.play('doorReady', { delay: 1.1 });
+      break;
+    case 'ascend':
+      out.play('descend', { pitch: 1.2, gain: 0.8 });
+      break;
     case 'crack':
       out.play(e.broken ? 'crackOpen' : 'crackHit', { x: e.x });
       if (e.broken) out.push(0.6, 0.6);

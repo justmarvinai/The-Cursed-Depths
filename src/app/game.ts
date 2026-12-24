@@ -56,7 +56,7 @@ import { Lessons } from './lessons.ts';
 import { menuSounds } from './menuSounds.ts';
 import { Opening } from './opening.ts';
 import { Saver } from './saver.ts';
-import { campName, fame, speech, tell } from './story.ts';
+import { campName, fame, levelName, speech, tell } from './story.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
@@ -502,7 +502,7 @@ export class Game {
       this.begin();
       const place = TEXT.places[homeOf(to)] ?? '';
       if (deeper) announce(TEXT.layers[to.layer] ?? '', 'place', place);
-      else if (walks) announce(place, 'place', TEXT.level(to.level));
+      else if (walks) announce(place, 'place', levelName(to.layer, to.level));
       else announce(campName(run.camp), 'place', place);
       this.save();
     };
@@ -1379,7 +1379,7 @@ export class Game {
       kills: world.kills,
       gold: p.gold,
       place: world.realm?.place.id ?? (world.prologue ? world.map.id : ''),
-      level: world.realm?.level ?? 0,
+      level: world.realm && levelsOf(world.layer) > 1 ? world.realm.level : 0,
       goals: world.realm?.door ? world.realm.goals : null,
       charLevel: p.growth.charLevel,
       xp: Math.round((p.growth.xp / p.growth.needed) * 200) / 200,

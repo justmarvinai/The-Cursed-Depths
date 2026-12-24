@@ -796,7 +796,8 @@ function jungleStatue(): Sculpt {
     const u = abs(((((atan2(x, z) * 2.2) % 1) + 1) % 1) - 0.5);
     return band * (u < 0.2 ? 0.035 : 0);
   };
-  const stone = s.layer(WET_STONE, {
+  // Paler than the rock behind it: one of these may move, so nobody should overlook them.
+  const stone = s.layer(vary(WET_STONE, { color: hex('#9aa38c'), glow: 0.08 }), {
     relief: (x, y, z) => fbm(x * 5, y * 5, z * 5, 3) * 0.035 + carve(x, y, z),
     reliefMax: 0.07,
   });

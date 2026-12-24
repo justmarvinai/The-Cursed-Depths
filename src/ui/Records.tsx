@@ -1,6 +1,5 @@
 import { TEXT } from '../content/text/en.ts';
 import type { BossBest } from '../save/records.ts';
-import { Art } from './art.tsx';
 import { clock } from './format.ts';
 import { useMenuKeys } from './menuKeys.ts';
 import { Panel } from './Ornaments.tsx';
@@ -20,24 +19,29 @@ function Line({ label, value }: { label: string; value: string | number }) {
 /** Whoever waits at the end of each layer, from top to bottom. */
 const BOSSES = ['foreman', 'warden', 'flameColossus', 'ancientRoot', 'gravedigger', 'unquietOne'] as const;
 
-function Boss({ best }: { best: BossBest | undefined }) {
+/** One line for each of them. Nobody learns a name before the first victory. */
+function Boss({ id, best }: { id: (typeof BOSSES)[number]; best: BossBest | undefined }) {
   const { records: t } = TEXT;
-  if (!best) return <p>{t.unbeaten}</p>;
+  if (!best)
+    return (
+      <tr className={css.unknown}>
+        <th scope="row">{TEXT.map.boss}</th>
+        {['wins', 'fight', 'time', 'deaths'].map((k) => (
+          <td key={k}>–</td>
+        ))}
+      </tr>
+    );
   return (
-    <>
-      <dl>
-        <Line label={t.wins} value={best.wins} />
-        <Line label={t.fight} value={clock(best.fight)} />
-        <Line label={t.time} value={clock(best.time)} />
-        <Line label={t.fewest} value={best.deaths} />
-      </dl>
-      {best.hard && (
-        <p className={css.badge}>
-          <Art name="crest" />
-          {t.oneLife}
-        </p>
-      )}
-    </>
+    <tr>
+      <th scope="row">
+        {TEXT.bosses[id].name}
+        {best.hard && <small>{t.oneLife}</small>}
+      </th>
+      <td>{best.wins}</td>
+      <td>{clock(best.fight)}</td>
+      <td>{clock(best.time)}</td>
+      <td>{best.deaths}</td>
+    </tr>
   );
 }
 
@@ -60,12 +64,6 @@ export function Records({ back }: { back: () => void }) {
               <Line label={t.charLevel} value={r.charLevel || '–'} />
             </dl>
           </section>
-          {BOSSES.map((id) => (
-            <section key={id} className={css.boss}>
-              <h3>{r.bosses[id] ? TEXT.bosses[id].name : TEXT.map.boss}</h3>
-              <Boss best={r.bosses[id]} />
-            </section>
-          ))}
           <section>
             <h3>{TEXT.menu.practice}</h3>
             <dl>
@@ -76,6 +74,24 @@ export function Records({ back }: { back: () => void }) {
             </dl>
           </section>
         </div>
+        <h3>{t.bosses}</h3>
+        <table className={css.bosses}>
+          <thead>
+            <tr>
+              <td />
+              {[t.wins, t.fight, t.time, t.fewest].map((head) => (
+                <th key={head} scope="col">
+                  {head}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {BOSSES.map((id) => (
+              <Boss key={id} id={id} best={r.bosses[id]} />
+            ))}
+          </tbody>
+        </table>
         <div className={ui.panelFoot}>
           <button type="button" className={ui.button} onClick={back}>
             {TEXT.back}
