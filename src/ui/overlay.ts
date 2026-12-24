@@ -30,6 +30,10 @@ interface BarSlot {
   enemy: number;
   shown: number;
   slow: number;
+  /** How wide it is, in rem. */
+  wide: number;
+  /** 0 = in the open, 1 = behind the map and the goals, where it would make both unreadable. */
+  covered: number;
 }
 
 /** Where bars and numbers float above each kind, in metres, and how wide the bar is, in rem. */
@@ -90,6 +94,8 @@ const TAG_REACH = 10.5;
 const TAG_HEIGHT = 1.05;
 
 const ELITE_BAR = 9;
+/** The map and the goals do not move. Asking for their place every half second is enough. */
+const MEASURE_EVERY = 0.5;
 /** Height of the words above the things that can be used, in metres. */
 const PROMPT: Record<Use, number> = {
   camp: 1.7,
@@ -126,8 +132,14 @@ export class Overlay {
   private next = 0;
   private readonly root: HTMLElement;
   private readonly moves: MoveRings;
+  private readonly parent: HTMLElement;
+  /** Where the map and the goals are written, in pixels. */
+  private corner: DOMRect | null = null;
+  private rem = 16;
+  private measured = MEASURE_EVERY;
 
   constructor(parent: HTMLElement) {
+    this.parent = parent;
     this.root = document.createElement('div');
     this.root.className = 'overlay';
     this.root.setAttribute('aria-hidden', 'true');
@@ -148,7 +160,7 @@ export class Overlay {
       el.append(name, lag, fill, shield);
       el.style.opacity = '0';
       this.root.append(el);
-      this.bars.push({ el, fill, lag, shield, name, enemy: -1, shown: 0, slow: 1 });
+      this.bars.push({ el, fill, lag, shield, name, enemy: -1, shown: 0, slow: 1, wide: 1, covered: 0 });
     }
     for (let i = 0; i < 40; i++) {
       const el = document.createElement('div');
@@ -197,8 +209,10 @@ export class Overlay {
       if (!b) return;
       b.enemy = e.id;
       b.slow = 1;
+      b.covered = 0;
+      b.wide = e.elite ? ELITE_BAR : LABEL[e.def.kind].width;
       b.el.className = `enemy-bar ${e.elite ? 'elite' : ''}`;
-      b.el.style.setProperty('--wide', String(e.elite ? ELITE_BAR : LABEL[e.def.kind].width));
+      b.el.style.setProperty('--wide', String(b.wide));
       b.name.textContent = e.elite ? eliteName(e) : '';
     }
     b.shown = shown;
@@ -310,7 +324,24 @@ export class Overlay {
       }
   }
 
+  private measure(dt: number): void {
+    this.measured += dt;
+    if (this.measured < MEASURE_EVERY) return;
+    this.measured = 0;
+    this.corner = this.parent.querySelector('[data-corner]')?.getBoundingClientRect() ?? null;
+    this.rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  }
+
+  /** Would a bar at this point lie on the map or the goals? Names are a little wider and stand above it. */
+  private covers(x: number, y: number, b: BarSlot): boolean {
+    const c = this.corner;
+    if (!c) return false;
+    const half = b.wide * this.rem * 0.62;
+    return x + half > c.left && x - half < c.right && y + this.rem > c.top && y - this.rem * 2.6 < c.bottom;
+  }
+
   update(world: World, view: GameView, dt: number): void {
+    this.measure(dt);
     this.moves.update(world, view, dt);
     this.showPrompt(world, view);
     this.showTags(world, view);
@@ -337,7 +368,9 @@ export class Overlay {
       const share = Math.max(0, e.health / e.maxHealth);
       b.slow += (share - b.slow) * Math.min(1, dt * 5);
       const p = view.project(e.x, LABEL[e.def.kind].bar * e.size, e.z);
-      b.el.style.opacity = String(Math.min(1, b.shown * 2.5));
+      const goal = this.covers(p.x, p.y, b) ? 1 : 0;
+      b.covered += (goal - b.covered) * Math.min(1, dt * 12);
+      b.el.style.opacity = String(Math.min(1, b.shown * 2.5) * (1 - b.covered));
       b.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%)`;
       b.fill.style.transform = `scaleX(${share})`;
       b.lag.style.transform = `scaleX(${Math.max(share, b.slow)})`;

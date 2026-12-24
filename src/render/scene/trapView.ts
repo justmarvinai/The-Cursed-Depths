@@ -121,8 +121,12 @@ export class TrapView {
 
   private addLine(): void {
     // A band of light on the track while a cart is on its way.
+    // It stands here from the start, so its shader is prepared while loading. Without normals, like the real one,
+    // or it would be another shader.
+    const standIn: THREE.BufferGeometry = this.square.clone();
+    standIn.deleteAttribute('normal');
     const band = new THREE.Mesh(
-      new THREE.BufferGeometry(),
+      standIn,
       new THREE.ShaderMaterial({
         uniforms: { uT: { value: 0 }, uPower: { value: 0 }, uDir: { value: 1 }, uTime: { value: 0 } },
         vertexShader:

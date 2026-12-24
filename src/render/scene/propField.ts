@@ -14,6 +14,8 @@ class Kind {
   mesh: THREE.InstancedMesh;
   readonly batches: Batch[] = [];
   private capacity = 24;
+  /** Not drawn yet. The first picture prepares the shader, even if nothing of this kind is near. */
+  private fresh = true;
   private shades: Float32Array<ArrayBuffer> = new Float32Array(0);
   private readonly geometry: THREE.BufferGeometry;
   private readonly material: THREE.Material;
@@ -83,7 +85,8 @@ class Kind {
         n++;
       }
     this.mesh.count = n;
-    this.mesh.visible = n > 0;
+    this.mesh.visible = n > 0 || this.fresh;
+    this.fresh = false;
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
@@ -152,6 +155,9 @@ export class PropField {
     this.leaves = leaves;
     this.glass = glass;
     this.group.name = 'props';
+    // Plants and panes of ice need shaders of their own, and some levels have them only in their last corner.
+    // One empty kind of each, so that they are prepared while loading.
+    for (const name of ['grass', 'frostPane']) if (library.has(name)) this.kind(name);
   }
 
   /** Adds a single object. Call `seal` when all are in place. */
@@ -173,6 +179,12 @@ export class PropField {
 
   add(model: string, matrix: Float32Array, shade: Float32Array | null, count: number): void {
     if (count === 0) return;
+    this.kind(model).batches.push({ matrix, shade, count });
+    // The next picture shows it.
+    this.lastX = Number.NaN;
+  }
+
+  private kind(model: string): Kind {
     let kind = this.kinds.get(model);
     if (!kind) {
       const { geometry } = this.library.get(model);
@@ -180,9 +192,7 @@ export class PropField {
       kind = new Kind(model, geometry, material, this.group, FLAT.has(model));
       this.kinds.set(model, kind);
     }
-    kind.batches.push({ matrix, shade, count });
-    // The next picture shows it.
-    this.lastX = Number.NaN;
+    return kind;
   }
 
   /** `w` and `d` are half of the visible width and depth. */

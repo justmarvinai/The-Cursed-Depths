@@ -44,6 +44,7 @@ node tests/tools/deaths.ts lancer 2 0.6 3 # who kills a traveller, and where, la
 node tests/tools/hurts.ts lancer 2 0.6 3 # what costs a traveller their health
 node tests/tools/weapons.ts        # compares the seven weapon classes
 node tests/tools/load.ts "" "" 3  # triangles in every level of a layer, needs the dev server on 5199
+node tests/tools/shaders.ts 3     # does anything have to be prepared while somebody plays? Must say "0 too late"
 node tests/tools/boss.ts 0.3,0.6,0.9 4 3 # how often travellers beat a boss: skills, fights, layer. `ready` at the end: with usual equipment instead, a quick first look
 node tests/tools/music.ts out title:20 foreman-all:27 # music as WAV and picture, needs the dev server
 npm run format       # fix formatting

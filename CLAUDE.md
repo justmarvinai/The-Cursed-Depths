@@ -35,6 +35,7 @@
 
 - The first picture after a room change redraws the shadows of all lamps at once. Measure the load only after several pictures.
 - A hidden mesh compiles its shader when it first appears, which stutters. `GameView.warmUp` draws everything once while loading, so new effects need no extra work as long as they are in the scene from the start.
+- An empty `BufferGeometry` is not drawn by `warmUp`, so its shader comes too late. Give such a mesh a shape from the start, with exactly the attributes of the real one (three.js prepares another shader with normals than without). The same happened to plants that only one far corner of a level has. The tool has to be tried with a level as the very first one, because later levels profit from the earlier ones. `node tests/tools/shaders.ts <layer>` finds this.
 - The browser empties the drawing buffer at every pause. Draw again before `readPixels` after an `await`.
 - `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops. `await cd.begin()` starts a new game, `await cd.go(x, z)` jumps in the open world, `await cd.visit(room)` opens a practice room, `cd.use()` presses F.
 - After a jump, lamps must let go of their old source first, or they stay dark (`lights.ts`).
@@ -112,6 +113,8 @@
 - An `OfflineAudioContext` can play the real music code: call `suspend(t)` for many times and `follow` in each.
 - Pages of the dev server that do not exist return the game itself. Tools that only need modules open an empty page with `page.route`.
 - A test that lets the clock run after `?manual` sets `drawEvery` as well. Otherwise this machine draws without a pause and clicks take longer than 15 seconds.
+- Changing the quality takes 20 seconds without a graphics card, in 0.9 as in 0.10. A click that starts such work needs a longer limit of its own.
+- To compare with an older version, use `git worktree` in the scratchpad and start its preview server from there. Vite allows one per project.
 - The browser tests of the release: rebuild first, or they test the old `dist`.
 
 Add to these lists when you learn something that would cost the next session time.

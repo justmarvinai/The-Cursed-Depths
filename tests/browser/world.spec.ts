@@ -276,7 +276,8 @@ const boss = (page: Page, layer: number) =>
   page.evaluate(async (at) => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
-    await cd.begin(false, 7, at, 10);
+    // The last layer is only the burial chamber.
+    await cd.begin(false, 7, at, at === 6 ? 1 : 10);
     const { world } = cd.game;
     const { realm } = world;
     if (!realm) throw new Error('no realm');

@@ -55,6 +55,8 @@ Milestone 9.1 "Ten Levels Deep". The wishes from the playtest of 0.9: every laye
 - The war hammer, both twin hammers and the pickaxes hold their striking side forward. All weapons were checked in all blows
 - All keepsakes of the jungle and the tombs looked like a lamp
 - Bats without a target glided away across the whole map. Enemies who lose their way home dig themselves back
+- The first mine cart, and the first plants in the tombs, made the picture stutter for a moment
+- The names of strong enemies are not written across the map and the goals any more
 - A champion that rested on a chest did not notice the hero beside it
 - The walls of roots sink when the Ancient Root falls. Before, they could lock the hero in after the victory
 

@@ -122,7 +122,7 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 
 **Before the mine: Ashfold** (`src/content/village`). A small village at night with three people: Odo, the tenth miner, who turned back; Karin, mother of Mats; and Lene, whose father promised to come up on Sunday. The boards in front of the mine take three blows or one heavy and one light blow. They say something else to a player who has been here before, and again after a victory.
 
-**Boss: The Cursed Foreman.** 3400 health, which depth 10 turns into about 12750. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
+**Boss: The Cursed Foreman.** 3800 health, which level 10 turns into about 14,250. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
 
 He never stands still for long. He runs after the hero, leaps at whoever keeps away or drinks, pushes away whoever stands too close, jumps back when he has lost much health, and joins blows to strings that differ from fight to fight. The openings are at the end of a string, after a leap, after a whirl and whenever he is dazed.
 
@@ -210,7 +210,7 @@ Blue ice, soft light from below, breath in the air, frozen miners inside the wal
 | The Pale Sister  | Frost Wraith | Defiling, Shielded   | Breathing Hall   |
 | The Old Colossus | Ice Golem    | Vampiric, Commanding | Blue Quarry      |
 
-**Boss: The Frost Warden.** 4200 health, which depth 10 turns into about 34,300. A tall woman in frozen armour with a spear and a shield of ice. She kept the second seal for so long that she forgot what for. All numbers are in `src/content/warden.ts`.
+**Boss: The Frost Warden.** 4200 health, which level 10 turns into about 34,300. A tall woman in frozen armour with a spear and a shield of ice. She kept the second seal for so long that she forgot what for. All numbers are in `src/content/warden.ts`.
 
 1. _Duty (100 to 68 %)._ Strings of two or three thrusts and sweeps from behind her shield, always with the long lunge at the end. Then the spear is stuck, and the shield is far away. Hammering against the shield gets it back into the face. A heavy blow opens it.
 2. _Blizzard (68 to 34 %)._ The wind sweeps the snow off the lake: only ice is left. A beam of cold turns over the whole lake, and a storm pushes everybody. Behind a pillar both cannot reach the hero, but the beam wears pillars out.
@@ -296,7 +296,7 @@ Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.
 | Kilnheart          | Lava Golem    | Volatile, Commanding | The Broken Causeway |
 | Slagfist           | Lava Golem    | Vampiric, Shielded   | The Slag Works      |
 
-**Boss: The Flame Colossus.** 2700 health, which depth 10 turns into about 38,400. It fills the lake behind the platform, and only its hands can be reached. All numbers are in `src/content/colossus.ts`.
+**Boss: The Flame Colossus.** 3000 health, which level 10 turns into about 43,000. It fills the lake behind the platform, and only its hands can be reached. All numbers are in `src/content/colossus.ts`.
 
 1. _Rising (100 to 70 %)._ Slams and sweeps in strings of up to two, rain of lava, fans of fire. A hand that ends a string stays stuck in the rock for more than two seconds, and that is when it can be hit. When the hands have taken enough, the whole giant falls onto the platform for about four seconds.
 2. _Tide (70 to 36 %)._ The lake rises over parts of the platform, always in a pattern that glows first for 2.2 seconds. Walls of fire run over it with two holes in them. The hands clap.
@@ -380,7 +380,7 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Sickle          | Blade Mantis   | Enraged, Splitting   | The Green Mire      |
 | The Hollow King | Rootwalker     | Vampiric, Commanding | The Court of Thorns |
 
-**Boss: The Ancient Root.** 2900 health, which depth 10 turns into about 65,500. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
+**Boss: The Ancient Root.** 2900 health, which level 10 turns into about 65,500. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
 
 1. _Awakening (100 to 68 %)._ Roots as thick as barrels fall on the hero, alone or two in a row. The last one of a string stays on the ground for 2.7 seconds, and that is the moment to hit: its bark takes 62 % of the damage, the end of a fallen root 150 %. Spears run away from the trunk, three rings strike one after the other, one arm wipes around the whole clearing.
 2. _Growth (68 to 34 %)._ The heart closes. Walls of roots cut the clearing into three parts, and in each of them a node feeds the heart. Walls can be cut down. When all three nodes are gone, the heart lies open for 5.4 seconds.
@@ -466,7 +466,7 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 | Nobody          | Shade            | The Bottomless Nave |
 | The Sexton      | Tomb Guardian    | The Nine Graves     |
 
-**Boss: The Gravedigger.** 11200 health, which depth 10 turns into about 420,000. A giant in a coat of burial cloth with a spade and a lantern. He has a grave for everybody, and the hero's is open already. Arena: the Last Acre, a square hall with candles along its walls. All numbers are in `src/content/gravedigger.ts`.
+**Boss: The Gravedigger.** 7000 health, which level 10 turns into about 262,000. A giant in a coat of burial cloth with a spade and a lantern. He has a grave for everybody, and the hero's is open already. Arena: the Last Acre, a square hall with candles along its walls. All numbers are in `src/content/gravedigger.ts`.
 
 **What the fight is about:** every grave that he digs stays open for 34 seconds, up to four at a time. They are holes for the hero, and the only thing that stops him. Whoever stands behind a grave when he leaps or ploughs through the hall lets him fall into his own work, where he lies dazed for 3.4 seconds.
 

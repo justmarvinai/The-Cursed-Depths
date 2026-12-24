@@ -121,7 +121,11 @@ test('the Foreman: his bar, his music, the seal, and the records afterwards', as
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Leave the mine' }).click();
   await page.getByRole('button', { name: 'Records' }).click({ timeout: 40_000 });
-  await expect(page.getByRole('heading', { name: 'The Cursed Foreman' })).toBeVisible();
+  // One line for each boss. The first number counts the victories.
+  const line = page
+    .getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: 'The Cursed Foreman' }) });
+  await expect(line.getByRole('cell').first()).toHaveText('1');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Credits' }).click();
   await expect(page.getByText('Thank you for playing.')).toBeVisible();

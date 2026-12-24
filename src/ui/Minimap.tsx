@@ -86,7 +86,7 @@ export function Minimap({ game }: { game: Game }) {
     return () => cancelAnimationFrame(frame);
   }, [game]);
   return (
-    <div className={css.corner}>
+    <div className={css.corner} data-corner>
       <div className={css.minimap}>
         <canvas ref={ref} />
         <Art name="mapRing" />

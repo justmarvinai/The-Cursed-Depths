@@ -1,6 +1,8 @@
 # The Cursed Depths
 
-A dark top-down action RPG for the browser. Workers are vanishing in the old mine. You go in to find out why, and the entrance collapses behind you. Go down level by level, fight what lives there, and find what the nine miners left behind. What you find on the way changes how you fight and how you look. If you fall, you wake at the last campfire. Five layers down, in the tomb where it all began, waits what the miners have woken.
+A dark top-down action RPG for the browser. Workers are vanishing in the old mine. You go in to find out why, and the entrance collapses behind you. Go down level by level, fight what lives there, and find what the nine miners left behind. What you find on the way changes how you fight and how you look. If you fall, you wake at the last campfire. At the very bottom, in the tomb where it all began, waits what the miners have woken.
+
+![The Gravedigger between open graves, a hall of the shadow, a fight in the Old Foundry, a figure of ice that wakes up, and the page of the nine miners](docs/screenshots/milestone-9-1.jpg)
 
 ![The Unquiet One calls echoes of the bosses in the burial chamber, a crack opens in the Candle Gallery, and a fight in the Bottomless Nave](docs/screenshots/milestone-9.jpg)
 
