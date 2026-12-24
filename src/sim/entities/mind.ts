@@ -7,6 +7,8 @@ import type { Enemy } from './enemy.ts';
 
 /** Walks that end before a crumb is reached would leave it standing. Close enough counts. */
 const NEAR = 0.6;
+/** How fast wings lose their speed. */
+const GLIDE = 1.6;
 /** Metres at which walls and crates no longer hide anybody. */
 const BESIDE = 1.7;
 
@@ -48,7 +50,12 @@ export class Mind {
       return;
     }
     if (!this.walking) {
-      if (!e.def.flying) e.brake(dt);
+      // Wings glide on for a while. Without any brake a bat would leave its cave and never come back.
+      if (e.def.flying) {
+        const k = damp(GLIDE, dt);
+        e.vx -= e.vx * k;
+        e.vz -= e.vz * k;
+      } else e.brake(dt);
       this.pause -= dt;
       if (this.pause > 0) return;
       const { aiRng } = world;
@@ -57,9 +64,7 @@ export class Mind {
       this.goalX = home.x + Math.sin(a) * r;
       this.goalZ = home.z + Math.cos(a) * r;
       this.pause = aiRng.range(1.2, 5);
-      // Whoever has come to rest on a chest or a crate flies off again.
-      const above = world.field.distance(e.x, e.z) < 0;
-      if (!above && !world.field.lineClear(e.x, e.z, this.goalX, this.goalZ, e.radius)) return;
+      if (!e.def.flying && !world.field.lineClear(e.x, e.z, this.goalX, this.goalZ, e.radius)) return;
       this.walking = true;
       this.stuck = 0;
     }

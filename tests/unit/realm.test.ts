@@ -240,6 +240,22 @@ describe('enemies of the open world', () => {
     expect(bat.engaged).toBe(true);
   });
 
+  it('bats stay around their home while nobody comes', () => {
+    const w = open();
+    w.realm?.forsake();
+    w.dismiss(() => true);
+    const { x, z, radius } = data.packs[0];
+    const bats = [0, 1, 2, 3].map((i) =>
+      w.spawn('bat', x + i * 0.4, z, { floor: 1, home: { pack: 'nobody', x, z, radius } }),
+    );
+    let most = 0;
+    for (let i = 0; i < 60 * 90; i++) {
+      press(w, {});
+      for (const b of bats) most = Math.max(most, Math.hypot(b.x - x, b.z - z));
+    }
+    expect(most).toBeLessThan(radius + 4);
+  });
+
   it('digs itself home when it has lost the way back', () => {
     const w = open();
     w.cheats.godMode = true;

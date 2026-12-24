@@ -24,9 +24,9 @@ budget of a group     = 3.6 + 0.65 * level                LEVEL in content/level
 | ----: | ------------------ | ------------------ | ------------------ | ------------------ |
 |     1 | 1.00, 1.25         | 1.00 to 3.75       | 1.15, 1.60         | 1.15 to 5.20       |
 |     2 | 3.30, 0.67         | 3.30 to 8.16       | 4.50, 0.30         | 4.50 to 7.47       |
-|     3 | 8.20, 0.34         | 8.20 to 14.33      | 6.50, 0.18         | 6.50 to 9.07       |
-|     4 | 14.50, 0.255       | 14.50 to 22.63     | 9.30, 0.124        | 9.30 to 11.84      |
-|     5 | 24.50, 0.24        | 24.50 to 37.44     | 13.20, 0.142       | 13.20 to 17.32     |
+|     3 | 8.20, 0.34         | 8.20 to 14.33      | 6.30, 0.20         | 6.30 to 9.07       |
+|     4 | 14.50, 0.255       | 14.50 to 22.63     | 9.90, 0.09         | 9.90 to 11.86      |
+|     5 | 24.50, 0.24        | 24.50 to 37.44     | 14.00, 0.108       | 14.00 to 17.33     |
 |     6 | 37.50, 0.25        | boss only          | 17.30, 0.15        | boss only          |
 
 The ends are the same as in 0.9, so the bosses did not change. The beginnings are higher, because a hero now walks through ten levels before each boss and arrives stronger.
