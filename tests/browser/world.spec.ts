@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { saveRun } from '../../src/save/run.ts';
-import { PLANS, startOf } from '../../src/sim/realm/layers.ts';
+import { openLayer, PLANS, startOf } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { FEW_PICTURES, mine, open, player, playing, use } from './helpers.ts';
 
@@ -96,6 +96,47 @@ for (const { layer, name } of [
     expect(at).toEqual({ layer, x, seed: 7 });
     expect(problems).toEqual([]);
   });
+
+test('a game that has waited behind the Ancient Root since 0.8 goes on in the last layer', async ({
+  page,
+}) => {
+  const { realm } = openLayer(4).map;
+  const [ex, ez] = realm?.exit ?? [0, 0];
+  const slots: [string, string][] = [];
+  const run = {
+    ...newRun(7, false, startOf(4).camp, ex, ez + 1.6),
+    layer: 4,
+    entered: true,
+    // This is what 0.8 wrote down behind the last boss there was.
+    finished: true,
+    gates: realm?.gates.map((g) => g.id) ?? [],
+    bosses: { ancientRoot: { tries: 3, won: true, time: 200, paid: true, taken: true } },
+  };
+  const write = (k: string, v: string): void => {
+    slots.push([`cursed-depths:${k}`, JSON.stringify({ ...JSON.parse(v), version: 4 })]);
+  };
+  saveRun({ read: () => null, write, remove: () => {} }, run);
+  await page.addInitScript((all) => {
+    for (const [k, v] of all) if (!localStorage.getItem(k)) localStorage.setItem(k, v);
+  }, slots);
+  const problems = await open(page, FEW_PICTURES);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await playing(page);
+  await expect(page.getByText('Climb down')).toBeVisible({ timeout: 15_000 });
+  await expect(async () => {
+    const screen = await page.evaluate(() => window.__cd?.ui.getState().screen);
+    if (screen === 'playing') await page.keyboard.press('KeyF');
+    await expect(page.getByText('Climb down')).toBeHidden({ timeout: 4_000 });
+  }).toPass({ timeout: 40_000 });
+  const where = () =>
+    page.evaluate(() => {
+      const { world } = window.__cd?.game ?? {};
+      return { layer: world?.layer, finished: world?.realm?.finished };
+    });
+  await expect.poll(where, { timeout: 90_000 }).toEqual({ layer: 5, finished: false });
+  await playing(page);
+  expect(problems).toEqual([]);
+});
 
 test('death: a wanderer wakes at the last fire, one life is really over', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);

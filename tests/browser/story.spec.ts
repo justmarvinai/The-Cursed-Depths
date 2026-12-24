@@ -236,9 +236,9 @@ test('the end of the story from the tomb to the morning: every picture, the name
   await expect(page.getByRole('heading', { name: 'The Cursed Depths' })).toBeVisible();
   await page.getByRole('button', { name: 'Go on' }).click();
   await expect(page.getByRole('heading', { name: 'Morning' })).toBeVisible();
-  // The way back needs a clock that runs.
+  // The way back needs a clock that runs, and a machine that is not busy with pictures.
   await page.evaluate(() => {
-    if (window.__cd) window.__cd.game.manual = false;
+    if (window.__cd) Object.assign(window.__cd.game, { manual: false, drawEvery: 5 });
   });
   await page.getByRole('button', { name: 'To the title' }).click();
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 30_000 });

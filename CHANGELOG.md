@@ -37,6 +37,7 @@ Milestone 9 "Origin of the Curse". The fifth and last layer, the last boss and t
 
 - The developer menu has a button for the ending
 - The pages after the first four bosses no longer say that the way ends there
+- Games from version 0.8 that stopped behind the Ancient Root go on in the last layer
 
 ### Fixed
 

@@ -101,6 +101,7 @@
 - This machine's sound card runs at 44100 Hz, most others at 48000. Browser tests use 48000 (`soundCard` in `helpers.ts`). The buffer of a `ConvolverNode` must have exactly the rate of the context.
 - An `OfflineAudioContext` can play the real music code: call `suspend(t)` for many times and `follow` in each.
 - Pages of the dev server that do not exist return the game itself. Tools that only need modules open an empty page with `page.route`.
+- A test that lets the clock run after `?manual` sets `drawEvery` as well. Otherwise this machine draws without a pause and clicks take longer than 15 seconds.
 - The browser tests of the release: rebuild first, or they test the old `dist`.
 
 Add to these lists when you learn something that would cost the next session time.

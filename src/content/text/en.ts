@@ -337,7 +337,7 @@ export const TEXT = {
     keepsake: 'Take',
     trader: 'Trade',
     seal: 'Take the grave seal',
-    exit: 'Look down',
+    exit: 'Climb down',
     talk: 'Talk',
   },
   campLit: 'Fire lit',
