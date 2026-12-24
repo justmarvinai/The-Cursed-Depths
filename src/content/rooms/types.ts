@@ -37,6 +37,7 @@ export type PropKind =
   | 'cairn'
   | 'sealStone'
   | 'deepShaft'
+  | 'doorFrame'
   // The village above the mine
   | 'house'
   | 'barn'
@@ -55,6 +56,8 @@ export type PropKind =
   | 'frostSpiresA'
   | 'frostSpiresB'
   | 'frostFringe'
+  | 'mineGrave'
+  | 'mineGraveOpen'
   | 'frostTombA'
   | 'frostTombB'
   | 'frostPane'
@@ -187,6 +190,16 @@ export interface RoomTraps {
   candles?: readonly (readonly [number, number])[];
   /** Clouds of darkness and the way they walk to and fro. */
   glooms?: readonly GloomPath[];
+  /** Halls that belong to the shadow, until enough candles in them burn. */
+  shadows?: readonly ShadowHall[];
+}
+
+export interface ShadowHall {
+  id: string;
+  /** Left, top, right and bottom edge. */
+  area: readonly [number, number, number, number];
+  /** Candles that have to burn at the same time. */
+  needs: number;
 }
 
 export interface GloomPath {
@@ -242,6 +255,8 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   frostCrystals: { r: 0.55 },
   frostSpiresA: { r: 0.46 },
   frostSpiresB: { r: 0.44 },
+  mineGrave: { w: 0.48, d: 0.92 },
+  mineGraveOpen: { w: 0.5, d: 0.94 },
   frostTombA: { r: 0.6 },
   frostTombB: { r: 0.6 },
   frostSled: { w: 1.1, d: 0.42 },

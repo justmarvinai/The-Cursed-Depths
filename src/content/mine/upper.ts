@@ -6,8 +6,6 @@ import { across, gateFrame, oval, type PlacePlan, pillar, way } from '../world/p
 const oldAdit: PlacePlan = {
   id: 'old-adit',
   depth: 1,
-  x: 30,
-  z: 22,
   mood: { sky: 0x6f86b0, ground: 0x4a3a2c, light: 1.12, mist: 0.8 },
   water: 0.35,
   stone: 0xd0ccc4,
@@ -75,8 +73,6 @@ const oldAdit: PlacePlan = {
 const railHubPlace: PlacePlan = {
   id: 'rail-hub',
   depth: 2,
-  x: 90,
-  z: 22,
   mood: { sky: 0x6b7a9c, ground: 0x4c3826, light: 1, mist: 1 },
   water: 0.4,
   stone: 0xcab292,
@@ -147,8 +143,6 @@ const railHubPlace: PlacePlan = {
 const powderPlace: PlacePlan = {
   id: 'powder-store',
   depth: 3,
-  x: 150,
-  z: 22,
   mood: { sky: 0x6f7690, ground: 0x563c24, light: 0.98, mist: 1 },
   water: 0.15,
   stone: 0xd2ab74,
@@ -215,7 +209,7 @@ const powderPlace: PlacePlan = {
     { id: 'chest-powder-seal', x: 17.5, z: 7.6, rich: true, ambush: 'seal-powder' },
     { id: 'chest-powder-corner', x: 22.8, z: -12.4, turn: -30 },
   ],
-  keepsakes: [{ id: 'keep-pipe', x: 18.6, z: -10 }],
+  keepsakes: [{ id: 'keep-pipe', x: -4.6, z: -11.4 }],
   cracks: [{ id: 'crack-powder', x: 14.2, z: -9.6, turn: across(5, -2.5) }],
   ambushes: [
     {
@@ -237,7 +231,7 @@ const powderPlace: PlacePlan = {
       waves: [6, 7, 10],
       kinds: ['rat', 'miner', 'bat', 'powder', 'crawler'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };

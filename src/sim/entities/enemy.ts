@@ -63,6 +63,8 @@ export interface SpawnOptions {
   elite?: EliteModifier;
   /** A named one. It brings everything else with it. */
   champion?: ChampionId;
+  /** A strong one that keeps the door to the next level shut. */
+  guard?: boolean;
   /** Size and health compared to a normal one of its kind. */
   size?: number;
   health?: number;
@@ -88,6 +90,8 @@ export class Enemy {
   readonly id: number;
   readonly def: EnemyDef;
   readonly elite: EliteState | null;
+  /** The door to the next level stays shut while it lives. */
+  readonly strong: boolean;
   readonly status = new StatusSet();
   readonly size: number;
   readonly radius: number;
@@ -208,7 +212,7 @@ export class Enemy {
     this.mass = this.def.mass * (champion ? CHAMPION.mass : elite ? ELITE.mass : 1);
     this.floor = options.floor ?? world.floor;
     this.home = options.home ?? null;
-    this.corrupt = this.def.role !== 'boss' && isCorrupt(world.layer, kind);
+    this.corrupt = this.def.role !== 'boss' && isCorrupt(world.look, kind);
     this.mind = this.home ? new Mind() : null;
     this.x = this.px = x;
     this.z = this.pz = z;
@@ -218,6 +222,7 @@ export class Enemy {
     const share = (options.health ?? 1) * (champion?.health ?? (elite ? ELITE.health : 1));
     this.maxHealth = Math.round(this.def.health * share * enemyHealthScale(world.layer, this.floor));
     this.health = this.maxHealth;
+    this.strong = options.guard === true || champion !== null;
     this.elite = elite ? new EliteState(elite, this.maxHealth, options.champion) : null;
     this.baseDamage =
       this.def.damage *

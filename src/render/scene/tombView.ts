@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DREAD, RIFT, WELL } from '../../content/tomb.ts';
+import { DREAD, RIFT, SHADOW, WELL } from '../../content/tomb.ts';
 import { UNQUIET } from '../../content/unquietOne.ts';
 import { clamp, damp, dirX, dirZ, lerp, smoothstep } from '../../shared/math.ts';
 import { UnquietOne } from '../../sim/entities/unquietOne.ts';
@@ -235,7 +235,7 @@ export class TombView {
 
   update(world: World, flames: FlameField, alpha: number, dt: number): void {
     this.time.value += dt;
-    this.group.visible = world.map.layer === 5;
+    this.group.visible = world.map.look === 5;
     if (!this.group.visible) return;
     const p = world.player;
     const seen = (t: { x: number; z: number }): boolean =>
@@ -277,7 +277,10 @@ export class TombView {
         continue;
       }
       // Before it goes out it flickers, so nobody stands in the dark without a warning.
-      const low = c.lit && c.left < 3 ? 0.72 + 0.28 * Math.sin(this.time.value * (9 + (3 - c.left) * 7)) : 1;
+      const flicker =
+        c.lit && c.left < 3 ? 0.72 + 0.28 * Math.sin(this.time.value * (9 + (3 - c.left) * 7)) : 1;
+      // In a hall of the shadow the flame shows how much is left.
+      const low = c.hall ? flicker * (0.35 + 0.75 * (c.radius / SHADOW.radius) ** 2) : flicker;
       flames.put(c.x, y + WICK * 1.12, c.z, 0.5 * now * low, c.id * 1.7, 1.5 * low);
       flames.put(c.x, y + WICK * 1.12, c.z, 0.26 * now * low, c.id * 1.7 + 4, 2.2 * low);
     }

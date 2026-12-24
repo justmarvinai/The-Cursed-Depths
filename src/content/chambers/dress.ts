@@ -3,7 +3,7 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
 import { clearings, DEG, type Ring, Spread, survey } from '../world/furnish.ts';
-import { PLACE_HALF, type PlacePlan } from '../world/plan.ts';
+import { type CellPlan, PLACE_HALF } from '../world/plan.ts';
 
 /** Metres between two lights over the lava. */
 const GLOW = 6.4;
@@ -15,7 +15,7 @@ const GLOW = 6.4;
 export function dress(
   map: GameMap,
   realm: Realm,
-  plans: readonly PlacePlan[],
+  plans: readonly CellPlan[],
   field: RoomField,
 ): { props: PropPlacement[]; lights: RoomLight[] } {
   const props: PropPlacement[] = [];
@@ -51,7 +51,7 @@ export function dress(
   }
 
   for (const plan of plans) {
-    const rng = new Rng(9100 + plan.depth, 21);
+    const rng = new Rng(9100 + plan.seed, 21);
     const { style } = plan;
     const { feet, floor, foot } = survey(plan, field, rng);
     const wall = (f: { nx: number; nz: number }): number => Math.atan2(f.nx, f.nz) * DEG;

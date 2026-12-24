@@ -12,11 +12,12 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
 import { UnquietOne } from '../../src/sim/entities/unquietOne.ts';
 import type { BossFight } from '../../src/sim/realm/bossFight.ts';
-import { openLayer } from '../../src/sim/realm/layers.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const { map, field } = openLayer(5);
+const den = openLevel(3, 5, 10);
+const { map, field } = den;
 const LIGHT = { weight: 'light', poise: 10, knockback: 0, guardBreak: false } as const;
 
 interface Chamber {
@@ -29,7 +30,7 @@ interface Chamber {
 }
 
 function chamber(seed = 3): Chamber {
-  const w = new World(seed, map, field, { ...newRun(seed, false, 'camp-last', 170, 66), layer: 5 });
+  const w = new World(seed, map, field, newRun(seed, false, den));
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   const [x0, z0, x1, z1] = fight.spot.hall;
@@ -334,7 +335,7 @@ describe('the Unquiet One', () => {
   });
 
   it('ends a game that was closed in the very last moment', () => {
-    const run = { ...newRun(3, false, 'camp-last', 170, 66), layer: 5 };
+    const run = newRun(3, false, den);
     const won = { tries: 1, won: true, time: 200, paid: true, taken: true };
     const w = new World(3, map, field, { ...run, bosses: { unquietOne: won } });
     const seen: SimEvent[] = [];

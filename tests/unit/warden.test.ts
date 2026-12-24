@@ -6,11 +6,12 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
 import { FrostWarden } from '../../src/sim/entities/warden.ts';
 import type { BossFight } from '../../src/sim/realm/bossFight.ts';
-import { openLayer } from '../../src/sim/realm/layers.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const { map, field } = openLayer(2);
+const den = openLevel(3, 2, 10);
+const { map, field } = den;
 const LIGHT = { weight: 'light', poise: 10, knockback: 0, guardBreak: false } as const;
 const HEAVY = { weight: 'heavy', poise: 40, knockback: 2, guardBreak: true } as const;
 
@@ -25,8 +26,7 @@ interface Lake {
 
 function lake(seed = 3, change: Partial<RunState> = {}): Lake {
   const w = new World(seed, map, field, {
-    ...newRun(seed, false, 'camp-warden', 51, 20),
-    layer: 2,
+    ...newRun(seed, false, den),
     ...change,
   });
   const fight = w.realm?.bosses[0];
@@ -313,8 +313,7 @@ describe('the Frost Warden', () => {
     expect(l.fight.sealLies).toBe(true);
     // The snow does not come back.
     const again = new World(1, map, field, {
-      ...newRun(1, false, 'camp-warden', 51, 20),
-      layer: 2,
+      ...newRun(1, false, den),
       bosses: { warden: l.fight.record },
     });
     expect(again.onIce(l.middle.x, l.middle.z)).toBe(true);

@@ -4,8 +4,6 @@ import { across, gateFrame, oval, type PlacePlan, pillar, way } from '../world/p
 const landing: PlacePlan = {
   id: 'frost-landing',
   depth: 1,
-  x: 210,
-  z: 110,
   mood: { sky: 0x86b4dc, ground: 0x2f6488, light: 0.69, mist: 0.9 },
   water: 0.55,
   stone: 0xc8d2da,
@@ -58,8 +56,6 @@ const landing: PlacePlan = {
 const gallery: PlacePlan = {
   id: 'icicle-gallery',
   depth: 2,
-  x: 150,
-  z: 110,
   mood: { sky: 0x7fb2e2, ground: 0x2b6d98, light: 0.66, mist: 1 },
   water: 0.4,
   stone: 0xc0d0dc,
@@ -122,8 +118,6 @@ const gallery: PlacePlan = {
 const mirrorLake: PlacePlan = {
   id: 'mirror-lake',
   depth: 3,
-  x: 210,
-  z: 66,
   mood: { sky: 0x8cc0ea, ground: 0x2f82b4, light: 0.71, mist: 0.8 },
   water: 0.28,
   stone: 0xc6dae6,
@@ -174,7 +168,6 @@ const mirrorLake: PlacePlan = {
     { id: 'chest-lake-bank', x: 24.6, z: 14.4, turn: -70 },
   ],
   keepsakes: [{ id: 'keep-skate', x: 14.6, z: -9.8 }],
-  gates: [{ id: 'gate-lake', x: -22, z: -9.5, turn: 0, lever: [-18.4, -3.6, -30] }],
   ambushes: [
     {
       id: 'seal-lake',
@@ -196,7 +189,7 @@ const mirrorLake: PlacePlan = {
       waves: [7, 8, 11],
       kinds: ['frostling', 'frozenMiner', 'frostSpider', 'iceHunter'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -205,8 +198,6 @@ const mirrorLake: PlacePlan = {
 const expedition: PlacePlan = {
   id: 'lost-expedition',
   depth: 4,
-  x: 150,
-  z: 66,
   mood: { sky: 0x86a8d0, ground: 0x3c5f7c, light: 0.67, mist: 1 },
   water: 0.9,
   stone: 0xc2ccd6,
@@ -283,8 +274,6 @@ const expedition: PlacePlan = {
 const glassTunnels: PlacePlan = {
   id: 'glass-tunnels',
   depth: 5,
-  x: 90,
-  z: 110,
   mood: { sky: 0x74b6e6, ground: 0x2a7ab0, light: 0.65, mist: 1.25 },
   water: 0.18,
   stone: 0xb8d6ea,

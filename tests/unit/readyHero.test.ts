@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { readyFor } from '../../src/app/readyHero.ts';
 import { WORN_SLOTS } from '../../src/content/items/types.ts';
 import { reductionOf } from '../../src/sim/items/stats.ts';
-import { openLayer } from '../../src/sim/realm/layers.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 
+const landing = openLevel(3, 2, 1);
 const arrive = (depth: number): World => {
-  const { map, field } = openLayer(2);
-  const run = { ...newRun(3, false, 'camp-landing', map.start[0], map.start[1]), layer: 2 };
-  const world = new World(3, map, field, run);
+  const { map, field } = landing;
+  const world = new World(3, map, field, newRun(3, false, landing));
   readyFor(world, depth);
   return world;
 };

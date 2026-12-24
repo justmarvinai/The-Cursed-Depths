@@ -108,6 +108,9 @@ export const TEXT = {
     5: 'The roots stop where the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is humming.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
+  level: (n: number): string => `Level ${n}`,
+  /** The fire behind the door of a level. */
+  threshold: (level: number): string => `Fire of level ${level}`,
   camps: {
     'camp-adit': 'Entrance Camp',
     'camp-powder': 'Blasters’ Camp',
@@ -338,20 +341,39 @@ export const TEXT = {
     trader: 'Trade',
     seal: 'Take the grave seal',
     exit: 'Climb down',
+    door: 'Open the door',
+    back: 'Go back up',
     talk: 'Talk',
   },
   campLit: 'Fire lit',
   gateOpen: 'A gate has opened',
-  sealBroken: (left: number): string =>
-    left === 0 ? 'The last seal is broken' : left === 1 ? 'One seal left' : `${left} seals left`,
   ambush: 'The way is shut',
   ambushWon: 'The way is open',
-  sealed: (left: number): string =>
+  sealed: 'It does not move. A lever must be somewhere.',
+  /** What the door to the next level still waits for. */
+  doorShut: (keepsake: boolean, foes: number): string => {
+    const strong = foes === 1 ? 'one strong enemy' : `${foes} strong enemies`;
+    const parts = [...(keepsake ? ['the keepsake of this level'] : []), ...(foes > 0 ? [strong] : [])];
+    return `The door stays shut. Still missing: ${parts.join(' and ')}.`;
+  },
+  doorReady: 'The door to the next level can be opened',
+  strongLeft: (left: number): string =>
     left === 0
-      ? 'It does not move. A lever must be somewhere.'
+      ? 'Nobody strong is left in this level'
       : left === 1
-        ? 'One seal still holds this gate.'
-        : `${left} seals still hold this gate.`,
+        ? 'One strong enemy left'
+        : `${left} strong enemies left`,
+  goals: {
+    title: 'The door asks for',
+    keepsake: 'Keepsake',
+    foes: (n: number, all: number): string => `Strong enemies ${n} / ${all}`,
+    candles: (n: string): string => `Candles ${n}`,
+    ready: 'The door is waiting',
+    open: 'The door is open',
+  },
+  dawn: 'The shadow is gone',
+  dawnSub: 'The candles of this hall will burn forever',
+  lantern: (share: number): string => `Lantern: ${Math.round(share * 100)} %`,
   guarded: 'It does not move. A round hollow in the middle waits for a seal.',
   bosses: {
     foreman: {
@@ -469,6 +491,7 @@ export const TEXT = {
   locked: {
     chest: 'Locked. Something is watching it.',
     camp: 'Not while you are hunted.',
+    door: 'Not while you are hunted.',
   },
   crack: 'Loose stones. A heavy blow might break them.',
   gold: (n: number): string => `${n} gold`,
@@ -496,17 +519,19 @@ export const TEXT = {
     chest: 'Chest',
     gate: 'Closed gate',
     crack: 'Loose stones',
-    seal: 'Seal',
     boss: 'Someone strong',
-    champion: 'Champion',
+    strong: 'Strong enemy',
+    candle: 'Cold candle',
+    flame: 'Burning candle',
     keepsake: 'Keepsake',
+    door: 'Door down',
+    back: 'Door up',
     exit: 'Way down',
     trader: 'Trader',
     you: 'You',
-    seals: (left: number): string => (left === 0 ? 'All seals broken' : `Seals left: ${left}`),
     keepsakes: (n: number, all: number): string => `Keepsakes ${n} / ${all}`,
     chests: (n: number, all: number): string => `Chests ${n} / ${all}`,
-    champions: (n: number, all: number): string => `Champions ${n} / ${all}`,
+    strongOnes: (n: number, all: number): string => `Strong enemies ${n} / ${all}`,
   },
   records: {
     title: 'Records',
@@ -656,8 +681,6 @@ export const TEXT = {
     sexton: { name: 'The Sexton', title: 'He Has Already Dug Yours' },
   } satisfies Record<ChampionId, { name: string; title: string }>,
   championBeaten: (name: string): string => `${name} is no more`,
-  championsLeft: (left: number): string =>
-    left === 0 ? 'The last champion of these depths' : `Champions left: ${left}`,
   blocked: 'Blocked',
   warded: 'Warded',
   plates: (left: number): string => (left > 0 ? 'Armour cracked' : 'Armour broken'),

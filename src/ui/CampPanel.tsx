@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { Game } from '../app/game.ts';
+import { campName } from '../app/story.ts';
 import { STEPS, UPGRADES, type Upgrade, upgradeGain } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
-import { ALL_CAMPS } from '../sim/realm/layers.ts';
+import { depthOfCamp } from '../sim/realm/layers.ts';
 import { Art } from './art.tsx';
 import { useMenuKeys } from './menuKeys.ts';
 import { Panel } from './Ornaments.tsx';
@@ -61,8 +62,9 @@ export function CampPanel({ game }: { game: Game }) {
   /** The layer whose fires are listed. All of them at once would not fit. */
   const [shown, show] = useState(realm?.layer ?? 1);
   if (!realm) return null;
-  const lit = new Set(realm.fires);
-  const fires = ALL_CAMPS.filter((c) => lit.has(c.id));
+  const fires = realm.fires
+    .map((id) => ({ id, ...depthOfCamp(id) }))
+    .sort((a, b) => a.layer - b.layer || a.level - b.level);
   const layers = [...new Set(fires.map((c) => c.layer))];
   /** What the next step adds. */
   const percent = (upgrade: Upgrade): number => {
@@ -71,7 +73,7 @@ export function CampPanel({ game }: { game: Game }) {
   };
   return (
     <div className={`${ui.screen} ${css.camp}`} ref={ref}>
-      <Panel title={TEXT.camps[realm.camp] ?? ''} className={css.campPanel}>
+      <Panel title={campName(realm.camp)} className={css.campPanel}>
         <p className={css.rested}>{TEXT.camp.rested}</p>
         <h3>
           {TEXT.camp.upgrades}
@@ -111,7 +113,7 @@ export function CampPanel({ game }: { game: Game }) {
           {fires.length > 1 &&
             fires
               .filter((c) => c.layer === shown)
-              .map(({ id }) => (
+              .map(({ id, level }) => (
                 <button
                   key={id}
                   type="button"
@@ -119,7 +121,8 @@ export function CampPanel({ game }: { game: Game }) {
                   disabled={id === realm.camp}
                   onClick={() => game.travel(id)}
                 >
-                  {TEXT.camps[id]}
+                  <i>{level}</i>
+                  {campName(id)}
                   {id === realm.camp && <small>{TEXT.camp.here}</small>}
                 </button>
               ))}

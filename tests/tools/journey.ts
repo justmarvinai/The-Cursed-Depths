@@ -3,7 +3,7 @@ import { keepDry } from '../../src/app/botFire.ts';
 import { UPGRADES, type Upgrade } from '../../src/content/realm.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import type { Fallen } from '../../src/sim/items/loot.ts';
-import { openLayer } from '../../src/sim/realm/layers.ts';
+import { levelsOf, openLevel } from '../../src/sim/realm/layers.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 import type { Style } from './styles.ts';
 
@@ -12,265 +12,37 @@ const CELL = 0.5;
 const CLEAR = 0.6;
 const NARROW = 0.44;
 
-/** The way through the mine, roughly as a player would find it. */
-export const ROUTE = [
-  'chest-adit-south',
-  'crack-adit',
-  'chest-adit-secret',
-  'keep-lamp',
-  'chest-hub-south',
-  'keep-whistle',
-  'chest-hub-yard',
-  'camp-powder',
-  'seal-powder',
-  'chest-powder-seal',
-  'camp-powder',
-  'camp-crossing',
-  'chest-crossing-west',
-  'chest-spike-west',
-  'keep-boots',
-  'chest-spike-south',
-  'camp-crossing',
-  'chest-fallen-south',
-  'seal-fallen',
-  'chest-fallen-seal',
-  'gate-adit',
-  'camp-sump',
-  'chest-sump-west',
-  'chest-sump-quarters',
-  'keep-letter',
-  'chest-shaft-west',
-  'seal-shaft',
-  'chest-shaft-seal',
-  'chest-shaft-east',
-  'camp-crystal',
-  'chest-crystal-east',
-  'gate-foreman',
-  'camp-foreman',
-  'boss-foreman',
-  'grave-foreman',
-  'gate-grave',
-  'exit',
-] as const;
+/** What waits until the rest is done, in steps on the way. */
+const LATE: Partial<Record<Goal['kind'], number>> = { boss: 1e5, door: 1e6, exit: 1e6 };
 
-/** The way through the Frost Caverns. */
-export const FROST_ROUTE = [
-  'chest-landing-west',
-  'keep-mitten',
-  'crack-landing',
-  'chest-landing-secret',
-  'camp-landing',
-  'chest-gallery-north',
-  'keep-cup',
-  'chest-gallery-low',
-  'camp-expedition',
-  'chest-expedition-tent',
-  'keep-diary',
-  'crack-expedition',
-  'chest-expedition-secret',
-  'camp-expedition',
-  'chest-lake-bank',
-  'keep-skate',
-  'seal-lake',
-  'chest-lake-seal',
-  'gate-lake',
-  'camp-glass',
-  'chest-glass-north',
-  'chest-glass-south',
-  'keep-harmonica',
-  'camp-glass',
-  'chest-web-south',
-  'chest-web-larder',
-  'keep-goggles',
-  'seal-web',
-  'chest-web-seal',
-  'gate-web',
-  'chest-shift-east',
-  'keep-tag',
-  'chest-shift-west',
-  'camp-breath',
-  'chest-breath-south',
-  'keep-compass',
-  'seal-breath',
-  'chest-breath-seal',
-  'camp-quarry',
-  'chest-quarry-east',
-  'chest-quarry-south',
-  'keep-portrait',
-  'crack-quarry',
-  'chest-quarry-secret',
-  'gate-warden',
-  'camp-warden',
-  'boss-warden',
-  'grave-warden',
-  'gate-grave-2',
-  'exit',
-] as const;
-/** The way through the Lava Chambers. What lies behind a stream is left out: a traveller never jumps. */
-export const LAVA_ROUTE = [
-  'camp-stair',
-  'keep-rope',
-  'crack-stair',
-  'chest-stair-secret',
-  'chest-organ-north',
-  'keep-tongs',
-  'seal-river',
-  'chest-river-seal',
-  'keep-flask',
-  'camp-foundry',
-  'chest-foundry-south',
-  'crack-foundry',
-  'chest-foundry-secret',
-  'gate-stair',
-  'camp-foundry',
-  'chest-mouths-west',
-  'camp-mouths',
-  'keep-coin',
-  'gate-river',
-  'seal-ash',
-  'chest-ash-seal',
-  'keep-collar',
-  'camp-mouths',
-  'camp-chapel',
-  'keep-candle',
-  'chest-chapel-crypt',
-  'crack-chapel',
-  'chest-chapel-secret',
-  'camp-toll',
-  'chest-causeway-east',
-  'camp-slag',
-  'keep-key',
-  'chest-slag-south',
-  'seal-slag',
-  'chest-slag-seal',
-  'camp-slag',
-  'gate-hearth',
-  'camp-hearth',
-  'boss-flameColossus',
-  'grave-flameColossus',
-  'gate-grave-3',
-  'exit',
-] as const;
-/** The way through the Enchanted Jungle. Chests behind green water are left out: a traveller never jumps. */
-export const JUNGLE_ROUTE = [
-  'chest-gate-west',
-  'keep-seedling',
-  'camp-gate',
-  'chest-ferns-north',
-  'keep-herbs',
-  'camp-tree',
-  'keep-spoon',
-  'chest-tree-nook',
-  'gate-tree',
-  'crack-tree',
-  'chest-tree-secret',
-  'camp-tree',
-  'keep-mirror',
-  'chest-ponds-nook',
-  'seal-ponds',
-  'chest-ponds-seal',
-  // The lever of the gate is on its other side, and the long way round leads past this fire.
-  'camp-caps',
-  'gate-ponds',
-  'camp-caps',
-  'keep-pillow',
-  'chest-caps-north',
-  'chest-caps-nook',
-  'camp-caps',
-  'keep-boot',
-  'chest-snares-nook',
-  'seal-snares',
-  'chest-snares-seal',
-  'camp-gardens',
-  'keep-petal',
-  'chest-gardens-east',
-  'chest-gardens-nook',
-  'crack-gardens',
-  'chest-gardens-secret',
-  'camp-mire',
-  'chest-mire-east',
-  'camp-thorns',
-  'keep-shears',
-  'chest-thorns-south',
-  'chest-thorns-nook',
-  'seal-thorns',
-  'chest-thorns-seal',
-  'camp-thorns',
-  'gate-heart',
-  'camp-heart',
-  'boss-ancientRoot',
-  'grave-ancientRoot',
-  'gate-grave-4',
-  'exit',
-] as const;
-/** The way through the tomb. Chests on islands in the void are left out: a traveller never jumps. */
-export const ORIGIN_ROUTE = [
-  'crack-door',
-  'chest-door-secret',
-  'camp-door',
-  'keep-matches',
-  'chest-door-chapel',
-  'chest-names-west',
-  'camp-names',
-  'chest-names-nook',
-  'keep-chalk',
-  'camp-names',
-  'seal-watch',
-  'chest-watch-seal',
-  'keep-helmet',
-  'chest-watch-nook',
-  'camp-candles',
-  'keep-wick',
-  'chest-gallery-nook',
-  'crack-gallery',
-  'chest-gallery-secret',
-  'gate-gallery',
-  'camp-candles',
-  'camp-shift',
-  'keep-bell',
-  'chest-shift-north',
-  'camp-shift',
-  'seal-bones',
-  'chest-bones-seal',
-  'chest-bones-nook',
-  'keep-tally',
-  'gate-bones',
-  'crack-bones',
-  'chest-bones-secret',
-  'camp-echoes',
-  'chest-echoes-mine',
-  'chest-echoes-green',
-  'keep-tune',
-  'camp-echoes',
-  'camp-nave',
-  'chest-nave-apse',
-  'keep-plumb',
-  'crack-nave',
-  'chest-nave-secret',
-  'camp-nave',
-  'seal-graves',
-  'chest-graves-seal',
-  'chest-graves-nook',
-  'keep-can',
-  'camp-nave',
-  'gate-chamber',
-  'camp-last',
-  'boss-unquietOne',
-] as const;
-export const ROUTES: readonly (readonly string[])[] = [
-  ROUTE,
-  FROST_ROUTE,
-  LAVA_ROUTE,
-  JUNGLE_ROUTE,
-  ORIGIN_ROUTE,
-];
-
-/** The same hero, one layer deeper. */
+/** The same hero, one level deeper. */
 export function deeper(world: World): World {
-  const to = openLayer(world.layer + 1);
-  if (!world.realm) throw new Error('no realm');
-  const run = world.realm.elsewhere(world, to);
+  const { layer, realm } = world;
+  if (!realm) throw new Error('no realm');
+  const last = realm.level >= levelsOf(layer);
+  const to = openLevel(realm.snapshot(world).seed, last ? layer + 1 : layer, last ? 1 : realm.level + 1);
+  const run = realm.elsewhere(world, to);
   return new World(run.seed, to.map, to.field, run);
+}
+
+/** Something worth walking to. */
+export interface Goal {
+  id: string;
+  kind:
+    | 'camp'
+    | 'chest'
+    | 'keepsake'
+    | 'crack'
+    | 'gate'
+    | 'fight'
+    | 'strong'
+    | 'boss'
+    | 'grave'
+    | 'door'
+    | 'exit'
+    | 'candle';
+  x: number;
+  z: number;
 }
 
 export interface Leg {
@@ -281,19 +53,21 @@ export interface Leg {
   gold: number;
 }
 
-/** Walks the whole mine without a screen: for tests and for balancing. */
+/** Walks through one level after the other without a screen: for tests and for balancing. */
 export class Traveller {
   readonly legs: Leg[] = [];
   private readonly bot: Bot;
-  private readonly world: World;
-  private readonly cols: number;
-  private readonly rows: number;
-  private readonly far: Float32Array;
+  private world: World;
+  private cols = 0;
+  private rows = 0;
+  private far = new Float32Array(0);
   private goalX = 0;
   private goalZ = 0;
   private breaking = false;
+  private lighting = false;
   private down = false;
   private stuck = 0;
+  private rested = false;
   private lastX = 0;
   private lastZ = 0;
   /** Called after every step, before the events are thrown away. */
@@ -305,49 +79,103 @@ export class Traveller {
     this.world = world;
     this.bot = new Bot(skill, seed);
     this.bot.heavies = style?.heavies ?? 0.12;
+    this.enter(world);
+  }
+
+  /** The hero goes on in another level. */
+  enter(world: World): void {
+    this.world = world;
     this.cols = Math.ceil(world.map.bounds[2] / CELL);
     this.rows = Math.ceil(world.map.bounds[3] / CELL);
     this.far = new Float32Array(this.cols * this.rows);
+    this.down = false;
+    this.skipped.clear();
   }
 
-  private spot(id: string): { x: number; z: number } {
+  /** Everything that is still open in this level. */
+  goals(): Goal[] {
     const { realm } = this.world;
     if (!realm) throw new Error('no realm');
-    const { exit } = realm.data;
-    if (id === 'exit' && exit) return { x: exit[0], z: exit[1] + 2.6 };
-    const boss = realm.bosses.find(
-      (b) => id.endsWith(b.spot.id) && !id.startsWith('gate') && !id.startsWith('camp'),
-    );
-    if (boss) {
-      const [x0, , x1, z1] = boss.spot.hall;
-      return id.startsWith('grave') ? boss.seal : { x: (x0 + x1) / 2, z: z1 - 1.5 };
+    const { data } = realm;
+    const out: Goal[] = [];
+    const add = (kind: Goal['kind'], id: string, x: number, z: number): void =>
+      void out.push({ kind, id, x, z });
+    for (const { spot, done } of realm.camps) if (!done) add('camp', spot.id, spot.x, spot.z);
+    for (const { spot, done } of realm.chests) {
+      const locked = realm.ambushes.some((a) => a.spot.id === spot.ambush && a.phase !== 'won');
+      if (!done && !locked) add('chest', spot.id, spot.x, spot.z);
     }
-    const gate = realm.data.gates.find((g) => g.id === id);
-    if (gate)
-      return gate.lever
-        ? { x: gate.lever[0], z: gate.lever[1] }
-        : gate.turn === 90
-          ? { x: gate.x + 1.6, z: gate.z }
-          : { x: gate.x, z: gate.z + (id === 'gate-heart' ? -1.6 : 1.6) };
-    const all = [...realm.camps, ...realm.chests, ...realm.keepsakes, ...realm.cracks, ...realm.ambushes];
-    const found = all.find((t) => t.spot.id === id)?.spot;
-    if (!found) throw new Error(`unknown goal ${id}`);
-    return found;
+    for (const { spot, done } of realm.keepsakes) if (!done) add('keepsake', spot.id, spot.x, spot.z);
+    for (const { spot, done } of realm.cracks) if (!done) add('crack', spot.id, spot.x, spot.z);
+    for (const { spot, done } of realm.gates) {
+      if (done) continue;
+      if (spot.lever) add('gate', spot.id, spot.lever[0], spot.lever[1]);
+      else if (realm.bosses.some((b) => b.spot.id === spot.boss && b.record.taken))
+        add('gate', spot.id, spot.x, spot.z);
+    }
+    for (const c of this.world.gloom.candles)
+      if (c.hall && c.hall.free === null && !c.lit) add('candle', `candle-${c.id}`, c.x, c.z);
+    for (const a of realm.ambushes) if (a.phase !== 'won') add('fight', a.spot.id, a.spot.x, a.spot.z);
+    for (const p of realm.packs) {
+      if (!p.strong) continue;
+      const at = p.members.find((m) => m.guard || m.champion)?.body ?? p.spot;
+      add('strong', p.spot.id, at.x, at.z);
+    }
+    for (const { spot, record, seal } of realm.bosses) {
+      const [x0, , x1, z1] = spot.hall;
+      if (!record.won) add('boss', spot.id, (x0 + x1) / 2, z1 - 1.5);
+      else if (!record.taken) add('grave', spot.id, seal.x, seal.z);
+    }
+    if (data.door && realm.goals.ready) add('door', data.door.id, data.door.x, data.door.z);
+    if (data.exit && realm.bosses.every((b) => b.record.taken))
+      add('exit', 'exit', data.exit[0], data.exit[1] + 2.6);
+    return out;
   }
 
   /** Is this goal reached for good? */
-  private done(id: string): boolean {
-    const { realm } = this.world;
+  private done({ kind, id }: Goal): boolean {
+    const { realm, player } = this.world;
     if (!realm) return true;
-    if (id === 'exit') return this.down;
-    if (id.startsWith('boss')) return realm.bosses.some((b) => b.record.won);
-    if (id.startsWith('grave')) return realm.bosses.some((b) => b.record.taken);
-    if (id.startsWith('camp'))
-      return realm.camp === id && this.world.player.health === this.world.player.maxHealth;
-    if (id.startsWith('seal')) return realm.ambushes.some((a) => a.spot.id === id && a.phase === 'won');
-    return [...realm.chests, ...realm.keepsakes, ...realm.cracks, ...realm.gates].some(
-      (t) => t.spot.id === id && t.done,
-    );
+    if (kind === 'exit' || kind === 'door') return this.down;
+    if (kind === 'camp') return realm.camp === id && player.health === player.maxHealth;
+    return !this.goals().some((g) => g.kind === kind && g.id === id);
+  }
+
+  /** The closest goal on foot. What only a jump leads to is left out: a traveller never jumps. */
+  private next(): Goal | null {
+    const { player: p, realm } = this.world;
+    const goals = this.goals();
+    this.chart(p.x, p.z);
+    const ways = goals
+      .map((goal) => ({ goal, far: this.way(goal) + (LATE[goal.kind] ?? 0) }))
+      .filter((w) => w.far < 1e8)
+      .sort((a, b) => a.far - b.far);
+    const first = ways[0]?.goal ?? null;
+    // Whoever is hurt goes back to a fire first, as everybody does. So does everybody in front of a boss.
+    const tired = p.health < p.maxHealth * 0.5 || p.potions === 0 || first?.kind === 'boss';
+    if (!tired || !first || first.kind === 'camp' || this.rested) {
+      this.rested = false;
+      return first;
+    }
+    const fires = (realm?.camps ?? [])
+      .filter((c) => c.done)
+      .map(({ spot }) => ({ kind: 'camp', id: spot.id, x: spot.x, z: spot.z }) as const)
+      .map((goal) => ({ goal, far: this.way(goal) }))
+      .filter((w) => w.far < 1e8)
+      .sort((a, b) => a.far - b.far);
+    this.rested = fires.length > 0;
+    return fires[0]?.goal ?? first;
+  }
+
+  /** Steps to a goal, on the map that was last drawn from the hero. */
+  private way({ x, z }: Goal): number {
+    let best = 1e9;
+    for (let r = Math.floor((z - 1.7) / CELL); r <= (z + 1.7) / CELL; r++)
+      for (let c = Math.floor((x - 1.7) / CELL); c <= (x + 1.7) / CELL; c++) {
+        if (r < 0 || c < 0 || r >= this.rows || c >= this.cols) continue;
+        if (Math.hypot(c * CELL - x, r * CELL - z) < 1.7) best = Math.min(best, this.far[r * this.cols + c]);
+      }
+    return best;
   }
 
   /** Metres to everything that a traveller does not touch: rock, lava and poison water. */
@@ -360,10 +188,16 @@ export class Traveller {
   private bites(x: number, z: number): boolean {
     const { vines, snappers, puffs } = this.world.wild;
     const { rifts, wells } = this.world.gloom;
+    const kegs = this.world.hazards.kegs.filter((k) => k.state !== 'gone');
     const close = (list: readonly { x: number; z: number }[], r: number): boolean =>
       list.some((t) => Math.abs(t.x - x) < r && Math.hypot(t.x - x, t.z - z) < r);
     return (
-      close(vines, 1.3) || close(snappers, 1.5) || close(puffs, 1.9) || close(rifts, 2) || close(wells, 2.6)
+      close(kegs, 1.1) ||
+      close(vines, 1.3) ||
+      close(snappers, 1.5) ||
+      close(puffs, 1.9) ||
+      close(rifts, 2) ||
+      close(wells, 2.6)
     );
   }
 
@@ -448,6 +282,7 @@ export class Traveller {
       input.interact = true;
       // Loose stones are not used but broken, and only a heavy blow does that.
       input.heavy = this.breaking && Math.round(world.time * 60) % 100 === 0;
+      input.attack = this.lighting && p.state === 'free';
     }
     if (p.health < p.maxHealth * 0.5 && p.potions > 0) input.potion = true;
     // Small things that block the straight way: step aside for a moment.
@@ -461,8 +296,24 @@ export class Traveller {
       [input.moveX, input.moveZ] = [input.moveZ * side, -input.moveX * side];
       if (this.stuck > 2.4) this.stuck = 0;
     }
+    if (best > 0) this.dodge(input);
     if (!this.leap(here, input)) keepDry(world, input);
     world.step(input);
+  }
+
+  /** Around a keg, not against it. */
+  private dodge(input: PlayerInput): void {
+    const { player: p, hazards } = this.world;
+    for (const k of hazards.kegs) {
+      const [dx, dz] = [k.x - p.x, k.z - p.z];
+      const d = Math.hypot(dx, dz);
+      if (k.state === 'gone' || d > 1.2 || d === 0 || (dx * input.moveX + dz * input.moveZ) / d < 0.2)
+        continue;
+      const side = dx * input.moveZ - dz * input.moveX > 0 ? 1 : -1;
+      input.moveX = (-dz / d) * side;
+      input.moveZ = (dx / d) * side;
+      return;
+    }
   }
 
   /** The way leads through poison: run up to the shore, wait for the dash, and over it. */
@@ -526,13 +377,15 @@ export class Traveller {
   }
 
   private fighting(): boolean {
-    const { player: p, enemies } = this.world;
+    const { player: p, enemies, realm } = this.world;
+    // Nobody can leave a locked fight, so look for whoever is left.
+    const sight = realm?.ambushes.some((a) => a.phase === 'fight') ? 30 : 8.5;
     return enemies.some(
       (e) =>
         e.engaged &&
         (e.def.role === 'boss'
           ? !/colossusHand|rootNode/.test(e.def.kind) && e.state !== 'alert'
-          : Math.hypot(e.x - p.x, e.z - p.z) < 8.5),
+          : Math.hypot(e.x - p.x, e.z - p.z) < sight),
     );
   }
 
@@ -571,27 +424,47 @@ export class Traveller {
     for (const u of Object.keys(UPGRADES) as Upgrade[]) while (world.realm?.buy(world, u));
   }
 
+  /**
+   * Looks for everything in this level and leaves it through the door. `until` ends the visit early,
+   * `after` is called behind every goal.
+   */
+  explore(until: (goal: Goal) => boolean = () => false, after: (leg: Leg) => void = () => {}): void {
+    for (let i = 0; i < 90; i++) {
+      const goal = this.next();
+      if (!goal) throw new Error(`${this.world.map.id}: nothing left to do, and no way out`);
+      if (until(goal)) return;
+      after(this.visit(goal, goal.kind === 'boss' ? 1500 : 400));
+      if (this.down) return;
+    }
+    throw new Error(`${this.world.map.id}: never comes to an end`);
+  }
+
   /** Goes to one goal. Wakes up at the last fire after every death. */
-  visit(id: string, seconds = 400): Leg {
+  visit(goal: Goal, seconds = 400): Leg {
+    const { id, kind } = goal;
     const { world } = this;
     const { realm } = world;
     if (!realm) throw new Error('no realm');
     const start = world.time;
     const died = realm.deaths;
-    const at = this.spot(id);
-    this.breaking = id.startsWith('crack');
+    let at = goal;
+    this.breaking = kind === 'crack';
+    this.lighting = kind === 'candle';
     this.chart(at.x, at.z);
     // Gates open, and bars close during a special fight.
     const doors = (): string =>
-      [...realm.gates.map((g) => g.done), ...realm.ambushes.map((a) => a.phase)].join();
+      [...realm.gates, ...realm.cracks].map((g) => g.done).join() +
+      realm.ambushes.map((a) => a.phase).join() +
+      realm.door?.done;
     let closed = doors();
     let down = 0;
     let bored = 0;
     let last = '';
-    while (!this.done(id) || this.nearest()) {
+    while (!this.done(goal) || this.nearest()) {
+      if (this.down) break;
       if (world.time - start > seconds)
         throw new Error(
-          `${id} not reached: stands at ${world.player.x.toFixed(1)}, ${world.player.z.toFixed(1)} after ${realm.deaths - died} deaths, near ${world.enemies
+          `${this.world.map.id} ${id} not reached: stands at ${world.player.x.toFixed(1)}, ${world.player.z.toFixed(1)} after ${realm.deaths - died} deaths, near ${world.enemies
             .filter((e) => e.engaged)
             .map((e) => `${e.def.kind} ${e.state} ${e.x.toFixed(1)} ${e.z.toFixed(1)}`)
             .join(', ')}`,
@@ -624,8 +497,18 @@ export class Traveller {
         closed = now;
         this.chart(at.x, at.z);
       }
+      // Strong ones walk around, so look for them again from time to time.
+      if (kind === 'strong' && Math.round(world.time * 60) % 180 === 0) {
+        at = this.goals().find((g) => g.kind === kind && g.id === id) ?? at;
+        this.chart(at.x, at.z);
+      }
     }
-    const leg = { goal: id, deaths: realm.deaths - died, time: world.time - start, gold: world.player.gold };
+    const leg = {
+      goal: `${kind} ${id}`,
+      deaths: realm.deaths - died,
+      time: world.time - start,
+      gold: world.player.gold,
+    };
     this.legs.push(leg);
     return leg;
   }

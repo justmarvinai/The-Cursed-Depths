@@ -99,6 +99,8 @@ const PROMPT: Record<Use, number> = {
   trader: 2.3,
   seal: 1.5,
   exit: 1.2,
+  door: 3,
+  back: 3,
   talk: 2.05,
 };
 

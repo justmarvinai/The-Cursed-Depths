@@ -7,8 +7,7 @@ import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
-import { openLayer } from '../../src/sim/realm/layers.ts';
-import { openOldMine } from '../../src/sim/realm/oldMine.ts';
+import { openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 import { emptyWorld, run } from './helpers.ts';
@@ -120,12 +119,15 @@ describe('shard crawler', () => {
   });
 });
 
-const { map, field } = openOldMine();
-const open = (seed = 5): World => new World(seed, map, field, newRun(seed, false, 'camp-adit', 20, 20));
+/** The levels in which the brakeman, Grettle and the crowds at the crystals live. */
+const crossing = openLevel(5, 1, 5);
+const hub = openLevel(5, 1, 2);
+const crystals = openLevel(5, 1, 9);
+const open = (to = crossing, seed = 5): World => new World(seed, to.map, to.field, newRun(seed, false, to));
 
 describe('hordes', () => {
   it('climb out of the ground when many have fallen', () => {
-    const w = open();
+    const w = open(crystals);
     w.cheats.godMode = true;
     const pack = w.realm?.packs.find((p) => p.spot.id === 'crystal-west');
     if (!pack) throw new Error('no pack');
@@ -153,11 +155,13 @@ describe('hordes', () => {
   });
 
   it('are bigger further down', () => {
-    const w = open();
-    const count = (id: string): number => w.realm?.packs.find((p) => p.spot.id === id)?.members.length ?? 0;
-    expect(count('adit-rats')).toBeLessThan(count('shaft-floor'));
-    const all = w.realm?.packs.reduce((n, p) => n + p.members.length, 0) ?? 0;
-    expect(all).toBeGreaterThan(200);
+    const count = (to: typeof hub): number => {
+      const packs = open(to).realm?.packs ?? [];
+      return packs.reduce((n, p) => n + p.members.length, 0) / packs.length;
+    };
+    expect(count(hub)).toBeGreaterThan(4);
+    expect(count(crossing)).toBeGreaterThan(count(hub));
+    expect(count(crystals)).toBeGreaterThan(count(crossing));
   });
 });
 
@@ -168,9 +172,10 @@ describe('champions', () => {
     return pack;
   };
 
-  it('live in the mine once each, with a name and a title', () => {
-    const w = open();
-    const homes = w.realm?.packs.flatMap((p) => p.spot.champion ?? []) ?? [];
+  it('live in one place each, with a name and a title', () => {
+    const homes = PLANS.flatMap((l) => l.plans).flatMap((p) =>
+      (p.packs ?? []).flatMap((o) => o.champion ?? []),
+    );
     expect(new Set(homes).size).toBe(homes.length);
     for (const id of homes) {
       expect(TEXT.champion[id].name.length).toBeGreaterThan(3);
@@ -178,7 +183,7 @@ describe('champions', () => {
       const def = CHAMPIONS[id];
       expect(def.health * ENEMIES[def.kind].health).toBeGreaterThan(200);
     }
-    expect(homes.length).toBe(8);
+    expect([...homes].sort()).toEqual(Object.keys(CHAMPIONS).sort());
   });
 
   it('call for help twice, leave rare loot and never come back', () => {
@@ -206,21 +211,20 @@ describe('champions', () => {
 
     const saved = w.realm?.snapshot(w);
     expect(saved?.champions).toEqual(['brakeman']);
-    const again = new World(5, map, field, saved);
-    expect(again.realm?.championsLeft).toBe(7);
-    expect(lair(again, 'brakeman').members.some((m) => m.champion)).toBe(false);
-    expect(lair(again, 'brakeman').members.length).toBeGreaterThan(0);
+    const again = new World(5, crossing.map, crossing.field, saved);
+    expect(again.realm?.goals.beaten).toBe(1);
+    expect(lair(again, 'brakeman').members.some((m) => m.champion && m.alive)).toBe(false);
+    expect(lair(again, 'brakeman').survivors.length).toBeGreaterThan(0);
   });
 
   it('only call small enemies, who leave again when the player walks away', () => {
-    for (const layer of [1, 2])
-      for (const spot of openLayer(layer).realm.packs)
-        if (spot.champion)
-          expect(
-            spot.kinds.some((k) => ENEMIES[k].cost < CHAMPION.light && ENEMIES[k].role !== 'support'),
-            spot.id,
-          ).toBe(true);
-    const w = open();
+    for (const spot of PLANS.flatMap((l) => l.plans).flatMap((p) => p.packs ?? []))
+      if (spot.champion)
+        expect(
+          spot.kinds.some((k) => ENEMIES[k].cost < CHAMPION.light && ENEMIES[k].role !== 'support'),
+          spot.id,
+        ).toBe(true);
+    const w = open(hub);
     w.cheats.godMode = true;
     const pack = lair(w, 'grettle');
     const { length } = pack.members;
@@ -233,7 +237,7 @@ describe('champions', () => {
       boss.health = boss.maxHealth * CHAMPION.calls[0] - 1;
       run(w, 0.3);
       expect(pack.members.length).toBeGreaterThan(length);
-      w.player.place(map.start[0], map.start[1]);
+      w.player.place(hub.map.start[0], hub.map.start[1]);
       run(w, 14);
       expect(pack.awake).toBe(false);
       expect(pack.members.length).toBe(length);

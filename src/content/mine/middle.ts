@@ -6,8 +6,6 @@ import { across, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 const spikePlace: PlacePlan = {
   id: 'spike-gallery',
   depth: 4,
-  x: 150,
-  z: 66,
   mood: { sky: 0x667092, ground: 0x44342a, light: 0.95, mist: 1.05 },
   water: 0.3,
   stone: 0xd49a7c,
@@ -27,8 +25,6 @@ const spikePlace: PlacePlan = {
     pillar(0, 13.5, 1.7, 1.3),
     pillar(11, 12.6, 1.9, 1.3, 15),
     way(2.6, [-15, 5], [-8, 11]),
-    // Down to the crystals, behind loose stones
-    way(1.75, [8, 16], [8, 24]),
   ],
   spikes: [
     [5, 5.2],
@@ -72,15 +68,12 @@ const spikePlace: PlacePlan = {
     { id: 'chest-spike-west', x: -24.2, z: -2.6, turn: 45 },
   ],
   keepsakes: [{ id: 'keep-boots', x: -13.6, z: 3.8 }],
-  cracks: [{ id: 'crack-crystal', x: 8, z: 21, turn: 0 }],
 };
 
 /** The carts still run, and nobody steers them. All ways of the mine meet here. */
 const crossingPlace: PlacePlan = {
   id: 'cart-crossing',
   depth: 5,
-  x: 90,
-  z: 66,
   mood: { sky: 0x6a7898, ground: 0x4e3a28, light: 1, mist: 1 },
   water: 0.35,
   stone: 0xc4bcae,
@@ -169,7 +162,7 @@ const crossingPlace: PlacePlan = {
     { id: 'chest-crossing-east', x: 23.6, z: 15.2, turn: -70, rich: true },
     { id: 'chest-crossing-west', x: -21, z: 14, turn: 60 },
   ],
-  keepsakes: [{ id: 'keep-doll', x: 18.8, z: 16.4 }],
+  keepsakes: [{ id: 'keep-doll', x: -10.2, z: 16.2 }],
   cracks: [{ id: 'crack-crossing', x: 16.2, z: 12.2, turn: across(4, 4) }],
 };
 
@@ -177,8 +170,6 @@ const crossingPlace: PlacePlan = {
 const fallenPlace: PlacePlan = {
   id: 'fallen-hall',
   depth: 6,
-  x: 30,
-  z: 66,
   mood: { sky: 0x707a90, ground: 0x43372e, light: 0.93, mist: 1.25 },
   water: 0.3,
   stone: 0xeaeae4,
@@ -241,7 +232,6 @@ const fallenPlace: PlacePlan = {
     { id: 'chest-fallen-south', x: 18.8, z: 12.6, turn: -75 },
   ],
   keepsakes: [{ id: 'keep-ring', x: -18.8, z: -10.6 }],
-  gates: [{ id: 'gate-adit', x: -14, z: -21, turn: 0, lever: [-10.9, -12.6, -35] }],
   ambushes: [
     {
       id: 'seal-fallen',
@@ -262,7 +252,7 @@ const fallenPlace: PlacePlan = {
       waves: [8, 9, 13],
       kinds: ['rat', 'miner', 'bat', 'guard', 'driller', 'crawler'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };

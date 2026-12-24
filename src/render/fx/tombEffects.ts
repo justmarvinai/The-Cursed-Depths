@@ -251,6 +251,46 @@ export class TombEffects {
           marks.add(MARK.ring, e.x, e.z, 1.6, 0.4, 0x5030a0, { power: 0.8 });
         }
         break;
+      case 'lantern':
+        if (e.now === 'out') {
+          this.smoke(e.x, 0.8, e.z, 1.2);
+          marks.add(MARK.ring, e.x, e.z, 1.9, 0.6, VIOLET, { power: 1.2 });
+          camera.shake(0.16);
+        } else if (e.now === 'back') {
+          marks.add(MARK.ring, e.x, e.z, 2.2, 0.5, 0xffc060, { power: 1 });
+          fx.motes(e.x, 1, e.z, 14, 0.3, 1.3, WAX, 0.9, 0.045);
+        }
+        break;
+      case 'gnaw':
+        // From all sides at once
+        for (let i = 0; i < 3; i++) {
+          const a = r(0, 6.3);
+          fx.sparks(
+            e.x + dirX(a) * 0.7,
+            r(0.5, 1.3),
+            e.z + dirZ(a) * 0.7,
+            a + Math.PI,
+            0.4,
+            5,
+            5,
+            VOID_LIGHT,
+          );
+        }
+        this.smoke(e.x, 0.8, e.z, 0.7);
+        lights.flash(e.x, 1.2, e.z, 0x8038e0, 10, 0.22);
+        camera.shake(0.14);
+        break;
+      case 'dawn':
+        for (const [reach, time] of [
+          [6, 0.7],
+          [13, 1.1],
+          [22, 1.6],
+        ])
+          marks.add(MARK.ring, e.x, e.z, reach, time, 0xffc060, { power: 1.3 });
+        fx.motes(e.x, 1.6, e.z, 60, 1.4, 2.6, WAX, 1.6, 0.05);
+        lights.flash(e.x, 2, e.z, 0xffc880, 44, 1.2);
+        camera.shake(0.2);
+        break;
       case 'wisp':
         this.smoke(e.x, 0.9, e.z, 0.8);
         marks.add(MARK.ring, e.x, e.z, 1.2, e.wait, VIOLET, { power: 1 });
@@ -282,12 +322,12 @@ export class TombEffects {
         break;
       // Shades hide like the dead of the jungle do, but nothing green comes with them.
       case 'rustle':
-        if (world.map.layer !== 5) return false;
+        if (world.map.look !== 5) return false;
         fx.dust(e.x, 0.1, e.z, 3, 0.35, 0.5, 0.3, GLOOM, 0.75, 0.9);
         break;
       case 'unveil':
       case 'bush':
-        if (world.map.layer !== 5) return false;
+        if (world.map.look !== 5) return false;
         this.smoke(e.x, 0.8, e.z, 1.2);
         marks.add(MARK.ring, e.x, e.z, 1.6, 0.35, VIOLET, { power: 1.2 });
         break;
@@ -510,7 +550,7 @@ export class TombEffects {
   update(world: World, flames: FlameField, alpha: number, dt: number): void {
     const { fx, view } = this;
     view?.update(world, flames, alpha, dt);
-    if (world.map.layer !== 5) return;
+    if (world.map.look !== 5) return;
     for (const w of world.gloom.wisps) {
       const x = lerp(w.px, w.x, alpha);
       const z = lerp(w.pz, w.z, alpha);

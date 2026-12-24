@@ -53,6 +53,43 @@
   height: 1.35rem;
 }
 
+/* What the door to the next level still asks for */
+.goals {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.2rem 0 0.3rem;
+  padding: 0;
+  list-style: none;
+  font: 600 1.15rem / 1.1 var(--text);
+  color: var(--bone-dim);
+}
+.goals li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.goals li::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  rotate: 45deg;
+  border: 1.5px solid currentColor;
+}
+.goals .done {
+  color: #f2cf92;
+}
+/* How many candles burn in the hall that the shadow has taken */
+.goals .light {
+  color: #b9a3e6;
+}
+.goals .done::before {
+  background: currentColor;
+}
+.depth {
+  font: 600 1.1rem / 1 var(--text);
+  color: var(--bone-dim);
+}
+
 /* ---- Map */
 .map {
   width: min(calc(100vw - 2rem), 176vh);
@@ -74,7 +111,7 @@
 .sheet {
   grid-area: 1 / 1 / 3 / 2;
   position: relative;
-  aspect-ratio: 240 / 132;
+  aspect-ratio: 192 / 104;
   box-shadow:
     0 0 0 2px #0a0706,
     inset 0 0 6rem rgba(40, 20, 8, 0.7);
@@ -90,12 +127,13 @@
   background: radial-gradient(ellipse, transparent 45%, rgba(48, 24, 8, 0.6));
   pointer-events: none;
 }
-.sheet span {
+.sheet h3 {
   position: absolute;
   z-index: 1;
-  translate: -50% 0;
-  white-space: nowrap;
-  font: 700 1.25rem / 1 var(--caps);
+  inset: 1.3rem 0 auto;
+  margin: 0;
+  text-align: center;
+  font: 700 1.5rem / 1 var(--caps);
   color: #3a1f12;
   -webkit-text-stroke: 4px rgba(214, 190, 146, 0.85);
   paint-order: stroke fill;
@@ -246,6 +284,13 @@
 .fires button:disabled {
   color: var(--gold);
   cursor: default;
+}
+.fires i {
+  display: inline-block;
+  min-width: 1.6rem;
+  margin-right: 0.5rem;
+  font: 700 0.86em / 1 var(--caps);
+  color: var(--gold);
 }
 .fires small {
   margin-left: 0.8rem;

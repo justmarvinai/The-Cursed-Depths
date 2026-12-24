@@ -128,6 +128,88 @@ export const WORLD_SOUNDS = {
       return mix(out, swell(filter(whiteNoise(1.8, r), 'low', 220, 1), 0.12, 1.5), 1.3);
     },
   },
+  /** Something in there scratches. Quiet, and only once. */
+  sleeperMurmurs: {
+    variants: 4,
+    gain: 0.34,
+    echo: 0.55,
+    make: (r) => {
+      const out = silence(1.3);
+      if (r() < 0.5) {
+        for (let i = 0; i < 3; i++) mix(out, knock(r, 105 + r() * 18, 0.16), 0.9 - i * 0.22, i * 0.21);
+        return mix(out, rubble(r, 0.5, 5, 600, 1800), 0.5, 0.5);
+      }
+      mix(out, creak(r, 0.9, 210 + r() * 60, 120), 0.5);
+      return mix(out, rubble(r, 0.8, 8, 500, 1500), 0.8, 0.2);
+    },
+  },
+  stoneStirs: {
+    variants: 2,
+    gain: 0.8,
+    echo: 0.45,
+    make: (r) => {
+      const out = silence(1.5);
+      // Stone that has to bend
+      mix(
+        out,
+        swell(
+          filter(whiteNoise(1.1, r), 'band', (t) => 180 + t * 260, 3),
+          0.75,
+          1,
+        ),
+        1.5,
+      );
+      mix(out, creak(r, 1.1, 120, 260), 0.9);
+      for (let i = 0; i < 6; i++)
+        mix(out, knock(r, 240 + i * 34 + r() * 40, 0.06), 0.3 + i * 0.09, i * 0.17 + r() * 0.04);
+      return mix(out, rubble(r, 1, 26, 700, 3000), 0.7, 0.1);
+    },
+  },
+  earthStirs: {
+    variants: 2,
+    gain: 0.85,
+    echo: 0.45,
+    make: (r) => {
+      const out = silence(1.5);
+      // Fists against the lid, closer and closer
+      for (let i = 0; i < 5; i++)
+        mix(out, thud(0.3, 130 + i * 9, 52, 0.12), 0.5 + i * 0.14, 0.02 + i * 0.2 - i * i * 0.008);
+      mix(out, rubble(r, 1.1, 30, 260, 1300), 0.8, 0.08);
+      return mix(
+        out,
+        swell(
+          voice(r, 0.9, (t) => 74 + t * 40, 420, 900, 0.03),
+          0.7,
+          1,
+        ),
+        0.4,
+        0.2,
+      );
+    },
+  },
+  stoneBursts: {
+    variants: 2,
+    gain: 0.85,
+    echo: 0.5,
+    make: (r) => {
+      const out = silence(1.9);
+      mix(out, thud(0.6, 170, 40, 0.4), 1.1);
+      mix(out, knock(r, 330, 0.12), 0.9);
+      mix(out, rubble(r, 1.7, 80, 260, 2400), 1.5, 0.01);
+      return mix(out, whoosh(r, 0.35, 900, 240, 0.1, 0.6), 0.5);
+    },
+  },
+  earthOpens: {
+    variants: 2,
+    gain: 0.85,
+    echo: 0.5,
+    make: (r) => {
+      const out = silence(1.9);
+      mix(out, thud(0.7, 120, 34, 0.5), 1.2);
+      mix(out, rubble(r, 1.6, 60, 150, 1100), 1.5);
+      return mix(out, swell(filter(whiteNoise(1.1, r), 'low', 420, 1), 0.08, 1.4), 1);
+    },
+  },
   keepsake: {
     variants: 1,
     gain: 0.42,

@@ -7,6 +7,7 @@ import type {
   CampSpot,
   ChestSpot,
   CrackSpot,
+  DoorSpot,
   GameMap,
   GateSpot,
   KeepsakeSpot,
@@ -18,6 +19,7 @@ import {
   CAMP,
   CHEST,
   CRACK,
+  DOOR,
   EXIT_REACH,
   GATE,
   GOLD,
@@ -42,7 +44,8 @@ import { Ambush, barId } from './ambush.ts';
 import { addHall, BossFight, freshBoss } from './bossFight.ts';
 import { Fog } from './fog.ts';
 import { hash, Pack } from './packs.ts';
-import type { RunState } from './state.ts';
+import { addShell, Sleeper } from './sleepers.ts';
+import type { RunState, Threshold } from './state.ts';
 import { Trader } from './trader.ts';
 
 export interface Thing<T> {
@@ -61,12 +64,34 @@ export interface Coin {
   t: number;
 }
 
-export type Use = 'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'trader' | 'seal' | 'exit' | 'talk';
+export type Use =
+  'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'trader' | 'seal' | 'exit' | 'door' | 'back' | 'talk';
 export interface Target {
   use: Use;
   id: string;
   x: number;
   z: number;
+}
+
+/** How somebody comes into a level, if not through its beginning. */
+export interface Arrival {
+  camp?: string;
+  /** Back from the level below. */
+  up?: boolean;
+}
+
+/**
+ * The same game with its hero somewhere they can stand. A saved game may be older than the caves:
+ * then it goes on at the first fire.
+ */
+export function settled(run: RunState, to: Threshold & { field: RoomField }): RunState {
+  const { camps } = to.realm;
+  const known = camps.some((c) => c.id === run.camp);
+  if (known && to.field.dry(run.x, run.z) > 0.3) return run;
+  const fire = camps.find((c) => c.id === run.camp) ?? camps[0];
+  const [x, z] = to.map.start;
+  const lit = run.camps.includes(fire.id) ? run.camps : [...run.camps, fire.id];
+  return { ...run, x, z, camp: fire.id, camps: lit };
 }
 
 const LONG_AGO = 999;
@@ -79,6 +104,7 @@ export function addBarriers(field: RoomField, data: RealmData): void {
   for (const g of data.gates) field.addBarrier(g.id, { x: g.x, z: g.z, turn: g.turn, w: GATE.w, d: GATE.d });
   for (const c of data.cracks)
     field.addBarrier(c.id, { x: c.x, z: c.z, turn: c.turn, w: CRACK.w, d: CRACK.d });
+  for (const s of data.sleepers) addShell(field, s);
   for (const t of data.traders)
     field.addBarrier(t.id, { x: t.x, z: t.z, turn: t.turn, w: TRADER.w, d: TRADER.d });
   for (const a of data.ambushes)
@@ -86,6 +112,20 @@ export function addBarriers(field: RoomField, data: RealmData): void {
       field.addBarrier(barId(a.id, i), { x, z, turn, w: GATE.w, d: GATE.d });
     });
   for (const b of data.bosses) addHall(field, b);
+  for (const d of [data.door, data.back])
+    if (d) field.addBarrier(d.id, { x: d.x, z: d.z, turn: 0, w: DOOR.w, d: DOOR.d });
+}
+
+/** What the door to the next level still waits for. */
+export interface Goals {
+  /** Found, or null if this level has none. */
+  keepsake: boolean | null;
+  /** Strong ones that are beaten, and all of them. */
+  beaten: number;
+  foes: number;
+  ready: boolean;
+  /** Somebody has opened the door. */
+  open: boolean;
 }
 
 /** The place a point belongs to. */
@@ -114,7 +154,11 @@ export class Realm {
   readonly gates: Thing<GateSpot>[];
   readonly cracks: Thing<CrackSpot>[];
   readonly keepsakes: Thing<KeepsakeSpot>[];
+  /** The door to the next level. The levels of the bosses have none. */
+  readonly door: Thing<DoorSpot> | null;
   readonly packs: Pack[];
+  /** Graves and statues with somebody in them. */
+  readonly sleepers: Sleeper[];
   readonly ambushes: Ambush[];
   readonly bosses: BossFight[];
   readonly coins: Coin[] = [];
@@ -123,6 +167,8 @@ export class Realm {
   readonly visited: Set<string>;
   /** Champions that will never come back. */
   readonly beaten: Set<ChampionId>;
+  /** Groups whose strong one will never come back. */
+  readonly guards: Set<string>;
   readonly hard: boolean;
   place: Place;
   /** What the player would use now. */
@@ -133,6 +179,7 @@ export class Realm {
   deaths: number;
   finished: boolean;
   readonly layer: number;
+  readonly level: number;
   /** Has talked to the trader since the game was loaded. He greets only once. */
   private dealt = false;
   /** Last place where nobody was after the player. Loading continues here. */
@@ -143,6 +190,9 @@ export class Realm {
   private readonly before: RunState;
   private readonly mapId: string;
   private nextCoin = 1;
+  private wanted: Goals = { keepsake: null, beaten: 0, foes: 0, ready: true, open: false };
+  /** Has walked through the door and is on the way. */
+  private gone = false;
 
   constructor(world: World, map: GameMap, data: RealmData, run: RunState) {
     const mark = <T extends { id: string }>(spots: readonly T[], done: readonly string[]): Thing<T>[] =>
@@ -160,10 +210,13 @@ export class Realm {
     this.upgrades = { ...run.upgrades };
     this.visited = new Set(run.places);
     this.beaten = new Set(run.champions);
+    this.guards = new Set(run.guards);
+    this.door = data.door ? mark([data.door], run.gates)[0] : null;
     this.camp = run.camp;
     this.night = run.night;
     this.deaths = run.deaths;
     this.layer = world.layer;
+    this.level = run.level;
     this.finished = run.finished;
     this.safeX = run.x;
     this.safeZ = run.z;
@@ -175,6 +228,12 @@ export class Realm {
     const { field, player } = world;
     for (const g of this.gates) field.setClosed(g.spot.id, !g.done);
     for (const c of this.cracks) field.setClosed(c.spot.id, !c.done);
+    if (this.door) field.setClosed(this.door.spot.id, !this.door.done);
+    this.sleepers = data.sleepers.map(
+      (s) => new Sleeper(s, this.placeAt(s.x, s.z).depth, this.level, run.risen.includes(s.id)),
+    );
+    for (const s of this.sleepers) field.setClosed(s.spot.id, s.alive);
+    if (data.back) field.setClosed(data.back.id, true);
     for (const a of data.ambushes) for (const i of a.bars.keys()) field.setClosed(barId(a.id, i), false);
     this.packs = data.packs.map(
       (p) =>
@@ -184,6 +243,7 @@ export class Realm {
           run.seed,
           run.night,
           p.champion !== undefined && run.champions.includes(p.champion),
+          run.guards.includes(p.id),
         ),
     );
     for (const p of this.packs) {
@@ -200,11 +260,13 @@ export class Realm {
           ...run.bosses[b.id],
         }),
     );
+    world.gloom.restore(world, run.freed);
     player.place(run.x, run.z);
     player.gold = run.gold;
     this.dress(world, run);
     this.strengthen(world);
-    this.trader = data.traders.length > 0 ? new Trader(data.traders, run.seed) : null;
+    const stock = hash(`${run.seed}/${run.layer}.${run.level}`);
+    this.trader = data.traders.length > 0 ? new Trader(data.traders, stock) : null;
     if (run.trader) this.trader?.load(world, run.trader);
     this.trader?.arrive(world, run.night);
     player.health = run.health > 0 ? Math.min(run.health, player.maxHealth) : player.maxHealth;
@@ -229,7 +291,8 @@ export class Realm {
     let highest = gear.highest;
     for (const f of run.loot) {
       highest = Math.max(highest, f.item.id);
-      if (f.layer === run.layer) loot.list.push({ item: f.item, x: f.x, z: f.z, t: LONG_AGO });
+      if (f.layer === run.layer && f.level === run.level)
+        loot.list.push({ item: f.item, x: f.x, z: f.z, t: LONG_AGO });
     }
     for (const g of run.trader?.goods ?? []) highest = Math.max(highest, g.item.id);
     loot.nextId = highest + 1;
@@ -269,6 +332,7 @@ export class Realm {
       seed: this.seed,
       hard: this.hard,
       layer: world.layer,
+      level: this.level,
       x: Math.round(this.safeX * 100) / 100,
       z: Math.round(this.safeZ * 100) / 100,
       camp: this.camp,
@@ -283,7 +347,7 @@ export class Realm {
       night: this.night,
       camps: this.fires,
       chests: this.all(this.chests, before.chests),
-      gates: this.all(this.gates, before.gates),
+      gates: this.all(this.door ? [...this.gates, this.door] : this.gates, before.gates),
       cracks: this.all(this.cracks, before.cracks),
       keepsakes: this.found,
       ambushes: this.all(
@@ -291,6 +355,15 @@ export class Realm {
         before.ambushes,
       ),
       champions: [...this.beaten],
+      guards: [...this.guards],
+      risen: this.all(
+        this.sleepers.map((s) => ({ spot: s.spot, done: !s.alive, since: 0 })),
+        before.risen,
+      ),
+      freed: [
+        ...before.freed.filter((id) => !world.gloom.halls.some((h) => h.id === id)),
+        ...world.gloom.halls.filter((h) => h.free !== null).map((h) => h.id),
+      ],
       places: [...this.visited],
       bosses: {
         ...before.bosses,
@@ -308,12 +381,13 @@ export class Realm {
       worn: { ...player.gear.worn },
       bag: [...player.gear.bag],
       loot: [
-        ...before.loot.filter((f) => f.layer !== world.layer),
+        ...before.loot.filter((f) => f.layer !== world.layer || f.level !== this.level),
         ...world.loot.list.map(({ item, x, z }) => ({
           item,
           x: Math.round(x * 100) / 100,
           z: Math.round(z * 100) / 100,
           layer: world.layer,
+          level: this.level,
         })),
       ],
       dry: world.loot.dry,
@@ -365,7 +439,9 @@ export class Realm {
     const p = world.player;
     for (const list of [this.camps, this.chests, this.gates, this.cracks, this.keepsakes])
       for (const t of list) if (t.done) t.since += dt;
+    if (this.door?.done) this.door.since += dt;
     for (const pack of this.packs) pack.step(world, dt);
+    for (const s of this.sleepers) s.step(world, dt);
     for (const a of this.ambushes) a.step(world, dt);
     for (const b of this.bosses) b.step(world, dt);
     this.stepCoins(world, dt);
@@ -375,6 +451,7 @@ export class Realm {
     }
     if (world.tick % 10 === 0) this.fog.reveal(p.x, p.z);
     if (world.tick % 20 === 0) this.look(world);
+    this.pass(world);
     this.near = this.findTarget(world);
     // Pressed at the end of a swing, the key still counts once the hands are free.
     this.asked = input.interact ? USE_WAITS : this.asked - dt;
@@ -428,8 +505,11 @@ export class Realm {
       if (b.sealLies) offer('seal', b.spot.id, b.seal.x, b.seal.z, GRAVE_SEAL.reach);
     const cart = this.trader?.spot;
     if (cart) offer('trader', cart.id, cart.x, cart.z, TRADER.reach);
-    const { exit } = this.data;
+    const { exit, back } = this.data;
     if (exit) offer('exit', 'exit', exit[0], exit[1], EXIT_REACH);
+    if (this.door && !this.door.done)
+      offer('door', this.door.spot.id, this.door.spot.x, this.door.spot.z, DOOR.reach);
+    if (back) offer('back', back.id, back.x, back.z, DOOR.reach);
     return best;
   }
 
@@ -460,9 +540,78 @@ export class Realm {
       case 'exit':
         world.emit({ type: 'descend' });
         break;
+      case 'door':
+        this.openDoor(world, id, x, z);
+        break;
+      case 'back':
+        if (this.threatened(world)) world.emit({ type: 'locked', x, z });
+        else world.emit({ type: 'ascend' });
+        break;
       default:
         break;
     }
+  }
+
+  /** What the door asks for. The same object as long as nothing has changed. */
+  get goals(): Goals {
+    let foes = 0;
+    let beaten = 0;
+    for (const p of this.packs) {
+      if (!p.spot.guard && !p.spot.champion) continue;
+      foes++;
+      if (!p.strong) beaten++;
+    }
+    const keepsake = this.keepsakes.length > 0 ? this.keepsakes.every((k) => k.done) : null;
+    const open = this.door?.done ?? false;
+    const { wanted: was } = this;
+    if (was.foes !== foes || was.beaten !== beaten || was.keepsake !== keepsake || was.open !== open)
+      this.wanted = { keepsake, beaten, foes, ready: keepsake !== false && beaten === foes, open };
+    return this.wanted;
+  }
+
+  private openDoor(world: World, id: string, x: number, z: number): void {
+    const { door, goals } = this;
+    if (!door || door.done) return;
+    if (!goals.ready) {
+      world.emit({
+        ...{ type: 'shut', door: id, x, z },
+        keepsake: goals.keepsake === false,
+        foes: goals.foes - goals.beaten,
+      });
+      return;
+    }
+    if (this.threatened(world)) {
+      world.emit({ type: 'locked', x, z });
+      return;
+    }
+    door.done = true;
+    door.since = 0;
+    world.field.setClosed(id, false);
+    world.emit({ type: 'door', door: id, x, z });
+  }
+
+  /** Whoever walks through the open door leaves the level. */
+  private pass(world: World): void {
+    const { door } = this;
+    const p = world.player;
+    if (!door?.done || this.gone || door.since < DOOR.opens) return;
+    if (Math.abs(p.x - door.spot.x) > DOOR.w || Math.abs(p.z - door.spot.z + 0.9) > 1.2) return;
+    this.gone = true;
+    world.emit({ type: 'descend' });
+  }
+
+  /** The strong one of a group has fallen, and never comes back. */
+  felled(world: World, pack: Pack, e: Enemy): void {
+    this.guards.add(pack.spot.id);
+    const { foes, beaten } = this.goals;
+    world.emit({ type: 'foe', pack: pack.spot.id, x: e.x, z: e.z, left: foes - beaten });
+    world.dropPotion(e.x, e.z + 0.8);
+    this.ask(world);
+  }
+
+  /** Tells it once when nothing is missing any more. */
+  private ask(world: World): void {
+    if (this.door && !this.door.done && this.goals.ready) world.emit({ type: 'ready' });
   }
 
   /** Nobody is here any more. Only for the pictures at the end of the story. */
@@ -518,6 +667,7 @@ export class Realm {
     this.night++;
     world.dismiss(() => true);
     for (const pack of this.packs) pack.gather(this.seed, this.night);
+    for (const s of this.sleepers) s.rest();
     this.trader?.arrive(world, this.night);
     world.hazards.refill();
     this.safeX = p.x;
@@ -549,18 +699,24 @@ export class Realm {
   }
 
   /**
-   * The state of the same hero in another layer. Without a camp they come down the shaft and stand at the start,
-   * next to a fire that already burns. Enemies everywhere are back, and the trader has a different cart to show.
+   * The state of the same hero in another level: at one of its fires, at its beginning, or in front of its door
+   * if they come back from below. The first fire always burns already. Enemies everywhere are back, and the
+   * trader has a different cart to show.
    */
-  elsewhere(world: World, to: { layer: number; map: GameMap }, camp?: string): RunState {
-    const camps = to.map.realm?.camps ?? [];
-    const fire = camps.find((c) => c.id === camp);
-    const at = fire ? { x: fire.x, z: fire.z + 1.7 } : { x: to.map.start[0], z: to.map.start[1] };
+  elsewhere(world: World, to: Threshold & { realm: RealmData }, how: Arrival = {}): RunState {
+    const { camps, door } = to.realm;
+    const fire = camps.find((c) => c.id === how.camp);
+    const at = fire
+      ? { x: fire.x, z: fire.z + 1.7 }
+      : how.up && door
+        ? { x: door.x, z: door.z + 3 }
+        : { x: to.map.start[0], z: to.map.start[1] };
     const now = this.snapshot(world);
     const first = fire ?? camps[0];
     return {
       ...now,
       layer: to.layer,
+      level: to.level,
       x: at.x,
       z: at.z,
       camp: first.id,
@@ -645,26 +801,15 @@ export class Realm {
     world.player.health = Math.min(world.player.maxHealth, world.player.health + KEEPSAKE.health * 4);
     const found = this.keepsakes.filter((k) => k.done).length;
     world.emit({ type: 'keepsake', keepsake: id, x: it.spot.x, z: it.spot.z, found });
-  }
-
-  /** Seals of the last gate that still hold. */
-  get sealsLeft(): number {
-    return this.ambushes.filter((a) => a.spot.seal && a.phase !== 'won').length;
+    this.ask(world);
   }
 
   private pushGate(world: World, id: string, x: number, z: number): void {
     const gate = this.gates.find((g) => g.spot.id === id);
     if (!gate) return;
-    const { seals, boss } = gate.spot;
-    if (boss && !this.bosses.some((b) => b.spot.id === boss && b.record.taken)) {
-      world.emit({ type: 'sealed', gate: id, x, z, left: 0, boss });
-      return;
-    }
-    const left = seals
-      ? this.ambushes.filter((a) => seals.includes(a.spot.id) && a.phase !== 'won').length
-      : 0;
-    if (left > 0 || (!seals && !boss)) {
-      world.emit({ type: 'sealed', gate: id, x, z, left });
+    const { boss } = gate.spot;
+    if (!boss || !this.bosses.some((b) => b.spot.id === boss && b.record.taken)) {
+      world.emit({ type: 'sealed', gate: id, x, z, ...(boss && { boss }) });
       return;
     }
     gate.done = true;
@@ -710,6 +855,13 @@ export class Realm {
       if (weight === 'heavy') this.shatter(world, c, angle);
       else world.emit({ type: 'crack', crack: c.spot.id, x: c.spot.x, z: c.spot.z, angle, broken: false });
     });
+    this.sleepers.forEach((s, i) => {
+      const key = -5000 - i;
+      if (done.has(key) || !s.within(x, z, facing, reach, lo, hi)) return;
+      done.add(key);
+      any = true;
+      s.struck(world, weight === 'heavy');
+    });
     return any;
   }
 
@@ -717,6 +869,8 @@ export class Realm {
     for (const c of this.cracks)
       if (!c.done && Math.hypot(c.spot.x - x, c.spot.z - z) < radius + 1.2)
         this.shatter(world, c, angleOf(c.spot.x - x, c.spot.z - z));
+    for (const s of this.sleepers)
+      if (Math.hypot(s.spot.x - x, s.spot.z - z) < radius + 0.6) s.struck(world, true);
   }
 
   private shatter(world: World, c: Thing<CrackSpot>, angle: number): void {
@@ -750,13 +904,10 @@ export class Realm {
     this.beaten.add(champion);
     for (const p of this.packs) if (p.champion === champion) p.champion = null;
     world.slowDown(CHAMPION.slow);
-    world.emit({ type: 'champion', champion, x: e.x, z: e.z, left: this.championsLeft });
+    const { foes, beaten } = this.goals;
+    world.emit({ type: 'champion', champion, x: e.x, z: e.z, left: foes - beaten });
     world.dropPotion(e.x, e.z + 0.8);
-  }
-
-  /** Named enemies of this layer that are still alive. */
-  get championsLeft(): number {
-    return this.packs.filter((p) => p.champion !== null).length;
+    this.ask(world);
   }
 
   /** So much gold that it falls in several heaps. */

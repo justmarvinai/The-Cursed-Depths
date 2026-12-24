@@ -20,7 +20,7 @@ export interface TraderState {
   potions: number;
 }
 
-/** A hooded trader with a cart. After some rests he and his goods are somewhere else. */
+/** A hooded trader with a cart. After some rests he has other goods, and stands somewhere else if there is room. */
 export class Trader {
   readonly spots: readonly TraderSpot[];
   spot: TraderSpot;
@@ -74,9 +74,9 @@ export class Trader {
           : 'epic'
         : undefined;
       const slot = slots[i];
-      // From his second visit on he brings a weapon of the kind the hero carries. Nobody has to give up
-      // a favourite because the mine never gave a newer one.
-      const base = i === 0 && visit > 0 ? world.player.gear.worn.weapon?.base : undefined;
+      // Whoever has come a little further finds a weapon of the kind they carry. Nobody has to give up
+      // a favourite because the depths never gave a newer one.
+      const base = i === 0 && (visit > 0 || level > 2) ? world.player.gear.worn.weapon?.base : undefined;
       const item = rollItem(rng, world.loot.nextId++, level + (special ? 1 : 0), 'trader', {
         ...(slot && { slot }),
         ...(base && { base }),

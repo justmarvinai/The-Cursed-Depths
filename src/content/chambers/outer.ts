@@ -1,11 +1,9 @@
-import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
+import { across, box, bridge, gateFrame, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 
 /** The rope ends in warm ash. The first stream of lava is narrow enough to jump over. */
 const stair: PlacePlan = {
   id: 'scorched-stair',
   depth: 1,
-  x: 30,
-  z: 22,
   mood: { sky: 0xd08a68, ground: 0x7a2c14, light: 0.58, mist: 0.9 },
   water: 0.5,
   stone: 0xc8bcb6,
@@ -58,8 +56,6 @@ const stair: PlacePlan = {
 const organ: PlacePlan = {
   id: 'basalt-organ',
   depth: 2,
-  x: 90,
-  z: 22,
   mood: { sky: 0xb87a74, ground: 0x84300f, light: 0.56, mist: 0.9 },
   water: 0.4,
   stone: 0xb8b2b6,
@@ -116,8 +112,6 @@ const organ: PlacePlan = {
 const river: PlacePlan = {
   id: 'ember-river',
   depth: 3,
-  x: 90,
-  z: 66,
   mood: { sky: 0xd4805c, ground: 0xa83c10, light: 0.55, mist: 1 },
   water: 0.35,
   stone: 0xc4b4ac,
@@ -170,7 +164,6 @@ const river: PlacePlan = {
     { id: 'chest-river-nook', x: 21.4, z: 16.4, turn: -60 },
   ],
   keepsakes: [{ id: 'keep-flask', x: 6.6, z: 9.4 }],
-  gates: [{ id: 'gate-river', x: 22, z: -9.5, turn: 0, lever: [24.6, -12.6, -40] }],
   ambushes: [
     {
       id: 'seal-river',
@@ -193,7 +186,7 @@ const river: PlacePlan = {
       waves: [8, 9, 12],
       kinds: ['salamander', 'magmaTick', 'fireDemon', 'ashHound'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -202,8 +195,6 @@ const river: PlacePlan = {
 const foundry: PlacePlan = {
   id: 'old-foundry',
   depth: 4,
-  x: 30,
-  z: 66,
   mood: { sky: 0xc68a64, ground: 0x8a3a14, light: 0.58, mist: 0.95 },
   water: 0.7,
   stone: 0xcabcae,
@@ -265,8 +256,7 @@ const foundry: PlacePlan = {
     { id: 'chest-foundry-south', x: 18, z: 16.4, turn: -60 },
     { id: 'chest-foundry-secret', x: -23.4, z: -9.4, turn: 45, rich: true },
   ],
-  keepsakes: [{ id: 'keep-apron', x: 17.4, z: -8 }],
-  gates: [{ id: 'gate-stair', x: -8, z: -13.5, turn: 0, lever: [-11, -6.6, 30] }],
+  keepsakes: [{ id: 'keep-apron', x: 9.4, z: -9.2 }],
   cracks: [{ id: 'crack-foundry', x: -20.7, z: -1.2, turn: across(-0.6, -7) }],
 };
 
@@ -274,8 +264,6 @@ const foundry: PlacePlan = {
 const mouths: PlacePlan = {
   id: 'smoking-mouths',
   depth: 5,
-  x: 150,
-  z: 22,
   mood: { sky: 0xb4746c, ground: 0x963810, light: 0.54, mist: 1.5 },
   water: 0.6,
   stone: 0xbcaeaa,
@@ -298,6 +286,7 @@ const mouths: PlacePlan = {
   lava: [
     oval(-18.6, 4, 2.6, 1.6),
     way(1.15, [15.6, 14.6], [18.8, 9.4], [23.4, 6]),
+    bridge(1.4, [17.4, 6.6], [21, 12.8]),
     oval(24, -5, 3, 1.7),
     oval(-2, -7, 2.8, 1.5),
   ],

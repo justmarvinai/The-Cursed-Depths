@@ -5,8 +5,6 @@ import { columns } from './outer.ts';
 const ossuary: PlacePlan = {
   id: 'ossuary',
   depth: 6,
-  x: 90,
-  z: 22,
   mood: { sky: 0xb0a490, ground: 0x3c3436, light: 0.58, mist: 0.9 },
   water: 0.05,
   stone: 0xd0c8b8,
@@ -104,7 +102,6 @@ const ossuary: PlacePlan = {
     { id: 'chest-bones-secret', x: 26.6, z: -16.4, turn: -40, rich: true },
   ],
   keepsakes: [{ id: 'keep-tally', x: -25.4, z: 10 }],
-  gates: [{ id: 'gate-bones', x: 4, z: 15.8, turn: 0, lever: [9.6, 11.9, -70] }],
   cracks: [{ id: 'crack-bones', x: 24.3, z: -8.6, turn: across(0.6, -5) }],
   ambushes: [
     {
@@ -128,7 +125,7 @@ const ossuary: PlacePlan = {
       waves: [11, 12, 15],
       kinds: ['graveHand', 'tombGuardian', 'graveSinger', 'delver', 'shardCaster'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -137,8 +134,6 @@ const ossuary: PlacePlan = {
 const echoes: PlacePlan = {
   id: 'house-of-echoes',
   depth: 7,
-  x: 150,
-  z: 22,
   mood: { sky: 0xa88cc4, ground: 0x3a2848, light: 0.6, mist: 1 },
   water: 0.2,
   stone: 0xbcb4c4,
@@ -253,8 +248,6 @@ const echoes: PlacePlan = {
 const nave: PlacePlan = {
   id: 'bottomless-nave',
   depth: 8,
-  x: 210,
-  z: 22,
   mood: { sky: 0x8c84c8, ground: 0x281e44, light: 0.58, mist: 0.8 },
   water: 0.05,
   stone: 0xbeb8c6,
@@ -347,7 +340,15 @@ const nave: PlacePlan = {
       budget: 9,
       kinds: ['delver', 'graveHand', 'iceHunter'],
     },
-    { id: 'nave-nook', x: 24.4, z: 1, radius: 2.2, budget: 6, kinds: ['shade'], champion: 'nobody' },
+    {
+      id: 'nave-nook',
+      x: 24.4,
+      z: 1,
+      radius: 2.2,
+      budget: 6,
+      kinds: ['shade', 'graveHand'],
+      champion: 'nobody',
+    },
   ],
   chests: [
     { id: 'chest-nave-apse', x: 0, z: -17.6, turn: 0, rich: true },
@@ -362,8 +363,6 @@ const nave: PlacePlan = {
 const graves: PlacePlan = {
   id: 'nine-graves',
   depth: 9,
-  x: 210,
-  z: 66,
   mood: { sky: 0x98a0b8, ground: 0x342e44, light: 0.58, mist: 1.1 },
   water: 0.15,
   stone: 0xc2bec4,
@@ -441,15 +440,6 @@ const graves: PlacePlan = {
     { id: 'chest-graves-nook', x: 26.2, z: -8.4, turn: -45 },
   ],
   keepsakes: [{ id: 'keep-can', x: -4.4, z: 16.2 }],
-  gates: [
-    {
-      id: 'gate-chamber',
-      x: -21,
-      z: 8,
-      turn: 90,
-      seals: ['seal-watch', 'seal-bones', 'seal-graves'],
-    },
-  ],
   ambushes: [
     {
       id: 'seal-graves',
@@ -472,7 +462,7 @@ const graves: PlacePlan = {
       waves: [11, 12, 16],
       kinds: ['delver', 'shade', 'tombGuardian', 'graveSinger', 'shardCaster', 'graveHand'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };

@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
-import { FINALE } from '../content/village/finale.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { AncientRoot } from '../sim/entities/ancientRoot.ts';
@@ -66,6 +65,8 @@ const MEETS = 20;
 
 /** With more enemies than this around, each is drawn with fewer triangles. */
 const CROWD = 4;
+
+const NOWHERE = { x: 0, z: 0 } as const;
 
 /** Draws one simulated world: actors, effects and camera. It never changes the simulation. */
 export class GameView {
@@ -170,27 +171,27 @@ export class GameView {
 
   /** Prepares everybody who lives in this map. */
   private people(map: GameMap): void {
-    for (const kind of kindsOf(map.layer))
+    for (const kind of kindsOf(map.look))
       if (!this.free.has(kind))
         this.free.set(
           kind,
           Array.from({ length: poolSize(kind) }, () => this.createActor(kind)),
         );
     if (isFrozen(map)) this.effects.frost.build(this.stage.library, this.stage.detail);
-    if (map.layer === 4 && !this.effects.jungle.view) {
+    if (map.look === 4 && !this.effects.jungle.view) {
       const view = new WildView(this.stage.library, this.stage.detail);
       this.effects.jungle.view = view;
       this.stage.scene.add(view.group);
     }
-    if (map.layer === 5 && !this.effects.tomb.view) {
+    if (map.look === 5 && !this.effects.tomb.view) {
       const view = new TombView(this.stage.library, this.stage.detail, this.stage.lights);
       this.effects.tomb.view = view;
       this.stage.scene.add(view.group);
     }
-    if (map.layer === 5) this.callHome();
+    if (map.look === 5) this.callHome();
     this.learn();
     this.boss.freeze(isFrozen(map));
-    this.effects.fx.enter(map.layer ?? 1);
+    this.effects.fx.enter(map.look ?? 1);
   }
 
   /** The nine souls of the end. They come with the last layer, so their shaders are ready long before. */
@@ -217,7 +218,7 @@ export class GameView {
     this.stage.show(map, field, mesh);
     this.people(map);
     // Somewhere new. The screen is black now, so this is the time to prepare everything that lives there.
-    if (this.warm.has(map.layer ?? 1)) this.reset();
+    if (this.warm.has(map.look ?? 1)) this.reset();
     else this.warmUp(map, field);
   }
 
@@ -236,10 +237,10 @@ export class GameView {
 
   /** Shows everything once, so nothing has to be prepared for the first time in the middle of a fight. */
   private warmUp(map: GameMap, field: RoomField): void {
-    this.warm.add(map.layer ?? 1);
+    this.warm.add(map.look ?? 1);
     const world = new World(1, map, field);
     const { x, z } = world.player;
-    kindsOf(map.layer).forEach((kind, i) => {
+    kindsOf(map.look).forEach((kind, i) => {
       world.spawn(kind, x - 5 + i * 2, z + (i % 2) * 2);
     });
     this.camera.snap(x, z);
@@ -346,7 +347,7 @@ export class GameView {
       this.ball.radius = 2.6 * e.size;
       actor.group.visible = e.def.role === 'boss' || this.frustum.intersectsSphere(this.ball);
       actor.look.simple = crowd && e.def.role !== 'boss';
-      if (world.map.layer === 5) {
+      if (world.map.look === 5) {
         const shine = this.effects.tomb.follow(e, actor, dt, this.lamp);
         if (shine > cursed.intensity) {
           cursed.color.setHex(0x8a50ff);
@@ -482,7 +483,7 @@ export class GameView {
     const { stage, village } = this;
     const { lights, post, atmosphere } = stage;
     this.hero.group.visible = !scene?.alone;
-    const { x, z } = FINALE[scene?.part ?? 'tomb'].calm;
+    const { x, z } = scene?.plan.calm ?? NOWHERE;
     post.dark.calm(stage.camera, x, z, scene?.calm ?? 0);
     lights.setDawn(scene?.dawn ?? 0);
     lights.setCalm(x, z, scene?.calm ?? 0);

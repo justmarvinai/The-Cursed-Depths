@@ -57,6 +57,9 @@ type Belongings = Pick<
   'charLevel' | 'xp' | 'points' | 'attributes' | 'worn' | 'bag' | 'loot' | 'dry' | 'known' | 'trader'
 >;
 
+/** Numbers of layers and levels. */
+const whole = (v: unknown): number => Math.floor(num(v, 1, 1, 10));
+
 export function cleanBelongings(raw: Raw): Belongings {
   const attributes: Attributes = noAttributes();
   const learned = isRaw(raw.attributes) ? raw.attributes : {};
@@ -73,7 +76,7 @@ export function cleanBelongings(raw: Raw): Belongings {
       .flatMap((f) => {
         const item = cleanItem(f.item);
         const at = { x: num(f.x, 0, -1e4, 1e4), z: num(f.z, 0, -1e4, 1e4) };
-        return item ? [{ item, ...at, layer: Math.floor(num(f.layer, 1, 1, 9)) }] : [];
+        return item ? [{ item, ...at, layer: whole(f.layer), level: whole(f.level) }] : [];
       })
       .slice(0, LOOT.most),
     dry: Math.floor(num(raw.dry, 0, 0, 999)),

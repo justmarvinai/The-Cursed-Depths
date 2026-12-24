@@ -112,16 +112,16 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
 }
 
 /**
- * `?room=mine-powder-store`: an empty room from the game camera. `?room=world`: the open world.
- * Optional: x, z, zoom, quality.
+ * `?room=mine-powder-store`: an empty room from the game camera. `?room=world`: a level.
+ * Optional: x, z, zoom, quality, and seed, layer, level.
  */
 export async function startRoomViewer(params: URLSearchParams): Promise<void> {
-  const [{ Stage }, { QUALITY }, { RoomField }, { RAIL_HUB, ROOMS }, { openOldMine }] = await Promise.all([
+  const [{ Stage }, { QUALITY }, { RoomField }, { RAIL_HUB, ROOMS }, { openLevel }] = await Promise.all([
     import('../render/stage.ts'),
     import('../render/quality.ts'),
     import('../sim/room/field.ts'),
     import('../content/rooms.ts'),
-    import('../sim/realm/oldMine.ts'),
+    import('../sim/realm/layers.ts'),
   ]);
   const library = new ModelLibrary();
   await library.need(1);
@@ -134,7 +134,13 @@ export async function startRoomViewer(params: URLSearchParams): Promise<void> {
   const stage = new Stage(document.getElementById('game') as HTMLCanvasElement, library, quality);
   const room = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;
   const { map, field } =
-    params.get('room') === 'world' ? openOldMine() : { map: room, field: new RoomField(room) };
+    params.get('room') === 'world'
+      ? openLevel(
+          Number(params.get('seed') ?? 7),
+          Number(params.get('layer') ?? 1),
+          Number(params.get('level') ?? 1),
+        )
+      : { map: room, field: new RoomField(room) };
   const x = Number(params.get('x') ?? 0);
   const z = Number(params.get('z') ?? 0);
   await stage.load(map, field, x, z);

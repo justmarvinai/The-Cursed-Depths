@@ -44,12 +44,11 @@ export interface Style {
   mourners?: number;
 }
 
-/** One place of the world. All positions count from its centre. */
+/** One handmade place. All positions count from its centre. */
 export interface PlacePlan {
   id: string;
+  /** The level it belongs to, 1 to 10. */
   depth: number;
-  x: number;
-  z: number;
   mood: Mood;
   water: number;
   stone: number;
@@ -99,6 +98,15 @@ export interface PlacePlan {
   cracks?: readonly CrackSpot[];
   ambushes?: readonly AmbushSpot[];
   bosses?: readonly BossSpot[];
+}
+
+/** One cell of a level: a handmade place, or a cave that was dug for this game. */
+export interface CellPlan extends PlacePlan {
+  /** Its middle in the level. */
+  x: number;
+  z: number;
+  /** Decides how it is furnished. */
+  seed: number;
 }
 
 export const PLACE_HALF = { w: 30, d: 22 } as const;

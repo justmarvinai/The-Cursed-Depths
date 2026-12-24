@@ -178,7 +178,7 @@ export class TrapView {
   /** Prepares the traps of another map. */
   place(world: World): void {
     const { hazards } = world;
-    const frozen = world.map.layer === 2;
+    const frozen = world.map.look === 2;
     const { vents } = world.cold;
     this.hazards = hazards;
     while (this.vents.length < vents.length) this.vents.push(this.add('frostVent', this.shared));

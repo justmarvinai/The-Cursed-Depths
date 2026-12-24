@@ -1,5 +1,4 @@
-import type { PartId } from '../../content/village/finale.ts';
-import { FINALE } from '../../content/village/finale.ts';
+import type { FinalPart, PartId } from '../../content/village/finale.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { DUST, type Emitter, PALE, type Rgb, r } from './emitter.ts';
@@ -8,6 +7,7 @@ import { Procession } from './procession.ts';
 /** What the picture has to know about the end of the story. */
 export interface FinalScene {
   part: PartId;
+  plan: FinalPart;
   /** Seconds since this part began. */
   t: number;
   /** How far the purple light has gone out, in metres. */
@@ -73,7 +73,7 @@ export class HomeEffects {
       procession.hide();
       return;
     }
-    procession.update(FINALE[scene.part].walks, scene.t, scene.dawn, dt);
+    procession.update(scene.plan.walks, scene.t, scene.dawn, dt);
     const color = scene.dawn > 0.4 ? DAY : PALE;
     for (const { x, y, z, w } of procession.at) {
       if (w < 0.05) continue;

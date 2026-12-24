@@ -1,3 +1,4 @@
+import { TOMB } from '../levels/kits.ts';
 import type { LayerPlan } from '../world/compose.ts';
 import { burialChamber } from './burialChamber.ts';
 import { dress } from './dress.ts';
@@ -8,9 +9,10 @@ import { OUTER } from './outer.ts';
 export const ORIGIN_OF_THE_CURSE: LayerPlan = {
   id: 'curse-origin',
   layer: 5,
-  bounds: [0, 0, 240, 132],
+  look: 5,
   plans: [...OUTER, ...INNER, burialChamber],
-  start: [90 + 18, 110 + 12.6],
+  start: [18, 12.6],
   exit: null,
   dress,
+  kit: TOMB,
 };

@@ -1,5 +1,5 @@
 import { isTomb } from '../content/enemies.ts';
-import { CANDLE, RIFT, WELL } from '../content/tomb.ts';
+import { CANDLE, LANTERN, RIFT, WELL } from '../content/tomb.ts';
 import { UNQUIET } from '../content/unquietOne.ts';
 import { angleOf, clamp, dirX, dirZ } from '../shared/math.ts';
 import type { PlayerInput } from '../sim/core/input.ts';
@@ -50,10 +50,30 @@ export function tombStep(sees: Sees, w: World, input: PlayerInput, ready: boolea
     input.attack = ready;
     return true;
   }
+  if (keepLight(w, input, ready)) return true;
   const spirit = spiritOf(w);
   if (!spirit) return false;
   if (spirit.ritual) return setSeals(w, spirit, input);
   return spirit.phase === 2 ? fightInTheLight(w, spirit, input, ready) : false;
+}
+
+/** The lantern runs out: to the next candle, before the shadow bites. True if there is no time for anything else. */
+function keepLight(w: World, input: PlayerInput, ready: boolean): boolean {
+  const { player: p, gloom } = w;
+  if (!gloom.inShadow || gloom.oil > LANTERN.low) return false;
+  let best = 1e9;
+  let to: Candle | null = null;
+  for (const c of gloom.candles) {
+    const d = Math.hypot(c.x - p.x, c.z - p.z);
+    if (d >= best || d > 24 || !w.field.lineClear(p.x, p.z, c.x, c.z, 0.3)) continue;
+    best = d;
+    to = c;
+  }
+  if (!to) return false;
+  input.aimX = to.x;
+  input.aimZ = to.z;
+  if (go(w, input, to.x, to.z, 1.4) && !to.lit) input.attack = ready;
+  return true;
 }
 
 function setSeals(w: World, spirit: UnquietOne, input: PlayerInput): boolean {

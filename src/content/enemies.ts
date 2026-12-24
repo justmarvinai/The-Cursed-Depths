@@ -64,8 +64,8 @@ const TOMB = [
 ] as const satisfies readonly EnemyKind[];
 
 /** Everybody who can turn up in a layer. Practice rooms and the village have none, there it is the mine. */
-export const kindsOf = (layer = 1): readonly EnemyKind[] =>
-  [MINE, FROST, LAVA, JUNGLE, TOMB][layer - 1] ?? MINE;
+export const kindsOf = (look = 1): readonly EnemyKind[] =>
+  [MINE, FROST, LAVA, JUNGLE, TOMB][look - 1] ?? MINE;
 
 /** Does somebody belong to the tomb? */
 export const isTomb = (kind: EnemyKind): boolean =>

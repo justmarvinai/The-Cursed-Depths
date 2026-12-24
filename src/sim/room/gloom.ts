@@ -1,6 +1,7 @@
 import { enemyDamageScale, enemyHealthScale, PLAYER } from '../../content/balance.ts';
 import type { GameMap, Spot } from '../../content/map.ts';
-import { CANDLE, DARK, RIFT, VOID, WELL, WISP } from '../../content/tomb.ts';
+import type { ShadowHall } from '../../content/rooms/types.ts';
+import { CANDLE, DARK, LANTERN, RIFT, SHADOW, VOID, WELL, WISP } from '../../content/tomb.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ, lerp } from '../../shared/math.ts';
 import { hazardHit } from '../combat/hitSource.ts';
 import type { World } from '../world.ts';
@@ -40,6 +41,17 @@ export interface Candle {
   lit: boolean;
   /** Seconds it still burns. */
   left: number;
+  /** Metres that it shines now. */
+  radius: number;
+  hall: Hall | null;
+}
+
+/** A hall that belongs to the shadow, or did once. */
+export interface Hall extends ShadowHall {
+  /** The candles in it. */
+  readonly candles: Candle[];
+  /** Seconds since it is free, or nothing. */
+  free: number | null;
 }
 
 /** Darkness on its way through a hall. */
@@ -82,12 +94,25 @@ const lengthOf = (points: readonly Spot[]): number => {
   return l;
 };
 
+/** Candles that burn in this hall right now. */
+export const burning = (h: Hall): number => h.candles.filter((c) => c.lit).length;
+
+const inside = ({ area: [x0, z0, x1, z1] }: ShadowHall, x: number, z: number): boolean =>
+  x > x0 && x < x1 && z > z0 && z < z1;
+
 /** The void, light and darkness, and everything else that is wrong with the tomb. */
 export class Gloom {
   readonly rifts: Rift[];
   readonly wells: Well[];
   readonly candles: Candle[];
   readonly clouds: Cloud[];
+  readonly halls: Hall[];
+  /** What is left in the lantern of the hero, 0 to 1. */
+  oil = 1;
+  /** Stands in the dark right now, and nothing but the lantern shines there. */
+  inShadow = false;
+  /** Seconds until the shadow bites the next time. */
+  private hunger: number = LANTERN.mercy;
   readonly wisps: Wisp[] = [];
   /** How dark it is around the hero, 0 to 1, now and one step ago. */
   dark = 0;
@@ -120,7 +145,13 @@ export class Gloom {
       once: false,
       damage: 0,
     }));
-    this.candles = (traps?.candles ?? []).map(([x, z], id) => ({ id, x, z, lit: false, left: 0 }));
+    this.halls = (traps?.shadows ?? []).map((h) => ({ ...h, candles: [], free: null }));
+    this.candles = (traps?.candles ?? []).map(([x, z], id) => {
+      const hall = this.halls.find((h) => inside(h, x, z)) ?? null;
+      const c: Candle = { id, x, z, lit: false, left: 0, radius: hall ? SHADOW.radius : CANDLE.radius, hall };
+      hall?.candles.push(c);
+      return c;
+    });
     this.clouds = (traps?.glooms ?? []).map(({ points, radius }, id) => {
       const length = lengthOf(points);
       const at = (id * 7.3) % Math.max(1, length);
@@ -182,8 +213,7 @@ export class Gloom {
 
   /** Does a candle shine here? */
   lit(x: number, z: number, margin = 0): boolean {
-    for (const c of this.candles)
-      if (c.lit && Math.hypot(x - c.x, z - c.z) < CANDLE.radius + margin) return true;
+    for (const c of this.candles) if (c.lit && Math.hypot(x - c.x, z - c.z) < c.radius + margin) return true;
     return false;
   }
 
@@ -192,31 +222,59 @@ export class Gloom {
     let dark = 0;
     const n = this.night;
     if (n && x > n[0] && x < n[2] && z > n[1] && z < n[3]) dark = 1;
+    for (const h of this.halls) {
+      if (h.free !== null) continue;
+      const [x0, z0, x1, z1] = h.area;
+      dark = Math.max(dark, clamp(Math.min(x - x0, x1 - x, z - z0, z1 - z) / SHADOW.edge, 0, 1));
+    }
     for (const c of this.clouds)
       dark = Math.max(dark, clamp((c.radius - Math.hypot(x - c.x, z - c.z)) / DARK.edge, 0, 1));
     return dark;
   }
 
-  light(world: World, c: Candle, seconds: number = CANDLE.lasts): void {
+  light(world: World, c: Candle, seconds: number = c.hall ? SHADOW.lasts : CANDLE.lasts): void {
     const fresh = !c.lit;
     c.lit = true;
     c.left = Math.max(c.left, seconds);
-    if (fresh) world.emit({ type: 'candle', candle: c.id, x: c.x, z: c.z, radius: CANDLE.radius, lit: true });
+    if (c.hall) c.radius = SHADOW.radius;
+    if (fresh) world.emit({ type: 'candle', candle: c.id, x: c.x, z: c.z, radius: c.radius, lit: true });
+    const { hall } = c;
+    if (!hall || hall.free !== null || burning(hall) < hall.needs) return;
+    this.release(world, hall);
+    world.emit({ type: 'dawn', hall: hall.id, x: c.x, z: c.z });
+  }
+
+  /** The shadow has left this hall, and its candles never go out again. */
+  release(world: World, hall: Hall): void {
+    hall.free = 0;
+    for (const c of hall.candles) this.light(world, c, Number.POSITIVE_INFINITY);
+  }
+
+  /** Halls that somebody has freed before. */
+  restore(world: World, free: readonly string[]): void {
+    for (const h of this.halls) if (free.includes(h.id)) this.release(world, h);
+  }
+
+  /** The hall around this point that still belongs to the shadow. */
+  hallAt(x: number, z: number): Hall | null {
+    return this.halls.find((h) => h.free === null && inside(h, x, z)) ?? null;
   }
 
   snuff(world: World, c: Candle): void {
     if (!c.lit) return;
     c.lit = false;
     c.left = 0;
-    world.emit({ type: 'candle', candle: c.id, x: c.x, z: c.z, radius: CANDLE.radius, lit: false });
+    world.emit({ type: 'candle', candle: c.id, x: c.x, z: c.z, radius: c.radius, lit: false });
   }
 
   private stepLight(world: World, dt: number): void {
     for (const c of this.candles) {
       if (!c.lit) continue;
       c.left -= dt;
+      if (c.hall) c.radius = lerp(SHADOW.least, SHADOW.radius, clamp((c.left / SHADOW.lasts) * 1.6, 0, 1));
       if (c.left <= 0) this.snuff(world, c);
     }
+    for (const h of this.halls) if (h.free !== null) h.free += dt;
     const p = world.player;
     this.pdark = this.dark;
     const goal = this.darkAt(p.x, p.z);
@@ -224,6 +282,38 @@ export class Gloom {
     this.dark += clamp(goal - this.dark, -step, step);
     // Light burns every shadow away.
     if (p.dread.left > 0 && this.lit(p.x, p.z)) p.dread.lift(world);
+    this.burn(world, goal, dt);
+  }
+
+  /** The lantern burns down in the dark. Without it, the shadow bites. */
+  private burn(world: World, dark: number, dt: number): void {
+    const p = world.player;
+    if (p.state === 'dead') return;
+    const shone = this.lit(p.x, p.z);
+    // In the night of a spirit the fight itself is about the light.
+    this.inShadow = dark > 0.5 && !shone && !this.night;
+    const before = this.oil;
+    const change = this.inShadow ? -1 / LANTERN.burns : 1 / (shone ? LANTERN.light : LANTERN.fills);
+    this.oil = clamp(before + change * dt, 0, 1);
+    const tell = (now: 'low' | 'out' | 'back'): void => world.emit({ type: 'lantern', x: p.x, z: p.z, now });
+    if (!this.inShadow) {
+      if (before === 0) tell('back');
+      this.hunger = LANTERN.mercy;
+      return;
+    }
+    if (before >= LANTERN.low && this.oil < LANTERN.low) tell('low');
+    if (before > 0 && this.oil === 0) tell('out');
+    if (this.oil > 0) return;
+    this.hunger -= dt;
+    if (this.hunger > 0) return;
+    this.hunger += LANTERN.tick;
+    p.gnaw(world, LANTERN.bite);
+  }
+
+  /** Metres that the lantern keeps the darkness away. */
+  get reach(): number {
+    const [full, last] = LANTERN.reach;
+    return this.oil === 0 ? last * 0.55 : lerp(last, full, Math.sqrt(this.oil));
   }
 
   // ---- Cracks
@@ -511,7 +601,7 @@ export class Gloom {
       const key = -70_000 - c.id;
       if (done.has(key) || !meets(c, 0.4)) continue;
       done.add(key);
-      this.light(world, c, this.night ? CANDLE.lasts * 0.6 : CANDLE.lasts);
+      this.light(world, c, this.night ? CANDLE.lasts * 0.6 : undefined);
       any = true;
     }
     return any;

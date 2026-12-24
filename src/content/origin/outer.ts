@@ -8,8 +8,6 @@ export const columns = (xs: readonly number[], zs: readonly number[], r = 1): Re
 const door: PlacePlan = {
   id: 'broken-door',
   depth: 1,
-  x: 90,
-  z: 110,
   mood: { sky: 0xa79bc4, ground: 0x3a3048, light: 0.62, mist: 0.8 },
   water: 0.12,
   stone: 0xc2bcc8,
@@ -66,8 +64,6 @@ const door: PlacePlan = {
 const names: PlacePlan = {
   id: 'hall-of-names',
   depth: 2,
-  x: 90,
-  z: 66,
   mood: { sky: 0x9a94b8, ground: 0x342c44, light: 0.56, mist: 0.9 },
   water: 0.1,
   stone: 0xc6c0c6,
@@ -138,8 +134,6 @@ const names: PlacePlan = {
 const watch: PlacePlan = {
   id: 'first-watch',
   depth: 3,
-  x: 30,
-  z: 66,
   mood: { sky: 0xa6a0b4, ground: 0x3e3446, light: 0.6, mist: 0.8 },
   water: 0.1,
   stone: 0xcac4c2,
@@ -217,7 +211,7 @@ const watch: PlacePlan = {
       ],
       waves: [9, 10, 13],
       kinds: ['graveHand', 'delver', 'shardCaster', 'shade', 'tombGuardian'],
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -226,8 +220,6 @@ const watch: PlacePlan = {
 const gallery: PlacePlan = {
   id: 'candle-gallery',
   depth: 4,
-  x: 30,
-  z: 110,
   mood: { sky: 0x8c86a8, ground: 0x2e2640, light: 0.5, mist: 1 },
   water: 0.1,
   stone: 0xc0bac4,
@@ -286,7 +278,15 @@ const gallery: PlacePlan = {
       budget: 9,
       kinds: ['shardCaster', 'graveHand', 'graveSinger', 'delver'],
     },
-    { id: 'gallery-nook', x: 4.6, z: 11, radius: 2.6, budget: 6, kinds: ['shade'], champion: 'hushed' },
+    {
+      id: 'gallery-nook',
+      x: 4.6,
+      z: 11,
+      radius: 2.6,
+      budget: 6,
+      kinds: ['shade', 'graveHand'],
+      champion: 'hushed',
+    },
   ],
   traders: [{ id: 'trader-candles', x: -12.8, z: 8.4, turn: -10 }],
   chests: [
@@ -294,7 +294,6 @@ const gallery: PlacePlan = {
     { id: 'chest-gallery-secret', x: 23.6, z: 14.4, turn: -40, rich: true },
   ],
   keepsakes: [{ id: 'keep-wick', x: -18.6, z: -1 }],
-  gates: [{ id: 'gate-gallery', x: 24.4, z: 3, turn: 90, lever: [18.6, -3.2, 0] }],
   cracks: [{ id: 'crack-gallery', x: 14.9, z: 11.7, turn: across(6, 0.5) }],
 };
 
@@ -302,8 +301,6 @@ const gallery: PlacePlan = {
 const shift: PlacePlan = {
   id: 'hanging-shift',
   depth: 5,
-  x: 30,
-  z: 22,
   mood: { sky: 0x9088c0, ground: 0x2c2244, light: 0.6, mist: 0.9 },
   water: 0.08,
   stone: 0xbab4c2,

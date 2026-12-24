@@ -14,8 +14,6 @@ const around = (turn: number, far: number): readonly [number, number] => [
 export const heartwood: PlacePlan = {
   id: 'heartwood',
   depth: 10,
-  x: 150,
-  z: 66,
   mood: { sky: 0x8cc49c, ground: 0x5a2c54, light: 0.6, mist: 1 },
   water: 0.5,
   stone: 0xa8ac98,
@@ -56,4 +54,4 @@ export const heartwood: PlacePlan = {
   gates: [{ id: 'gate-grave-4', x: HEART.x, z: -16.6, turn: 0, boss: 'ancientRoot' }],
 };
 
-export const ROOT_EXIT = { x: 150 + HEART.x, z: 66 - 19.4 } as const;
+export const ROOT_EXIT = [HEART.x, -19.4] as const;

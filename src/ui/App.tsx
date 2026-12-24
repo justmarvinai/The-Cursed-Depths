@@ -8,7 +8,7 @@ import { HeroScreen } from './HeroScreen.tsx';
 import { Hud } from './Hud.tsx';
 import { MapScreen } from './MapScreen.tsx';
 import { useMenuKeys } from './menuKeys.ts';
-import { Embers, Panel } from './Ornaments.tsx';
+import { Embers, Panel, Twig } from './Ornaments.tsx';
 import { Scene } from './Scene.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
 import { Found } from './Story.tsx';
@@ -45,8 +45,18 @@ function Loading() {
 
 /** The dark between two places. */
 function Passage() {
-  const words = useUi((s) => s.descent);
-  return <div className={`${css.passage} ${words ? css.descent : ''}`}>{words ?? TEXT.loading.room}</div>;
+  const to = useUi((s) => s.descent);
+  if (!to) return <div className={css.passage}>{TEXT.loading.room}</div>;
+  return (
+    <div className={`${css.passage} ${css.descent}`}>
+      <small>
+        {TEXT.layers[to.layer]} · {TEXT.level(to.level)}
+      </small>
+      <h2>{TEXT.places[to.name]}</h2>
+      <Twig />
+      {to.words && <p>{to.words}</p>}
+    </div>
+  );
 }
 
 function Pause({ game }: { game: Game }) {

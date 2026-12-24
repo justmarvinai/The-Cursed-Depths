@@ -34,6 +34,7 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   held: { keys: ['attack', 'dash'], stays: 3.2, urgent: true },
   seeds: { keys: [], stays: 5, read: true },
   candle: { keys: ['attack'], stays: 8, read: true },
+  shadow: { keys: ['attack'], stays: 11, urgent: true, read: true },
   dread: { keys: [], stays: 7, urgent: true, read: true },
   void: { keys: [], stays: 7, read: true },
   echoes: { keys: [], stays: 8, urgent: true, read: true },
@@ -146,6 +147,9 @@ export class Lessons {
       case 'candle':
         if (e.lit) this.learn('candle');
         break;
+      case 'dawn':
+        this.learn('shadow');
+        break;
       case 'echo':
         if (e.phase === 'land') this.show('echoes');
         break;
@@ -209,7 +213,11 @@ export class Lessons {
     }
     const { gloom } = world;
     if (gloom.night) this.show('night');
-    if (gloom.candles.some((c) => !c.lit && Math.hypot(c.x - p.x, c.z - p.z) < NEAR.candle))
+    if (gloom.inShadow && gloom.oil < 0.9) this.show('shadow');
+    if (
+      !gloom.inShadow &&
+      gloom.candles.some((c) => !c.lit && Math.hypot(c.x - p.x, c.z - p.z) < NEAR.candle)
+    )
       this.show('candle');
     if (!realm || world.fighting) return;
     if (world.field.chasmDistance(p.x, p.z) > -NEAR.edge) this.show('void');

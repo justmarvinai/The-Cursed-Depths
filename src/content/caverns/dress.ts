@@ -3,7 +3,7 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
 import { clearings, DEG, type Ring, Spread, survey } from '../world/furnish.ts';
-import type { PlacePlan } from '../world/plan.ts';
+import type { CellPlan } from '../world/plan.ts';
 
 /**
  * Furnishes the caves of the second layer: glowing ice, icicles below every ledge, snow in the corners,
@@ -12,7 +12,7 @@ import type { PlacePlan } from '../world/plan.ts';
 export function dress(
   map: GameMap,
   realm: Realm,
-  plans: readonly PlacePlan[],
+  plans: readonly CellPlan[],
   field: RoomField,
 ): { props: PropPlacement[]; lights: RoomLight[] } {
   const props: PropPlacement[] = [];
@@ -44,7 +44,7 @@ export function dress(
   for (const p of map.props) if (/^frostTomb/.test(p.kind)) tombs.add(p.x, p.z);
 
   for (const plan of plans) {
-    const rng = new Rng(8300 + plan.depth, 21);
+    const rng = new Rng(8300 + plan.seed, 21);
     const { style } = plan;
     const { feet, floor, foot } = survey(plan, field, rng);
     const wall = (f: { nx: number; nz: number }): number => Math.atan2(f.nx, f.nz) * DEG;

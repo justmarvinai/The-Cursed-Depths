@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
+import type { Realm } from '../sim/realm/realm.ts';
 import { lampOf, type MapMark, type MapPainter } from './mapPainter.ts';
 import { Panel } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
@@ -16,9 +17,12 @@ const LEGEND: readonly MapMark[] = [
   'keepsake',
   'gate',
   'crack',
-  'seal',
+  'strong',
+  'candle',
+  'flame',
   'boss',
-  'champion',
+  'door',
+  'back',
   'exit',
 ];
 
@@ -33,7 +37,34 @@ function Sign({ kind, painter }: { kind: MapMark; painter: MapPainter }) {
   return <canvas ref={ref} width={48} height={48} />;
 }
 
-/** The whole mine on one sheet of paper. The game stands still behind it. */
+/** Signs that mean nothing in this level only take up room. */
+function isHere(kind: MapMark, { data }: Realm, dark: boolean): boolean {
+  switch (kind) {
+    case 'boss':
+      return data.bosses.length > 0;
+    case 'gate':
+      return data.gates.length > 0;
+    case 'candle':
+    case 'flame':
+      return dark;
+    case 'exit':
+      return data.exit !== null;
+    case 'door':
+    case 'back':
+      return data[kind] !== null;
+    case 'trader':
+      return data.traders.length > 0;
+    case 'strong':
+    case 'keepsake':
+      return data.door !== null;
+    case 'crack':
+      return data.cracks.length > 0;
+    default:
+      return true;
+  }
+}
+
+/** The whole level on one sheet of paper. The game stands still behind it. */
 export function MapScreen({ game }: { game: Game }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const key = useUi((s) => s.settings.keys.map);
@@ -47,48 +78,40 @@ export function MapScreen({ game }: { game: Game }) {
       const ratio = Math.min(2, window.devicePixelRatio);
       canvas.width = Math.round(canvas.clientWidth * ratio);
       canvas.height = Math.round(canvas.clientHeight * ratio);
-      const k = canvas.width / painter.width;
+      // Levels are wide or tall. Each one lies in the middle of the sheet, as big as it fits.
+      const k = Math.min(canvas.width / painter.width, canvas.height / painter.height);
+      const [w, h] = [painter.width * k, painter.height * k];
+      const [dx, dy] = [(canvas.width - w) / 2, (canvas.height - h) / 2];
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(painter.paper, 0, 0, canvas.width, canvas.height);
-      ctx.drawImage(painter.view(realm, 'paper'), 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(painter.view(realm, 'paper'), dx, dy, w, h);
       const size = canvas.width * 0.0095;
-      for (const m of painter.marks(realm, lampOf(player))) {
+      for (const m of painter.marks(game.world, lampOf(player))) {
         const [x, y] = painter.at(m.x, m.z);
-        painter.sign(ctx, m.kind, x * k, y * k, size, 'paper');
+        painter.sign(ctx, m.kind, dx + x * k, dy + y * k, size, 'paper');
       }
       const [x, y] = painter.at(player.x, player.z);
-      painter.arrow(ctx, x * k, y * k, player.facing, size * 1.25, 'paper');
+      painter.arrow(ctx, dx + x * k, dy + y * k, player.facing, size * 1.25, 'paper');
     };
     draw();
     window.addEventListener('resize', draw);
     return () => window.removeEventListener('resize', draw);
-  }, [painter, realm, player]);
+  }, [painter, realm, player, game.world]);
   if (!realm) return null;
-  const [x0, z0, x1, z1] = game.mine.map.bounds;
-  const champions = realm.packs.filter((p) => p.spot.champion).length;
+  const { goals } = realm;
   const count = (list: readonly { done: boolean }[]): number => list.filter((t) => t.done).length;
   return (
     <div className={`${ui.screen} ${ui.dusk}`}>
       <Panel title={TEXT.layers[game.world.layer] ?? ''} className={css.map}>
         <div className={css.sheet}>
+          <h3>
+            {TEXT.level(realm.level)} · {TEXT.places[realm.place.id]}
+          </h3>
           <canvas ref={ref} role="img" aria-label={TEXT.map.title} />
-          {realm.data.places
-            .filter((p) => realm.visited.has(p.id))
-            .map((p) => (
-              <span
-                key={p.id}
-                style={{
-                  left: `${(((p.area[0] + p.area[2]) / 2 - x0) / (x1 - x0)) * 100}%`,
-                  top: `${((p.area[1] + 1.4 - z0) / (z1 - z0)) * 100}%`,
-                }}
-              >
-                {TEXT.places[p.id]}
-              </span>
-            ))}
         </div>
         <aside>
           <ul>
-            {LEGEND.map((kind) => (
+            {LEGEND.filter((kind) => isHere(kind, realm, game.world.gloom.halls.length > 0)).map((kind) => (
               <li key={kind}>
                 <Sign kind={kind} painter={painter} />
                 {TEXT.map[kind]}
@@ -96,12 +119,14 @@ export function MapScreen({ game }: { game: Game }) {
             ))}
           </ul>
           <p>
-            {TEXT.map.seals(realm.sealsLeft)}
-            <br />
-            {TEXT.map.champions(champions - realm.championsLeft, champions)}
-            <br />
-            {TEXT.map.keepsakes(count(realm.keepsakes), realm.keepsakes.length)}
-            <br />
+            {realm.door && (
+              <>
+                {TEXT.map.strongOnes(goals.beaten, goals.foes)}
+                <br />
+                {TEXT.map.keepsakes(count(realm.keepsakes), realm.keepsakes.length)}
+                <br />
+              </>
+            )}
             {TEXT.map.chests(count(realm.chests), realm.chests.length)}
           </p>
           <button type="button" className={ui.button} onClick={() => game.resume()}>

@@ -580,7 +580,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('ringRuns', { x: e.x });
       break;
     case 'pillar':
-      out.play(world.map.layer === 2 ? 'icePillarBreaks' : 'pillarBreak', { x: e.x });
+      out.play(world.map.look === 2 ? 'icePillarBreaks' : 'pillarBreak', { x: e.x });
       out.push(0.8, 1);
       break;
     case 'pillarWorn':
@@ -981,6 +981,16 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'candle':
       out.play(e.lit ? 'candleLit' : 'candleOut', { x: e.x });
       break;
+    case 'lantern':
+      out.play(e.now === 'low' ? 'lanternLow' : e.now === 'out' ? 'lanternOut' : 'lanternBack', { x: e.x });
+      break;
+    case 'gnaw':
+      out.play('shadowBites', { x: e.x });
+      break;
+    case 'dawn':
+      out.play('dawn', { x: e.x });
+      out.push(0.7, 0.5);
+      break;
     case 'wisp':
       out.play('wispFlies', { x: e.x });
       break;
@@ -1084,6 +1094,22 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play(e.broken ? 'crackOpen' : 'crackHit', { x: e.x });
       if (e.broken) out.push(0.6, 0.6);
       break;
+    case 'sleeper': {
+      const { shell, x } = e;
+      const pitch = shell === 'ash' ? 1.35 : 1;
+      if (e.phase === 'murmurs') out.play('sleeperMurmurs', { x, pitch: shell === 'ice' ? 1.5 : 1 });
+      else if (e.phase === 'stirs') {
+        out.play(shell === 'earth' ? 'earthStirs' : 'stoneStirs', { x, pitch });
+        if (shell === 'ice') out.play('iceCrack', { x, gain: 0.8 });
+        if (shell === 'roots') out.play('groundCracks', { x });
+      } else {
+        if (shell === 'ice') out.play('iceBurst', { x });
+        else if (shell === 'roots') out.play('rootsTorn', { x });
+        else out.play(shell === 'earth' ? 'earthOpens' : 'stoneBursts', { x, pitch });
+        out.push(0.45, 0.4);
+      }
+      break;
+    }
     case 'keepsake':
       out.play('keepsake', { x: e.x });
       break;
@@ -1095,7 +1121,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play(e.phase === 'start' ? 'barsUp' : 'gate', { gain: 0.9, delay: e.phase === 'won' ? 0.7 : 0 });
       if (e.phase === 'won')
         out.play(
-          world.realm?.ambushes.find((a) => a.spot.id === e.ambush)?.spot.seal ? 'sealBreak' : 'waveCleared',
+          world.realm?.ambushes.find((a) => a.spot.id === e.ambush)?.spot.heart ? 'sealBreak' : 'waveCleared',
         );
       break;
     case 'upgrade':

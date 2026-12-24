@@ -61,6 +61,8 @@ export const CHEST = { reach: 1.7, open: 0.7, potion: 0.35 } as const;
 export const CAMP = { reach: 2.3, safe: 9 } as const;
 export const LEVER = { reach: 1.6, time: 0.6 } as const;
 export const EXIT_REACH = 3;
+/** The door to the next level: half its width and depth, how close somebody has to stand, and the seconds it takes. */
+export const DOOR = { w: 2.3, d: 0.4, reach: 2.7, opens: 1.1 } as const;
 export const GATE = { w: 2, d: 0.35, reach: 2.6 } as const;
 export const CRACK = { w: 1.75, d: 0.6 } as const;
 export const KEEPSAKE = { reach: 1.5, health: 5 } as const;

@@ -68,6 +68,42 @@ export const DARK = {
   falls: 0.5,
 } as const;
 
+/**
+ * Halls that belong to the shadow. In them, and in every cloud, the lantern of the hero burns down. When it goes out,
+ * the shadow bites. Every light in the hall keeps it away, and when enough of them burn at the same time, it leaves
+ * this hall for good.
+ */
+export const SHADOW = {
+  /** Candles that have to burn at the same time. */
+  needs: (level: number): number => (level < 5 ? 3 : 4),
+  /** Shadowed halls in one level. */
+  halls: (level: number): number => (level < 3 ? 1 : level < 7 ? 2 : 3),
+  /** Metres between two candles of one hall, at least. */
+  apart: 7,
+  /** A candle in the shadow shines this far, and burns this long. Before it goes out it gets smaller. */
+  radius: 5.8,
+  least: 3.4,
+  lasts: 38,
+  /** Metres at the edge of a hall in which it gets dark. */
+  edge: 3,
+} as const;
+
+/** The lantern on the belt of the hero. */
+export const LANTERN = {
+  /** Seconds it burns in the dark, seconds to fill it elsewhere, and next to a light. */
+  burns: 17,
+  fills: 5,
+  light: 1.5,
+  /** Metres that it keeps the shadow away: full, and with the last bit of oil. */
+  reach: [4.5, 1.9],
+  /** From here on it flickers. */
+  low: 0.32,
+  /** Without light: seconds until the first bite, between two of them, and the share of all health that each takes. */
+  mercy: 1.1,
+  tick: 0.8,
+  bite: 0.05,
+} as const;
+
 /** A grave candle. A blow lights it. Darkness does not come near it, and the dead are weaker in its light. */
 export const CANDLE = {
   radius: 4.6,

@@ -835,12 +835,22 @@ export class Player {
     if (this.state === 'dead' || world.cheats.godMode) return;
     const share = reductionOf(this.stats, world.depth, this.health / this.maxHealth, 'fire');
     const dealt = Math.max(1, Math.round(amount * enemyDamageScale(world.layer, world.floor) * (1 - share)));
+    if (this.survives(world, dealt))
+      world.emit({ type: 'scorch', x: this.x, z: this.z, amount: dealt, from });
+  }
+
+  /** The shadow takes a share of all health. No armour helps against it, only light. */
+  gnaw(world: World, share: number): void {
+    if (this.state === 'dead' || world.cheats.godMode) return;
+    const amount = Math.max(1, Math.round(this.maxHealth * share));
+    if (this.survives(world, amount)) world.emit({ type: 'gnaw', x: this.x, z: this.z, amount });
+  }
+
+  /** Takes health without a blow. False if that was the end. */
+  private survives(world: World, dealt: number): boolean {
     this.health = dealt >= this.health && graceHolds(world, this) ? 1 : Math.max(0, this.health - dealt);
+    if (this.health > 0) return true;
     const { x, z, facing } = this;
-    if (this.health > 0) {
-      world.emit({ type: 'scorch', x, z, amount: dealt, from });
-      return;
-    }
     this.enter('dead');
     this.freeze = 0.16;
     world.emit({
@@ -852,6 +862,7 @@ export class Player {
       heavy: false,
       killed: true,
     });
+    return false;
   }
 
   /** Returns true if the attack connected. */

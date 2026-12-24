@@ -1,5 +1,6 @@
 import type { ChampionId } from '../../content/champions.ts';
 import type { Item } from '../../content/items/types.ts';
+import type { GameMap, Realm } from '../../content/map.ts';
 import type { Upgrade } from '../../content/realm.ts';
 import { type Attributes, noAttributes, type Worn } from '../items/stats.ts';
 import type { BossRecord } from './bossFight.ts';
@@ -15,6 +16,8 @@ export interface RunState {
   hard: boolean;
   /** 1 is the Old Mine. */
   layer: number;
+  /** 1 to 10. The last one belongs to the boss. */
+  level: number;
   /** Where the player stands, and the camp where they wake up. */
   x: number;
   z: number;
@@ -38,6 +41,12 @@ export interface RunState {
   ambushes: string[];
   /** Named enemies that were beaten. */
   champions: ChampionId[];
+  /** Groups whose strong one was beaten. */
+  guards: string[];
+  /** Those who came out of graves and statues and were beaten. */
+  risen: string[];
+  /** Halls that the shadow has left. */
+  freed: string[];
   places: string[];
   /** What happened with each boss, by its id. */
   bosses: Record<string, BossRecord>;
@@ -47,7 +56,7 @@ export interface RunState {
   finished: boolean;
   /** Enemies that are gone until the next rest: how many of each pack still live. */
   packs: Record<string, number[]>;
-  /** Explored squares of each layer, packed. */
+  /** Explored squares of each level, packed. */
   fogs: Record<string, string>;
   charLevel: number;
   xp: number;
@@ -57,19 +66,33 @@ export interface RunState {
   worn: Worn | null;
   bag: Item[];
   /** What lies on the ground somewhere. */
-  loot: { item: Item; x: number; z: number; layer: number }[];
+  loot: { item: Item; x: number; z: number; layer: number; level: number }[];
   /** Pieces since the last rare one, and kinds that were found. */
   dry: number;
   known: string[];
   trader: TraderState | null;
 }
 
-export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: number): RunState => ({
+/** Where a new hero stands: the beginning of a level. */
+export interface Threshold {
+  layer: number;
+  level: number;
+  map: Pick<GameMap, 'start'>;
+  realm: Pick<Realm, 'camps'>;
+}
+
+export const newRun = (
+  seed: number,
+  hard: boolean,
+  { layer, level, map, realm }: Threshold,
+  camp = realm.camps[0]?.id ?? '',
+): RunState => ({
   seed,
   hard,
-  layer: 1,
-  x,
-  z,
+  layer,
+  level,
+  x: map.start[0],
+  z: map.start[1],
   camp,
   health: 0,
   potions: 0,
@@ -87,6 +110,9 @@ export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: 
   keepsakes: [],
   ambushes: [],
   champions: [],
+  guards: [],
+  risen: [],
+  freed: [],
   places: [],
   bosses: {},
   entered: false,

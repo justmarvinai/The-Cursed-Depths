@@ -5,10 +5,25 @@ import { CHAMPIONS } from '../../src/content/champions.ts';
 import { CORRUPTED, ENEMIES, type EnemyKind, MIN_WARNING } from '../../src/content/enemies.ts';
 import { WORN_SLOTS } from '../../src/content/items/types.ts';
 import type { GameMap } from '../../src/content/map.ts';
-import { BOND, CANDLE, DREAD, PARRY, RIFT, SHARDS, STALK, VOID, WELL, WISP } from '../../src/content/tomb.ts';
+import {
+  BOND,
+  CANDLE,
+  DREAD,
+  LANTERN,
+  PARRY,
+  RIFT,
+  SHADOW,
+  SHARDS,
+  STALK,
+  VOID,
+  WELL,
+  WISP,
+} from '../../src/content/tomb.ts';
 import { TOMB_ENEMIES } from '../../src/content/tombEnemies.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy, SpawnOptions } from '../../src/sim/entities/enemy.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
+import { newRun } from '../../src/sim/realm/state.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
 import { press, run } from './helpers.ts';
@@ -279,6 +294,132 @@ describe('traps of the tomb', () => {
     // The blow was still going on.
     run(w, CANDLE.lasts + 1);
     expect(w.gloom.candles[0].lit).toBe(false);
+  });
+});
+
+describe('the shadow and the lantern', () => {
+  /** The same hall, but the shadow owns its eastern half. Four candles stand there, and three are enough. */
+  const taken: GameMap = {
+    ...map,
+    traps: {
+      candles: [
+        [4, 8],
+        [18, 8],
+        [18, -9],
+        [4, -9],
+      ],
+      shadows: [{ id: 'hall', area: [0, -14, 24, 14], needs: 3 }],
+    },
+  };
+  const hall = new RoomField(taken);
+  const dark = (x = 11, z = 0): World => {
+    const w = new World(3, taken, hall);
+    w.waves.enabled = false;
+    w.player.place(x, z);
+    return w;
+  };
+  const light = (w: World, i: number): void => w.gloom.light(w, w.gloom.candles[i]);
+
+  it('burns down in the dark, warns twice, and then the shadow bites', () => {
+    const w = dark();
+    const { gloom, player: p } = w;
+    const events = run(w, LANTERN.burns - 0.3);
+    expect(p.health).toBe(p.maxHealth);
+    expect(gloom.oil).toBeLessThan(0.05);
+    expect(of(events, 'lantern').map((e) => e.now)).toEqual(['low']);
+    const out = run(w, 0.6);
+    expect(of(out, 'lantern').map((e) => e.now)).toEqual(['out']);
+    expect(p.health).toBe(p.maxHealth);
+    const bites = of(run(w, LANTERN.mercy + LANTERN.tick * 2), 'gnaw');
+    expect(bites.length).toBe(3);
+    expect(bites[0].amount).toBe(Math.round(p.maxHealth * LANTERN.bite));
+    expect(p.health).toBe(p.maxHealth - 3 * bites[0].amount);
+  });
+
+  it('keeps burning everywhere else, and next to a light it is full at once', () => {
+    const w = dark();
+    w.gloom.oil = 0.1;
+    w.player.place(-12, 0);
+    run(w, 1);
+    expect(w.gloom.oil).toBeCloseTo(0.1 + 1 / LANTERN.fills, 1);
+    w.gloom.oil = 0;
+    light(w, 0);
+    w.player.place(4, 6);
+    const events = run(w, LANTERN.light + 0.1);
+    expect(of(events, 'lantern').map((e) => e.now)).toEqual(['back']);
+    expect(w.gloom.oil).toBe(1);
+  });
+
+  it('really kills whoever stays without light', () => {
+    const w = dark();
+    w.gloom.oil = 0;
+    run(w, 3);
+    expect(w.player.health).toBeLessThan(w.player.maxHealth);
+    run(w, LANTERN.tick / LANTERN.bite + 3);
+    expect(w.player.state).toBe('dead');
+  });
+
+  it('a candle there shines wide, burns for a while and gets smaller before it goes out', () => {
+    const w = dark(-12);
+    light(w, 0);
+    const [c] = w.gloom.candles;
+    expect(c.radius).toBe(SHADOW.radius);
+    run(w, SHADOW.lasts - 4);
+    expect(c.lit).toBe(true);
+    expect(c.radius).toBeLessThan(SHADOW.radius * 0.75);
+    const events = run(w, 5);
+    expect(of(events, 'candle').map((e) => e.lit)).toEqual([false]);
+  });
+
+  it('leaves the hall for good when enough candles burn at the same time', () => {
+    const w = dark(-12);
+    light(w, 0);
+    light(w, 1);
+    expect(w.gloom.darkAt(11, 0)).toBe(1);
+    // Too slow: the first one has gone out before the third one burns.
+    run(w, SHADOW.lasts + 1);
+    light(w, 2);
+    expect(w.gloom.halls[0].free).toBeNull();
+    light(w, 0);
+    light(w, 1);
+    expect(of(w.drainEvents(), 'dawn')).toHaveLength(1);
+    expect(w.gloom.darkAt(11, 0)).toBe(0);
+    // The fourth one burns as well, and none of them ever goes out again.
+    run(w, SHADOW.lasts * 2);
+    expect(w.gloom.candles.every((c) => c.lit)).toBe(true);
+    w.player.place(11, 0);
+    run(w, LANTERN.burns + 5);
+    expect(w.player.health).toBe(w.player.maxHealth);
+  });
+
+  it('is in most levels of the tomb, never around a fire, and always with enough candles', () => {
+    let halls = 0;
+    for (let n = 1; n < 10; n++) {
+      const { map: m, realm } = openLevel(1, 5, n);
+      for (const { area, needs } of m.traps?.shadows ?? []) {
+        const inside = (x: number, z: number): boolean =>
+          x > area[0] && x < area[2] && z > area[1] && z < area[3];
+        halls++;
+        expect((m.traps?.candles ?? []).filter(([x, z]) => inside(x, z)).length).toBeGreaterThanOrEqual(
+          needs,
+        );
+        for (const t of [...realm.camps, ...realm.traders, ...realm.ambushes])
+          expect(inside(t.x, t.z)).toBe(false);
+        expect(inside(...m.start)).toBe(false);
+      }
+    }
+    expect(halls).toBeGreaterThan(11);
+  });
+
+  it('is remembered', () => {
+    const to = openLevel(1, 5, 4);
+    const w = new World(1, to.map, to.field, newRun(1, false, to));
+    const [first] = w.gloom.halls;
+    for (const c of first.candles) w.gloom.light(w, c);
+    const saved = w.realm?.snapshot(w);
+    expect(saved?.freed).toEqual([first.id]);
+    const again = new World(1, to.map, to.field, saved);
+    expect(again.gloom.halls.map((h) => h.free !== null)).toEqual(w.gloom.halls.map((h) => h === first));
   });
 });
 

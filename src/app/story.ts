@@ -2,6 +2,7 @@ import type { VillagerId } from '../content/map.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import { depthOfCamp, keepsakesOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 
@@ -20,9 +21,12 @@ export function speech(who: VillagerId, line: number, fame: Fame): { text: strin
   return { text: lines[Math.min(line, last)], more: line < last };
 }
 
+/** Fires of the handmade places have a name. The others are called after the level they burn in. */
+export const campName = (camp: string): string => TEXT.camps[camp] ?? TEXT.threshold(depthOfCamp(camp).level);
+
 /** What the game has to do after an event, beyond showing a message. */
 export type Consequence =
-  'camp' | 'trader' | 'found' | 'descend' | 'save' | 'victory' | 'triumph' | 'peace' | null;
+  'camp' | 'trader' | 'found' | 'descend' | 'ascend' | 'save' | 'victory' | 'triumph' | 'peace' | null;
 
 /** Turns what happens in the open world into words for the player. */
 export function tell(e: SimEvent, world: World): Consequence {
@@ -45,7 +49,7 @@ export function tell(e: SimEvent, world: World): Consequence {
     case 'sold':
       return 'save';
     case 'travel':
-      announce(TEXT.camps[e.camp] ?? '', 'place', TEXT.places[realm.place.id] ?? '');
+      announce(campName(e.camp), 'place', TEXT.places[realm.place.id] ?? '');
       return 'save';
     case 'chest':
       return 'save';
@@ -53,22 +57,40 @@ export function tell(e: SimEvent, world: World): Consequence {
       hint(TEXT.gateOpen);
       return 'save';
     case 'sealed':
-      hint(e.boss ? TEXT.guarded : TEXT.sealed(e.left));
+      hint(e.boss ? TEXT.guarded : TEXT.sealed);
       return null;
-    case 'locked':
-      hint(realm.near?.use === 'camp' ? TEXT.locked.camp : TEXT.locked.chest);
+    case 'locked': {
+      const use = realm.near?.use;
+      hint(use === 'camp' ? TEXT.locked.camp : use === 'chest' ? TEXT.locked.chest : TEXT.locked.door);
       return null;
+    }
+    case 'shut':
+      hint(TEXT.doorShut(e.keepsake, e.foes));
+      return null;
+    case 'ready':
+      hint(TEXT.doorReady);
+      return 'save';
+    case 'door':
+      return 'save';
+    case 'foe':
+      hint(TEXT.strongLeft(e.left));
+      return 'save';
     case 'crack':
       if (!e.broken) hint(TEXT.crack);
       return e.broken ? 'save' : null;
-    case 'keepsake':
-      useUi.getState().set({ found: { id: e.keepsake, count: e.found, all: realm.keepsakes.length } });
+    case 'keepsake': {
+      const all = keepsakesOf(realm.layer);
+      const count = realm.found.filter((k) => all.includes(k)).length;
+      useUi.getState().set({ found: { id: e.keepsake, count, all: all.length } });
       return 'found';
+    }
+    case 'dawn':
+      announce(TEXT.dawn, 'cleared', TEXT.dawnSub);
+      return null;
     case 'ambush': {
       if (e.phase === 'start') announce(TEXT.ambush, 'danger');
       if (e.phase !== 'won') return null;
-      const seal = realm.ambushes.find((a) => a.spot.id === e.ambush)?.spot.seal ?? false;
-      announce(TEXT.ambushWon, 'cleared', seal ? TEXT.sealBroken(realm.sealsLeft) : '');
+      announce(TEXT.ambushWon, 'cleared');
       return 'victory';
     }
     case 'boss': {
@@ -101,7 +123,8 @@ export function tell(e: SimEvent, world: World): Consequence {
       useUi.getState().set({ found: { id: e.boss, count: 1, all: 4 } });
       return 'found';
     case 'descend':
-      return 'descend';
+    case 'ascend':
+      return e.type;
     case 'peace':
       return 'peace';
     case 'upgrade': {

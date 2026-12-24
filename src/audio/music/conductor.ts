@@ -112,7 +112,7 @@ export class Conductor {
     }
     if (this.awe > 0) return SILENCE;
     this.fight = world.fighting ? CALM_AFTER : Math.max(0, this.fight - dt);
-    const { calm, combat } = LAYERS[Math.min(LAYERS.length, world.map.layer ?? 1) - 1];
+    const { calm, combat } = LAYERS[Math.min(LAYERS.length, world.map.look ?? 1) - 1];
     return this.fight > 0 ? combat : calm;
   }
 }

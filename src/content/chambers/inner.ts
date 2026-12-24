@@ -1,11 +1,9 @@
-import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
+import { across, box, bridge, gateFrame, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 
 /** Grey, flat and quiet. Whatever runs here leaves no sound, only tracks. */
 const ashFields: PlacePlan = {
   id: 'ash-fields',
   depth: 6,
-  x: 150,
-  z: 66,
   mood: { sky: 0xb8a096, ground: 0x6a4030, light: 0.6, mist: 1.7 },
   water: 1,
   stone: 0xc6bfba,
@@ -75,7 +73,7 @@ const ashFields: PlacePlan = {
       waves: [11, 11, 15],
       kinds: ['ashHound', 'magmaTick', 'fireDemon', 'lavaGolem', 'cinderPriest'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -84,8 +82,6 @@ const ashFields: PlacePlan = {
 const chapel: PlacePlan = {
   id: 'cinder-chapel',
   depth: 7,
-  x: 210,
-  z: 22,
   mood: { sky: 0xa87066, ground: 0xa43a0c, light: 0.52, mist: 1.1 },
   water: 0.6,
   stone: 0xb6a6a2,
@@ -169,8 +165,6 @@ const chapel: PlacePlan = {
 const causeway: PlacePlan = {
   id: 'broken-causeway',
   depth: 8,
-  x: 210,
-  z: 66,
   mood: { sky: 0xd07850, ground: 0xc04812, light: 0.52, mist: 1.2 },
   water: 0.35,
   stone: 0xbcaca4,
@@ -191,6 +185,8 @@ const causeway: PlacePlan = {
     // Two islands
     pillar(-11.4, -0.6, 2.7, 2.3),
     pillar(10, -0.8, 2.4, 2),
+    // Only one of them can be reached on dry feet
+    bridge(1.45, [10, -0.8], [18, -1.6]),
   ],
   slabs: [
     [-3.9, 0.4],
@@ -247,8 +243,6 @@ const causeway: PlacePlan = {
 const slagWorks: PlacePlan = {
   id: 'slag-works',
   depth: 9,
-  x: 210,
-  z: 110,
   mood: { sky: 0xbc6e54, ground: 0xb84210, light: 0.52, mist: 1.1 },
   water: 0.45,
   stone: 0xb4a49e,
@@ -274,6 +268,7 @@ const slagWorks: PlacePlan = {
     way(1.2, [3, -12], [3, -4.6]),
     way(1.2, [-13, 11], [-9.6, 6.4], [-9, 3.6]),
     way(1.15, [17.6, -13], [22.4, -7.4], [28.4, -4.8]),
+    bridge(1.4, [19.4, -6.2], [24.6, -10]),
     oval(11.4, 9, 2.6, 1.4),
   ],
   jets: [
@@ -329,7 +324,6 @@ const slagWorks: PlacePlan = {
     { id: 'chest-slag-south', x: 15, z: 15.4, turn: 60 },
   ],
   keepsakes: [{ id: 'keep-key', x: 24.6, z: 10.4 }],
-  gates: [{ id: 'gate-hearth', x: -14.9, z: -11.7, turn: 0, seals: ['seal-river', 'seal-ash', 'seal-slag'] }],
   ambushes: [
     {
       id: 'seal-slag',
@@ -352,7 +346,7 @@ const slagWorks: PlacePlan = {
       waves: [10, 11, 14],
       kinds: ['lavaGolem', 'cinderPriest', 'salamander', 'fireDemon', 'ashHound'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };

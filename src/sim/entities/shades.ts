@@ -194,7 +194,7 @@ export function plunge(world: World, e: Enemy): void {
 }
 
 /** Does the curse move somebody from another layer? */
-export const isCorrupt = (layer: number, kind: Enemy['def']['kind']): boolean => layer === 5 && !isTomb(kind);
+export const isCorrupt = (look: number, kind: Enemy['def']['kind']): boolean => look === 5 && !isTomb(kind);
 
 /** The body falls, the curse does not. */
 export function release(world: World, e: Enemy): void {

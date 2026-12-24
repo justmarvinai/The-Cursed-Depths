@@ -572,7 +572,7 @@ const gem = (): Shape =>
     0.14,
   );
 
-/** One of the three seals of the last gate: a bound crystal on a chain. The origin is its middle. */
+/** Hangs in front of a door, one for each strong enemy: a bound crystal on a chain. The origin is its middle. */
 function sealGem(): Sculpt {
   const s = new Sculptor();
   s.layer(vary(M.crystal, { glow: 2.4 }), { relief: rough(9, 0.012), reliefMax: 0.012 }).add(gem());

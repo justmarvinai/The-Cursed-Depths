@@ -84,7 +84,7 @@ test('the Foreman: his bar, his music, the seal, and the records afterwards', as
   await page.evaluate(async () => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
-    await cd.begin();
+    await cd.begin(false, 7, 1, 10);
     const [foreman] = cd.game.world.realm?.bosses ?? [];
     await cd.go(foreman.spot.x, foreman.spot.z + 6);
   });

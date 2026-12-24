@@ -19,8 +19,6 @@ const CANDLES = [22, 68, 112, 158, 202, 248, 292, 338].map((a) => around(a, 10.7
 export const burialChamber: PlacePlan = {
   id: 'burial-chamber',
   depth: 10,
-  x: 150,
-  z: 66,
   mood: { sky: 0xa490cc, ground: 0x3a2650, light: 0.6, mist: 0.9 },
   water: 0.08,
   stone: 0xc4bccc,

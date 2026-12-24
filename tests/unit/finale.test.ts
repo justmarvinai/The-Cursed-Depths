@@ -9,12 +9,13 @@ import {
   NINE,
   PARTS,
   type PartId,
+  partAt,
   RETURN,
   type Walk,
 } from '../../src/content/village/finale.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
-import { openLayer } from '../../src/sim/realm/layers.ts';
+import { openPlace } from '../../src/sim/realm/layers.ts';
 import type { RoomField } from '../../src/sim/room/field.ts';
 import { openAshfold } from '../../src/sim/village/ashfold.ts';
 import { World } from '../../src/sim/world.ts';
@@ -72,11 +73,12 @@ describe('the end of the story', () => {
       });
     };
     for (const w of FINALE.village.walks) inside(field, w, (z) => z < -6);
-    const tomb = openLayer(5).field;
+    const tomb = openPlace(5, 10);
+    const hall = partAt('tomb', tomb.middle);
     // The door of the chamber is closed until the last seal lies.
-    for (const w of FINALE.tomb.walks) inside(tomb, w, (z) => z > 76);
-    const mine = openLayer(1).field;
-    for (const w of FINALE.mine.walks) inside(mine, w, () => false);
+    for (const w of hall.walks) inside(tomb.field, w, (z) => z > tomb.middle[1] + 10);
+    const mine = openPlace(1, 9);
+    for (const w of partAt('mine', mine.middle).walks) inside(mine.field, w, () => false);
   });
 
   it('gets light, and somebody comes out alive', () => {
@@ -111,7 +113,7 @@ describe('the end of the story', () => {
     scene.skip();
     for (let i = 0; i < 60 && !scene.done; i++) scene.step(w, DT);
     expect(scene.done && scene.skipped).toBe(true);
-    const after = new Finale('village', true);
+    const after = new Finale('village', [0, 0], true);
     after.rest(w);
     expect(after.done).toBe(true);
     expect(after.dawn).toBe(1);
@@ -134,7 +136,7 @@ describe('what people say about it', () => {
 
   it('every seal has its own words, and the end of the fight begins the end of the story', () => {
     expect(new Set(TEXT.ritual.set).size).toBe(4);
-    const { map: tomb, field: floor } = openLayer(5);
+    const { map: tomb, field: floor } = openPlace(5, 10);
     const w = new World(5, tomb, floor);
     expect(tell({ type: 'peace' }, w)).toBe('peace');
   });

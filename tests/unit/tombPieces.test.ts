@@ -9,7 +9,7 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import { equip } from '../../src/sim/items/actions.ts';
 import { hitOf } from '../../src/sim/items/stats.ts';
-import { openOldMine } from '../../src/sim/realm/oldMine.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
 import { memory, press, run, wearing } from './helpers.ts';
@@ -221,7 +221,7 @@ describe('Gravedigger’s Pick', () => {
   });
 
   it('counts a group when its last member has fallen, and the saved game remembers it', () => {
-    const { map: mine, field: ground } = openOldMine();
+    const { map: mine, field: ground } = openLevel(3, 1, 9);
     const w = new World(3, mine, ground);
     const { player: p, realm } = w;
     const pack = realm?.packs.find((o) => o.spot.id === 'crystal-west');

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import { CHEST, LEVER } from '../../content/realm.ts';
+import { CHEST, DOOR, LEVER } from '../../content/realm.ts';
+import { HIDINGS, SLEEPER } from '../../content/sleepers.ts';
 import { clamp, smoothstep } from '../../shared/math.ts';
 import type { Realm } from '../../sim/realm/realm.ts';
+import type { Sleeper } from '../../sim/realm/sleepers.ts';
 import type { World } from '../../sim/world.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
@@ -49,6 +51,11 @@ const KEEPSAKE_MODEL: Readonly<Record<string, string>> = {
   'keep-key': 'lavaKeepKey',
 };
 
+/** Where the wings of a door hang, how far they swing, and where its crystals and its light are. */
+const WINGS = { x: 1.74, swing: 1.95 } as const;
+const SEALS = { y: 2.05, z: 0.62, gap: 0.62 } as const;
+const SOCKET = { y: 3.2, z: 0.56 } as const;
+
 interface Door {
   mesh: THREE.Mesh;
   /** 0 closed, 1 gone. */
@@ -68,8 +75,13 @@ export class RealmView {
   private treasures: THREE.Mesh[] = [];
   private arms: (THREE.Mesh | null)[] = [];
   private gates: Door[] = [];
-  private gems: THREE.Mesh[] = [];
+  private wings: THREE.Mesh[] = [];
+  /** One crystal for each strong enemy that is still alive, and the light of the keepsake. */
+  private seals: THREE.Mesh[] = [];
+  private sun: THREE.Mesh | null = null;
   private stones: THREE.Mesh[] = [];
+  /** Graves and statues with somebody in them, and what is left of them. */
+  private shells: { whole: THREE.Mesh; broken: THREE.Mesh | null }[] = [];
   private memories: THREE.Mesh[] = [];
   private hearts: (THREE.Mesh | null)[] = [];
   private bars: Door[][] = [];
@@ -128,21 +140,23 @@ export class RealmView {
     this.arms = realm.gates.map(({ spot: { lever } }) =>
       lever ? this.add('leverArm', lever[0], 0.42, lever[1], lever[2]) : null,
     );
-    this.gems = [];
     this.gates = realm.gates.map(({ spot, done }) => {
-      if (spot.seals)
-        spot.seals.forEach((_, i, all) => {
-          const side = i - (all.length - 1) / 2;
-          this.gems.push(
-            this.add('sealGem', spot.x + side * 1.06, 2.1 - Math.abs(side) * 0.18, spot.z + 0.34),
-          );
-        });
       return {
-        mesh: this.add(spot.seals || spot.boss ? 'gate' : 'bars', spot.x, 0, spot.z, spot.turn),
+        mesh: this.add(spot.boss ? 'gate' : 'bars', spot.x, 0, spot.z, spot.turn),
         open: done ? 1 : 0,
       };
     });
+    this.hang(realm);
     this.stones = realm.cracks.map(({ spot }) => this.add('rubble', spot.x, 0, spot.z, spot.turn));
+    this.shells = realm.sleepers.map(({ spot: s }) => {
+      const hiding = HIDINGS[s.model];
+      return {
+        whole: this.add(s.model, s.x, 0, s.z, s.turn, s.scale),
+        broken: hiding?.leaves
+          ? this.add(hiding.leaves, s.x, 0, s.z, s.turn, s.scale * (hiding.rest ?? 1))
+          : null,
+      };
+    });
     this.memories = realm.keepsakes.map(({ spot }) =>
       this.add(KEEPSAKE_MODEL[spot.id] ?? 'keepLamp', spot.x, 0.34, spot.z, 12),
     );
@@ -150,8 +164,43 @@ export class RealmView {
       spot.bars.map(([x, z, turn]) => ({ mesh: this.add('bars', x, 0, z, turn), open: 1 })),
     );
     this.hearts = realm.ambushes.map(({ spot }) =>
-      spot.seal ? this.add('sealHeart', spot.x, HEART_HEIGHT, spot.z, 0, 1.5) : null,
+      spot.heart ? this.add('sealHeart', spot.x, HEART_HEIGHT, spot.z, 0, 1.5) : null,
     );
+  }
+
+  /** The door to the next level, and the one behind the hero, which nobody sees open. */
+  private hang(realm: Realm): void {
+    const { back } = realm.data;
+    const pair = ({ x, z }: { x: number; z: number }): THREE.Mesh[] => [
+      this.add('doorLeaf', x - WINGS.x, 0, z),
+      this.add('doorLeaf', x + WINGS.x, 0, z, 180),
+    ];
+    if (back) pair(back);
+    this.wings = [];
+    this.seals = [];
+    this.sun = null;
+    const { door, goals } = realm;
+    if (!door) return;
+    const { x, z } = door.spot;
+    this.wings = pair(door.spot);
+    for (let i = 0; i < goals.foes; i++) {
+      const side = i - (goals.foes - 1) / 2;
+      this.seals.push(this.add('sealGem', x + side * SEALS.gap, SEALS.y - Math.abs(side) * 0.1, z + SEALS.z));
+    }
+    this.sun = this.add('doorLight', x, SOCKET.y, z + SOCKET.z);
+  }
+
+  private swing({ door, goals }: Realm): void {
+    if (!door) return;
+    const open = door.done ? smoothstep(0.15, DOOR.opens, door.since) * WINGS.swing : 0;
+    const [left, right] = this.wings;
+    left.rotation.y = open;
+    right.rotation.y = Math.PI - open;
+    this.seals.forEach((gem, i) => {
+      gem.visible = i >= goals.beaten;
+      gem.rotation.z = Math.sin(this.time * 0.9 + i * 2) * 0.05;
+    });
+    if (this.sun) this.sun.visible = goals.keepsake !== false;
   }
 
   update(world: World, dt: number): void {
@@ -179,17 +228,15 @@ export class RealmView {
       const door = this.gates[i];
       const arm = this.arms[i];
       if (arm) arm.rotation.x = -0.62 + 1.24 * (g.done ? smoothstep(0, LEVER.time, g.since) : 0);
-      const speed = g.spot.seals || g.spot.boss ? 0.42 : 1.1;
+      const speed = g.spot.boss ? 0.42 : 1.1;
       this.move(door, g.done && g.since > (arm ? LEVER.time * 0.8 : 0) ? 1 : 0, speed, dt, g.since > 60);
     });
-    const { seals } = realm.gates.find((g) => g.spot.seals)?.spot ?? {};
-    seals?.forEach((id, i) => {
-      const gem = this.gems[i];
-      gem.visible = realm.ambushes.some((a) => a.spot.id === id && a.phase !== 'won');
-      gem.rotation.z = Math.sin(this.time * 0.9 + i * 2) * 0.05;
-    });
+    this.swing(realm);
     realm.cracks.forEach((c, i) => {
       this.stones[i].visible = !c.done;
+    });
+    realm.sleepers.forEach((s, i) => {
+      this.shake(s, this.shells[i]);
     });
     realm.keepsakes.forEach((k, i) => {
       // Still there while the player reads about it.
@@ -206,6 +253,23 @@ export class RealmView {
         groundHeight(a.spot.x, a.spot.z) + HEART_HEIGHT + Math.sin(this.time * 1.4 * Math.sqrt(wild)) * 0.07;
     });
     this.showCoins(realm);
+  }
+
+  /** Trembles more and more, until there is nothing left to tremble. */
+  private shake(s: Sleeper, { whole, broken }: { whole: THREE.Mesh; broken: THREE.Mesh | null }): void {
+    const open = s.phase === 'open';
+    whole.visible = !open;
+    if (broken) broken.visible = open;
+    if (open) return;
+    const { spot } = s;
+    const k = s.phase === 'stirs' ? 0.25 + 0.75 * clamp(s.t / SLEEPER.warns, 0, 1) : 0;
+    const flat = s.shell === 'earth';
+    whole.position.x = spot.x + Math.sin(this.time * 61) * 0.03 * k;
+    whole.position.z = spot.z + Math.sin(this.time * 53 + 1) * 0.03 * k;
+    whole.position.y =
+      groundHeight(spot.x, spot.z) + (flat ? Math.abs(Math.sin(this.time * 21)) * 0.09 * k : 0);
+    whole.rotation.z = Math.sin(this.time * 47) * (flat ? 0.02 : 0.04) * k;
+    whole.rotation.x = Math.sin(this.time * 41 + 2) * 0.03 * k;
   }
 
   private move(door: Door, goal: number, speed: number, dt: number, now: boolean): void {

@@ -1,12 +1,13 @@
 import { Bot } from '../../src/app/bot.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
+import { levelsOf } from '../../src/sim/realm/layers.ts';
 import type { RunState } from '../../src/sim/realm/state.ts';
 import { STEP } from '../../src/sim/world.ts';
 import { heroAt, load } from './heroes.ts';
 import { Style, type StyleName } from './styles.ts';
 
 /**
- * How hard is the boss? Travellers collect their equipment in the mine, then fight him again and again.
+ * How hard is the boss? Travellers collect their equipment in all levels above, then fight him again and again.
  * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [layer] [new]
  */
 const skills = (process.argv[2] ?? '0.2,0.5,0.8').split(',').map(Number);
@@ -67,7 +68,10 @@ function fight(name: string, run: RunState, skill: number, seed: number): Result
 
 const list = STYLES.flatMap((name) => [1, 2].map((seed) => [name, seed] as const))
   .filter(([name, seed]) => !only || new RegExp(only).test(`${name}/${seed}`))
-  .map(([name, seed]) => [`${name}/${seed}`, heroAt(name, seed, layer, process.argv[5] === 'new')] as const);
+  .map(
+    ([name, seed]) =>
+      [`${name}/${seed}`, heroAt(name, seed, layer, levelsOf(layer), process.argv[5] === 'new')] as const,
+  );
 for (const skill of skills) {
   const hits: Record<string, number[]> = {};
   let won = 0;

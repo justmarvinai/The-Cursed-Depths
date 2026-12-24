@@ -115,6 +115,8 @@ export const LESSON_TEXT = {
   held: 'Roots hold you. Strike them, or press again and again to tear them off.',
   seeds: 'Step on the seeds before they hatch.',
   candle: 'Strike a candle to light it. The dark keeps away from it, and the dead are weaker in its light.',
+  shadow:
+    'The shadow eats the light of your lantern. Without light it bites. Light enough candles, and it leaves this hall for good.',
   dread: 'A shadow lies on you: the next heavy blow hurts much more. Candlelight takes it away.',
   void: 'Blows can carry you over the edge. You do not die down there, but it costs health.',
   echoes: 'You cannot reach it up there. Strike its echoes while they stand.',

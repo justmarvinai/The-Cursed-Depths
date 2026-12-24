@@ -4,8 +4,6 @@ import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from '../wo
 const whiteWeb: PlacePlan = {
   id: 'white-web',
   depth: 6,
-  x: 30,
-  z: 110,
   mood: { sky: 0x8a9cc4, ground: 0x3e5878, light: 0.62, mist: 1.5 },
   water: 0.45,
   stone: 0xc6cad8,
@@ -66,7 +64,6 @@ const whiteWeb: PlacePlan = {
     { id: 'chest-web-south', x: 19.4, z: 16, turn: -60 },
   ],
   keepsakes: [{ id: 'keep-goggles', x: 8.4, z: 16.2 }],
-  gates: [{ id: 'gate-web', x: -5, z: -16.9, turn: 0, lever: [-3.5, -21.4, -30] }],
   ambushes: [
     {
       id: 'seal-web',
@@ -89,7 +86,7 @@ const whiteWeb: PlacePlan = {
       waves: [9, 10, 14],
       kinds: ['frostSpider', 'frostling', 'frozenMiner', 'frostWraith'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -98,8 +95,6 @@ const whiteWeb: PlacePlan = {
 const frozenShift: PlacePlan = {
   id: 'frozen-shift',
   depth: 7,
-  x: 90,
-  z: 66,
   mood: { sky: 0x7aa4d6, ground: 0x2c6590, light: 0.65, mist: 1.1 },
   water: 0.5,
   stone: 0xbccad8,
@@ -183,8 +178,6 @@ const frozenShift: PlacePlan = {
 const breathingHall: PlacePlan = {
   id: 'breathing-hall',
   depth: 8,
-  x: 30,
-  z: 66,
   mood: { sky: 0x7eaede, ground: 0x327098, light: 0.63, mist: 1.9 },
   water: 0.35,
   stone: 0xbad2e2,
@@ -269,7 +262,7 @@ const breathingHall: PlacePlan = {
       waves: [11, 12, 17],
       kinds: ['frostWraith', 'iceGolem', 'frozenMiner', 'iceHunter', 'frostling'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -278,8 +271,6 @@ const breathingHall: PlacePlan = {
 const blueQuarry: PlacePlan = {
   id: 'blue-quarry',
   depth: 9,
-  x: 90,
-  z: 22,
   mood: { sky: 0x5c96dc, ground: 0x1f5f9c, light: 0.63, mist: 1.1 },
   water: 0.25,
   stone: 0x9cc2e8,
@@ -362,9 +353,6 @@ const blueQuarry: PlacePlan = {
     { id: 'chest-quarry-south', x: 9.6, z: 8.6, turn: 180 },
   ],
   keepsakes: [{ id: 'keep-portrait', x: 16.6, z: 14.4 }],
-  gates: [
-    { id: 'gate-warden', x: -14.9, z: -11.7, turn: 0, seals: ['seal-lake', 'seal-web', 'seal-breath'] },
-  ],
   cracks: [{ id: 'crack-quarry', x: -12.4, z: 9, turn: across(-5, 4) }],
 };
 

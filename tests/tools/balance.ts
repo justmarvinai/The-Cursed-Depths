@@ -1,64 +1,73 @@
 import { WORN_SLOTS } from '../../src/content/items/types.ts';
-import { UPGRADES } from '../../src/content/realm.ts';
 import { reductionOf, strengthOf } from '../../src/sim/items/stats.ts';
-import { arrival } from './heroes.ts';
-import { ROUTES, Traveller } from './journey.ts';
-import { Style, type StyleName, TASTES } from './styles.ts';
+import { walk } from './heroes.ts';
+import { type StyleName, TASTES } from './styles.ts';
 
 /**
  * Automatic players walk through a layer and report how hard it is.
- * node tests/tools/balance.ts [skill] [seed] [style] [short|long] [layer]
+ * node tests/tools/balance.ts [skill] [seed] [style] [short|long] [layer] [last level]
  */
 const skill = Number(process.argv[2] ?? 0.85);
 const seed = Number(process.argv[3] ?? 1);
-const wanted = process.argv[4] ?? 'sword';
-if (!(wanted in TASTES)) throw new Error(`styles: ${Object.keys(TASTES).join(', ')}`);
-const style = new Style(wanted as StyleName);
-const short = process.argv[5] === 'short';
+const name = process.argv[4] ?? 'sword';
+if (!(name in TASTES)) throw new Error(`styles: ${Object.keys(TASTES).join(', ')}`);
+const long = process.argv[5] === 'long';
 const layer = Number(process.argv[6] ?? 1);
-const world = arrival(wanted as StyleName, seed, layer);
-const began = world.time;
-const fallen = world.realm?.deaths ?? 0;
-const t = new Traveller(world, skill, seed, style);
-const { realm } = world;
-if (!realm) throw new Error('no realm');
+const to = Number(process.argv[7] ?? 10);
+
 let hurt = 0;
 let drunk = 0;
 let low = 1;
+let time = 0;
+let deaths = 0;
+let kills = 0;
+let fallen = 0;
+let gold = 0;
 const found: Record<string, number> = {};
-t.onStep = (w) => {
-  low = Math.min(low, w.player.health / w.player.maxHealth);
-  for (const e of w.peekEvents()) {
-    if (e.type === 'playerHurt') hurt += e.amount;
-    if (e.type === 'drink') drunk++;
-    if (e.type === 'lootTaken') found[e.item.rarity] = (found[e.item.rarity] ?? 0) + 1;
-  }
-};
-let deepest = 1;
-for (const goal of ROUTES[layer - 1]) {
-  hurt = drunk = 0;
-  low = 1;
-  const leg = t.visit(goal, 1500);
-  deepest = Math.min(deepest, low);
-  if (goal.startsWith('camp'))
-    for (let more = true; more; ) {
-      more = false;
-      for (const u of Object.keys(UPGRADES) as (keyof typeof UPGRADES)[])
-        if (realm.buy(world, u)) more = true;
-    }
-  // The trader is somewhere near. Rich travellers look for him.
-  const bought = world.player.gold > 150 ? style.shop(world) : [];
-  if (short) continue;
-  const s = world.player.stats;
-  console.log(
-    `${goal.padEnd(22)} ${leg.deaths} deaths  ${leg.time.toFixed(0).padStart(4)} s  hurt ${hurt.toFixed(0).padStart(3)}  lowest ${(low * 100).toFixed(0).padStart(3)} %  drinks ${drunk}  gold ${leg.gold}  level ${world.player.growth.charLevel}  ${s.weapon.id} ${s.hit.toFixed(0)}, ${strengthOf(s).toFixed(0)}/s  health ${s.maxHealth}  holds ${(reductionOf(s, world.depth) * 100).toFixed(0)} %${bought.length > 0 ? `  bought ${bought.join(', ')}` : ''}`,
-  );
-}
+const world = walk({
+  name: name as StyleName,
+  seed,
+  skill,
+  layer,
+  to,
+  enter(w, t) {
+    hurt = drunk = 0;
+    low = 1;
+    fallen = w.realm?.deaths ?? 0;
+    gold = w.player.gold;
+    let had = gold;
+    t.onStep = () => {
+      low = Math.min(low, w.player.health / w.player.maxHealth);
+      for (const e of w.peekEvents()) {
+        if (e.type === 'playerHurt') hurt += e.amount;
+        if (e.type === 'drink') drunk++;
+        if (e.type === 'lootTaken') found[e.item.rarity] = (found[e.item.rarity] ?? 0) + 1;
+      }
+      if (w.player.gold > had) gold += w.player.gold - had;
+      had = w.player.gold;
+    };
+  },
+  after({ goal, deaths: d, time: seconds }) {
+    if (long)
+      console.log(`    ${goal.padEnd(32)} ${seconds.toFixed(0).padStart(4)} s ${d > 0 ? `${d} deaths` : ''}`);
+  },
+  leave(w) {
+    const { player } = w;
+    const s = player.stats;
+    const now = (w.realm?.deaths ?? 0) - fallen;
+    time += w.time;
+    deaths += now;
+    kills += w.kills;
+    console.log(
+      `${layer}.${String(w.realm?.level).padEnd(2)} ${(w.time / 60).toFixed(1).padStart(5)} min  ${now} deaths  hurt ${(hurt / s.maxHealth).toFixed(1).padStart(4)} lives  lowest ${(low * 100).toFixed(0).padStart(3)} %  drinks ${drunk}  kills ${String(w.kills).padStart(3)}  earned ${gold}  level ${player.growth.charLevel}  ${s.weapon.id} ${s.hit.toFixed(0)}, ${strengthOf(s).toFixed(0)}/s  health ${s.maxHealth}  holds ${(reductionOf(s, w.depth) * 100).toFixed(0)} %`,
+    );
+  },
+});
 const { player } = world;
 console.log(
-  `${wanted} ${skill}/${seed}: ${((world.time - began) / 60).toFixed(1)} min, ${realm.deaths - fallen} deaths, lowest ${(deepest * 100).toFixed(0)} %, ${world.kills} kills, level ${player.growth.charLevel}, found ${JSON.stringify(found)}`,
+  `${name} ${skill}/${seed}: ${(time / 60).toFixed(1)} min, ${deaths} deaths, ${kills} kills, level ${player.growth.charLevel}, found ${JSON.stringify(found)}`,
 );
-if (!short)
+if (long)
   for (const slot of WORN_SLOTS) {
     const i = player.gear.worn[slot];
     if (i)

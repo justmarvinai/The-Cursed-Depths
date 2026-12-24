@@ -6,8 +6,6 @@ import { foremanHall } from './foremanHall.ts';
 const sumpPlace: PlacePlan = {
   id: 'drowned-quarters',
   depth: 7,
-  x: 30,
-  z: 110,
   mood: { sky: 0x5c86a0, ground: 0x2e4044, light: 1, mist: 1.7 },
   water: 1,
   stone: 0xa2cab4,
@@ -37,7 +35,6 @@ const sumpPlace: PlacePlan = {
   props: [
     { kind: 'signpost', x: 6.9, z: -9.8, turn: 8 },
     { kind: 'signpost', x: 14.6, z: -2.4, turn: -6 },
-    { kind: 'cot', x: 9.2, z: 8.2, turn: 90 },
     { kind: 'cot', x: 11.2, z: 8.2, turn: 90 },
     { kind: 'cot', x: 13.2, z: 8.2, turn: 90 },
     { kind: 'cot', x: 18.6, z: 8.2, turn: 90 },
@@ -91,8 +88,6 @@ const sumpPlace: PlacePlan = {
 const shaftPlace: PlacePlan = {
   id: 'deep-shaft',
   depth: 8,
-  x: 90,
-  z: 110,
   mood: { sky: 0x5f6b90, ground: 0x43302a, light: 0.92, mist: 1.15 },
   water: 0.3,
   stone: 0xacb6d0,
@@ -163,7 +158,6 @@ const shaftPlace: PlacePlan = {
     { id: 'chest-shaft-east', x: 26.8, z: -13.6, turn: -50 },
   ],
   keepsakes: [{ id: 'keep-pick', x: -24.6, z: -0.2 }],
-  gates: [{ id: 'gate-crossing', x: 6, z: -20, turn: 0, lever: [10.8, -16.6, -30] }],
   ambushes: [
     {
       id: 'seal-shaft',
@@ -184,7 +178,7 @@ const shaftPlace: PlacePlan = {
       waves: [10, 11, 16],
       kinds: ['rat', 'miner', 'bat', 'powder', 'guard', 'lantern', 'crawler', 'driller', 'dowser'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -193,8 +187,6 @@ const shaftPlace: PlacePlan = {
 const crystalPlace: PlacePlan = {
   id: 'crystal-vein',
   depth: 9,
-  x: 150,
-  z: 110,
   mood: { sky: 0x8a5c9c, ground: 0x4a2438, light: 1.02, mist: 1.4 },
   water: 0.45,
   stone: 0xc4aae2,
@@ -265,9 +257,6 @@ const crystalPlace: PlacePlan = {
     { id: 'chest-foreman-door', x: 16.4, z: -15.4, turn: 40 },
   ],
   keepsakes: [{ id: 'keep-hammer', x: -10.6, z: 16.4 }],
-  gates: [
-    { id: 'gate-foreman', x: 20, z: -4.6, turn: 0, seals: ['seal-powder', 'seal-fallen', 'seal-shaft'] },
-  ],
 };
 
 export const LOWER: readonly PlacePlan[] = [sumpPlace, shaftPlace, crystalPlace, foremanHall];

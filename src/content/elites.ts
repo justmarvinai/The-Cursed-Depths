@@ -21,6 +21,8 @@ export const ELITE = {
   mass: 1.7,
   /** Staggers are shorter, so an elite cannot be held down forever. */
   stagger: 0.75,
+  /** Those who keep a door shut are bigger than other elites, and last longer. Compared to them. */
+  guard: { size: 1.12, health: 1.45 },
   /** Share of a wave's budget: normal cost times this. */
   cost: 3,
   enraged: { below: 0.5, pace: 1.45 },
