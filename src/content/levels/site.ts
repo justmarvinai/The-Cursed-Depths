@@ -2,18 +2,24 @@ import type { Rng } from '../../shared/rng.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { CrackSpot, GateSpot, Spot } from '../map.ts';
 import { CRACK, GATE } from '../realm.ts';
-import { DEG, type Foot, type Ring } from '../world/furnish.ts';
+import { DEG, type Foot, narrows, type Ring } from '../world/furnish.ts';
 import { CELL, type Cell } from './layout.ts';
 
 const STEP = 0.5;
 
-/** Everywhere somebody can walk to from here, without a jump, a broken wall or an open gate. */
+/**
+ * Everywhere somebody can walk to from here, without a jump, a broken wall or an open gate. `room` is half the
+ * width that every way must have. The hero needs 0.42 to squeeze through.
+ */
 export function reachable(
   field: RoomField,
   bounds: readonly [number, number, number, number],
   start: Spot,
   cracks: readonly CrackSpot[],
   gates: readonly GateSpot[] = [],
+  room = 0.45,
+  /** Whoever dashes also gets over poison, lava and the void. */
+  leaps = false,
 ): (x: number, z: number) => boolean {
   const [x0, z0, x1, z1] = bounds;
   const cols = Math.ceil((x1 - x0) / STEP);
@@ -38,7 +44,8 @@ export function reachable(
       if (j < 0 || j >= seen.length || seen[j] === 1) continue;
       const x = x0 + (j % cols) * STEP;
       const z = z0 + Math.floor(j / cols) * STEP;
-      if (field.distance(x, z) < 0.4 || field.dry(x, z) < 0.3 || field.bogDistance(x, z) > -0.1) continue;
+      if (field.distance(x, z) < room) continue;
+      if (!leaps && (field.dry(x, z) < 0.3 || field.bogDistance(x, z) > -0.1)) continue;
       if (blocked(x, z)) continue;
       seen[j] = 1;
       queue.push(j);
@@ -127,6 +134,8 @@ export class Site {
       // In front of it somebody has to be able to stand.
       const [fx, fz] = [x + n.x * 1.1, z + n.z * 1.1];
       if (this.firm(x, z) < dry || !this.can(fx, fz) || field.wallDistance(fx, fz) < far + 0.5) continue;
+      // Not in the mouth of a tunnel, where nobody would get past it.
+      if (narrows(field, x, z, far)) continue;
       return { x, z, nx: n.x, nz: n.z };
     }
     return null;

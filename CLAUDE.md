@@ -92,7 +92,7 @@
 - A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
 
 - Names inside a level (`fire-2.4`, `3.7.1-chest0`) are written into saved games. Whoever changes how `content/levels` counts them makes old games forget.
-- A generator has to be tried with many seeds, not with one. `tests/tools/levels.ts` digs and draws them, `levelChecks.ts` has the checks for the unit tests.
+- A generator has to be tried with many seeds, not with one. A tunnel of 0.82 m passed the check with 0.80, but the hero is 0.84 m wide, and the door of that level could never open. Check with everything solid that stands there: chests, sleepers, closed gates. `tests/tools/levels.ts` digs and draws them, `levelChecks.ts` has the checks for the unit tests.
 - Look at every menu with the longest list it can have (17 fires, 6 bosses, 9 keepsakes), not with the first save.
 - A traveller of one style can be ten times weaker than another only because no weapon of its kind was found. Look at the level of the weapon in the saved hero before changing enemies.
 - Do not run balance tools next to browser tests. Six of them failed only because the machine was busy.

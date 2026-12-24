@@ -114,24 +114,28 @@ export function checkLevels(layer: number): void {
       expect(new Set(everyId(level(layer, n))).size).toBe(everyId(level(layer, n)).length);
     });
 
-    it.each(numbers)('level %i can be walked to its end without a single jump', (n) => {
-      const to = level(layer, n);
-      const { map, realm } = to;
-      doors(to, true);
-      const can = reach(to, map.start);
-      for (const k of realm.keepsakes) expect(can(k, KEEPSAKE.reach - 0.3), k.id).toBe(true);
-      for (const p of realm.packs) if (p.guard || p.champion) expect(can(p, 1.7), p.id).toBe(true);
-      for (const c of realm.camps) expect(can(c, CAMP.reach - 0.4), c.id).toBe(true);
-      for (const a of realm.ambushes) expect(can(a, 1.6), a.id).toBe(true);
-      for (const t of realm.traders) expect(can(t, 2), t.id).toBe(true);
-      for (const { id, lever } of realm.gates)
-        if (lever) expect(can({ x: lever[0], z: lever[1] }, LEVER.reach - 0.3), id).toBe(true);
-      if (realm.door) expect(can(realm.door, DOOR.reach - 0.4)).toBe(true);
-      const [boss] = realm.bosses;
-      if (boss) expect(can({ x: boss.x, z: boss.z + 5 }, 2.5)).toBe(true);
-      // The shaft behind a boss stays closed until their seal is taken.
-      if (realm.exit) expect(can({ x: realm.exit[0], z: realm.exit[1] }, 2)).toBe(false);
-    });
+    // The second game once had a tunnel that was two centimetres too narrow.
+    it.each([1, 4].flatMap((seed) => numbers.map((n) => [n, seed] as const)))(
+      'level %i of game %i can be walked to its end without a single jump',
+      (n, seed) => {
+        const to = level(layer, n, seed);
+        const { map, realm } = to;
+        doors(to, true);
+        const can = reach(to, map.start);
+        for (const k of realm.keepsakes) expect(can(k, KEEPSAKE.reach - 0.3), k.id).toBe(true);
+        for (const p of realm.packs) if (p.guard || p.champion) expect(can(p, 1.7), p.id).toBe(true);
+        for (const c of realm.camps) expect(can(c, CAMP.reach - 0.4), c.id).toBe(true);
+        for (const a of realm.ambushes) expect(can(a, 1.6), a.id).toBe(true);
+        for (const t of realm.traders) expect(can(t, 2), t.id).toBe(true);
+        for (const { id, lever } of realm.gates)
+          if (lever) expect(can({ x: lever[0], z: lever[1] }, LEVER.reach - 0.3), id).toBe(true);
+        if (realm.door) expect(can(realm.door, DOOR.reach - 0.4)).toBe(true);
+        const [boss] = realm.bosses;
+        if (boss) expect(can({ x: boss.x, z: boss.z + 5 }, 2.5)).toBe(true);
+        // The shaft behind a boss stays closed until their seal is taken.
+        if (realm.exit) expect(can({ x: realm.exit[0], z: realm.exit[1] }, 2)).toBe(false);
+      },
+    );
 
     it.each(numbers)('level %i keeps nothing out of reach for good', (n) => {
       const to = level(layer, n);

@@ -350,12 +350,15 @@ const soaked = (field: RoomField, { x, z }: PropPlacement): boolean =>
     field.chasmDistance(x, z),
   ) > 0.05;
 
-/** Can the hero walk to everything they need, now that every stone has found its place? */
+/** Half the width of every way that somebody has to take. Nobody should have to search for the gap. */
+const WAY = 0.6;
+
+/** Are the ways to everything that matters wide enough, now that every stone has found its place? */
 function open(field: RoomField, realm: Realm, { bounds, start }: GameMap): boolean {
   const { door, back, camps, packs, keepsakes, cracks, gates, traders } = realm;
   // Scenes have no doors, and nobody has to walk anywhere.
   if (!door && !back) return true;
-  const can = reachable(field, bounds, start, cracks, gates);
+  const can = reachable(field, bounds, start, cracks, gates, WAY);
   const near = ({ x, z }: { x: number; z: number }): boolean => {
     for (let dz = -1.5; dz <= 1.5; dz += 0.5)
       for (let dx = -1.5; dx <= 1.5; dx += 0.5) if (can(x + dx, z + dz)) return true;

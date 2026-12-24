@@ -162,7 +162,7 @@ const crossingPlace: PlacePlan = {
     { id: 'chest-crossing-east', x: 23.6, z: 15.2, turn: -70, rich: true },
     { id: 'chest-crossing-west', x: -21, z: 14, turn: 60 },
   ],
-  keepsakes: [{ id: 'keep-book', x: -10.2, z: 16.2 }],
+  keepsakes: [{ id: 'keep-book', x: -11.3, z: 15.2 }],
   cracks: [{ id: 'crack-crossing', x: 16.2, z: 12.2, turn: across(4, 4) }],
 };
 
