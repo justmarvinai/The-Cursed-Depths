@@ -42,7 +42,8 @@
 
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
-- The first download has to stay under 9 MB. `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
+- The first download has to stay under 10 MB (9.3 in version 0.10). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - White effects cannot be seen on snow. Draw wind and cold in blue, and look at every effect in both layers.
 - `npm run build` bakes again, and the dev server then reloads all its pages. Do not build while pictures are taken.
@@ -90,13 +91,17 @@
 - The hero starts with 106 health, because the first equipment adds some. Tests compare with `maxHealth`.
 - A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
 
+- Names inside a level (`fire-2.4`, `3.7.1-chest0`) are written into saved games. Whoever changes how `content/levels` counts them makes old games forget.
+- A generator has to be tried with many seeds, not with one. `tests/tools/levels.ts` digs and draws them, `levelChecks.ts` has the checks for the unit tests.
+- Look at every menu with the longest list it can have (17 fires, 6 bosses, 9 keepsakes), not with the first save.
+- A traveller of one style can be ten times weaker than another only because no weapon of its kind was found. Look at the level of the weapon in the saved hero before changing enemies.
 - Do not run balance tools next to browser tests. Six of them failed only because the machine was busy.
 - Travellers must cross everything on their own. A helper that carries them over obstacles hides real mistakes, here an enemy that never attacked. If one stands still for minutes, look at what its enemies do.
-- After changes in layer 4 only the files `4-*` in `cursed-heroes` have to go, and so on for the others.
+- After changes in layer 4 the files `4.*` in `cursed-heroes` have to go, and those of all deeper layers.
 
 **Sound facts learned so far:**
 
-- `cd.begin()` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.
+- `cd.begin(hard, seed, layer, level)` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.
 - There are no speakers here. Judge music with `node tests/tools/music.ts`: loudness for every second, share of deep and high tones, and a picture of all tones. Small speakers play nothing below 90 Hz, so the energy must not only lie there.
 - This machine's sound card runs at 44100 Hz, most others at 48000. Browser tests use 48000 (`soundCard` in `helpers.ts`). The buffer of a `ConvolverNode` must have exactly the rate of the context.
 - An `OfflineAudioContext` can play the real music code: call `suspend(t)` for many times and `follow` in each.

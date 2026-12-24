@@ -72,8 +72,9 @@ export function Minimap({ game }: { game: Game }) {
       const { ready } = realm.goals;
       for (const m of painter.marks(game.world, lampOf(p))) {
         const far = Math.hypot(m.x - p.x, m.z - p.z);
-        // The door that waits shows its direction on the rim.
-        const pinned = m.kind === 'door' && ready;
+        // The door that waits shows its direction on the rim. So does everything that a shut door has asked for.
+        const pinned =
+          (m.kind === 'door' && ready) || (realm.wanting && (m.kind === 'strong' || m.kind === 'keepsake'));
         if (far > REACH && !pinned) continue;
         const k = pinned ? Math.min(1, (REACH * 0.9) / far) : 1;
         const [x, y] = at(p.x + (m.x - p.x) * k, p.z + (m.z - p.z) * k);

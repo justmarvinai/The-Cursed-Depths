@@ -23,6 +23,9 @@ let deaths = 0;
 let kills = 0;
 let fallen = 0;
 let gold = 0;
+/** Clock and count of the hero go on from level to level. */
+let since = 0;
+let before = 0;
 const found: Record<string, number> = {};
 const world = walk({
   name: name as StyleName,
@@ -34,8 +37,10 @@ const world = walk({
     hurt = drunk = 0;
     low = 1;
     fallen = w.realm?.deaths ?? 0;
-    gold = w.player.gold;
-    let had = gold;
+    since = w.time;
+    before = w.kills;
+    gold = 0;
+    let had = w.player.gold;
     t.onStep = () => {
       low = Math.min(low, w.player.health / w.player.maxHealth);
       for (const e of w.peekEvents()) {
@@ -55,11 +60,13 @@ const world = walk({
     const { player } = w;
     const s = player.stats;
     const now = (w.realm?.deaths ?? 0) - fallen;
-    time += w.time;
+    const lasted = w.time - since;
+    const slain = w.kills - before;
+    time += lasted;
     deaths += now;
-    kills += w.kills;
+    kills += slain;
     console.log(
-      `${layer}.${String(w.realm?.level).padEnd(2)} ${(w.time / 60).toFixed(1).padStart(5)} min  ${now} deaths  hurt ${(hurt / s.maxHealth).toFixed(1).padStart(4)} lives  lowest ${(low * 100).toFixed(0).padStart(3)} %  drinks ${drunk}  kills ${String(w.kills).padStart(3)}  earned ${gold}  level ${player.growth.charLevel}  ${s.weapon.id} ${s.hit.toFixed(0)}, ${strengthOf(s).toFixed(0)}/s  health ${s.maxHealth}  holds ${(reductionOf(s, w.depth) * 100).toFixed(0)} %`,
+      `${layer}.${String(w.realm?.level).padEnd(2)} ${(lasted / 60).toFixed(1).padStart(5)} min  ${now} deaths  hurt ${(hurt / s.maxHealth).toFixed(1).padStart(4)} lives  lowest ${(low * 100).toFixed(0).padStart(3)} %  drinks ${drunk}  kills ${String(slain).padStart(3)}  earned ${gold}, has ${player.gold}  level ${player.growth.charLevel}  ${s.weapon.id} ${s.hit.toFixed(0)}, ${strengthOf(s).toFixed(0)}/s  health ${s.maxHealth}  holds ${(reductionOf(s, w.depth) * 100).toFixed(0)} %`,
     );
   },
 });

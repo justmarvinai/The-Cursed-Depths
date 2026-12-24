@@ -8,6 +8,7 @@ import {
 } from '../../content/items/affixes.ts';
 import { BASES, baseOf, SLOT_WEIGHT } from '../../content/items/bases.ts';
 import {
+  IN_HAND,
   LAYER_FAVOUR,
   type LootSource,
   NEW_KIND,
@@ -104,6 +105,8 @@ export interface RollOptions {
   dry?: number;
   /** Kinds that were already found. New kinds of weapons are more likely. */
   known?: ReadonlySet<BaseId>;
+  /** The kind of weapon the hero carries. It is found more often than the others. */
+  hand?: BaseId;
 }
 
 /** A new piece of equipment. The same random numbers always make the same piece. */
@@ -136,7 +139,8 @@ export function rollItem(
         // Every slot has its own number of bases, so the weight is shared among them.
         (b) =>
           ((b.weight * SLOT_WEIGHT[b.slot]) / (b.slot === 'weapon' ? 6 : 3)) *
-          (b.slot === 'weapon' && options.known && !options.known.has(b.id) ? NEW_KIND : 1),
+          (b.slot === 'weapon' && options.known && !options.known.has(b.id) ? NEW_KIND : 1) *
+          (b.id === options.hand ? IN_HAND : 1),
       );
   // Without a unique for this slot a legendary roll becomes the best epic piece.
   const real = rarity === 'legendary' ? 'epic' : rarity;

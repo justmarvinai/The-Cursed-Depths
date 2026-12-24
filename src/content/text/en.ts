@@ -188,7 +188,7 @@ export const TEXT = {
   doorShut: (keepsake: boolean, foes: number): string => {
     const strong = foes === 1 ? 'one strong enemy' : `${foes} strong enemies`;
     const parts = [...(keepsake ? ['the keepsake of this level'] : []), ...(foes > 0 ? [strong] : [])];
-    return `The door stays shut. Still missing: ${parts.join(' and ')}.`;
+    return `The door stays shut. Still missing: ${parts.join(' and ')}. Your map shows where.`;
   },
   doorReady: 'The door to the next level can be opened',
   strongLeft: (left: number): string =>

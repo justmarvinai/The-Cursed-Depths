@@ -259,18 +259,18 @@ export class MapPainter {
     const { realm, gloom, player } = world;
     if (!realm) return [];
     const out: { kind: MapMark; x: number; z: number }[] = [];
-    const put = (kind: MapMark, x: number, z: number, hidden = false): void => {
+    const put = (kind: MapMark, x: number, z: number, hidden = false, wanted = false): void => {
       const near = hidden && lamp !== null && Math.hypot(x - lamp.x, z - lamp.z) < POWERS.lamp.reach;
-      if (near || realm.fog.at(x, z)) out.push({ kind, x, z });
+      if (near || (wanted && realm.wanting) || realm.fog.at(x, z)) out.push({ kind, x, z });
     };
     for (const g of realm.gates) if (!g.done) put('gate', g.spot.x, g.spot.z);
     for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z, true);
     for (const c of realm.chests) if (!c.done) put('chest', c.spot.x, c.spot.z, true);
-    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true);
+    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true, true);
     for (const b of realm.bosses)
       if (b.phase !== 'won')
         put('boss', (b.spot.hall[0] + b.spot.hall[2]) / 2, (b.spot.hall[1] + b.spot.hall[3]) / 2);
-    for (const p of realm.packs) if (p.strong) put('strong', p.spot.x, p.spot.z);
+    for (const p of realm.packs) if (p.strong) put('strong', p.spot.x, p.spot.z, false, true);
     // Whoever stands in the shadow sees where its candles are.
     const around = gloom.hallAt(player.x, player.z);
     for (const c of gloom.candles)

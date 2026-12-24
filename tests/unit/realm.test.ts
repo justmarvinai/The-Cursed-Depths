@@ -132,10 +132,13 @@ describe('the door to the next level', () => {
     goTo(w, door.x, door.z + 1.8);
     expect(w.realm.near?.use).toBe('door');
     w.drainEvents();
+    expect(w.realm.wanting).toBe(false);
     press(w, { interact: true });
     expect(w.drainEvents()).toContainEqual(
       expect.objectContaining({ type: 'shut', keepsake: true, foes: 2 }),
     );
+    // From now on the map shows where all of that is.
+    expect(w.realm.wanting).toBe(true);
     expect(field.isClosed(door.id)).toBe(true);
   });
 
@@ -330,7 +333,7 @@ describe('things to find', () => {
       expect(w.player.gold).toBe(first);
       return first;
     };
-    expect(loot()).toBeGreaterThan(15);
+    expect(loot()).toBeGreaterThanOrEqual(Math.floor(GOLD.chest[0] * GOLD.layer[0]));
     expect(loot()).toBe(loot());
   });
 

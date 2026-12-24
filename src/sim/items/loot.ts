@@ -32,6 +32,7 @@ export class Loot {
     const item = rollItem(rng, this.nextId++, Loot.levelAt(world, depth), source, {
       dry: this.dry,
       known: this.known,
+      hand: world.player.gear.worn.weapon?.base,
       ...options,
     });
     this.dry = RARITIES.indexOf(item.rarity) >= 2 ? 0 : this.dry + 1;

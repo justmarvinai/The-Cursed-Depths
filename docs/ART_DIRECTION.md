@@ -53,7 +53,7 @@ Danger markers always combine colour with shape and motion, for colour-blind pla
 
 Elites wear a coloured outline for their modifier. White is kept for hits: big enemies flash weaker, because a fully white giant hides its own next attack.
 
-## The five layers
+## The layers
 
 | Layer               | Palette                   | Light                       | Signature elements                            |
 | ------------------- | ------------------------- | --------------------------- | --------------------------------------------- |
@@ -61,7 +61,8 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 | Frost Caverns       | deep blue, cyan, white    | glow through ice from below | clear ice, icicles, frozen miners, snow drift |
 | Lava Chambers       | black, red, ember orange  | flowing lava as main light  | basalt columns, heat shimmer, ash, chains     |
 | Enchanted Jungle    | dark green, teal, magenta | glowing plants, water light | giant leaves, mushrooms, spores, vines        |
-| Origin of the Curse | bone white, black, violet | candles and ghost light     | burial halls, grave seals, floating tools     |
+| Forgotten Tombs     | bone white, black, violet | candles and ghost light     | burial halls, open graves, floating tools     |
+| Origin of the Curse | the same, until it gets its own  | eight candles        | the open tomb and the places of the seals     |
 
 **What we learned in the ice:** snow is bright, so everything that must be seen on it needs a dark edge or a glow. Red warnings stay readable, white effects do not: wind and cold are drawn in blue. Snow melts in the shader around everything that glows warm, so gold stays easy to find. White heaps on enemies look like discs from above and need ragged edges.
 
@@ -70,6 +71,8 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 **What we learned in the jungle:** green is the colour of healing, so the forest itself is a dark blue-green, and only poison is yellow-green, with bubbles and a bright edge. Light comes from single plants in teal and magenta. Between them it may be dark, but caps and leaves need a little light of their own, or they become black holes. Marks on the ground lie under ferns, therefore a danger zone has to be larger than the plants on it. Things that hide must give themselves away twice: with a sound and with something that moves.
 
 **What we learned in the tomb:** pale stone makes a dark layer readable. Darkness is not black but a deep blue, and three kinds of things always stay visible in it: what is bright, what is red and what is violet. So no warning is ever hidden. Candles are the only warm light, therefore everybody looks for them without being told. The void needs a pale edge and depth lines, or it looks like a black floor. Violet belongs to the curse alone, and in the ending the picture itself takes that colour away in a growing circle (`darkPass.ts`).
+
+**What we learned from the levels:** the door to the next level must be found in every layer without a map, so it looks the same everywhere: a frame of pale stone, two warm lamps, wings of oak. What it still wants hangs on it: a violet crystal for each strong enemy, a pale light for the keepsake. Statues that may wake up are paler than the rock behind them, because nobody can fear what they do not see. Whoever wakes up shakes in violet light first.
 
 ## Making a model
 

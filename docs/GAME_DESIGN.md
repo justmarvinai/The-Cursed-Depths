@@ -9,9 +9,9 @@ The full design for version 1.0. It expands the friend's [GDD 0.4](gdd/GDD-0.4-o
 
 ## 1. The experience
 
-You enter a cursed mine alone, and the way back collapses. In front of you lies a large, connected place that you explore freely: wide caves, side tunnels, shortcuts, camps, secrets. You win by reading attacks, chaining your combo and dashing at the right moment. What you find decides how you fight. If you fall, you wake at the last campfire, and the mine keeps a part of your gold.
+You enter a cursed mine alone, and the way back collapses. From here it only goes down, level by level. Each one is a wide place that you explore freely: caves, side tunnels, shortcuts, camps, secrets, and somewhere a door to the next. You win by reading attacks, chaining your combo and dashing at the right moment. What you find decides how you fight. If you fall, you wake at the last campfire, and the mine keeps a part of your gold.
 
-**The game is an exploring action RPG, not a roguelike [Q21].** The friend found the first plan "too much roguelike". The world of each layer is built by hand and always the same, so players learn it. Only who lives where and what lies in the chests changes with every new game.
+**The game is an exploring action RPG, not a roguelike [Q21].** The friend found the first plan "too much roguelike". The great places of each layer are built by hand. Since 0.10 the caves around them, the way through them, who lives where and what lies in the chests are different in every new game **[feedback after 0.9]**. Within one game nothing changes: whoever falls comes back to the same level.
 
 Design pillars, in priority order. When two ideas conflict, the higher one wins.
 
@@ -27,7 +27,7 @@ What we take from the three games the owner named **[Q7]**:
 | -------------------- | ------------------------------------------------------------------------------------ | ------------------------------- |
 | Hades                | Instant response, dash as the core defence, clear enemy warnings                     | Runs that start again from zero |
 | Diablo               | Gothic mood, light in darkness, item rarities and affixes, the joy of a drop         | Clicking to move, skill trees   |
-| The Binding of Isaac | Secret rooms, special fights that lock you in, items that combine in surprising ways | One-screen rooms, random floors |
+| The Binding of Isaac | Secret rooms, special fights that lock you in, items that combine in surprising ways | One-screen rooms, starting over   |
 
 ## 2. Words we use
 
@@ -36,35 +36,42 @@ The GDD uses "Level" for both dungeon stages and character level, so code and do
 | Concept                     | Code and docs | German GDD | In the game     |
 | --------------------------- | ------------- | ---------- | --------------- |
 | One themed world            | `layer`       | Ebene      | Layer           |
-| One named area of a layer   | `place`       | Level      | its own name    |
+| One of its ten maps         | `level`       | Level      | Level           |
+| One named area of a level   | `place`       | -          | its own name    |
 | A practice room with waves  | `room`        | Raum       | Room            |
 | Character progress          | `charLevel`   | Stufe      | Character level |
-| Danger of a place (1 to 50) | `depth`       | Tiefe      | Depth           |
+| Danger of a level (10 per layer) | `depth`  | Tiefe      | Depth           |
 
 ## 3. Structure of the game
 
 ```
 Title -> opening scene -> the village Ashfold -> the entrance collapses
-  -> Layer 1 Old Mine             nine places, three seals, then the Cursed Foreman
+  -> Layer 1 Old Mine             nine levels, then the Cursed Foreman
   -> Layer 2 Frost Caverns        ... the Frost Warden
   -> Layer 3 Lava Chambers        ... the Flame Colossus
   -> Layer 4 Enchanted Jungle     ... the Ancient Root
-  -> Layer 5 Origin of the Curse  ... The Unquiet One
+  -> Layer 5 Forgotten Tombs      ... the Gravedigger
+  -> (layers 6 to 9 are still to come)
+  -> The last layer: Origin of the Curse, the burial chamber, the Unquiet One
   -> ending
 A fall -> the last campfire. Nothing is lost except some gold.
 ```
 
-- **Scope [Q3]:** five layers. The Abandoned Temple and Shadow World are candidates for later updates.
-- **Length [Q4]:** about 2.5 to 3.5 hours for the whole game, 30 to 40 minutes for a layer on the first visit. This is an estimate until people have played it.
-- The GDD plans ten levels for each layer. They became nine connected places and the hall of the boss. Depth 1 to 10 still controls how dangerous a place is.
+- **Scope [feedback after 0.9]:** nine layers, one for each of the nine miners who died down there, and a tenth, the last one, where the curse is sealed. Five of the nine exist, and the last one with a single level. Until the others are built, the way leads from the Forgotten Tombs straight into the last layer.
+- **Ten levels in each layer**, as the GDD planned it from the beginning. Nine to explore, the tenth belongs to the boss.
+- **Length:** a level takes an automatic player 3 to 10 minutes, a layer about 45. People need longer. The first plan **[Q4]** was 2 to 3 hours for the whole game, the owner's new wish makes it clearly longer.
 
 ## 4. The world
 
 ### One layer
 
-- One connected map of about 240 x 132 m with ten named places, each with its own mood, colour of rock, water and curse. No loading, no doors between places.
-- The way is open in all directions from the start. A place that is too hard is dangerous, not closed. Depth rises with the distance from the entrance.
-- The map is made by hand in `src/content/mine`. It is not random. What lives there and what the chests contain comes from the seed of the game.
+- Ten levels. Each is a map of its own, about 190 x 100 m or 130 x 140 m. A whole layer used to be 240 x 132 m. A door leads from one to the next, with a short dark picture in between.
+- In the middle of each level lies one handmade place with its own mood, colour of rock, water and curse. A second one visits from another level, smaller and turned around. Between them and around them are caves that the game digs anew for every new game.
+- The start of a level is always calm: the door that fell shut behind the hero, a fire, and in every second level the trader.
+- **The door to the next level** opens when two things are done: the keepsake of the level is found, and all of its strong enemies are beaten. These are the leaders who stand guard before the door and at the great places, and the champion if there is one. Crystals on the door and two lines below the minimap show what is still missing. Whoever tries the shut door sees on the map and on the rim of the minimap where to look.
+- The way back up is always open. Whoever comes back finds everything as they left it.
+- The tenth level is short: a fire, a trader, and the hall of the boss, which has not changed since it was built.
+- The handmade places are in `src/content/mine`, `frost` and so on, the rules for the caves in `src/content/levels`. Everything random comes from the seed of the game.
 
 ### What there is to find
 
@@ -72,11 +79,10 @@ A fall -> the last campfire. Nothing is lost except some gold.
 | ------------ | --------------------------------------------------------------------------------------------------------------------- |
 | Campfire     | Rest: health and potions come back, the game is saved, and the enemies return. Lit camps are connected by fast travel |
 | Chest        | Gold, sometimes a potion. Strongboxes hold much more. From 0.4 on also equipment                                      |
-| Keepsake     | Belonged to a missing worker. A short story and 5 more health, for good. Nine in the Old Mine                         |
+| Keepsake     | Belonged to the miner of this layer. A short story and 5 more health, for good. One in every level, and the door needs it |
 | Loose stones | A heavy attack breaks them. Behind them is a secret chamber or a shortcut. The map does not show them                 |
 | Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                        |
-| Seal         | Three in every layer. Touching one starts a **special fight**: bars close the place until all enemies are gone        |
-| Last gate    | Opens when all three seals are broken. Behind it waits the boss, and the way down                                     |
+| Seal         | In some of the great places. Touching one starts a **special fight**: bars close the place until all enemies are gone. It brings a strongbox, and nobody has to do it |
 
 ### Enemies in the world
 
@@ -84,8 +90,10 @@ A fall -> the last campfire. Nothing is lost except some gold.
 - Whoever notices the hero calls the others nearby. It takes a moment until they run, marked by a sound and a sign above the head.
 - A group is larger than it looks. Reserves climb out of the ground while the fight goes on **[feedback after 0.5]**.
 - They give up when the hero is far from their home, walk back and recover.
-- **Champions** are enemies with a name, two powers and good loot, about eight in a layer, each in a corner of its own. They stay dead once they are beaten, and the map counts them. Nobody has to fight them.
-- Resting or falling brings all packs back. The new pack at the same spot is not the same as before.
+- **Champions** are enemies with a name, two powers and good loot, about one in a level. They stay dead once they are beaten, and the door to the next level waits for it.
+- **Sleepers** lie in graves, stand as statues or hang in ice and roots **[feedback after 0.9]**. Whoever comes near hears something, then the stone shakes for 1.2 seconds in violet light, then somebody climbs out. Most statues are only statues. After a rest a broken one stays broken.
+- Enemies walk around lava, water, the void and gravity wells on their own. Only blows can carry them into it **[feedback after 0.9]**.
+- Resting or falling brings all packs back, except for the strong ones that the door has counted. The new pack at the same spot is not the same as before.
 
 ### Doors
 
@@ -93,7 +101,7 @@ Only special fights lock the hero in **[Q21]**. Everything else can be left at a
 
 ### From layer to layer
 
-The First Grave Seal opens the shaft at the end of the mine. Every layer is a world of its own with its own map, camps, chests and champions. All of them belong to the same saved game: from any fire the hero can travel to every other fire that burns, in all layers. The title screen shows the world where the last game stopped.
+The grave seal of the boss opens the way down behind him. Every layer is a world of its own. All of them belong to the same saved game: from any fire the hero can travel to every other fire that burns, in all layers. The title screen shows the world where the last game stopped.
 
 ### Ground that fights along
 
@@ -104,8 +112,9 @@ The First Grave Seal opens the shaft at the end of the mine. Every layer is a wo
 - **Poison** (layer 4): it takes the green part of the health bar slowly, never kills by itself, and can be washed out: in clear ponds, with a dewcup or with a potion. Green water and puddles poison whoever stands in them.
 - **Ground that holds** (layer 4): vines and roots grab the feet. Every swing and every press of the dash key tears at them. For a short time afterwards nothing can catch the hero again.
 - **Things that hide** (layer 4): bushes, plants with teeth and hunters that nobody sees. All of them give themselves away, and whoever strikes them first gets a stronger blow.
+- **Halls of the shadow** (layer 5) **[feedback after 0.9]**: some halls belong to the shadow. In the dark it bites after one second, and then again and again, 5 % of all health each time. Every candle that burns is a safe place, and when enough of them burn the hall is free for good. A line below the minimap tells how many are missing. The hero carries a **grave lantern** that keeps the shadow away for 17 seconds. The less oil is left, the smaller its light. In the light and outside of these halls it fills up again.
 - **Darkness** (layer 5): it wanders, and in it everybody sees only as far as their lantern reaches. Marks on the ground stay visible. A blow lights a candle, and candlelight keeps the dark away and makes the dead weaker.
-- **The void** (layer 5): nobody walks over its edge, but blows and dashes can carry them over. The hero wakes on firm ground with a little less health. Nobody dies by falling.
+- **The void** (layer 5): whoever is not careful walks over its edge **[feedback after 0.9]**. The hero first totters for a moment and can still step back. A fall costs 14 % of health, and the hero wakes on firm ground. Nobody dies by falling. Every gap on the way to a chest is narrow enough for a dash.
 - **Dread** (layer 5): a shadow on the hero that makes the next heavy blow worse, until it is used up or the light takes it.
 - **Cover:** some attacks stop at pillars and rocks. Bosses have such attacks from layer 2 on, and their hall has something to hide behind.
 
@@ -225,7 +234,7 @@ The hero suffers from them as well. Cold is the first: every icy blow makes the 
 
 - XP comes from enemies, bosses, seals, secrets and new places. Levelling up gives 1 stat point and heals 15 %.
 - At a campfire all points can be taken back for free, so nobody is punished for trying things.
-- A complete game ends around character level 29.
+- A hero leaves the first layer with level 11 and the fifth with about level 33. The highest level is 50, for the end of all ten layers.
 
 | Attribute  | Per point               | Soft limit                    |
 | ---------- | ----------------------- | ----------------------------- |
@@ -247,7 +256,7 @@ The first meeting is always near the entrance, in the Rail Hub or on the way int
 
 - **Wanderer** is the normal game **[Q21]**: whoever falls wakes at the last campfire. Level, equipment, map, chests and broken seals stay. The mine keeps a quarter of the gold, and the enemies return.
 - **One life** is the hard mode for players who want the original rule of the GDD: a death ends the game and deletes the save.
-- Gold is spent at campfires: five steps for the blade (+6 % damage each) and five for the armour (-5 % damage taken each). The merchant is the third way to spend it.
+- Gold is spent at campfires: five steps in every layer for the blade (+6 % damage each) and five for the armour (-5 % damage taken each in the first layer, less further down). The merchant is the third way to spend it.
 - There is one game at a time, and "Continue" in the title menu. The game saves every 20 seconds, after everything important and when the page closes. Nobody has to think about it. Enemies that were beaten stay beaten.
 - Closing the page on the death screen does not avoid the loss.
 
@@ -259,23 +268,25 @@ The story stays this simple. It is told through the opening, a few villagers' li
 
 - **Opening:** four pictures of the village at night, 26 seconds, skippable at any time. It shows the houses, the graves, the nailed boards of the mine, and the hero who comes up the road.
 - **Mine entrance:** the village Ashfold, a small playable area. Three villagers tell what they know, one sentence at a time. Breaking the boards teaches the first blows. The entrance collapses when the hero steps in.
-- **Keepsakes:** every worker who is missing left something behind. Together they tell what happened.
-- **What happened:** the miners followed a rich vein and broke into an ancient tomb. Four **grave seals** kept the spirit inside asleep. The miners took them. The spirit woke, and now it haunts everything in the mountain. The purple crystals are its presence growing through the rock.
-- **Bosses:** the spirit's strongest servants. Each guards one grave seal. A seal opens the way to the next layer, and all four are needed at the tomb.
-- **The Unquiet One:** the spirit itself. It cannot be killed, only put to rest. When its strength is broken, the player sets the four seals back into the tomb while it lashes out one last time.
+- **What happened:** nine miners followed a rich vein and broke into an ancient tomb. Golden **grave seals** kept the spirit inside asleep. Each of the nine took one and ran. The spirit woke, and now it haunts everything in the mountain. The purple crystals are its presence growing through the rock. Every one of the nine died in another layer.
+- **One layer, one miner.** The nine keepsakes of a layer belong to the miner who died there: things that person owned, in the order of a life. They answer who this was, why they took the seal, and how it ended. The page "The Nine" in the menu keeps them all.
+- **Bosses:** each boss has killed the miner of its layer and keeps their seal. The seal opens the last gate of the layer, and all of them are needed at the tomb. The first miner is the Foreman himself.
+- **The Unquiet One:** the spirit itself. It cannot be killed, only put to rest. When its strength is broken, the player sets the seals back into the tomb while it lashes out one last time. Today there are five seals for five layers. With each new layer the tomb gets one more place, until there are nine.
 - **Ending:** the last seal closes. The purple light goes out layer by layer, the workers' souls leave the mine, and morning comes to the village. One ending, 84 seconds long, skippable at any time. It is the only morning in the game. Afterwards the names of those who made the game pass by, then the page with the numbers.
-- **After the ending** the saved game goes on in the burial chamber, for everything that is still undiscovered. Violet light and enemies are there again, because the game needs them, and a line says so: not everybody down there has heard of it yet. In a new game the three villagers have dreamt of the end.
+- **After the ending** the saved game goes on in the last chamber, for everything that is still undiscovered. Violet light and enemies are there again, because the game needs them, and a line says so: not everybody down there has heard of it yet. In a new game the three villagers have dreamt of the end.
 
 The spirit is evil. There is no twist that excuses it.
 
 ## 13. Interface
 
-- HUD: health, dash and potions in the lower left corner, minimap with the name of the place and gold in the upper right corner. A thin line under the health shows the way to the next level. Elites and bosses have a bar at the top.
+- HUD: health, dash, potions and the grave lantern in the lower left corner, minimap with the name of the place, the level, what its door still wants, and gold in the upper right corner. A thin line under the health shows the way to the next character level. Elites and bosses have a bar at the top.
 - Minimap and map show only what the hero has seen.
 - **Lessons:** nothing is explained before it is needed. A lesson is one line with the right keys, one at a time: walk, attack, heavy attack, dash, breaking a guard, potion, camp, map, bag. It disappears when the player has done it, and is never shown again. The first big blow of a miner comes in slow motion, so there is time to read. Lessons can be switched off or started again in the settings.
 - **Records** in the title menu: time, games, slain, deaths and highest level over all games, the best victories over each boss, and practice.
+- **The Nine** in the pause menu: every miner with the keepsakes that were found, and grey places for those that are missing.
 - **After each boss** a page sums up the journey. After the last one comes the ending.
-- Screens: title, opening, settings, records, credits, camp, map, inventory and character, merchant, pause, death, ending.
+- **Between two levels** the picture turns black for two to four seconds and tells the name of the layer and the number of the level.
+- Screens: title, opening, settings, records, The Nine, credits, camp, map, passage, found keepsake, inventory and character, merchant, pause, death, ending.
 - Style: dark, calm and warm, see ART_DIRECTION.md. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.
 - Accessibility: key rebinding, shake and flash sliders, text size, high-contrast telegraphs, separate volume sliders.

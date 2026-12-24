@@ -47,10 +47,12 @@ export const HORDE = {
 /** Gold that enemies carry. Depth adds a share. */
 export const GOLD = {
   /** Chance that an enemy carries any. */
-  chance: 0.4,
-  elite: 6,
-  champion: 22,
+  chance: 0.35,
+  elite: 5,
+  champion: 18,
   perDepth: 0.12,
+  /** What everything is worth in each layer. */
+  layer: [0.45, 1, 1.5, 2, 2.5, 3],
   /** Coins on the ground fly to the player from this close. */
   pull: 2.6,
   chest: [22, 34],
@@ -78,20 +80,20 @@ export const AMBUSH = {
   most: 11,
 } as const;
 
-const PRICES = [
-  ...[40, 80, 140, 220, 320],
-  ...[420, 560, 720, 900, 1100],
-  ...[1300, 1550, 1800, 2100, 2400],
-  ...[2800, 3200, 3600, 4100, 4600],
-  ...[5200, 5800, 6500, 7300, 8200],
-] as const;
-/** What gold buys at a camp: prices of the steps, and what each step gives. Every layer adds five. */
-export const UPGRADES = {
-  blade: { price: PRICES, step: [0.06, 0.06, 0.06, 0.06, 0.06] },
-  armour: { price: PRICES, step: [0.05, 0.025, 0.02, 0.015, 0.012] },
-} as const;
-export type Upgrade = keyof typeof UPGRADES;
 export const STEPS = 5;
+/** Costs of a step: 40 gold for the first step, 300 for the fifth, 2240 for number 25. */
+const stepPrice = (step: number): number => Math.round((40 * step ** 1.25) / 10) * 10;
+/** What gold buys at a camp: what each step gives in each layer, and the prices. Every layer adds five steps. */
+const GAINS = {
+  blade: [0.06, 0.06, 0.06, 0.06, 0.06, 0.06],
+  armour: [0.05, 0.025, 0.02, 0.015, 0.012, 0.01],
+} as const;
+const upgrade = (step: readonly number[]) => ({
+  step,
+  price: Array.from({ length: step.length * STEPS }, (_, i) => stepPrice(i + 1)),
+});
+export const UPGRADES = { blade: upgrade(GAINS.blade), armour: upgrade(GAINS.armour) };
+export type Upgrade = keyof typeof UPGRADES;
 /** What so many steps give together. */
 export const upgradeGain = (upgrade: Upgrade, steps: number): number =>
   UPGRADES[upgrade].step.reduce<number>(

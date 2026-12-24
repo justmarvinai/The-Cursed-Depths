@@ -569,10 +569,14 @@ export class Realm {
     return this.wanted;
   }
 
+  /** Somebody has tried the door. From now on they know where everything is that it wants. */
+  wanting = false;
+
   private openDoor(world: World, id: string, x: number, z: number): void {
     const { door, goals } = this;
     if (!door || door.done) return;
     if (!goals.ready) {
+      this.wanting = true;
       world.emit({
         ...{ type: 'shut', door: id, x, z },
         keepsake: goals.keepsake === false,
@@ -783,8 +787,8 @@ export class Realm {
     // The same chest holds the same treasure in the same game.
     const rng = new Rng(hash(`${this.seed}/${id}`), 13);
     const [lo, hi] = rich ? GOLD.rich : GOLD.chest;
-    const depth = 1 + (this.placeAt(x, z).depth - 1) * GOLD.perDepth;
-    const gold = Math.round(rng.range(lo, hi) * depth * world.player.stats.goldFound);
+    const depth = this.placeAt(x, z).depth;
+    const gold = Math.round(rng.range(lo, hi) * this.riches(depth) * world.player.stats.goldFound);
     world.emit({ type: 'chest', chest: id, x, z, gold, rich: rich ?? false });
     world.player.gold += gold;
     touchGold(world, world.player);
@@ -885,17 +889,21 @@ export class Realm {
 
   // ---- Gold
 
+  /** The deeper, the more. */
+  private riches(depth: number): number {
+    return (1 + (depth - 1) * GOLD.perDepth) * GOLD.layer[this.layer - 1];
+  }
+
   onKill(world: World, e: Enemy): void {
     if (e.def.role === 'boss') return;
     const champion = e.elite?.champion;
     if (champion) this.beat(world, champion, e);
     const rng = world.lootRng;
     if (!e.elite && !rng.chance(GOLD.chance)) return;
-    const depth = 1 + (e.floor - 1) * GOLD.perDepth;
     const amount =
       e.def.gold *
       rng.range(0.7, 1.4) *
-      depth *
+      this.riches(e.floor) *
       (champion ? GOLD.champion : e.elite ? GOLD.elite : 1) *
       world.player.stats.goldFound;
     this.coins.push({ id: this.nextCoin++, x: e.x, z: e.z, amount: Math.max(1, Math.round(amount)), t: 0 });

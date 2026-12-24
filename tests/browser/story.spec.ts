@@ -161,7 +161,7 @@ const putToRest = (page: Page) =>
   page.evaluate(async () => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
-    await cd.begin(false, 7, 5);
+    await cd.begin(false, 7, 6);
     const { world } = cd.game;
     world.player.growth.charLevel = 30;
     world.realm?.finish(world);
@@ -196,7 +196,7 @@ test('the end of the story can be skipped, and the game goes on afterwards', asy
     const game = window.__cd?.game;
     return { layer: game?.world.layer, finale: game?.view.finale, music: game?.audio.playing };
   });
-  expect(after).toMatchObject({ layer: 5, finale: null });
+  expect(after).toMatchObject({ layer: 6, finale: null });
   expect(problems).toEqual([]);
 });
 

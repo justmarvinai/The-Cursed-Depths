@@ -45,7 +45,7 @@ Every place has its own air (`surroundings.ts`): endless backgrounds that fade i
 | Forge      | foundry, slag works and chapel           |
 | Jungle     | everywhere in the Enchanted Jungle       |
 | Bog        | the Green Mire                           |
-| Tomb       | everywhere in the Origin of the Curse    |
+| Tomb       | Forgotten Tombs and Origin of the Curse  |
 | Abyss      | wherever the floor is missing            |
 | Morning    | Ashfold after the end of the story       |
 
@@ -64,9 +64,10 @@ Calls: a pick, falling stones, creaking timber, a voice without words, in the vi
 | Flame Colossus   | organ, gongs and drums, one voice each phase          | done  |
 | Enchanted Jungle | wooden percussion, odd rhythm, flutes                 | done  |
 | The Ancient Root | log drums, deep strings, a choir at the end           | done  |
-| Origin           | the title melody, reversed and broken                 | done  |
+| The tombs        | the title melody, reversed and broken                 | done  |
+| The Gravedigger  | a spade as the beat, low bells, more in each phase    | done  |
 | The Unquiet One  | bones, low strings and breath, a layer for each phase | done  |
-| The four seals   | a slow heart, and one voice more for each seal        | done  |
+| The seals        | a slow heart, and one voice more for each seal        | done  |
 | Ending           | the title melody, complete for the first time         | done  |
 
 **One melody holds the game together.** `SEALS` in `scores.ts` is the melody of the four grave seals. The title plays it on a bell, somebody hums pieces of it in the mine, and the last phase of the Foreman sings it with a full choir. In the tomb it runs backwards. Each seal in the last fight gives it back one of its voices. In the ending Lene hums it once more in minor, and when the sun comes up, it goes on in major and is played to its end for the first time.

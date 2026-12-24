@@ -76,19 +76,20 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
   expect(problems).toEqual([]);
 });
 
-for (const { layer, name } of [
-  { layer: 2, name: 'Frost Caverns' },
-  { layer: 3, name: 'Lava Chambers' },
-  { layer: 4, name: 'Enchanted Jungle' },
-  { layer: 5, name: 'Origin of the Curse' },
+for (const { layer, level, name } of [
+  { layer: 2, level: 4, name: 'Frost Caverns' },
+  { layer: 3, level: 4, name: 'Lava Chambers' },
+  { layer: 4, level: 4, name: 'Enchanted Jungle' },
+  { layer: 5, level: 4, name: 'Forgotten Tombs' },
+  { layer: 6, level: 1, name: 'Origin of the Curse' },
 ])
   test(`a saved game in the ${name} goes on after the page was closed`, async ({ page }) => {
     // Written down beforehand, so the page opens in the depths and nowhere else.
     const slots: [string, string][] = [];
     const run = {
-      ...newRun(7, false, openLevel(7, layer, 4)),
+      ...newRun(7, false, openLevel(7, layer, level)),
       entered: true,
-      fogs: { [`${PLANS[layer - 1].id}-4`]: 'AAAA' },
+      fogs: { [`${PLANS[layer - 1].id}-${level}`]: 'AAAA' },
     };
     saveRun(
       { read: () => null, write: (k, v) => slots.push([`cursed-depths:${k}`, v]), remove: () => {} },
@@ -104,7 +105,7 @@ for (const { layer, name } of [
       const world = window.__cd?.game.world;
       return { layer: world?.layer, level: world?.realm?.level, seed: world?.seed };
     });
-    expect(at).toEqual({ layer, level: 4, seed: 7 });
+    expect(at).toEqual({ layer, level, seed: 7 });
     expect(problems).toEqual([]);
   });
 
@@ -270,7 +271,7 @@ const tour = (page: Page, layer: number, level: number) =>
     [layer, level] as const,
   );
 
-/** The tenth level: beats the boss and goes the way that lies behind. */
+/** The tenth level, or the only one: beats the boss and goes the way that lies behind. */
 const boss = (page: Page, layer: number) =>
   page.evaluate(async (at) => {
     const cd = window.__cd;
@@ -375,6 +376,7 @@ for (const { layer, name } of [
   { layer: 2, name: 'Frost Warden' },
   { layer: 3, name: 'Flame Colossus' },
   { layer: 4, name: 'Ancient Root' },
+  { layer: 5, name: 'Gravedigger' },
 ])
   test(`past the ${name}, into the layer below`, async ({ page }) => {
     const problems = await open(page, '?manual');
@@ -384,7 +386,7 @@ for (const { layer, name } of [
 
 test('past the Unquiet One: the end of the story begins', async ({ page }) => {
   const problems = await open(page, '?manual');
-  expect(await boss(page, 5)).toMatchObject({ boss: 'won', screen: 'opening' });
+  expect(await boss(page, 6)).toMatchObject({ boss: 'won', screen: 'opening' });
   await expect(page.getByText('The last seal lies where it was taken from.')).toBeVisible();
   expect(problems).toEqual([]);
 });
