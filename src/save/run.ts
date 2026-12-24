@@ -40,8 +40,10 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
       for (const f of data.loot) if (typeof f === 'object' && f !== null) (f as Raw).layer = 1;
   },
   // 0.9 remembers whether the flame of the Lanternbearer's Grace still burns.
+  // Until then a game was finished behind the last boss there was. Now only the end of the story counts.
   4: (data) => {
     data.grace = true;
+    data.finished = false;
   },
 };
 

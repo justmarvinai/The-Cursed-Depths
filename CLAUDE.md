@@ -53,6 +53,7 @@
 - Look at every single attack of a new enemy as a picture. The slam of the lava golem had no mark on the ground, and no test noticed.
 - In `?manual` mode the ground is still built in real time. A picture right after a jump can show holes that no player sees. Draw a few pictures with short pauses until `missing` of the `WorldMesh` is empty.
 - Fire that hurts a little adds up to more than all blows together. `hurts.ts` and `boss.ts` show what really costs health.
+- Before a release, ask what a field of an old saved game meant in the version before. `finished` once stood for "behind the last boss there was", and nobody with an old game would have seen the ending.
 - A tool that stops with an error has found an error of the game. `boss.ts` once ended early for the shadow: whoever stood behind the last boss for a second in the last phase crashed the game.
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
 

@@ -143,10 +143,11 @@ describe('older and strange saves', () => {
     expect(saved).toMatchObject({ layer: 1, fogs: { 'old-mine': 'AAAA' } });
   });
 
-  it('a game from version 0.8 goes on, and every small flame burns', () => {
+  it('a game from version 0.8 goes on, and its ending is still to come', () => {
+    // Whoever had gone down behind the Ancient Root was told that this was all for now.
     const { grace, ...old } = state(25);
-    store(4, old);
-    expect(loadRun(storage)).toMatchObject({ gold: 25, grace: true });
+    store(4, { ...old, layer: 4, finished: true });
+    expect(loadRun(storage)).toMatchObject({ gold: 25, layer: 4, grace: true, finished: false });
   });
 
   it('knows how deep a game has been, so all models from there are loaded', () => {
