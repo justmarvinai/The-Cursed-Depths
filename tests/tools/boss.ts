@@ -3,12 +3,13 @@ import { idleInput } from '../../src/sim/core/input.ts';
 import { levelsOf } from '../../src/sim/realm/layers.ts';
 import type { RunState } from '../../src/sim/realm/state.ts';
 import { STEP } from '../../src/sim/world.ts';
-import { heroAt, load } from './heroes.ts';
+import { heroAt, load, readyAt } from './heroes.ts';
 import { Style, type StyleName } from './styles.ts';
 
 /**
  * How hard is the boss? Travellers collect their equipment in all levels above, then fight him again and again.
- * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [layer] [new]
+ * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [layer] [new|ready]
+ * With `ready` the heroes get usual pieces of this depth instead of walking there. Quick, but only a first look.
  */
 const skills = (process.argv[2] ?? '0.2,0.5,0.8').split(',').map(Number);
 const fights = Number(process.argv[3] ?? 4);
@@ -70,7 +71,12 @@ const list = STYLES.flatMap((name) => [1, 2].map((seed) => [name, seed] as const
   .filter(([name, seed]) => !only || new RegExp(only).test(`${name}/${seed}`))
   .map(
     ([name, seed]) =>
-      [`${name}/${seed}`, heroAt(name, seed, layer, levelsOf(layer), process.argv[5] === 'new')] as const,
+      [
+        `${name}/${seed}`,
+        process.argv[5] === 'ready'
+          ? readyAt(name, seed, layer)
+          : heroAt(name, seed, layer, levelsOf(layer), process.argv[5] === 'new'),
+      ] as const,
   );
 for (const skill of skills) {
   const hits: Record<string, number[]> = {};

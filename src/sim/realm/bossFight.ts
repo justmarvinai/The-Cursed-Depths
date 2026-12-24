@@ -280,6 +280,8 @@ export class BossFight {
     world.shots.clear();
     world.cold.clear();
     world.heat.clear();
+    // Walls of roots would shut the way out for good.
+    for (const f of world.wild.fences) world.wild.lower(world, f, 'sink');
     world.wild.clear();
     world.spears.clear();
     world.gloom.clear();

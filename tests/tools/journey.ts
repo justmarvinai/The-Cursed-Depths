@@ -25,6 +25,9 @@ export function deeper(world: World): World {
   return new World(run.seed, to.map, to.field, run);
 }
 
+/** Metres that one dash carries over, with a step before and one after it. */
+const ONE_DASH = 4.5;
+
 /** Something worth walking to. */
 export interface Goal {
   id: string;
@@ -150,7 +153,7 @@ export class Traveller {
       .map((goal) => ({ goal, far: this.way(goal) + (LATE[goal.kind] ?? 0) }))
       .filter((w) => w.far < 1e8)
       .sort((a, b) => a.far - b.far);
-    const first = ways[0]?.goal ?? null;
+    const first = ways[0]?.goal ?? this.across(goals);
     // Whoever is hurt goes back to a fire first, as everybody does. So does everybody in front of a boss.
     const tired = p.health < p.maxHealth * 0.5 || p.potions === 0 || first?.kind === 'boss';
     if (!tired || !first || first.kind === 'camp' || this.rested) {
@@ -165,6 +168,45 @@ export class Traveller {
       .sort((a, b) => a.far - b.far);
     this.rested = fires.length > 0;
     return fires[0]?.goal ?? first;
+  }
+
+  /**
+   * A blow has thrown the traveller over a narrow stream. One dash leads back, to anything that stands
+   * on firm ground. Wider than that, nobody would get out, and that is a mistake of the level.
+   */
+  private across(goals: readonly Goal[]): Goal | null {
+    const { player: p } = this.world;
+    const { cols } = this;
+    const island = [...this.far.keys()].filter((i) => this.far[i] < 1e9);
+    const wide = Math.ceil(ONE_DASH / CELL);
+    for (const goal of goals) {
+      if (goal.kind === 'chest') continue;
+      this.chart(goal.x, goal.z);
+      for (const i of island)
+        for (let r = -wide; r <= wide; r++)
+          for (let c = -wide; c <= wide; c++)
+            if (this.far[i + r * cols + c] < 1e9 && Math.hypot(r, c) <= wide) {
+              this.stranded = true;
+              return goal;
+            }
+    }
+    this.chart(p.x, p.z);
+    return null;
+  }
+
+  private stranded = false;
+
+  /** The closest square from which the goal can be reached on foot. */
+  private shore(): { x: number; z: number; far: number } {
+    const { player: p } = this.world;
+    const out = { x: 0, z: 0, far: 1e9 };
+    for (let i = 0; i < this.far.length; i++) {
+      if (this.far[i] >= 1e9) continue;
+      const [x, z] = [(i % this.cols) * CELL - p.x, Math.floor(i / this.cols) * CELL - p.z];
+      const far = Math.hypot(x, z);
+      if (far < out.far) Object.assign(out, { x: x / (far || 1), z: z / (far || 1), far });
+    }
+    return out;
   }
 
   /** Steps to a goal, on the map that was last drawn from the hero. */
@@ -257,6 +299,7 @@ export class Traveller {
       this.hop();
       return;
     }
+    this.stranded = false;
     let best = this.far[here];
     if (near < CELL)
       for (const j of [here - 1, here + 1, here - this.cols, here + this.cols])
@@ -349,24 +392,17 @@ export class Traveller {
     const { world } = this;
     const p = world.player;
     const input = idleInput();
-    let best = 1e9;
-    for (let i = 0; i < this.far.length; i++) {
-      if (this.far[i] >= 1e9) continue;
-      const [x, z] = [(i % this.cols) * CELL - p.x, Math.floor(i / this.cols) * CELL - p.z];
-      const d = Math.hypot(x, z);
-      if (d >= best) continue;
-      best = d;
-      input.moveX = x / (d || 1);
-      input.moveZ = z / (d || 1);
-    }
+    const { x, z, far: best } = this.shore();
+    input.moveX = x;
+    input.moveZ = z;
     // Locked in between two waves: wait for the next one.
-    if (best > 4.5 && world.realm?.ambushes.some((a) => a.phase === 'intro' || a.phase === 'fight')) {
+    if (best > ONE_DASH && world.realm?.ambushes.some((a) => a.phase === 'intro' || a.phase === 'fight')) {
       world.step(idleInput());
       return;
     }
     // Travellers do not know how to use floating stones. Somebody carries them back from an island of lava.
     if (best > 20) throw new Error(`no way from ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
-    if (best > 4.5) p.place(p.x + input.moveX * best, p.z + input.moveZ * best);
+    if (best > ONE_DASH && !this.stranded) p.place(p.x + input.moveX * best, p.z + input.moveZ * best);
     input.aimX = p.x + input.moveX;
     input.aimZ = p.z + input.moveZ;
     if (world.field.dry(p.x + input.moveX * 0.5, p.z + input.moveZ * 0.5) < 0.1) {
@@ -433,11 +469,14 @@ export class Traveller {
       const goal = this.next();
       if (!goal) throw new Error(`${this.world.map.id}: nothing left to do, and no way out`);
       if (until(goal)) return;
-      after(this.visit(goal, goal.kind === 'boss' ? 1500 : 400));
+      after(this.visit(goal, goal.kind === 'boss' ? 1500 : this.patience));
       if (this.down) return;
     }
     throw new Error(`${this.world.map.id}: never comes to an end`);
   }
+
+  /** Seconds for one goal. Tests want to hear of a standstill soon, balance runs may need many attempts. */
+  patience = 400;
 
   /** Goes to one goal. Wakes up at the last fire after every death. */
   visit(goal: Goal, seconds = 400): Leg {

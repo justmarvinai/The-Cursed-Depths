@@ -192,8 +192,8 @@ export const DIGGER_MOVES = {
 export const GRAVEDIGGER: EnemyDef = {
   kind: 'gravedigger',
   role: 'boss',
-  health: 11200,
-  damage: 12.4,
+  health: 7000,
+  damage: 7.6,
   cost: 60,
   packSize: 1,
   most: 1,

@@ -254,6 +254,20 @@ describe('the Ancient Root', () => {
     expect(c.w.shots.list.length).toBeLessThan(count);
   });
 
+  it('takes its walls along when it falls between them, or nobody would get out', () => {
+    const c = clearing();
+    const b = c.begin();
+    c.stand(0.5, 8);
+    wound(c, b, 0.6);
+    for (let i = 0; i < 40 && !(b.closed && b.nodes.every((n) => n.mode === 'lies')); i++) c.steps(0.25);
+    expect(b.fences.some((f) => f.state === 'up')).toBe(true);
+    c.w.cheats.oneHitKills = true;
+    b.nodes[0].takeHit(c.w, 99999, false, LIGHT, 0);
+    c.steps(6);
+    expect(c.fight.phase).toBe('won');
+    expect(b.fences.every((f) => f.state === 'down')).toBe(true);
+  });
+
   it('falls, opens the way, and leaves nothing behind that still hurts', () => {
     const c = clearing();
     const b = c.begin();
