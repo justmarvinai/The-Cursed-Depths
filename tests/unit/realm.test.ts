@@ -240,26 +240,21 @@ describe('enemies of the open world', () => {
     expect(bat.engaged).toBe(true);
   });
 
-  it('a leader who has lost the way home climbs out there again', () => {
+  it('digs itself home when it has lost the way back', () => {
     const w = open();
     w.cheats.godMode = true;
     const spot = data.packs[0];
     goTo(w, spot.x - spot.radius - 13, spot.z);
     run(w, 0.3);
-    const pack = w.realm?.packs[0];
-    const m = pack?.members.find((o) => o.body);
-    if (!pack || !m?.body) throw new Error('nobody there');
-    for (const o of pack.members) if (o !== m) Object.assign(o, { alive: false });
-    w.dismiss((e) => e.home?.pack === spot.id && e !== m.body);
-    for (const o of pack.members) if (o !== m) o.body = null;
-    m.body.x = w.player.x + 60;
-    run(w, 0.1);
-    expect(m.body).toBeNull();
-    expect(m.alive).toBe(true);
-    goTo(w, spot.x, spot.z);
-    run(w, 5);
-    const back = w.enemies.find((e) => e.home?.pack === spot.id);
-    expect(back && Math.hypot(back.x - spot.x, back.z - spot.z)).toBeLessThan(12);
+    const lost = w.enemies.find((e) => e.home?.pack === spot.id);
+    if (!lost) throw new Error('nobody there');
+    // Far away, without a single step that it remembers.
+    lost.x = w.player.x + 60;
+    lost.enter('return');
+    expect(types(run(w, 0.1))).toContain('burrow');
+    run(w, 3);
+    expect(Math.hypot(lost.x - spot.x, lost.z - spot.z)).toBeLessThan(spot.radius + PACK.astray);
+    expect(lost.engaged).toBe(false);
   });
 
   it('cannot see through rock', () => {

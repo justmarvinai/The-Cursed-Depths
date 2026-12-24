@@ -18,9 +18,8 @@ export const PACK = {
   startle: 0.45,
   /** Seconds without a way to the player until they give up. */
   lost: 5,
-  /** Metres beyond its home at which somebody has lost the way back, and how far the player has to be to miss it. */
-  astray: 8,
-  unseen: 18,
+  /** Metres beyond its home at which somebody without a way back digs itself in and comes up there again. */
+  astray: 2.5,
 } as const;
 
 /** How many layers can be played so far. */

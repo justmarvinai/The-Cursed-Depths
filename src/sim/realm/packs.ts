@@ -160,17 +160,6 @@ export class Pack {
         fell ||= !m.called;
         continue;
       }
-      // Lost on the way back: it digs itself in there, and climbs out at home as soon as somebody comes.
-      const { body } = m;
-      if (
-        body.state === 'idle' &&
-        Math.hypot(body.x - x, body.z - z) > radius + PACK.astray &&
-        Math.hypot(body.x - p.x, body.z - p.z) > PACK.unseen
-      ) {
-        world.dismiss((e) => e === body);
-        m.body = null;
-        continue;
-      }
       left++;
       if (m.champion || m.guard) leader = m.body;
       if (m.body.engaged) busy = true;

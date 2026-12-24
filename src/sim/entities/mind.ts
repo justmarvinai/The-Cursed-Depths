@@ -150,7 +150,10 @@ export class Mind {
     e.health = Math.min(e.maxHealth, e.health + e.maxHealth * 0.12 * dt);
     const next = this.crumbs[this.crumbs.length - 1];
     if (!next) {
-      e.enter('idle');
+      const { home } = e;
+      if (home && Math.hypot(e.x - home.x, e.z - home.z) > home.radius + PACK.astray)
+        e.digHome(world, home.x, home.z);
+      else e.enter('idle');
       return;
     }
     if (this.walk(e, next.x, next.z, 0.72, dt)) this.crumbs.pop();

@@ -431,7 +431,8 @@ export class Enemy {
       case 'spawn':
         if (this.t >= this.arrival) {
           this.arrival = this.def.spawnTime;
-          this.enter('approach');
+          this.enter(this.homed ? 'idle' : 'approach');
+          this.homed = false;
         }
         break;
       case 'idle':
@@ -600,14 +601,28 @@ export class Enemy {
       const at = { x: p.x + dirX(a) * r, z: p.z + dirZ(a) * r };
       if (world.field.dry(at.x, at.z) < this.radius + 0.15 || world.flow.steps(at.x, at.z) > r * 1.8)
         continue;
-      this.releaseToken(world);
-      this.x = this.px = at.x;
-      this.z = this.pz = at.z;
-      this.vx = this.vz = this.knockX = this.knockZ = 0;
-      this.enter('spawn');
-      this.appear(world);
+      this.comeUp(world, at.x, at.z);
       return;
     }
+  }
+
+  /** Has lost the way back. Under the ground every way is straight. */
+  digHome(world: World, x: number, z: number): void {
+    world.emit({ type: 'burrow', enemy: this.id, kind: this.def.kind, x: this.x, z: this.z });
+    this.homed = true;
+    this.comeUp(world, x, z);
+  }
+
+  /** Comes up at home and has forgotten the player. */
+  private homed = false;
+
+  private comeUp(world: World, x: number, z: number): void {
+    this.releaseToken(world);
+    this.x = this.px = x;
+    this.z = this.pz = z;
+    this.vx = this.vz = this.knockX = this.knockZ = 0;
+    this.enter('spawn');
+    this.appear(world);
   }
 
   /** Stops dead, whatever has pushed it. */
