@@ -199,3 +199,129 @@ export const coffinShape = (wide: number, long: number, half: number, bevel = 0.
 
 /** Something with a hollow inside. */
 export const hollow = (outside: Shape, inside: Shape): Shape => subtract(outside, inside);
+
+/** Skin that has not seen the sun for a very long time. */
+export const GRAVE_SKIN = material(
+  (x, y, z) => blend(hex('#77707f'), hex('#a39aa2'), clamp(fbm(x * 9, y * 9, z * 9, 3) * 1.3 + 0.5, 0, 1)),
+  { rough: 0.6, detail: 'skin', edge: hex('#d8ccd4'), wear: 0.3, crease: 0.85, vary: 0.3 },
+);
+/** Black, and thinner towards the ground, where it still belongs to the floor. */
+export const GLOOM = material(
+  (x, y, z) => {
+    const t = clamp(fbm(x * 8, y * 4, z * 8, 3) + 0.4, 0, 1);
+    const body = blend(hex('#08060e'), hex('#1d1730'), t);
+    return blend(body, hex('#5b2fa6'), smoothstep(0.62, 0.12, y + noise3(x * 9, y * 9, z * 9) * 0.14) * 0.8);
+  },
+  { rough: 0.7, edge: hex('#8f5fe0'), wear: 0.85, crease: 0.2, vary: 0.2, glow: 0.05 },
+);
+/** Eyes that belong to something else. */
+export const STARE = vary(M.curseEye, { color: hex('#8d3cff'), glow: 5 });
+
+/** The bands that the dead are wrapped in: rings around a line from a to b, never quite even. */
+export function wraps(
+  layer: { add: (s: Shape, bone?: string, k?: number) => unknown },
+  bone: string,
+  a: Vec3,
+  b: Vec3,
+  ra: number,
+  rb: number,
+  count: number,
+  seed = 0,
+): void {
+  const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const l = hypot(...d);
+  const n: Vec3 = [d[0] / l, d[1] / l, d[2] / l];
+  layer.add(
+    shape(
+      (x, y, z) => {
+        const [px, py, pz] = [x - a[0], y - a[1], z - a[2]];
+        const t = px * n[0] + py * n[1] + pz * n[2];
+        const [qx, qy, qz] = [px - n[0] * t, py - n[1] * t, pz - n[2] * t];
+        const turn = atan2(qx, qz);
+        const u = clamp(t / l, 0, 1);
+        const lap = (((u * count + sin(turn + seed) * 0.35 + 50) % 1) + 1) % 1;
+        const r = ra + (rb - ra) * u + (lap - 0.5) * 0.012;
+        return max(hypot(qx, qy, qz) - r, abs(t - l / 2) - l / 2) * 0.75;
+      },
+      [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+      l / 2 + max(ra, rb) + 0.02,
+    ),
+    bone,
+    0.006,
+  );
+}
+
+/** What the spirit gives to everybody it takes: a face without an expression. Looks along +z, `at` is the bridge of the nose. */
+export function deathMask(
+  size: number,
+  crack = 0,
+): { face: Shape; holes: Shape[]; eyes: Shape[]; sign: Shape } {
+  const k = size;
+  const face = shape(
+    (x, y, z) => {
+      // An egg that is cut off behind and thin.
+      const wide = 0.086 * k * (y < 0 ? 1 - (-y / (0.15 * k)) ** 2 * 0.42 : 1);
+      const egg =
+        (hypot(x / wide, y / (y < 0 ? 0.142 * k : 0.112 * k), (z + 0.075 * k) / (0.112 * k)) - 1) * 0.08 * k;
+      const nose = capsule([0, 0.012 * k, 0.03 * k], [0, -0.044 * k, 0.052 * k], 0.009 * k, 0.015 * k).d(
+        x,
+        y,
+        z,
+      );
+      const brow = capsule([-0.052 * k, 0.03 * k, 0.012 * k], [0.052 * k, 0.03 * k, 0.012 * k], 0.013 * k).d(
+        x,
+        y,
+        z,
+      );
+      const cheek = ellipsoid(
+        [0.04 * k * (x < 0 ? -1 : 1), -0.036 * k, 0.004 * k],
+        [0.028 * k, 0.022 * k, 0.026 * k],
+      ).d(x, y, z);
+      let d = smoothMin(
+        smoothMin(smoothMin(max(abs(egg) - 0.008 * k, -0.062 * k - z), nose, 0.02 * k), brow, 0.022 * k),
+        cheek,
+        0.02 * k,
+      );
+      // Lips that stay shut
+      d = max(
+        d,
+        -capsule([-0.022 * k, -0.082 * k, 0.03 * k], [0.022 * k, -0.082 * k, 0.03 * k], 0.0038 * k).d(
+          x,
+          y,
+          z,
+        ),
+      );
+      if (crack) {
+        const line = x - 0.03 * k * crack + sin(y * (62 / k)) * 0.008 * k + y * 0.35 * crack;
+        d = max(d, 0.0042 * k - abs(line) - (y < 0.02 * k ? 1 : 0));
+      }
+      return d * 0.85;
+    },
+    [0, 0, -0.03 * k],
+    0.2 * k,
+  );
+  const holes: Shape[] = [];
+  const eyes: Shape[] = [];
+  for (const s of [-1, 1]) {
+    holes.push(
+      place(
+        ellipsoid([0, 0, 0], [0.023 * k, 0.0105 * k, 0.04 * k]),
+        [0.036 * k * s, 0.004 * k, 0.02 * k],
+        [0, 0, 0.16 * s],
+      ),
+    );
+    eyes.push(
+      place(
+        ellipsoid([0, 0, 0], [0.021 * k, 0.0125 * k, 0.012 * k]),
+        [0.036 * k * s, 0.004 * k, 0.004 * k],
+        [0, 0, 0.16 * s],
+      ),
+    );
+  }
+  return {
+    face,
+    holes,
+    eyes,
+    sign: place(thornCross(0.026 * k, 0.0042 * k), [0, 0.066 * k, 0.026 * k], [-0.5, 0, 0]),
+  };
+}
