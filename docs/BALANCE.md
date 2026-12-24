@@ -15,7 +15,7 @@ The GDD gives a factor `f` for each of ten floors and asks for a rising base per
 ```
 health(layer, level)  = base * (1 + rise * (f - 1))       STRENGTH in content/balance.ts
 damage(layer, level)  = base * (1 + rise * (f - 1))
-budget of a group     = 3.4 + 0.75 * level                LEVEL in content/levels/numbers.ts
+budget of a group     = 3.6 + 0.65 * level                LEVEL in content/levels/numbers.ts
                         times 1.4 + 0.07 * level in the open, 1.15 + 0.035 * level in special fights
                         times 0.7 around a strong one
 ```
@@ -107,16 +107,12 @@ All numbers are in `src/content/realm.ts`.
 
 | Thing             | Value                                                                                                                                                                                        |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Packs             | 28 spots with about 200 enemies, and more in each special fight                                                                                                                              |
 | Hordes            | At most 8 stand around, 14 fight at a time, groups of up to 4 climb out every 2.2 s                                                                                                          |
 | Attackers at once | 2 up to depth 1, 3 up to 4, then 4. Throwers 2, from depth 6 on 3                                                                                                                            |
 | Sight             | 9 m to the front, 4.2 m behind. A call reaches 8 m. 0.45 s until they run                                                                                                                    |
 | Giving up         | 26 m from home, or 5 s without a way to the hero                                                                                                                                             |
-| Gold from enemies | 40 % carry any: rat 1, bat 2, miner 4, Powder Man 5, guard and bearer 8. Elites 6 times                                                                                                      |
-| Gold from chests  | 22 to 34, strongboxes 70 to 95. Each depth adds 12 %                                                                                                                                         |
 | Lost with a death | 25 %                                                                                                                                                                                         |
-| Blade and armour  | Five steps in each layer: 40, 80, 140, 220, 320, then 420, 560, 720, 900, 1100, then 1300, 1550, 1800, 2100, 2400, then 2800, 3200, 3600, 4100, 4600, then 5200, 5800, 6500, 7300, 8200 gold |
-| Each step         | +6 % damage. -5 % damage taken in layer 1, -2.5 % in layer 2, -2 % in layer 3, -1.5 % in layer 4, -1.2 % in layer 5                                                                          |
+| Each step at a fire | +6 % damage. -5 % damage taken in layer 1, -2.5 % in layer 2, -2 % in layer 3, -1.5 % in layer 4, -1.2 % in layer 5 |
 | Keepsake          | +5 health                                                                                                                                                                                    |
 
 **Automatic travellers, version 0.4** (`node tests/tools/balance.ts [skill] [seed] [style] [short]`): six styles with their own weapon, armour and attributes put on what they find and walk to 33 goals from the first fire to the shaft.
@@ -206,7 +202,7 @@ Lava and fire are in `src/content/fire.ts`, the enemies in `lavaEnemies.ts`, the
 | Thing            | Value                                                                                              |
 | ---------------- | -------------------------------------------------------------------------------------------------- |
 | Lava             | 13 damage every 0.5 s, half speed. Enemies thrown in take 34 once and climb out                    |
-| Burning ground   | 4 damage every 0.5 s, for 1 to 3.4 s. Harmless for the first 0.18 s                                |
+| Burning ground   | 3.4 damage every 0.5 s, for 1 to 3.4 s. Harmless for the first 0.18 s                                |
 | Burning clothes  | 2.4 damage a second for 2.2 s. A dash puts them out                                                |
 | Flames of a wall | Every 3.9 s: warns 0.85 s, blows 1.15 s over 4.7 m, 13 damage. Enemies take 26                     |
 | Geyser           | Rests 2.4 to 4.4 s, warns 1.2 s, then 17 damage within 1.5 m. Enemies take 40                      |
@@ -335,18 +331,22 @@ Small rooms with endless waves, in the title menu.
 
 | Source        |      Equipment | Common / Uncommon / Rare / Epic / Legendary | Also                          |
 | ------------- | -------------: | ------------------------------------------- | ----------------------------- |
-| Normal enemy  |            5 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold 45 %, potion 3 %         |
-| Normal chest  |           70 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 35 %      |
-| Elite enemy   |          100 % | 25 / 38 / 25 / 10 / 2                       | gold always, potion 20 %      |
-| Special chest | 100 %, 2 items | 0 / 35 / 40 / 20 / 5                        | gold always, potion 40 %      |
+| Normal enemy  |            2 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold 35 %, potion 3 %         |
+| Normal chest  |           60 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 35 %      |
+| Elite enemy   |           50 % | 25 / 38 / 25 / 10 / 2                       | gold always, potion 20 %      |
+| Champion      | 100 %, 2 items | 0 / 0 / 74 / 20 / 6                         | gold always                   |
+| Special chest | 100 %, 2 items | 0 / 43 / 42 / 12 / 3                        | gold always, potion 40 %      |
 | Boss          | 100 %, 3 items | 0 / 0 / 35 / 45 / 20                        | one from the boss reward pool |
 | Merchant      |        5 goods | 10 / 35 / 35 / 17 / 3, one at least Epic    | up to 2 potions, 25 gold each |
 
+- Enemies and chests give less than in 0.9, because a layer has about four times as many of them. An automatic player finds 90 to 110 pieces in each layer.
 - About one fifth of rolls on Rare and better favour the current layer's element.
 - Bad-luck protection: after 12 pieces without a Rare or better, the next one is at least Rare.
 - The first chest always holds a weapon. Weapon classes that were never found are 2.5 times as likely, so everybody can try them all.
+- The kind of weapon in the hero's hand is 4 times as likely. Without this, somebody with a hammer carried the hammer of the first layer through the whole second one.
 - Weapons are found 1.7 times and accessories 1.3 times as often as a piece of armour for one slot.
-- Prices are set so that a full layer of gold buys one Epic, or two Rares and a potion.
+- Gold: rat 1, bat 2, miner 4, Powder Man 5, guard and bearer 8, elites 5 times, champions 18 times. Chests 22 to 34, strongboxes 70 to 95. Each depth adds 12 %, and each layer multiplies: 0.45, 1, 1.5, 2, 2.5, 3.
+- An automatic player has all five steps of a layer at the fires by its last level, and 1000 to 6000 gold left for the trader.
 
 ## Contradictions found in the GDD
 

@@ -230,7 +230,7 @@ export const LAVA_ENEMIES: Record<LavaKind, EnemyDef> = {
     role: 'defender',
     health: 105,
     damage: 19,
-    cost: 6.5,
+    cost: 7.5,
     packSize: 1,
     most: 2,
     fromWave: NEVER,

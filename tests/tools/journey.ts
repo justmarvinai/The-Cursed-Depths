@@ -197,6 +197,8 @@ export class Traveller {
   }
 
   private stranded = false;
+  /** Seconds since the last firm ground. */
+  private hopping = 0;
 
   /** The closest square from which the goal can be reached on foot. */
   private shore(): { x: number; z: number; far: number } {
@@ -302,6 +304,7 @@ export class Traveller {
       return;
     }
     this.stranded = false;
+    this.hopping = 0;
     let best = this.far[here];
     if (near < CELL)
       for (const j of [here - 1, here + 1, here - this.cols, here + this.cols])
@@ -336,13 +339,14 @@ export class Traveller {
       this.lastZ = p.z;
       this.stuck = 0;
     } else if (best > 0) this.stuck += STEP;
-    if (this.stuck > 0.7) {
+    if (this.stuck > 2.4) this.stuck = 0;
+    else if (this.stuck > 0.7 && this.stuck < 1.6) {
       const side = Math.floor(world.time / 0.6) % 2 === 0 ? 1 : -1;
       [input.moveX, input.moveZ] = [input.moveZ * side, -input.moveX * side];
-      if (this.stuck > 2.4) this.stuck = 0;
     }
     if (best > 0) this.dodge(input);
-    if (!this.leap(here, input)) keepDry(world, input);
+    // In a niche between rock and lava no step seems safe. Then the map knows better.
+    if (!this.leap(here, input) && this.stuck < 1.6) keepDry(world, input);
     world.step(input);
   }
 
@@ -396,8 +400,12 @@ export class Traveller {
     const p = world.player;
     const input = idleInput();
     const { x, z, far: best } = this.shore();
-    input.moveX = x;
-    input.moveZ = z;
+    // A rock in the way: another direction every second, always further round.
+    this.hopping += STEP;
+    const turn = Math.floor(this.hopping / 1.5);
+    const a = Math.atan2(x, z) + (turn % 2 === 0 ? 0.35 : -0.35) * turn;
+    input.moveX = Math.sin(a);
+    input.moveZ = Math.cos(a);
     // Locked in between two waves: wait for the next one.
     if (best > ONE_DASH && world.realm?.ambushes.some((a) => a.phase === 'intro' || a.phase === 'fight')) {
       world.step(idleInput());
@@ -410,7 +418,7 @@ export class Traveller {
     input.aimZ = p.z + input.moveZ;
     if (world.field.dry(p.x + input.moveX * 0.5, p.z + input.moveZ * 0.5) < 0.1) {
       input.dash = p.dashCooldown <= 0;
-      if (!input.dash && !world.heat.molten(world, p.x, p.z)) input.moveX = input.moveZ = 0;
+      if (!input.dash && !world.heat.molten(world, p.x, p.z) && turn < 4) input.moveX = input.moveZ = 0;
     }
     world.step(input);
   }
