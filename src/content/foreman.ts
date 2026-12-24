@@ -202,8 +202,8 @@ export const MOVES = {
 export const FOREMAN: EnemyDef = {
   kind: 'foreman',
   role: 'boss',
-  health: 3400,
-  damage: 7.3,
+  health: 3800,
+  damage: 8.6,
   cost: 60,
   packSize: 1,
   most: 1,
