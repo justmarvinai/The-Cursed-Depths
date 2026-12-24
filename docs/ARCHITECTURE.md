@@ -167,17 +167,17 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 
 **Measured in milestones 6 to 9** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): in the Old Mine 0.98 to 1.40 million triangles on average and 1.48 million at most, in the Frost Caverns 0.72 to 1.28 million and 1.50 million at most, 1.37 million in the village. In the Lava Chambers at most 0.85 to 1.21 million in nine places, and 1.60 million at the Flame Colossus, which is exactly the limit. In the Enchanted Jungle 0.85 to 1.29 million on average, at most 1.35 million in the Hanging Gardens and the Thorn Court and 1.06 million at the Ancient Root. In the Origin of the Curse 0.69 to 1.14 million on average, at most 1.20 million in the House of Echoes and 0.78 million at The Unquiet One. 132 to 317 draw calls. Two places are a little above 300, the Deep Shaft and the Breathing Hall. No shader is compiled after loading. The first download is 8.94 MB, measured in the browser until the title appears. The unique pieces and the models of the ice, the fire, the jungle and the tomb follow quietly (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
 
-| Measure            | Budget                                                       |
-| ------------------ | ------------------------------------------------------------ |
-| Frame rate         | 60 fps, never below 50 in the busiest boss moment            |
-| Simulation         | 2 ms per frame                                               |
-| Draw calls         | 300 including shadows                                        |
-| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)       |
-| Lights             | fixed pool: 12 point lights, 3 with shadows                  |
-| First download     | under 10 MB (9.3 in 0.10), later layers load during play     |
-| Full game download | under 30 MB                                                  |
-| Fast travel        | under 2 s                                                    |
-| Memory             | under 900 MB, stable after hours                             |
+| Measure            | Budget                                                   |
+| ------------------ | -------------------------------------------------------- |
+| Frame rate         | 60 fps, never below 50 in the busiest boss moment        |
+| Simulation         | 2 ms per frame                                           |
+| Draw calls         | 300 including shadows                                    |
+| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)   |
+| Lights             | fixed pool: 12 point lights, 3 with shadows              |
+| First download     | under 10 MB (9.3 in 0.10), later layers load during play |
+| Full game download | under 30 MB                                              |
+| Fast travel        | under 2 s                                                |
+| Memory             | under 900 MB, stable after hours                         |
 
 Rules that keep it there:
 

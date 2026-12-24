@@ -54,10 +54,11 @@ const fall = attack({
   recovery: 0.5,
   damage: 1.6,
   reach: 1.75,
-  trackUntil: 0.66,
+  // From here on it follows nobody. Enough time to walk out from under it, without a dash.
+  trackUntil: 0.6,
   heavy: true,
 });
-const fallAgain = attack({ ...fall, id: 'rootFallAgain', windup: 0.72, recovery: 0.35, trackUntil: 0.6 });
+const fallAgain = attack({ ...fall, id: 'rootFallAgain', windup: 0.76, recovery: 0.35, trackUntil: 0.53 });
 /** Thin roots reach for the feet. Whoever is held waits for what comes next. */
 const grip = attack({
   id: 'rootGrip',
@@ -164,7 +165,7 @@ export const ANCIENT_ROOT: EnemyDef = {
   ...BODY,
   kind: 'ancientRoot',
   health: 2900,
-  damage: 7.5,
+  damage: 8.4,
   radius: 2.35,
   attacks: Object.values(ROOT_MOVES),
 };

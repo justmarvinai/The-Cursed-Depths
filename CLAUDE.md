@@ -55,6 +55,8 @@
 - In `?manual` mode the ground is still built in real time. A picture right after a jump can show holes that no player sees. Draw a few pictures with short pauses until `missing` of the `WorldMesh` is empty.
 - Fire that hurts a little adds up to more than all blows together. `hurts.ts` and `boss.ts` show what really costs health.
 - Before a release, ask what a field of an old saved game meant in the version before. `finished` once stood for "behind the last boss there was", and nobody with an old game would have seen the ending.
+- If attentive bots win no more often than careless ones, the bot cannot see or leave something. Compare the hits of each attack between two skills. The bot once ran into the rock behind it, and only a doorway had hidden that for two versions.
+- What a boss has built (walls, graves, fire) must go when the boss falls. Test the way out after the victory, not only the fight.
 - A tool that stops with an error has found an error of the game. `boss.ts` once ended early for the shadow: whoever stood behind the last boss for a second in the last phase crashed the game.
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
 
@@ -96,6 +98,9 @@
 - Look at every menu with the longest list it can have (17 fires, 6 bosses, 9 keepsakes), not with the first save.
 - A traveller of one style can be ten times weaker than another only because no weapon of its kind was found. Look at the level of the weapon in the saved hero before changing enemies.
 - Do not run balance tools next to browser tests. Six of them failed only because the machine was busy.
+- A traveller who stands still for minutes has found an error of the game more often than one of the tool: a champion bat asleep on a chest, walls of roots that stayed after the victory, a bat that glided across the whole level. Every one of them kept the door of a level shut. Since 0.10 a lost strong enemy blocks the whole game.
+- When one traveller falls ten times at one place, look at who stands there (`deaths.ts`), not at the numbers of the layer. A leader whose group had only heavy members called three more of them for help.
+- Heroes of `readyAt` (the word `ready` for `boss.ts`) are clearly weaker than those who walked. Good for a first look at a new boss, not for its final numbers.
 - Travellers must cross everything on their own. A helper that carries them over obstacles hides real mistakes, here an enemy that never attacked. If one stands still for minutes, look at what its enemies do.
 - After changes in layer 4 the files `4.*` in `cursed-heroes` have to go, and those of all deeper layers.
 

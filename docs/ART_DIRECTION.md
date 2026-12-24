@@ -55,14 +55,14 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 
 ## The layers
 
-| Layer               | Palette                   | Light                       | Signature elements                            |
-| ------------------- | ------------------------- | --------------------------- | --------------------------------------------- |
-| Old Mine            | brown, rust, charcoal     | lanterns, purple crystals   | timber frames, rails, carts, tools            |
-| Frost Caverns       | deep blue, cyan, white    | glow through ice from below | clear ice, icicles, frozen miners, snow drift |
-| Lava Chambers       | black, red, ember orange  | flowing lava as main light  | basalt columns, heat shimmer, ash, chains     |
-| Enchanted Jungle    | dark green, teal, magenta | glowing plants, water light | giant leaves, mushrooms, spores, vines        |
-| Forgotten Tombs     | bone white, black, violet | candles and ghost light     | burial halls, open graves, floating tools     |
-| Origin of the Curse | the same, until it gets its own  | eight candles        | the open tomb and the places of the seals     |
+| Layer               | Palette                         | Light                       | Signature elements                            |
+| ------------------- | ------------------------------- | --------------------------- | --------------------------------------------- |
+| Old Mine            | brown, rust, charcoal           | lanterns, purple crystals   | timber frames, rails, carts, tools            |
+| Frost Caverns       | deep blue, cyan, white          | glow through ice from below | clear ice, icicles, frozen miners, snow drift |
+| Lava Chambers       | black, red, ember orange        | flowing lava as main light  | basalt columns, heat shimmer, ash, chains     |
+| Enchanted Jungle    | dark green, teal, magenta       | glowing plants, water light | giant leaves, mushrooms, spores, vines        |
+| Forgotten Tombs     | bone white, black, violet       | candles and ghost light     | burial halls, open graves, floating tools     |
+| Origin of the Curse | the same, until it gets its own | eight candles               | the open tomb and the places of the seals     |
 
 **What we learned in the ice:** snow is bright, so everything that must be seen on it needs a dark edge or a glow. Red warnings stay readable, white effects do not: wind and cold are drawn in blue. Snow melts in the shader around everything that glows warm, so gold stays easy to find. White heaps on enemies look like discs from above and need ragged edges.
 

@@ -228,8 +228,8 @@ export const LAVA_ENEMIES: Record<LavaKind, EnemyDef> = {
   lavaGolem: {
     kind: 'lavaGolem',
     role: 'defender',
-    health: 105,
-    damage: 19,
+    health: 97,
+    damage: 17.5,
     cost: 7.5,
     packSize: 1,
     most: 2,

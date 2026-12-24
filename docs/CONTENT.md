@@ -11,7 +11,7 @@ Everything that is in the game. Rules are in [GAME_DESIGN.md](GAME_DESIGN.md), f
 | Enemy types                                              |   6 to 10 |                   34 |
 | Bosses, with the one of the last layer                   |         1 |                    6 |
 | Trap types                                               |    3 to 4 |                   17 |
-| Handmade places, one for each level                      |        10 |      50, and the last |
+| Handmade places, one for each level                      |        10 |     50, and the last |
 | Champions                                                |         8 |                   40 |
 | Unique items                                             |   6 to 10 |                   41 |
 | Weapon classes                                           |         - |                    7 |
@@ -34,27 +34,27 @@ The tables "The ten places" below tell what the heart of each level looks like. 
 
 **Sleepers** (`src/content/sleepers.ts`), three to six in a level:
 
-| Layer | Who sleeps there                                                                    |
-| ----: | ----------------------------------------------------------------------------------- |
-|     1 | Two kinds of graves of miners with a cross of planks, and heaps of earth            |
-|     2 | Blocks of ice in the walls with somebody inside                                     |
-|     3 | Kneeling figures of ash and statues with horns                                      |
-|     4 | Somebody who sat down and was held by roots, and faces of stone                     |
-|     5 | Open and closed graves, guards and mourners of stone                                |
+| Layer | Who sleeps there                                                         |
+| ----: | ------------------------------------------------------------------------ |
+|     1 | Two kinds of graves of miners with a cross of planks, and heaps of earth |
+|     2 | Blocks of ice in the walls with somebody inside                          |
+|     3 | Kneeling figures of ash and statues with horns                           |
+|     4 | Somebody who sat down and was held by roots, and faces of stone          |
+|     5 | Open and closed graves, guards and mourners of stone                     |
 
 ## The nine miners
 
 Each of them took one golden seal from the grave and ran. Each fell in another depth, and what killed them has their seal now. Nine keepsakes in nine levels tell one life, in the order in which they are found. The page "The Nine" in the pause menu keeps all of them. Texts: `src/content/text/miners.ts`.
 
-|    Layer | Miner           | Who they were                                                       | Keepsakes in the order of the levels                                                                                                  |
-| -------: | --------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-|        1 | Konrad          | The foreman. He saw daylight and turned round to count the others   | lamp, whistle, watch, portrait, shift book, wedding ring, letter, broken pick, his hammer                                             |
-|        2 | Mats            | The water boy, twelve years old, son of Karin                       | red mitten, tin cup, bone skate, Lund's diary, harmonica, snow goggles, brass tag, compass, small boots                               |
-|        3 | Bertil          | The blaster, with his dog Cinder. He blew up the bridge behind them | burnt rope, clay pipe, dry flask, apron, melted coin, dog collar, black candle, clay mould, last fuse                                 |
-|        4 | Hanna           | A miner in winter, the doctor of Ashfold for the rest of the year   | pressed seedling, herbs, shard of a mirror, spoon, mossy pillow, single boot, dry petal, broken oar, garden shears                    |
-|        5 | Ivo             | The tally keeper. Somebody down there likes people who count        | matches, chalk, dented helmet, roll of wick, shift bell, tally stick, abacus, plumb line, folding rule                                |
-|   6 to 9 | still to come   | The last of them will be the lamplighter, the father of Lene        |                                                                                                                                       |
-| the last | nobody          |                                                                     | a straw doll that somebody promised to bring home                                                                                     |
+|    Layer | Miner         | Who they were                                                       | Keepsakes in the order of the levels                                                                               |
+| -------: | ------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+|        1 | Konrad        | The foreman. He saw daylight and turned round to count the others   | lamp, whistle, watch, portrait, shift book, wedding ring, letter, broken pick, his hammer                          |
+|        2 | Mats          | The water boy, twelve years old, son of Karin                       | red mitten, tin cup, bone skate, Lund's diary, harmonica, snow goggles, brass tag, compass, small boots            |
+|        3 | Bertil        | The blaster, with his dog Cinder. He blew up the bridge behind them | burnt rope, clay pipe, dry flask, apron, melted coin, dog collar, black candle, clay mould, last fuse              |
+|        4 | Hanna         | A miner in winter, the doctor of Ashfold for the rest of the year   | pressed seedling, herbs, shard of a mirror, spoon, mossy pillow, single boot, dry petal, broken oar, garden shears |
+|        5 | Ivo           | The tally keeper. Somebody down there likes people who count        | matches, chalk, dented helmet, roll of wick, shift bell, tally stick, abacus, plumb line, folding rule             |
+|   6 to 9 | still to come | The last of them will be the lamplighter, the father of Lene        |                                                                                                                    |
+| the last | nobody        |                                                                     | a straw doll that somebody promised to bring home                                                                  |
 
 ---
 
@@ -249,10 +249,10 @@ Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.
 | Enemy         | Role     | Health | Damage | Cost | From | Behaviour                                                                                 |
 | ------------- | -------- | -----: | -----: | ---: | ---: | ----------------------------------------------------------------------------------------- |
 | Magma Tick    | swarm    |     11 |     14 |  1.2 |    1 | Runs at the hero, swells and bursts. A dead one is a bomb that flies where it was hit.    |
-| Salamander    | melee    |     40 |   10.6 |    2 |    1 | Darts in a line and leaves a burning trail. Strikes with its tail all around it.          |
+| Salamander    | melee    |     40 |   10.6 |  2.3 |    1 | Darts in a line and leaves a burning trail. Strikes with its tail all around it.          |
 | Fire Demon    | ranged   |     30 |     14 |  2.5 |    2 | Three fireballs in a fan. Cornered, it is gone in smoke and stands somewhere else.        |
 | Ash Hound     | assassin |     26 |     12 |  2.4 |    3 | Hunts in pairs. They go to opposite sides, and when one leaps, the other does too.        |
-| Lava Golem    | defender |    105 |     19 |  6.5 |    6 | Hard crust in front, open core in its back. Its fists leave pools, and it throws lava.    |
+| Lava Golem    | defender |     97 |   17.5 |  7.5 |    6 | Hard crust in front, open core in its back. Its fists leave pools, and it throws lava.    |
 | Cinder Priest | support  |     36 |      9 |  3.5 |    6 | Sets the weapon of a friend on fire, and calls somebody back who has fallen not long ago. |
 
 **How to beat them:**
@@ -474,19 +474,19 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 2. _Company (67 to 35 %)._ He knocks on the floor three times, and whoever lies in an open grave gets up. Rows of gravestones grow out of the ground, and he ploughs from wall to wall.
 3. _Last light (35 to 0 %)._ He puts out all candles. His lantern is the only light, and the shadow bites whoever is too far away from it. He leaps twice in a row, spins with the spade, and covers his lantern for a moment.
 
-| Attack         | Warning | Sign on the ground         | Answer                                                                 |
-| -------------- | ------: | -------------------------- | ---------------------------------------------------------------------- |
-| Spade, right   |   0.6 s | wide half circle           | Dash through or step back                                              |
-| Spade, left    |  0.44 s | wide half circle           | The same, right after the first                                        |
-| Spade, edge    |  1.05 s | narrow wedge               | Step aside. The spade is stuck for 1.35 seconds                        |
-| Flat of it     |  0.42 s | short half circle          | Pushes away, often towards a grave. Do not stand on his feet           |
-| Whirl          |   0.8 s | circle around him          | Run away. Afterwards he is dizzy                                       |
-| Leap           |   0.8 s | circle where he lands      | Stand behind a grave: he lands in it                                   |
-| Plough         |  0.95 s | lane through the hall      | The same. Otherwise step out of the lane                               |
-| Digging        |  0.62 s | a rectangle under the hero | Leave it. What opens there stays open                                  |
-| Rows of stones |  0.85 s | lanes                      | Stand between them                                                     |
-| Three knocks   |     1 s | light in the graves        | Strike the first who climbs out, or be somewhere else                  |
-| No light       |   0.6 s | it gets dark               | Listen, and dash when his steps stop                                   |
+| Attack         | Warning | Sign on the ground         | Answer                                                       |
+| -------------- | ------: | -------------------------- | ------------------------------------------------------------ |
+| Spade, right   |   0.6 s | wide half circle           | Dash through or step back                                    |
+| Spade, left    |  0.44 s | wide half circle           | The same, right after the first                              |
+| Spade, edge    |  1.05 s | narrow wedge               | Step aside. The spade is stuck for 1.35 seconds              |
+| Flat of it     |  0.42 s | short half circle          | Pushes away, often towards a grave. Do not stand on his feet |
+| Whirl          |   0.8 s | circle around him          | Run away. Afterwards he is dizzy                             |
+| Leap           |   0.8 s | circle where he lands      | Stand behind a grave: he lands in it                         |
+| Plough         |  0.95 s | lane through the hall      | The same. Otherwise step out of the lane                     |
+| Digging        |  0.62 s | a rectangle under the hero | Leave it. What opens there stays open                        |
+| Rows of stones |  0.85 s | lanes                      | Stand between them                                           |
+| Three knocks   |     1 s | light in the graves        | Strike the first who climbs out, or be somewhere else        |
+| No light       |   0.6 s | it gets dark               | Listen, and dash when his steps stop                         |
 
 Whoever falls into a grave loses some health and climbs out again. Reward: The Last Word, two more pieces, 420 gold and the Fifth Grave Seal.
 

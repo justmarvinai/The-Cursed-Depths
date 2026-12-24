@@ -2,7 +2,7 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [0.10.0] - 2026-12-24
 
 Milestone 9.1 "Ten Levels Deep". The wishes from the playtest of 0.9: every layer has ten levels, each layer belongs to one dead miner, and the tombs have a boss of their own.
 
@@ -43,6 +43,9 @@ Milestone 9.1 "Ten Levels Deep". The wishes from the playtest of 0.9: every laye
 - Enemies walk around gravity wells, lava, water and the void on their own. Before, black holes swallowed them before anybody could fight
 - There is no last gate with three seals any more, so it can no longer open too early. Special fights now guard strongboxes
 - Champions count for the door of their level
+- The strong enemies at a door are of many kinds, each with its own power. Their group is a little smaller, and when they call for help, only small enemies come
+- The kind of weapon in your hand is found more often
+- The Foreman and the Flame Colossus are a little stronger, because heroes come to them stronger. The falling roots of the Ancient Root stop following you earlier, but hurt more
 - Experience, gold, prices, loot and strength are new for ten levels. A hero leaves the first layer with level 11 to 12. Gold counts little in the first layer and more in each one below, and steps for blade and armour get dearer more evenly
 - Games from version 0.9 go on: the hero keeps level, equipment, gold, fires and beaten bosses, and stands at the beginning of the layer they had reached
 
@@ -51,6 +54,9 @@ Milestone 9.1 "Ten Levels Deep". The wishes from the playtest of 0.9: every laye
 - The arrows in the lanes of mine carts, charges and beams move in the direction of the attack
 - The war hammer, both twin hammers and the pickaxes hold their striking side forward. All weapons were checked in all blows
 - All keepsakes of the jungle and the tombs looked like a lamp
+- Bats without a target glided away across the whole map. Enemies who lose their way home dig themselves back
+- A champion that rested on a chest did not notice the hero beside it
+- The walls of roots sink when the Ancient Root falls. Before, they could lock the hero in after the victory
 
 ## [0.9.0] - 2026-12-24
 

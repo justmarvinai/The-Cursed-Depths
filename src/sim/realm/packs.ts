@@ -1,6 +1,6 @@
 import { CHAMPION, CHAMPIONS, type ChampionId } from '../../content/champions.ts';
 import { ELITE, ELITE_MODIFIERS } from '../../content/elites.ts';
-import { ENEMIES } from '../../content/enemies.ts';
+import { ENEMIES, kindsOf } from '../../content/enemies.ts';
 import { LEVEL } from '../../content/levels/numbers.ts';
 import type { PackSpot } from '../../content/map.ts';
 import { HORDE, PACK } from '../../content/realm.ts';
@@ -63,11 +63,15 @@ export class Pack {
     const rng = new Rng(hash(`${seed}/${this.spot.id}/${night}`), 11);
     this.awake = false;
     const crowd = HORDE.crowd(this.depth);
+    const { champion } = this.spot;
+    const guard = this.spot.guard ? this.leader(seed) : null;
+    const leader = guard?.kind ?? (champion && CHAMPIONS[champion].kind);
     this.members = planEncounter(rng, {
       budget: budget * crowd * (this.spot.guard ? LEVEL.escort : 1),
       kinds,
       elite: elite ?? false,
       crowd,
+      ...(leader && { leader }),
     }).flatMap((g) =>
       Array.from({ length: g.count }, () => ({
         kind: g.kind,
@@ -77,13 +81,12 @@ export class Pack {
       })),
     );
     // Whoever led them keeps the first place, even if nobody stands there any more. Saved games count on it.
-    const { champion } = this.spot;
     if (champion)
       this.members.unshift({
         ...{ kind: CHAMPIONS[champion].kind, champion, body: null },
         alive: this.champion !== null,
       });
-    if (this.spot.guard) this.members.unshift(this.leader(seed));
+    if (guard) this.members.unshift(guard);
   }
 
   /** One of the stronger ones, bigger than any elite. It is the same one after every rest. */
@@ -195,11 +198,14 @@ export class Pack {
   /** The leader calls. Those who are still in the ground come first, then others from somewhere else. */
   private summon(world: World, leader: Enemy): void {
     world.emit({ type: 'call', enemy: leader.id, kind: leader.def.kind, x: leader.x, z: leader.z });
-    const { kinds } = this.spot;
+    const small = (k: Member['kind']): boolean =>
+      ENEMIES[k].cost < CHAMPION.light && ENEMIES[k].role !== 'support';
+    // If only heavy ones live here, the small ones of the layer come. Never a second wall of shields.
+    const light = this.spot.kinds.filter(small);
+    const kinds = light.length > 0 ? light : kindsOf(world.look).filter(small);
     for (let i = this.reserve; i < CHAMPION.help; i++) {
-      const light = kinds.filter((k) => ENEMIES[k].cost < CHAMPION.light && ENEMIES[k].role !== 'support');
       this.members.push({
-        kind: light.length > 0 ? world.encounterRng.pick(light) : leader.def.kind,
+        kind: world.encounterRng.pick(kinds),
         alive: true,
         called: true,
         body: null,

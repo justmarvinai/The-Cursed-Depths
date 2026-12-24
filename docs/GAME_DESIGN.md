@@ -27,20 +27,20 @@ What we take from the three games the owner named **[Q7]**:
 | -------------------- | ------------------------------------------------------------------------------------ | ------------------------------- |
 | Hades                | Instant response, dash as the core defence, clear enemy warnings                     | Runs that start again from zero |
 | Diablo               | Gothic mood, light in darkness, item rarities and affixes, the joy of a drop         | Clicking to move, skill trees   |
-| The Binding of Isaac | Secret rooms, special fights that lock you in, items that combine in surprising ways | One-screen rooms, starting over   |
+| The Binding of Isaac | Secret rooms, special fights that lock you in, items that combine in surprising ways | One-screen rooms, starting over |
 
 ## 2. Words we use
 
 The GDD uses "Level" for both dungeon stages and character level, so code and docs use separate words.
 
-| Concept                     | Code and docs | German GDD | In the game     |
-| --------------------------- | ------------- | ---------- | --------------- |
-| One themed world            | `layer`       | Ebene      | Layer           |
-| One of its ten maps         | `level`       | Level      | Level           |
-| One named area of a level   | `place`       | -          | its own name    |
-| A practice room with waves  | `room`        | Raum       | Room            |
-| Character progress          | `charLevel`   | Stufe      | Character level |
-| Danger of a level (10 per layer) | `depth`  | Tiefe      | Depth           |
+| Concept                          | Code and docs | German GDD | In the game     |
+| -------------------------------- | ------------- | ---------- | --------------- |
+| One themed world                 | `layer`       | Ebene      | Layer           |
+| One of its ten maps              | `level`       | Level      | Level           |
+| One named area of a level        | `place`       | -          | its own name    |
+| A practice room with waves       | `room`        | Raum       | Room            |
+| Character progress               | `charLevel`   | Stufe      | Character level |
+| Danger of a level (10 per layer) | `depth`       | Tiefe      | Depth           |
 
 ## 3. Structure of the game
 
@@ -75,13 +75,13 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 ### What there is to find
 
-| Thing        | What it does                                                                                                          |
-| ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Campfire     | Rest: health and potions come back, the game is saved, and the enemies return. Lit camps are connected by fast travel |
-| Chest        | Gold, sometimes a potion. Strongboxes hold much more. From 0.4 on also equipment                                      |
-| Keepsake     | Belonged to the miner of this layer. A short story and 5 more health, for good. One in every level, and the door needs it |
-| Loose stones | A heavy attack breaks them. Behind them is a secret chamber or a shortcut. The map does not show them                 |
-| Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                        |
+| Thing        | What it does                                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Campfire     | Rest: health and potions come back, the game is saved, and the enemies return. Lit camps are connected by fast travel                                                 |
+| Chest        | Gold, sometimes a potion. Strongboxes hold much more. From 0.4 on also equipment                                                                                      |
+| Keepsake     | Belonged to the miner of this layer. A short story and 5 more health, for good. One in every level, and the door needs it                                             |
+| Loose stones | A heavy attack breaks them. Behind them is a secret chamber or a shortcut. The map does not show them                                                                 |
+| Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                                                                        |
 | Seal         | In some of the great places. Touching one starts a **special fight**: bars close the place until all enemies are gone. It brings a strongbox, and nobody has to do it |
 
 ### Enemies in the world

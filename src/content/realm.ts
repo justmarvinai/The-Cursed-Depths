@@ -33,6 +33,8 @@ export const HORDE = {
   crowd: (depth: number): number => 1.4 + 0.07 * depth,
   /** Special fights grow less: there nobody can walk away. */
   waves: (depth: number): number => 1.15 + 0.035 * depth,
+  /** Kinds that cost this much never become more in a crowd. A wall of shields is no fun, however large the hall. */
+  heavy: 3.5,
   /** Only so many stand around. The others lie in the ground below. */
   standing: 8,
   /** Reinforcements come when this share of those who stood around is left. */

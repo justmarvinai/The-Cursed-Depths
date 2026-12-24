@@ -217,6 +217,45 @@ describe('champions', () => {
     expect(lair(again, 'brakeman').survivors.length).toBeGreaterThan(0);
   });
 
+  it.each([1, 2, 3, 4, 5])('strong ones of layer %i call only small enemies as well', (layer) => {
+    for (const level of [5, 8]) {
+      const { map, field } = openLevel(1, layer, level);
+      const w = new World(1, map, field);
+      w.cheats.godMode = true;
+      for (const pack of w.realm?.packs ?? []) {
+        if (!pack.guard) continue;
+        w.player.place(pack.spot.x, pack.spot.z);
+        run(w, 0.1);
+        for (const m of pack.members) if (!m.guard) m.alive = false;
+        const leader = pack.members.find((m) => m.guard)?.body;
+        if (!leader) continue;
+        for (const share of CHAMPION.calls) {
+          leader.health = leader.maxHealth * share - 1;
+          run(w, 0.1);
+        }
+        const called = pack.members.filter((m) => m.called);
+        expect(called.length, pack.spot.id).toBeGreaterThan(0);
+        for (const m of called) expect(ENEMIES[m.kind].cost, pack.spot.id).toBeLessThan(CHAMPION.light);
+      }
+    }
+  });
+
+  it('heavy ones do not become more in a crowd', () => {
+    for (let layer = 1; layer <= 5; layer++)
+      for (const seed of [1, 2, 3]) {
+        const { map, field } = openLevel(seed, layer, 9);
+        const w = new World(seed, map, field);
+        for (const { members, spot } of w.realm?.packs ?? []) {
+          const count = new Map<string, number>();
+          for (const { kind } of members) count.set(kind, (count.get(kind) ?? 0) + 1);
+          for (const { kind } of members) {
+            const { cost, most } = ENEMIES[kind];
+            if (cost >= HORDE.heavy) expect(count.get(kind), `${spot.id} ${kind}`).toBeLessThanOrEqual(most);
+          }
+        }
+      }
+  });
+
   it('only call small enemies, who leave again when the player walks away', () => {
     for (const spot of PLANS.flatMap((l) => l.plans).flatMap((p) => p.packs ?? []))
       if (spot.champion)

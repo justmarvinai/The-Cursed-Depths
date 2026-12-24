@@ -161,12 +161,12 @@ Changed on request of your friend: no random floors with locked rooms and no los
 
 Nothing is decided yet. The Abandoned Temple and the Shadow World come from the friend's first design, the other two are suggestions:
 
-| Layer | Name               | What is new there                                                         | Whose layer                            |
-| ----: | ------------------ | ------------------------------------------------------------------------- | -------------------------------------- |
-|     6 | The Abandoned Temple | Gods of stone that watch, pressure plates, blessings with a price       | the singer, who was heard to the last  |
-|     7 | The Iron Works     | Machines of the founders: belts, presses, steam                           | Veit, the smith                        |
-|     8 | The Sunken City    | Water that rises and falls, currents, bells under water                   | the youngest woman, who drew the maps  |
-|     9 | The Shadow World   | The village once more, upside down and without light. Everything listens  | the lamplighter, the father of Lene    |
+| Layer | Name                 | What is new there                                                        | Whose layer                           |
+| ----: | -------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+|     6 | The Abandoned Temple | Gods of stone that watch, pressure plates, blessings with a price        | the singer, who was heard to the last |
+|     7 | The Iron Works       | Machines of the founders: belts, presses, steam                          | Veit, the smith                       |
+|     8 | The Sunken City      | Water that rises and falls, currents, bells under water                  | the youngest woman, who drew the maps |
+|     9 | The Shadow World     | The village once more, upside down and without light. Everything listens | the lamplighter, the father of Lene   |
 
 ## Milestone 9.6: The Last Layer (0.15)
 
