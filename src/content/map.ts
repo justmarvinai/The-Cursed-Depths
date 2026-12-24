@@ -188,6 +188,8 @@ export interface GameMap {
   /** Poison water, and clear water that washes it off. */
   bog?: readonly Carve[];
   ponds?: readonly Carve[];
+  /** Ground that is not there. Pillars are islands and bridges in it. */
+  chasm?: readonly Carve[];
   props: readonly PropPlacement[];
   lights: readonly RoomLight[];
   tracks: readonly Track[];

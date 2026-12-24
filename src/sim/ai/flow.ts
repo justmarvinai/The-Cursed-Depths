@@ -24,7 +24,7 @@ export class FlowField {
   private readonly queue = new Int32Array(COLS * ROWS * 8);
   private readonly field: RoomField;
   private readonly clearance: number;
-  /** Keeps away from lava. */
+  /** Keeps away from lava and from the void. */
   private readonly dry: boolean;
   private ox = 0;
   private oz = 0;
@@ -32,7 +32,7 @@ export class FlowField {
   constructor(field: RoomField, clearance = 0.42, dry = true) {
     this.field = field;
     this.clearance = clearance;
-    this.dry = dry && field.lava !== null;
+    this.dry = dry && field.perilous;
   }
 
   update(targetX: number, targetZ: number): void {

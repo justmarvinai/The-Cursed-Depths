@@ -165,7 +165,7 @@ export type SimEvent =
   | { type: 'heroFrozen'; x: number; z: number }
   | { type: 'struggle'; x: number; z: number }
   | { type: 'heroThawed'; x: number; z: number }
-  | { type: 'shot'; shot: number; x: number; z: number; angle: number; fire: boolean }
+  | { type: 'shot'; shot: number; x: number; z: number; angle: number; fire: boolean; dark: boolean }
   /** `broken` by the hero's blade. */
   | {
       type: 'shotEnd';
@@ -176,6 +176,7 @@ export type SimEvent =
       broken: boolean;
       fire: boolean;
       petal: boolean;
+      dark: boolean;
     }
   | {
       type: 'web';
@@ -381,6 +382,47 @@ export type SimEvent =
   | { type: 'flower'; flower: number; x: number; z: number; phase: 'grow' | 'taken' | 'gone' }
   /** A beetle falls on its back. */
   | { type: 'tipped'; enemy: number; x: number; z: number; angle: number; duration: number }
+  // The void, darkness and light
+  /** The hero falls into the void, and is back on firm ground. */
+  | { type: 'heroFalls'; x: number; z: number }
+  | { type: 'heroReturns'; x: number; z: number }
+  /** Somebody else falls. `back`: they will climb out again. */
+  | { type: 'plunge'; enemy: number; kind: EnemyKind; x: number; z: number; back: boolean }
+  | {
+      type: 'rift';
+      rift: number;
+      x: number;
+      z: number;
+      angle: number;
+      half: number;
+      phase: 'warn' | 'open' | 'shut';
+      duration: number;
+      /** Torn open by somebody. It does not come back. */
+      once: boolean;
+    }
+  | {
+      type: 'well';
+      well: number;
+      x: number;
+      z: number;
+      phase: 'warn' | 'pull' | 'burst';
+      radius: number;
+      duration: number;
+    }
+  | { type: 'candle'; candle: number; x: number; z: number; radius: number; lit: boolean }
+  /** The curse leaves a body and looks for another one. */
+  | { type: 'wisp'; wisp: number; x: number; z: number; wait: number }
+  | { type: 'wispEnd'; wisp: number; x: number; z: number; how: 'cut' | 'hit' | 'fades' }
+  /** A shadow lies on the hero, a heavy blow has used it up, or it is gone. */
+  | { type: 'heroMarked'; x: number; z: number }
+  | { type: 'dreadBurst'; x: number; z: number }
+  | { type: 'heroUnmarked'; x: number; z: number }
+  /** A shade becomes a shadow on the ground, or gets up again. */
+  | { type: 'sink'; enemy: number; x: number; z: number; down: boolean }
+  /** Two enemies share every wound, or they no longer do. */
+  | { type: 'bond'; enemy: number; other: number; by: number; x: number; z: number; up: boolean }
+  /** A guardian turns a light blow around. */
+  | { type: 'parry'; enemy: number; x: number; z: number; angle: number }
   // Bosses
   | {
       type: 'boss';

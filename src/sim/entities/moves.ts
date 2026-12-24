@@ -9,6 +9,7 @@ import { TICK } from '../combat/hitSource.ts';
 import type { World } from '../world.ts';
 import { pickEmber, strikeEmber } from './embers.ts';
 import type { Enemy } from './enemy.ts';
+import { pickShade, strikeShade } from './shades.ts';
 import { pickThorn, strikeThorn } from './thorns.ts';
 
 /** Somebody nearby who is worth protecting: the most expensive one that has no ice yet. */
@@ -28,6 +29,8 @@ export function pickAttack(world: World, e: Enemy, dist: number): EnemyAttack | 
   if (ember !== undefined) return ember;
   const thorn = pickThorn(world, e, dist);
   if (thorn !== undefined) return thorn;
+  const shade = pickShade(world, e, dist);
+  if (shade !== undefined) return shade;
   const list = e.def.attacks;
   switch (e.def.kind) {
     case 'frostWraith': {
@@ -90,7 +93,8 @@ export function wayIsFree(world: World, e: Enemy, a: EnemyAttack): boolean {
   const p = world.player;
   if (a.kind === 'rush') return world.field.lineClear(e.x, e.z, p.x, p.z, e.radius, !e.def.wades);
   if (e.def.hunts) return world.field.lineClear(e.x, e.z, p.x, p.z, 0.2, true);
-  if (a.kind === 'shoot' || a.kind === 'fan') return world.field.lineClear(e.x, e.z, p.x, p.z, 0.25);
+  if (a.kind === 'shoot' || a.kind === 'fan' || a.kind === 'shards')
+    return world.field.lineClear(e.x, e.z, p.x, p.z, 0.25);
   if (a.kind === 'pounce' || a.kind === 'crack' || a.kind === 'web')
     return world.field.lineClear(e.x, e.z, p.x, p.z, 0.1);
   return true;
@@ -149,6 +153,7 @@ export function strikeNow(world: World, e: Enemy, a: EnemyAttack): void {
     default:
       strikeEmber(world, e, a);
       strikeThorn(world, e, a);
+      strikeShade(world, e, a);
   }
 }
 

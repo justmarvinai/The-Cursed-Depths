@@ -56,6 +56,12 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   bladeMantis: { middle: 1.2, top: 2, size: 1.05 },
   hornedBeetle: { middle: 0.8, top: 1.4, size: 1.35 },
   sporeMother: { middle: 1.3, top: 2.2, size: 1.2 },
+  graveHand: { middle: 0.4, top: 0.7, size: 0.65 },
+  delver: { middle: 1.25, top: 2, size: 1 },
+  shade: { middle: 1.25, top: 2.1, size: 0.95 },
+  shardCaster: { middle: 1.3, top: 2.1, size: 1 },
+  tombGuardian: { middle: 1.6, top: 2.75, size: 1.5 },
+  graveSinger: { middle: 1.4, top: 2.3, size: 1 },
   ancientRoot: { middle: 2.2, top: 4.6, size: 3.2 },
   rootNode: { middle: 0.8, top: 1.4, size: 1.2 },
 };

@@ -155,6 +155,19 @@ export interface RoomTraps {
   snappers?: readonly (readonly [number, number])[];
   puffs?: readonly (readonly [number, number])[];
   dewcups?: readonly (readonly [number, number])[];
+  /** Cracks that tear open: x, z and the direction of their length in degrees. */
+  rifts?: readonly (readonly [number, number, number])[];
+  /** Places that pull everybody in. */
+  wells?: readonly (readonly [number, number])[];
+  /** Candles that a blow can light. */
+  candles?: readonly (readonly [number, number])[];
+  /** Clouds of darkness and the way they walk to and fro. */
+  glooms?: readonly GloomPath[];
+}
+
+export interface GloomPath {
+  points: readonly (readonly [number, number])[];
+  radius: number;
 }
 
 export interface RoomTemplate {

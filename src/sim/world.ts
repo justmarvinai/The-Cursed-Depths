@@ -21,12 +21,14 @@ import type { SimEvent } from './core/events.ts';
 import type { PlayerInput } from './core/input.ts';
 import { Enemy, type SpawnOptions } from './entities/enemy.ts';
 import { Player } from './entities/player.ts';
+import { hush, loosen, release } from './entities/shades.ts';
 import { dressForStart, gainXp } from './items/actions.ts';
 import { Loot } from './items/loot.ts';
 import { Realm } from './realm/realm.ts';
 import { newRun, type RunState } from './realm/state.ts';
 import { Cold } from './room/cold.ts';
 import { RoomField } from './room/field.ts';
+import { Gloom } from './room/gloom.ts';
 import { Hazards } from './room/hazards.ts';
 import { Heat } from './room/heat.ts';
 import { Wild } from './room/wild.ts';
@@ -75,6 +77,7 @@ export class World {
   cold: Cold;
   heat: Heat;
   wild: Wild;
+  gloom: Gloom;
   /** The open world. Practice rooms have none. */
   readonly realm: Realm | null;
   /** The village before the mine. */
@@ -97,11 +100,12 @@ export class World {
     this.layer = map.layer ?? 1;
     this.field = field;
     this.flow = new FlowField(field);
-    this.wadeFlow = field.lava ? new FlowField(field, undefined, false) : this.flow;
+    this.wadeFlow = field.perilous ? new FlowField(field, undefined, false) : this.flow;
     this.hazards = new Hazards(map);
     this.cold = new Cold(map);
     this.heat = new Heat(map);
     this.wild = new Wild(map);
+    this.gloom = new Gloom(map);
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
@@ -134,6 +138,7 @@ export class World {
     this.cold = new Cold(map);
     this.heat = new Heat(map);
     this.wild = new Wild(map);
+    this.gloom = new Gloom(map);
     this.enemies.length = 0;
     this.pickups.length = 0;
     // Forgotten finds come along, as far as the bag has room.
@@ -202,6 +207,9 @@ export class World {
     if (e.bursts) this.cold.burst(this, e.x, e.z);
     if (this.player.stats.powers.has('pale-gloves') && diesCold(e)) this.cold.snap(e.x, e.z);
     if (e.def.role === 'support') this.unward(e);
+    if (e.bond) loosen(this, e);
+    if (e.def.kind === 'graveSinger') hush(this, e);
+    release(this, e);
     if (e.def.kind === 'magmaTick' && !e.spent)
       this.emit({
         type: 'tickLit',
@@ -331,6 +339,7 @@ export class World {
     if (wasAlive) this.time += STEP;
     if (this.cheats.endlessPotions) this.player.potions = POTION.most;
     this.player.step(this, input, STEP);
+    this.gloom.footing(this);
     if (this.tick % 10 === 1) this.updateFlow();
     this.shareAuras();
     // While time is slow, only the player keeps their speed.
@@ -348,6 +357,7 @@ export class World {
     this.cold.step(this, pace);
     this.heat.step(this, pace);
     this.wild.step(this, pace);
+    this.gloom.step(this, pace);
     this.spears.step(this, pace);
     this.stepPickups();
     this.loot.step(this, STEP);
@@ -401,9 +411,11 @@ export class World {
   /** Bodies do not overlap. A dash, a leap and wings go through, so nobody gets stuck in a crowd. */
   private separate(): void {
     const p = this.player;
-    if (p.state !== 'dead') {
+    // In a crowd nobody pushes the others over the edge. Blows do that.
+    const edge = this.field.chasm !== null;
+    if (p.state !== 'dead' && p.state !== 'fall') {
       this.hazards.blockBodies(p, PLAYER.radius);
-      this.field.resolve(p, PLAYER.radius);
+      this.field.resolve(p, PLAYER.radius, false, p.careful(this));
     }
     for (let i = 0; i < this.enemies.length; i++) {
       const a = this.enemies[i];
@@ -423,10 +435,11 @@ export class World {
         if (d >= min || d < 1e-5) continue;
         const share = b.mass / (a.mass + b.mass);
         const push = (min - d) / d;
-        this.field.move(a, -dx * push * share, -dz * push * share, a.radius, flies);
-        this.field.move(b, dx * push * (1 - share), dz * push * (1 - share), b.radius, flies);
+        const [ea, eb] = [edge && !a.def.wades && !a.thrown, edge && !b.def.wades && !b.thrown];
+        this.field.move(a, -dx * push * share, -dz * push * share, a.radius, flies, ea);
+        this.field.move(b, dx * push * (1 - share), dz * push * (1 - share), b.radius, flies, eb);
       }
-      if (p.state === 'dash' || p.state === 'dead' || leaping || flies) continue;
+      if (p.state === 'dash' || p.state === 'dead' || p.state === 'fall' || leaping || flies) continue;
       const dx = p.x - a.x;
       const dz = p.z - a.z;
       const d = Math.hypot(dx, dz);
@@ -434,8 +447,9 @@ export class World {
       if (d >= min || d < 1e-5) continue;
       const share = a.mass / (a.mass + 1.4);
       const push = (min - d) / d;
-      this.field.move(p, dx * push * share, dz * push * share, PLAYER.radius);
-      this.field.move(a, -dx * push * (1 - share), -dz * push * (1 - share), a.radius);
+      this.field.move(p, dx * push * share, dz * push * share, PLAYER.radius, false, p.careful(this));
+      const ea = edge && !a.def.wades && !a.thrown;
+      this.field.move(a, -dx * push * (1 - share), -dz * push * (1 - share), a.radius, false, ea);
     }
   }
 }

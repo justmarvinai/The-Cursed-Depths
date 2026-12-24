@@ -66,6 +66,12 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   bladeMantis: { bar: 2.5, number: 2.1, width: 3.6 },
   hornedBeetle: { bar: 1.95, number: 1.75, width: 4.8 },
   sporeMother: { bar: 2.75, number: 2.4, width: 4 },
+  graveHand: { bar: 1.25, number: 1.1, width: 2.4 },
+  delver: { bar: 2.5, number: 2.2, width: 3.8 },
+  shade: { bar: 2.65, number: 2.2, width: 3.4 },
+  shardCaster: { bar: 2.75, number: 2.25, width: 3.4 },
+  tombGuardian: { bar: 3.15, number: 2.7, width: 5.2 },
+  graveSinger: { bar: 2.9, number: 2.4, width: 3.8 },
   ancientRoot: { bar: 5, number: 4, width: 7 },
   rootNode: { bar: 1.8, number: 1.5, width: 3 },
 };

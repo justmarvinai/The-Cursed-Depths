@@ -48,14 +48,23 @@ export class Shots {
       burn: load.burn ?? false,
     };
     this.list.push(s);
-    world.emit({ type: 'shot', shot: s.id, x: s.x, z: s.z, angle, fire: s.element === 'fire' });
+    world.emit({
+      type: 'shot',
+      shot: s.id,
+      x: s.x,
+      z: s.z,
+      angle,
+      fire: s.element === 'fire',
+      dark: s.element === 'shadow',
+    });
   }
 
   private end(world: World, i: number, broken: boolean): void {
     const [s] = this.list.splice(i, 1);
     const fire = s.element === 'fire';
     const petal = s.element === 'poison';
-    world.emit({ type: 'shotEnd', shot: s.id, x: s.x, z: s.z, angle: s.angle, broken, fire, petal });
+    const dark = s.element === 'shadow';
+    world.emit({ type: 'shotEnd', shot: s.id, x: s.x, z: s.z, angle: s.angle, broken, fire, petal, dark });
   }
 
   /** The hero's blade meets something that flies. */

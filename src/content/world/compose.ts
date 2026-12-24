@@ -1,7 +1,7 @@
 import { clamp } from '../../shared/math.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { Carve, GameMap, Realm, Spot, Track } from '../map.ts';
-import type { PropPlacement, RoomLight, RoomTraps } from '../rooms/types.ts';
+import type { GloomPath, PropPlacement, RoomLight, RoomTraps } from '../rooms/types.ts';
 import { PLACE_HALF, type PlacePlan } from './plan.ts';
 
 /** Everything that makes one layer: its places, and how the ground between them is furnished. */
@@ -105,6 +105,11 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
   const slabs: Spot[] = [];
   const bog: Carve[] = [];
   const ponds: Carve[] = [];
+  const chasm: Carve[] = [];
+  const rifts: (readonly [number, number, number])[] = [];
+  const wells: Spot[] = [];
+  const candles: Spot[] = [];
+  const glooms: GloomPath[] = [];
   const plants = { vines: [] as Spot[], snappers: [] as Spot[], puffs: [] as Spot[], dewcups: [] as Spot[] };
   for (const p of plans) {
     const { x, z } = p;
@@ -135,6 +140,11 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     slabs.push(...spots(p.slabs, x, z));
     for (const c of p.bog ?? []) bog.push(carve(c, x, z));
     for (const c of p.ponds ?? []) ponds.push(carve(c, x, z));
+    for (const c of p.chasm ?? []) chasm.push(carve(c, x, z));
+    rifts.push(...rings(p.rifts, x, z));
+    wells.push(...spots(p.wells, x, z));
+    candles.push(...spots(p.candles, x, z));
+    for (const g of p.glooms ?? []) glooms.push({ ...g, points: spots(g.points, x, z) });
     for (const k of ['vines', 'snappers', 'puffs', 'dewcups'] as const) plants[k].push(...spots(p[k], x, z));
   }
   const all = <T extends { x: number; z: number }>(pick: (p: PlacePlan) => readonly T[] | undefined): T[] =>
@@ -194,7 +204,12 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     ...(lava.length > 0 && { lava }),
     ...(bog.length > 0 && { bog }),
     ...(ponds.length > 0 && { ponds }),
-    traps: { spikes, kegs, rockfall, vents, spears, jets, geysers, slabs, ...plants },
+    ...(chasm.length > 0 && { chasm }),
+    traps: {
+      ...{ spikes, kegs, rockfall, vents, spears, jets, geysers, slabs },
+      ...plants,
+      ...{ rifts, wells, candles, glooms },
+    },
     start,
     spawns: [],
     realm,

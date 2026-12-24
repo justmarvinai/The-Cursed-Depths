@@ -7,8 +7,10 @@ export type FrostKind =
 export type LavaKind = 'magmaTick' | 'salamander' | 'fireDemon' | 'ashHound' | 'lavaGolem' | 'cinderPriest';
 export type JungleKind =
   'thornling' | 'rootwalker' | 'spittingBloom' | 'bladeMantis' | 'hornedBeetle' | 'sporeMother';
+export type TombKind = 'graveHand' | 'delver' | 'shade' | 'shardCaster' | 'tombGuardian' | 'graveSinger';
 export type BossKind = 'foreman' | 'frostWarden' | 'flameColossus' | 'ancientRoot';
-export type EnemyKind = MineKind | FrostKind | LavaKind | JungleKind | BossKind | 'colossusHand' | 'rootNode';
+export type EnemyKind =
+  MineKind | FrostKind | LavaKind | JungleKind | TombKind | BossKind | 'colossusHand' | 'rootNode';
 export type EnemyRole = 'swarm' | 'melee' | 'assassin' | 'ranged' | 'defender' | 'support' | 'boss';
 
 export interface EnemyAttack {
@@ -85,7 +87,13 @@ export interface EnemyAttack {
     /** Walls of roots, petals that fly in a spiral, and poison that rises from the edges. */
     | 'rootWalls'
     | 'petals'
-    | 'mire';
+    | 'mire'
+    /** Sinks into the ground and comes up behind the hero. */
+    | 'stalk'
+    /** Fires crystals, one after the other. */
+    | 'shards'
+    /** Two friends share every wound from now on. */
+    | 'bond';
   windup: number;
   active: number;
   recovery: number;
@@ -117,6 +125,10 @@ export interface EnemyAttack {
   venom?: number;
   /** Metres around the enemy that a swing does not touch. */
   hollow?: number;
+  /** Holds the feet of the hero: blows of a normal sword until it lets go. */
+  holds?: number;
+  /** The id of the attack that follows, if the hero is still close. */
+  next?: string;
 }
 
 export interface EnemyDef {
@@ -185,6 +197,12 @@ export interface EnemyDef {
   rooted?: boolean;
   /** Falls on its back when it runs into a wall or its guard breaks. */
   tips?: boolean;
+  /** Steps aside when the hero begins a heavy attack. */
+  evades?: boolean;
+  /** Walks as a shadow on the ground. */
+  stalks?: boolean;
+  /** Answers a light blow against its shield at once. */
+  parries?: boolean;
   /** A glowing opening in its back: full width of it, damage there and everywhere else. */
   core?: { arc: number; weak: number; shell: number };
   attacks: readonly EnemyAttack[];

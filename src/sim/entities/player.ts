@@ -3,6 +3,7 @@ import { LAVA } from '../../content/fire.ts';
 import { CHILL, ICE } from '../../content/frost.ts';
 import { type Element, POTION } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
+import { VOID } from '../../content/tomb.ts';
 import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
 import { BOG, HOLD } from '../../content/wild.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ, TAU, turnTowards } from '../../shared/math.ts';
@@ -17,12 +18,13 @@ import { deriveStats, reductionOf, type Stats } from '../items/stats.ts';
 import type { World } from '../world.ts';
 import { Blaze } from './blaze.ts';
 import { Chill } from './chill.ts';
+import { Dread } from './dread.ts';
 import type { Enemy } from './enemy.ts';
 import { Growth } from './growth.ts';
 import { Hold } from './hold.ts';
 import { Venom } from './venom.ts';
 
-export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'stagger' | 'dead';
+export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'stagger' | 'fall' | 'dead';
 
 /** What a blow is made of. Some equipment protects against only one kind. */
 export interface Cause {
@@ -77,6 +79,9 @@ export class Player {
   readonly blaze = new Blaze();
   readonly venom = new Venom();
   readonly hold = new Hold();
+  readonly dread = new Dread();
+  /** The last firm ground, for whoever falls into the void. */
+  private readonly firm = { x: 0, z: 0 };
   potions: number = POTION.start;
   gold = 0;
   /** Extra attack speed from an unbroken combo, and how long it still holds. */
@@ -169,6 +174,7 @@ export class Player {
   place(x: number, z: number): void {
     this.openX = x;
     this.openZ = z;
+    this.remember(x, z);
     this.x = this.px = x;
     this.z = this.pz = z;
     this.vx = this.vz = this.knockX = this.knockZ = 0;
@@ -190,6 +196,7 @@ export class Player {
     this.blaze.clear();
     this.venom.clear();
     this.hold.clear();
+    this.dread.clear();
     this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
   }
 
@@ -256,8 +263,14 @@ export class Player {
     this.blaze.step(world, dt);
     this.venom.step(world, dt);
     this.hold.step(world, dt);
+    this.dread.step(world, dt);
     // The flames may have been too much. A second call keeps the compiler from thinking that nobody can die here.
     if (this.fallen) return;
+    if (this.falling) {
+      this.t += dt;
+      if (this.t >= VOID.time) this.comeBack(world);
+      return;
+    }
     // The fire in the flask reaches even through the ice.
     if (this.chill.frozen > 0 && input.potion && this.warms && this.potions > 0) this.startDrink(world);
     if (this.chill.frozen > 0) {
@@ -301,6 +314,40 @@ export class Player {
 
   private get fallen(): boolean {
     return this.state === 'dead';
+  }
+
+  private get falling(): boolean {
+    return this.state === 'fall';
+  }
+
+  /** Stops at every edge while walking. Only a dash or a blow carries further. */
+  careful(world: World): boolean {
+    if (!world.field.chasm || this.state === 'dash' || this.state === 'fall') return false;
+    return Math.hypot(this.knockX, this.knockZ) < VOID.thrown;
+  }
+
+  /** Firm ground to come back to. */
+  remember(x: number, z: number): void {
+    this.firm.x = x;
+    this.firm.z = z;
+  }
+
+  /** There is nothing below the feet. */
+  fall(world: World): void {
+    if (this.state === 'dead' || this.state === 'fall') return;
+    this.enter('fall');
+    this.freeze = 0;
+    this.knockX = this.knockZ = this.vx = this.vz = 0;
+    this.hold.clear();
+    world.emit({ type: 'heroFalls', x: this.x, z: this.z });
+  }
+
+  private comeBack(world: World): void {
+    const { x, z } = this.firm;
+    this.place(x, z);
+    this.mercy = VOID.mercy;
+    this.wither(world, Math.round(this.maxHealth * VOID.cost));
+    world.emit({ type: 'heroReturns', x, z });
   }
 
   private enter(state: PlayerState): void {
@@ -401,7 +448,7 @@ export class Player {
     const f = Math.exp((this.slides(world) ? -1.2 : -12) * dt);
     this.vx *= f;
     this.vz *= f;
-    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius);
+    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius, false, this.careful(world));
   }
 
   private walk(world: World, input: PlayerInput, dt: number, step: number): void {
@@ -427,7 +474,7 @@ export class Player {
     const f = dl > 0 ? Math.min(1, (rate * dt) / dl) : 0;
     this.vx += dx * f;
     this.vz += dz * f;
-    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius);
+    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius, false, this.careful(world));
     this.unwedge(world, len > 0.5, dt);
   }
 
@@ -522,7 +569,15 @@ export class Player {
       const speed = Math.hypot(this.vx, this.vz);
       const wish = speed > 0.5 ? clamp(0.5 + ahead / speed, 0, 1) : 1;
       const step = Math.max(0, d * wish - Math.max(0, ahead) * dt);
-      world.field.move(this, dirX(this.facing) * step, dirZ(this.facing) * step, PLAYER.radius);
+      const careful = this.careful(world);
+      world.field.move(
+        this,
+        dirX(this.facing) * step,
+        dirZ(this.facing) * step,
+        PLAYER.radius,
+        false,
+        careful,
+      );
     }
     this.walk(world, input, dt, a.walk);
 
@@ -655,6 +710,7 @@ export class Player {
     if (world.shots.strike(world, x, z, this.facing, a.reach, lo, hi)) hits++;
     if (world.hazards.strike(world, x, z, this.facing, a.reach, lo, hi, weight, this.alreadyHit)) hits++;
     if (world.wild.strike(world, x, z, this.facing, a.reach, lo, hi, weight, this.alreadyHit)) hits++;
+    if (world.gloom.strike(world, x, z, this.facing, a.reach, lo, hi, this.alreadyHit)) hits++;
     if (world.realm?.strike(world, x, z, this.facing, a.reach, lo, hi, weight, this.alreadyHit)) hits++;
     if (world.prologue?.strike(world, x, z, this.facing, a.reach, lo, hi, weight, this.alreadyHit)) hits++;
     if (hits > 0) this.freeze = Math.max(this.freeze, stop);
@@ -713,9 +769,16 @@ export class Player {
     this.knockZ *= f;
   }
 
+  /** A push that does not break off what the hero is doing. */
+  push(angle: number, speed: number): void {
+    if (this.state === 'dead' || this.state === 'fall' || this.steadfast) return;
+    this.knockX = dirX(angle) * speed;
+    this.knockZ = dirZ(angle) * speed;
+  }
+
   /** Pushed away without being hurt. */
   shove(angle: number, speed: number): void {
-    if (this.state === 'dead' || this.steadfast) return;
+    if (this.state === 'dead' || this.state === 'fall' || this.steadfast) return;
     this.knockX = dirX(angle) * speed;
     this.knockZ = dirZ(angle) * speed;
     if (this.state !== 'dash') this.enter('stagger');
@@ -756,7 +819,7 @@ export class Player {
 
   /** Returns true if the attack connected. */
   takeHit(world: World, amount: number, angle: number, heavy: boolean, cause: Cause = PLAIN): boolean {
-    if (this.state === 'dead') return false;
+    if (this.state === 'dead' || this.state === 'fall') return false;
     const { powers } = this.stats;
     if (cause.blast && powers.has('powdermans-trousers')) return false;
     if (this.invulnerable > 0) {
@@ -772,7 +835,7 @@ export class Player {
       return false;
     }
     const share = reductionOf(this.stats, world.depth, this.health / this.maxHealth, cause.element ?? null);
-    let load = amount * (1 - share) * (1 - POWERS.slag.holds * this.slag);
+    let load = amount * (1 - share) * (1 - POWERS.slag.holds * this.slag) * this.dread.spend(world, heavy);
     if (powers.has('colossus-plate')) {
       cause.by?.status.add(world, cause.by, 'frost', POWERS.colossus.chill);
       if (this.plateIn <= 0) {
@@ -809,6 +872,7 @@ export class Player {
     if (cause.element === 'frost') this.chill.add(world, cause.chill ?? CHILL.perHit);
     if (cause.burn && !killed) this.blaze.ignite(world);
     if (cause.venom && !killed) this.venom.add(world, cause.venom);
+    if (cause.element === 'shadow' && !killed) this.dread.add(world);
     if (!killed && powers.has('spore-heart')) burstSpores(world, this);
     // Only hands get hurt, not what somebody throws.
     if (cause.by && powers.has('thornmail')) prick(world, this, cause.by);
