@@ -73,10 +73,13 @@ export const bonusesOf = (item: Item): Bonus[] => [
 /** Armour of the piece itself, without bonuses. */
 export const armourOf = (item: Item): number =>
   Math.round(baseOf(item.base).armour * growth(item.level) * QUALITY[item.rarity]);
+/** How much harder the Gravedigger's Pick has become. */
+export const gravesGain = (item: Item): number =>
+  1 + POWERS.pick.each * Math.min(POWERS.pick.most, item.packs ?? 0);
 /** Damage of a normal hit with this weapon alone. */
 export const hitOf = (item: Item): number => {
   const { weapon } = baseOf(item.base);
-  const edge = item.unique === 'blade-of-the-gale' ? POWERS.gale.edge : 1;
+  const edge = item.unique === 'blade-of-the-gale' ? POWERS.gale.edge : gravesGain(item);
   return weapon ? WEAPONS[weapon].baseDamage * growth(item.level) * QUALITY[item.rarity] * edge : 0;
 };
 

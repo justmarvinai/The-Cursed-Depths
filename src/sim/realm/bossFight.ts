@@ -10,6 +10,7 @@ import type { Boss } from '../entities/boss.ts';
 import { Colossus } from '../entities/colossus.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import { Foreman } from '../entities/foreman.ts';
+import { UnquietOne } from '../entities/unquietOne.ts';
 import { FrostWarden } from '../entities/warden.ts';
 import { gainXp } from '../items/actions.ts';
 import { Loot } from '../items/loot.ts';
@@ -23,6 +24,7 @@ const BODY = {
   frostWarden: FrostWarden,
   flameColossus: Colossus,
   ancientRoot: AncientRoot,
+  unquietOne: UnquietOne,
 } as const;
 
 export const bossBar = (boss: string, i: number): string => `${boss}/bar${i}`;
@@ -107,6 +109,7 @@ export class BossFight {
       return;
     }
     this.phase = 'won';
+    if (!this.plan.prize) this.enlighten(world);
     const [x0, z0, x1, z1] = spot.hall;
     const [x, z] = spot.trophy ?? [(x0 + x1) / 2, (z0 + z1) / 2];
     if (!record.taken || !record.paid) Object.assign(this.seal, { x, z, t: 99 });
@@ -154,6 +157,14 @@ export class BossFight {
     world.emit({ type: 'bareIce', x: this.spot.x, z: this.spot.z });
   }
 
+  /** Where nothing is unquiet any more, the candles stay lit. */
+  private enlighten(world: World): void {
+    const [x0, z0, x1, z1] = this.spot.hall;
+    for (const c of world.gloom.candles)
+      if (c.x > x0 - 1 && c.x < x1 + 1 && c.z > z0 - 1 && c.z < z1 + 1)
+        world.gloom.light(world, c, Number.POSITIVE_INFINITY);
+  }
+
   private inside(world: World): boolean {
     const { x, z, state } = world.player;
     const [x0, z0, x1, z1] = this.spot.hall;
@@ -199,6 +210,7 @@ export class BossFight {
       case 'won':
         if (this.timer <= 0 && this.timer + dt > 0) this.lock(world, false);
         if (!record.paid && this.seal.t >= this.plan.spoils) this.pay(world);
+        if (!this.plan.prize && this.timer <= 0) world.realm?.finish(world);
     }
   }
 
@@ -268,9 +280,15 @@ export class BossFight {
     world.heat.clear();
     world.wild.clear();
     world.spears.clear();
+    world.gloom.clear();
     this.endShift(world);
     world.dismiss((e) => body.parts.includes(e));
     this.quench(world, true);
+    // The last one guards nothing. All seals are where they belong.
+    if (!this.plan.prize) {
+      record.paid = record.taken = true;
+      this.enlighten(world);
+    }
     const at = spot.trophy ? { x: spot.trophy[0], z: spot.trophy[1] } : { x: body.x, z: body.z };
     // Away from the walls, so the seal can always be reached.
     world.field.resolve(at, 1.2);
@@ -284,6 +302,7 @@ export class BossFight {
   private pay(world: World): void {
     const { spot, record, depth, seal: at } = this;
     record.paid = true;
+    if (!this.plan.prize) return;
     const rng = new Rng(hash(`${this.seed}/${spot.id}`), 14);
     const prize = makeUnique(rng, world.loot.nextId++, this.plan.prize, Loot.levelAt(world, depth));
     world.loot.drop(world, prize, at.x, at.z + 1.2);
@@ -316,6 +335,7 @@ export class BossFight {
     world.heat.clear();
     world.wild.clear();
     world.spears.clear();
+    world.gloom.clear();
     this.lock(world, false);
     this.rebuild(world);
     this.cover(world);

@@ -70,6 +70,10 @@ const CHORDS = {
   // With its bright third it does not belong to the mountain. Only the jungle has it.
   G: ['G2', 'D3', 'G3', 'B3', 'D4'],
   Eb: ['Eb2', 'Bb2', 'Eb3', 'G3', 'Bb3'],
+  // The chords of the day. Nothing in the mountain knows them, they are only heard at the very end.
+  D: ['D2', 'A2', 'D3', 'F#3', 'A3'],
+  Bm: ['B2', 'F#3', 'B3', 'D4', 'F#4'],
+  Em: ['E2', 'B2', 'E3', 'G3', 'B3'],
   Am: ['A2', 'E3', 'A3', 'C4', 'E4'],
   Cm: ['C3', 'G3', 'C4', 'Eb4', 'G4'],
   // Only roots and fifths: stone on stone.
@@ -133,6 +137,23 @@ export function note(
   pan = 0,
 ): Note {
   return { at, play, pitch: pitch(name), length, gain, pan };
+}
+
+/**
+ * The same tune from its end to its beginning. A bell that is heard backwards swells for `swell` beats
+ * and is cut off where the tune would have struck it.
+ */
+export function reversed(bars: readonly Note[][], swell = 0): Note[][] {
+  const total = bars.length * 4;
+  const out: Note[][] = bars.map(() => []);
+  bars.forEach((notes, bar) => {
+    for (const n of notes) {
+      const struck = total - (bar * 4 + n.at);
+      const at = (struck - (swell || n.length) + total) % total;
+      out[Math.floor(at / 4)].push({ ...n, at: at % 4 });
+    }
+  });
+  return out;
 }
 
 /** Drops that fall over the tones of a chord, two octaves up. */

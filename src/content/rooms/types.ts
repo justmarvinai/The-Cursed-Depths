@@ -106,7 +106,31 @@ export type PropKind =
   | 'jungleTrunk'
   | 'jungleStatue'
   | 'jungleHeld'
-  | 'jungleHollow';
+  | 'jungleHollow'
+  // The Origin of the Curse
+  | 'tombBrazier'
+  | 'tombShardsA'
+  | 'tombShardsB'
+  | 'tombCoffinA'
+  | 'tombCoffinB'
+  | 'tombSarcophagus'
+  | 'tombNiche'
+  | 'tombUrnA'
+  | 'tombUrnB'
+  | 'tombRubbleA'
+  | 'tombRubbleB'
+  | 'tombStump'
+  | 'tombMourner'
+  | 'tombGuard'
+  | 'tombSlab'
+  | 'tombCloth'
+  | 'tombTablet'
+  | 'tombGrave'
+  | 'tombGraveOpen'
+  | 'tombFloatA'
+  | 'tombFloatB'
+  | 'tombDoor'
+  | 'tombGrand';
 
 export interface PropPlacement {
   kind: PropKind;
@@ -122,7 +146,7 @@ export interface PropPlacement {
 }
 
 export interface RoomLight {
-  kind: 'lantern' | 'crystal' | 'fire' | 'ice' | 'lava' | 'glow' | 'bloom';
+  kind: 'lantern' | 'crystal' | 'fire' | 'ice' | 'lava' | 'glow' | 'bloom' | 'soul';
   x: number;
   y: number;
   z: number;
@@ -155,6 +179,19 @@ export interface RoomTraps {
   snappers?: readonly (readonly [number, number])[];
   puffs?: readonly (readonly [number, number])[];
   dewcups?: readonly (readonly [number, number])[];
+  /** Cracks that tear open: x, z and the direction of their length in degrees. */
+  rifts?: readonly (readonly [number, number, number])[];
+  /** Places that pull everybody in. */
+  wells?: readonly (readonly [number, number])[];
+  /** Candles that a blow can light. */
+  candles?: readonly (readonly [number, number])[];
+  /** Clouds of darkness and the way they walk to and fro. */
+  glooms?: readonly GloomPath[];
+}
+
+export interface GloomPath {
+  points: readonly (readonly [number, number])[];
+  radius: number;
 }
 
 export interface RoomTemplate {
@@ -241,4 +278,21 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   jungleStatue: { r: 0.56 },
   jungleHeld: { r: 0.42 },
   jungleHollow: { r: 2.5 },
+  tombBrazier: { r: 0.38 },
+  tombShardsA: { r: 0.52 },
+  tombShardsB: { r: 0.46 },
+  tombCoffinA: { w: 0.42, d: 0.98 },
+  tombCoffinB: { w: 0.48, d: 0.98 },
+  tombSarcophagus: { w: 0.62, d: 1.24 },
+  tombUrnA: { r: 0.28 },
+  tombUrnB: { r: 0.28 },
+  tombRubbleA: { r: 0.5 },
+  tombRubbleB: { r: 0.42 },
+  tombStump: { r: 0.5 },
+  tombMourner: { r: 0.5 },
+  tombGuard: { r: 0.56 },
+  tombGrave: { w: 0.5, d: 0.92 },
+  tombGraveOpen: { w: 0.6, d: 1.05 },
+  tombDoor: { w: 0.95, d: 0.24 },
+  tombGrand: { w: 1.3, d: 2 },
 };

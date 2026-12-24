@@ -52,6 +52,7 @@ export class EnemyLook {
     u.uTint.value.setRGB(1.02 + r * 0.32, 1.04 + g * 0.26, 1.04 + (1 - r) * 0.28);
     u.uAura.value.setRGB(0, 0, 0);
     u.uFrost.value = 0;
+    u.uCurse.value = e.corrupt ? 1 : 0;
   }
 
   hit(): void {

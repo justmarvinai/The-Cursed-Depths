@@ -15,6 +15,7 @@ import {
   whiteNoise,
 } from '../dsp.ts';
 import { BELL, click, GLASS, knock, STEEL, thud } from '../parts.ts';
+import { backwards, bone } from '../tombParts.ts';
 
 type Random = () => number;
 
@@ -72,6 +73,8 @@ function mouth(source: Signal, tones: readonly (readonly [number, number, number
 }
 
 const LOOP = 1.3;
+/** Seconds a bell needs from nothing to its stop when it is heard backwards. */
+export const KNELL = 2;
 
 export const INSTRUMENTS = {
   /** Celli and basses with long bows. */
@@ -515,6 +518,60 @@ export const INSTRUMENTS = {
           0.008 + r() ** 1.5 * 0.11,
         );
       return mix(out, swell(filter(whiteNoise(0.12, r), 'high', 5200), 0.35, 1.4), 0.4);
+    },
+  },
+  /** The bell of the title, heard backwards: it swells, and where somebody should strike it, it stops. */
+  knell: {
+    notes: [62, 69, 76],
+    variants: 1,
+    held: false,
+    gain: 0.3,
+    echo: 0.9,
+    make: (r, note) => backwards(pluck(ring(KNELL, hertz(note), BELL, 3.4, r, 0.6), 0.002, 3)),
+  },
+  /** Somebody who hums at work, with closed lips. */
+  hum: {
+    notes: [57, 62, 69],
+    variants: 1,
+    held: true,
+    gain: 0.34,
+    echo: 0.8,
+    rise: 0.16,
+    fall: 0.45,
+    make: (r, note) => {
+      const f = hertz(note);
+      const start = r() * 6.28;
+      // The voice wanders a little and finds its way back.
+      const raw = tone(
+        4,
+        (t) => f * (1 + Math.sin(t * 31 + start) * 0.0045 + Math.sin(t * 2.1 + start) * 0.003),
+        'saw',
+      );
+      mix(raw, filter(whiteNoise(4, r), 'band', f * 3, 1), 0.12);
+      return loop(
+        mouth(raw, [
+          [f, 2, 1],
+          [330, 3, 0.7],
+          [f * 2, 4, 0.32],
+          [1050, 5, 0.22],
+          [2300, 6, 0.07],
+        ]),
+        LOOP,
+      );
+    },
+  },
+  /** Bones on a string. */
+  bones: {
+    notes: [86],
+    variants: 5,
+    held: false,
+    gain: 0.34,
+    echo: 0.45,
+    make: (r) => {
+      const out = silence(0.22);
+      mix(out, bone(r, 620 + r() * 240, 0.09), 1);
+      for (let i = 0; i < 2; i++) mix(out, bone(r, 900 + r() * 700, 0.05), 0.55, 0.014 + r() * 0.05);
+      return out;
     },
   },
   /** Air and metal that grow towards the next bar. */

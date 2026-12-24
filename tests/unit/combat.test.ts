@@ -220,7 +220,11 @@ describe('heavy attack', () => {
 describe('enemies', () => {
   it('always warn before they strike', () => {
     for (const def of Object.values(ENEMIES))
-      for (const a of def.attacks) expect(a.windup).toBeGreaterThanOrEqual(a.heavy ? 0.7 : 0.35);
+      for (const a of def.attacks) {
+        // A step to the side hurts nobody.
+        if (a.kind === 'hop' && a.damage === 0) continue;
+        expect(a.windup, a.id).toBeGreaterThanOrEqual(a.heavy ? 0.7 : 0.35);
+      }
   });
 
   it('never attack with more than two at once', () => {

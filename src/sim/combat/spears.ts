@@ -1,4 +1,5 @@
 import { PLAYER } from '../../content/balance.ts';
+import type { Element } from '../../content/hazards.ts';
 import { angleOf, dirX, dirZ } from '../../shared/math.ts';
 import type { World } from '../world.ts';
 
@@ -17,6 +18,8 @@ export interface Spears {
   damage: number;
   /** Strong enough to throw somebody over. */
   heavy: boolean;
+  /** Roots by default. The last boss tears the floor with something else. */
+  element: Element | null;
 }
 
 /** Is this point inside, seen by somebody this thick? */
@@ -43,10 +46,17 @@ export class SpearField {
   readonly list: Spears[] = [];
   private nextId = 1;
 
-  call(world: World, shape: SpearShape, warn: number, damage: number, heavy = false): void {
-    const s: Spears = { id: this.nextId++, shape, wait: warn, warn, damage, heavy };
+  call(
+    world: World,
+    shape: SpearShape,
+    warn: number,
+    damage: number,
+    heavy = false,
+    element: Element | null = null,
+  ): void {
+    const s: Spears = { id: this.nextId++, shape, wait: warn, warn, damage, heavy, element };
     this.list.push(s);
-    world.emit({ type: 'spears', spears: s.id, shape, duration: warn });
+    world.emit({ type: 'spears', spears: s.id, shape, duration: warn, dark: element === 'shadow' });
   }
 
   step(world: World, dt: number): void {
@@ -56,12 +66,14 @@ export class SpearField {
       s.wait -= dt;
       if (s.wait > 0) continue;
       this.list.splice(i, 1);
-      world.emit({ type: 'spearsUp', spears: s.id, shape: s.shape, x: s.shape.x, z: s.shape.z });
+      const { shape, element } = s;
+      const dark = element === 'shadow';
+      world.emit({ type: 'spearsUp', spears: s.id, shape, x: shape.x, z: shape.z, dark });
       if (p.state === 'dead' || !inSpears(s.shape, p.x, p.z, PLAYER.radius * 0.35)) continue;
       const lane = s.shape.kind === 'lane';
       const d = Math.hypot(p.x - s.shape.x, p.z - s.shape.z);
       const angle = !lane && d > 0.1 ? angleOf(p.x - s.shape.x, p.z - s.shape.z) : p.facing + Math.PI;
-      p.takeHit(world, s.damage, angle, s.heavy);
+      p.takeHit(world, s.damage, angle, s.heavy, element ? { element } : undefined);
     }
   }
 

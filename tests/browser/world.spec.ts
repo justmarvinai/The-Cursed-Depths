@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { saveRun } from '../../src/save/run.ts';
-import { PLANS, startOf } from '../../src/sim/realm/layers.ts';
+import { openLayer, PLANS, startOf } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { FEW_PICTURES, mine, open, player, playing, use } from './helpers.ts';
 
@@ -67,6 +67,7 @@ for (const { layer, name } of [
   { layer: 2, name: 'Frost Caverns' },
   { layer: 3, name: 'Lava Chambers' },
   { layer: 4, name: 'Enchanted Jungle' },
+  { layer: 5, name: 'Origin of the Curse' },
 ])
   test(`a saved game in the ${name} goes on after the page was closed`, async ({ page }) => {
     // Written down beforehand, so the page opens in the depths and nowhere else.
@@ -95,6 +96,47 @@ for (const { layer, name } of [
     expect(at).toEqual({ layer, x, seed: 7 });
     expect(problems).toEqual([]);
   });
+
+test('a game that has waited behind the Ancient Root since 0.8 goes on in the last layer', async ({
+  page,
+}) => {
+  const { realm } = openLayer(4).map;
+  const [ex, ez] = realm?.exit ?? [0, 0];
+  const slots: [string, string][] = [];
+  const run = {
+    ...newRun(7, false, startOf(4).camp, ex, ez + 1.6),
+    layer: 4,
+    entered: true,
+    // This is what 0.8 wrote down behind the last boss there was.
+    finished: true,
+    gates: realm?.gates.map((g) => g.id) ?? [],
+    bosses: { ancientRoot: { tries: 3, won: true, time: 200, paid: true, taken: true } },
+  };
+  const write = (k: string, v: string): void => {
+    slots.push([`cursed-depths:${k}`, JSON.stringify({ ...JSON.parse(v), version: 4 })]);
+  };
+  saveRun({ read: () => null, write, remove: () => {} }, run);
+  await page.addInitScript((all) => {
+    for (const [k, v] of all) if (!localStorage.getItem(k)) localStorage.setItem(k, v);
+  }, slots);
+  const problems = await open(page, FEW_PICTURES);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await playing(page);
+  await expect(page.getByText('Climb down')).toBeVisible({ timeout: 15_000 });
+  await expect(async () => {
+    const screen = await page.evaluate(() => window.__cd?.ui.getState().screen);
+    if (screen === 'playing') await page.keyboard.press('KeyF');
+    await expect(page.getByText('Climb down')).toBeHidden({ timeout: 4_000 });
+  }).toPass({ timeout: 40_000 });
+  const where = () =>
+    page.evaluate(() => {
+      const { world } = window.__cd?.game ?? {};
+      return { layer: world?.layer, finished: world?.realm?.finished };
+    });
+  await expect.poll(where, { timeout: 90_000 }).toEqual({ layer: 5, finished: false });
+  await playing(page);
+  expect(problems).toEqual([]);
+});
 
 test('death: a wanderer wakes at the last fire, one life is really over', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);
@@ -187,22 +229,26 @@ const tour = (page: Page, layer: number) =>
     const [boss] = realm.bosses;
     await cd.go(boss.spot.x, boss.spot.z + 5);
     if (boss.body) boss.body.health = 30;
-    cd.bot(60, { until: () => boss.phase === 'won' });
-    cd.bot(3, { fight: false });
+    // The last one has to be put to rest as well.
+    cd.bot(realm.data.exit ? 60 : 240, { until: () => boss.phase === 'won' });
+    cd.bot(realm.data.exit ? 3 : 8, { fight: false, until: () => cd.ui.getState().screen === 'opening' });
     // The way down as a player takes it: the seal, the last gate, the exit behind it.
     const press = async (x: number, z: number) => {
       await cd.go(x, z);
       cd.use();
       cd.bot(1.5, { fight: false });
     };
-    await press(boss.seal.x, boss.seal.z + 1);
+    if (realm.data.exit) await press(boss.seal.x, boss.seal.z + 1);
     const gate = realm.gates.find((g) => g.spot.id.startsWith('gate-grave'));
     if (gate) await press(gate.spot.x, gate.spot.z + 1.6);
-    const [ex, ez] = realm.data.exit;
-    await cd.go(ex, ez + 1.5);
-    const squares = cd.game.view.stage.world?.covers(ex, ez + 1.5);
-    cd.use();
-    cd.bot(0.2, { fight: false });
+    let squares: boolean | undefined;
+    if (realm.data.exit) {
+      const [ex, ez] = realm.data.exit;
+      await cd.go(ex, ez + 1.5);
+      squares = cd.game.view.stage.world?.covers(ex, ez + 1.5);
+      cd.use();
+      cd.bot(0.2, { fight: false });
+    }
     return {
       darkest,
       fallen: fallen.length,
@@ -310,10 +356,22 @@ test('through the Enchanted Jungle and past the Ancient Root: no errors, never a
     cold: 0,
     boss: 'won',
     gate: true,
-    screen: 'ending',
+    screen: 'passage',
     squares: true,
   });
   expect(result.fallen).toBe(3);
   expect(result.darkest).toBeGreaterThan(10);
+  expect(problems).toEqual([]);
+});
+
+test('through the Origin of the Curse and past the Unquiet One: the end of the story begins', async ({
+  page,
+}) => {
+  const problems = await open(page, '?manual');
+  const result = await tour(page, 5);
+  expect(result).toMatchObject({ places: 10, cold: 0, boss: 'won', screen: 'opening' });
+  expect(result.fallen).toBe(3);
+  expect(result.darkest).toBeGreaterThan(6);
+  await expect(page.getByText('The last seal lies where it was taken from.')).toBeVisible();
   expect(problems).toEqual([]);
 });

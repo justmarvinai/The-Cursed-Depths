@@ -6,6 +6,8 @@ import { FROST_ENEMIES } from './frostEnemies.ts';
 import { JUNGLE_ENEMIES } from './jungleEnemies.ts';
 import { LAVA_ENEMIES } from './lavaEnemies.ts';
 import { MINE_ENEMIES } from './mineEnemies.ts';
+import { TOMB_ENEMIES } from './tombEnemies.ts';
+import { BOSS_ECHO, UNQUIET_ONE } from './unquietOne.ts';
 import { FROST_WARDEN } from './warden.ts';
 
 export type * from './enemyTypes.ts';
@@ -15,12 +17,15 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   ...FROST_ENEMIES,
   ...LAVA_ENEMIES,
   ...JUNGLE_ENEMIES,
+  ...TOMB_ENEMIES,
   foreman: FOREMAN,
   frostWarden: FROST_WARDEN,
   flameColossus: FLAME_COLOSSUS,
   colossusHand: COLOSSUS_HAND,
   ancientRoot: ANCIENT_ROOT,
   rootNode: ROOT_NODE,
+  unquietOne: UNQUIET_ONE,
+  bossEcho: BOSS_ECHO,
 };
 /** Everybody who lives in packs. Bosses stand alone. */
 export const ENEMY_KINDS = (Object.keys(ENEMIES) as EnemyKind[]).filter((k) => ENEMIES[k].role !== 'boss');
@@ -44,8 +49,27 @@ const JUNGLE = [
   'rootNode',
 ] as const satisfies readonly EnemyKind[];
 
+/** Those whom the curse has brought down to the tomb from the layers above. */
+export const CORRUPTED = [
+  ...(['miner', 'guard', 'lantern'] as const),
+  ...(['frozenMiner', 'iceHunter'] as const),
+  ...(['ashHound', 'fireDemon'] as const),
+  ...(['rootwalker', 'bladeMantis'] as const),
+] as const satisfies readonly EnemyKind[];
+const TOMB = [
+  ...(Object.keys(TOMB_ENEMIES) as EnemyKind[]),
+  ...CORRUPTED,
+  'unquietOne',
+  'bossEcho',
+] as const satisfies readonly EnemyKind[];
+
 /** Everybody who can turn up in a layer. Practice rooms and the village have none, there it is the mine. */
-export const kindsOf = (layer = 1): readonly EnemyKind[] => [MINE, FROST, LAVA, JUNGLE][layer - 1] ?? MINE;
+export const kindsOf = (layer = 1): readonly EnemyKind[] =>
+  [MINE, FROST, LAVA, JUNGLE, TOMB][layer - 1] ?? MINE;
+
+/** Does somebody belong to the tomb? */
+export const isTomb = (kind: EnemyKind): boolean =>
+  kind in TOMB_ENEMIES || kind === 'unquietOne' || kind === 'bossEcho';
 
 /** Is somebody made of leaves and roots, or has lived among them for too long? */
 export const isWild = (kind: EnemyKind): boolean =>

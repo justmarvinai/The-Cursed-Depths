@@ -1,10 +1,11 @@
 import type { VillagerId } from '../map.ts';
+import type { PartId } from '../village/finale.ts';
 
 /** What somebody says, line after line. The last one is repeated. */
 export type Lines = readonly string[];
 
 /** What the village knows about earlier heroes. */
-export type Fame = 'first' | 'again' | 'won';
+export type Fame = 'first' | 'again' | 'won' | 'over';
 
 /** Everything that is told before the hero enters the mine. */
 export const VILLAGE_TEXT = {
@@ -53,8 +54,47 @@ export const VILLAGE_TEXT = {
       karin: 'For one night it was quiet. I slept, for the first time since spring.',
       lene: 'The hammer stopped. But the humming is still there. It is deeper now.',
     },
+    // Somebody has already seen the end of the story, and three people have dreamt of it.
+    over: {
+      odo: 'I dreamt that it was over. There was one cup too many by the fire, and it was not sad.',
+      karin: 'I dreamt of a morning. Mats stood at the fence, and his hands were warm.',
+      lene: 'I know you. You are the one who knocks from inside! Or is that later?',
+    },
   } satisfies Record<Exclude<Fame, 'first'>, Record<VillagerId, string>>,
   shut: 'The way back is gone.',
+} as const;
+
+/** The end of the story. */
+export const ENDING_TEXT = {
+  /** One line for every picture, in the order of `FINALE`. */
+  scene: {
+    tomb: [
+      'The last seal lies where it was taken from. What has not slept for four hundred winters is asleep.',
+      'Nine miners look up. Nobody has told them for a long time that the shift is over.',
+    ],
+    mine: ['The purple light goes out, layer by layer. They walk home the way they came.'],
+    village: [
+      'In Ashfold the hammer has stopped. Somebody is coming up the tunnel, and he hums.',
+      'Karin always said that Lene must never hum back. Tonight nobody says it.',
+      'Karin asks Mats if he is cold. He is not. Not any more.',
+      'When the sun comes over the firs, nine graves are not empty any more.',
+      'And then there is a knock from inside. Three times, and a rest. This one is alive.',
+      'The mine of Ashfold is quiet.',
+    ],
+  } satisfies Record<PartId, readonly string[]>,
+  title: 'Morning',
+  lines: [
+    'Nobody in Ashfold asks what it was. Odo pulls the nails out of the timber, one after another, and keeps them.',
+    'There is one more cup beside the fire than there was last night. It is yours.',
+  ],
+  more: 'Your game goes on where the curse has ended. Not everybody down there has heard of it yet.',
+  charLevel: 'Level',
+  /** Back into the mine, to the names of those who made the game, and past them. */
+  explore: 'Go down again',
+  leave: 'To the title',
+  credits: 'Credits',
+  skip: 'Go on',
+  goesOn: 'It is over. Not everybody down here has heard of it yet.',
 } as const;
 
 /** One lesson at a time, at the moment it is needed. The keys stand in front of the words. */
@@ -74,4 +114,10 @@ export const LESSON_TEXT = {
   venom: 'Poison takes the green part of your health. Clear water, a blue flower or a potion washes it out.',
   held: 'Roots hold you. Strike them, or press again and again to tear them off.',
   seeds: 'Step on the seeds before they hatch.',
+  candle: 'Strike a candle to light it. The dark keeps away from it, and the dead are weaker in its light.',
+  dread: 'A shadow lies on you: the next heavy blow hurts much more. Candlelight takes it away.',
+  void: 'Blows can carry you over the edge. You do not die down there, but it costs health.',
+  echoes: 'You cannot reach it up there. Strike its echoes while they stand.',
+  night: 'Steel hardly touches it in the dark. Light the candles and fight it there.',
+  seals: 'Put it to rest. Stand on each of the four signs until the seal lies, and do not get hit.',
 } as const;

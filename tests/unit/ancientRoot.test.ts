@@ -105,6 +105,18 @@ describe('the Ancient Root', () => {
     expect(b.clubs).toHaveLength(2);
   });
 
+  it('is not moved by the crowd at its feet, nor by the hardest blow', () => {
+    const c = clearing();
+    const b = c.begin();
+    const [x, z] = [b.x, b.z];
+    for (let i = 0; i < 12; i++) c.w.spawn('thornling', b.x + dirX(i / 2) * 2, b.z + dirZ(i / 2) * 2);
+    c.stand(0, 2);
+    c.steps(1.5);
+    b.takeHit(c.w, 100, false, { weight: 'heavy', poise: 90, knockback: 14, guardBreak: true }, 1);
+    c.steps(1.5);
+    expect([b.x, b.z]).toEqual([x, z]);
+  });
+
   it('lets a root fall on the hero. The root lies there for a while, and striking it hurts the tree', () => {
     const c = clearing();
     const b = c.begin();

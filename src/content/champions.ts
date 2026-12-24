@@ -36,7 +36,16 @@ export type ChampionId =
   | 'ramhorn'
   | 'grannyMorel'
   | 'sickle'
-  | 'hollowKing';
+  | 'hollowKing'
+  // The Origin of the Curse
+  | 'leftHand'
+  | 'bertil'
+  | 'hushed'
+  | 'lapidary'
+  | 'doorkeeper'
+  | 'firstVoice'
+  | 'nobody'
+  | 'sexton';
 
 export interface ChampionDef {
   kind: EnemyKind;
@@ -146,4 +155,30 @@ export const CHAMPIONS: Readonly<Record<ChampionId, ChampionDef>> = {
     health: 12,
     damage: 1.3,
   },
+  leftHand: { kind: 'graveHand', modifiers: ['swift', 'commander'], size: 2.4, health: 34, damage: 1.5 },
+  bertil: { kind: 'delver', modifiers: ['volatile', 'enraged'], size: 1.35, health: 11, damage: 1.25 },
+  hushed: { kind: 'shade', modifiers: ['swift', 'shielded'], size: 1.35, health: 16, damage: 1.25 },
+  lapidary: {
+    kind: 'shardCaster',
+    modifiers: ['cursedGround', 'commander'],
+    size: 1.38,
+    health: 15,
+    damage: 1.3,
+  },
+  doorkeeper: {
+    kind: 'tombGuardian',
+    modifiers: ['vampiric', 'commander'],
+    size: 1.3,
+    health: 6,
+    damage: 1.2,
+  },
+  firstVoice: {
+    kind: 'graveSinger',
+    modifiers: ['commander', 'cursedGround'],
+    size: 1.4,
+    health: 14,
+    damage: 1.3,
+  },
+  nobody: { kind: 'shade', modifiers: ['enraged', 'splitting'], size: 1.4, health: 16, damage: 1.3 },
+  sexton: { kind: 'delver', modifiers: ['vampiric', 'commander'], size: 1.42, health: 12, damage: 1.3 },
 };

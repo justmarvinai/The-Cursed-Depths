@@ -90,7 +90,7 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 ### The open world
 
 - **Data.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe ten places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. `oldMine.ts` joins them and fills the space between with lamps, crystals and debris (`dress.ts`).
-- **Layers.** `content/world` has what every layer shares: joining places, filling the space between, lookups. `content/caverns`, `content/chambers` and `content/jungle` describe the ten places of the deeper layers in the same way as `content/mine`. `sim/realm/layers.ts` opens a layer when it is needed. A game knows all layers it has visited, and each keeps its own realm.
+- **Layers.** `content/world` has what every layer shares: joining places, filling the space between, lookups. `content/caverns`, `content/chambers`, `content/jungle` and `content/origin` describe the ten places of the deeper layers in the same way as `content/mine`. `sim/realm/layers.ts` opens a layer when it is needed. A game knows all layers it has visited, and each keeps its own realm.
 - **Rules.** `sim/realm/realm.ts` holds everything that lasts: camps, chests, gates, seals, keepsakes, upgrades, explored ground. `packs.ts` wakes and puts to sleep the enemies around the hero, so 125 enemies cost no more than the few nearby. `ambush.ts` runs the fights at the seals.
 - **Picture.** `render/scene/worldMesh.ts` cuts the map into squares of 16 m. Web Workers build rock, floor and pebbles, always the square next that is closest to the hero. A finished square stays. The whole mine is ready after a while in the background, and nobody ever waits except at the start and after fast travel.
 - **Lights.** The pool moves to the lamps closest to the camera. Lights are never added.
@@ -106,6 +106,12 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 ### The village and the opening
 
 The village is a small map of its own with the same field, light pool and materials as the mine. `sim/village/prologue.ts` holds its few rules. The opening (`app/opening.ts`) moves the camera through four shots of the running village and gives the hero his steps. A new game is written before the scene begins, with `entered: false`, so "Continue" leads back to the village.
+
+**The ending** works the same way: `content/village/finale.ts` is the script (pictures, ways of the nine souls, moments), `app/finale.ts` plays one of its three parts, and `game.ts` brings the player from the tomb to the mine and to the village. The game is written with `finished: false` before it and with `finished: true` after it, so whoever closes the page sees it again. `render/fx/procession.ts` shows the souls, `lights.setDawn` lets the sun rise.
+
+### Darkness
+
+`sim/room/gloom.ts` knows where it is dark and which candles burn. `render/darkPass.ts` is the last step before the colours are finished: it works out the place of every pixel from the depth picture and takes the light away there. It keeps bright, red and violet pixels. It also removes invalid pixels (NaN), which was the task of the former pass `cleanPixels`. In layers without darkness it only does that.
 
 ### Lessons and records
 
@@ -153,7 +159,7 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-**Measured in milestones 6 to 8** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): in the Old Mine 0.98 to 1.40 million triangles on average and 1.48 million at most, in the Frost Caverns 0.72 to 1.28 million and 1.50 million at most, 1.37 million in the village. In the Lava Chambers at most 0.85 to 1.21 million in nine places, and 1.60 million at the Flame Colossus, which is exactly the limit. In the Enchanted Jungle 0.85 to 1.29 million on average, at most 1.35 million in the Hanging Gardens and the Thorn Court and 1.06 million at the Ancient Root. 132 to 317 draw calls. Two places are a little above 300, the Deep Shaft and the Breathing Hall. No shader is compiled after loading. The first download is 8.87 MB, measured in the browser until the title appears. The unique pieces and the models of the ice, the fire and the jungle follow quietly (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
+**Measured in milestones 6 to 9** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): in the Old Mine 0.98 to 1.40 million triangles on average and 1.48 million at most, in the Frost Caverns 0.72 to 1.28 million and 1.50 million at most, 1.37 million in the village. In the Lava Chambers at most 0.85 to 1.21 million in nine places, and 1.60 million at the Flame Colossus, which is exactly the limit. In the Enchanted Jungle 0.85 to 1.29 million on average, at most 1.35 million in the Hanging Gardens and the Thorn Court and 1.06 million at the Ancient Root. In the Origin of the Curse 0.69 to 1.14 million on average, at most 1.20 million in the House of Echoes and 0.78 million at The Unquiet One. 132 to 317 draw calls. Two places are a little above 300, the Deep Shaft and the Breathing Hall. No shader is compiled after loading. The first download is 8.94 MB, measured in the browser until the title appears. The unique pieces and the models of the ice, the fire, the jungle and the tomb follow quietly (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
 
 | Measure            | Budget                                                       |
 | ------------------ | ------------------------------------------------------------ |

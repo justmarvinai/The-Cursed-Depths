@@ -1,7 +1,7 @@
 /**
  * Plays a piece of music without speakers, much faster than real time, and measures it.
  *
- * node tests/tools/music.ts out-folder title:40 mine:32 mine-combat:24 foreman-3:32 frost:40 lava-switch:40 warden-all:60 colossus-all:60 jungle:40 ancient-all:60
+ * node tests/tools/music.ts out-folder title:40 mine:32 mine-combat:24 foreman-3:32 frost:40 lava-switch:40 warden-all:60 colossus-all:60 jungle:40 ancient-all:60 tomb:60 unquiet-all:60 seals-all:60 dawn:60
  *
  * Needs the dev server on port 5199. Writes a WAV file and a picture of all tones for each piece.
  */
@@ -66,19 +66,27 @@ const results = await Promise.all(
       );
       const cues = (await load('/src/audio/music/conductor.ts')) as never as Record<string, unknown> & {
         BOSS: Record<string, unknown[]>;
+        SEALS: unknown[];
         LAYERS: { calm: unknown; combat: unknown }[];
       };
       const cue = (t: number): unknown => {
         const u = t / seconds;
         if (track === 'title') return part === 'village' ? cues.VILLAGE : cues.TITLE;
-        const layer = ['mine', 'frost', 'lava', 'jungle'].indexOf(track);
+        const layer = ['mine', 'frost', 'lava', 'jungle', 'tomb'].indexOf(track);
         if (layer >= 0) {
           const { calm, combat } = cues.LAYERS[layer];
           return part === 'combat' || (part === 'switch' && u > 0.3 && u < 0.7) ? combat : calm;
         }
+        if (track === 'dawn') return cues.DAWN;
+        if (track === 'seals') return cues.SEALS[part === 'all' ? Math.floor(u * 4) : Number(part || 1) - 1];
         const boss =
           cues.BOSS[
-            { warden: 'frostWarden', colossus: 'flameColossus', ancient: 'ancientRoot' }[track] ?? track
+            {
+              warden: 'frostWarden',
+              colossus: 'flameColossus',
+              ancient: 'ancientRoot',
+              unquiet: 'unquietOne',
+            }[track] ?? track
           ];
         return boss[part === 'all' ? Math.floor(u * 3) : Number(part || 1) - 1];
       };

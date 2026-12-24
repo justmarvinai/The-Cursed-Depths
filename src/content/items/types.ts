@@ -89,7 +89,13 @@ export type UniqueId =
   | 'thornmail'
   | 'gardeners-ring'
   | 'spore-heart'
-  | 'thunderhorn';
+  | 'thunderhorn'
+  | 'shadow-blade'
+  | 'hollow-mantle'
+  | 'echo-ring'
+  | 'gravebound-gauntlets'
+  | 'lanternbearers-grace'
+  | 'gravediggers-pick';
 
 /** One found piece. Plain data, so it can be saved as it is. */
 export interface Item {
@@ -100,6 +106,8 @@ export interface Item {
   level: number;
   affixes: Bonus[];
   unique?: UniqueId;
+  /** Groups of enemies that were beaten since it was found. Only the Gravedigger's Pick counts them. */
+  packs?: number;
   /** Not looked at yet. */
   fresh?: boolean;
 }

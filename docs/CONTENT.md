@@ -378,29 +378,96 @@ Teaches: area control, choosing between adds and boss. Key: Fourth Grave Seal.
 
 ## Layer 5: Origin of the Curse
 
-The ancient tomb the miners broke into. Bone-white halls, black ghost light, candles that burn upwards and downwards, the miners' tools floating mid-swing.
+The ancient tomb the miners broke into. Bone-white halls, black ghost light, candles, and the miners' tools floating mid-swing. Numbers are in `src/content/tomb.ts`, `tombEnemies.ts` and `unquietOne.ts`.
+
+**What is different here:**
+
+- **Darkness.** Clouds of it wander through the halls. In them everybody sees only as far as the lantern reaches. Marks on the ground, eyes and the hero stay visible.
+- **Candles.** A blow lights one for 16 seconds. Darkness keeps 4.6 metres away from it, and everybody who belongs to the tomb takes 1.25 times the damage in its light.
+- **Dread.** Some blows leave a shadow on the hero for 6 seconds: the next heavy blow hurts 30 % more. Candlelight takes it away.
+- **The void.** Nobody walks over an edge, but blows and dashes can carry them over. The hero wakes on firm ground with 14 % less health, never dead. Ordinary enemies are gone, those with a name climb out again.
+- **The corrupted.** From the House of Echoes on, enemies from the four other layers join in black and violet, 10 % faster. When they fall, a wisp leaves them that follows the hero for four seconds.
 
 | Enemy            | Role     | Health | Damage | Cost | From | Behaviour                                                                                    |
 | ---------------- | -------- | -----: | -----: | ---: | ---: | -------------------------------------------------------------------------------------------- |
-| Grave Hand       | swarm    |     14 |      8 |    1 |    1 | Crawling stone hands that hold the player's feet.                                            |
-| Possessed Delver | melee    |     46 |     14 |  2.2 |    1 | The missing workers. The spirit moves them, and it has learned the player's three-hit combo. |
-| Shade            | assassin |     28 |     16 |    3 |    2 | Steps through shadows and appears behind the player.                                         |
-| Shard Caster     | ranged   |     34 |     14 |    3 |    3 | Orbiting crystals, fired one after another.                                                  |
-| Tomb Guardian    | defender |    120 |     20 |  5.5 |    6 | Parries light combos. Heavy attacks or attacks from behind work.                             |
-| Grave Singer     | support  |     44 |      8 |    4 |    6 | Links two enemies so they share damage.                                                      |
+| Grave Hand       | swarm    |     14 |      8 |    1 |    1 | A stone hand. Lies there like a broken statue, leaps, and holds the feet.                    |
+| Possessed Delver | melee    |     46 |   12.5 |  2.2 |    1 | One of the missing. Has learned the three-hit combo, and steps aside when a heavy blow comes |
+| Shade            | assassin |     28 |   14.5 |  2.9 |    2 | Sinks into the floor, runs as a shadow and gets up behind the hero.                          |
+| Shard Caster     | ranged   |     34 |   12.5 |  2.9 |    3 | Four crystals circle around it and fly one after another. Then it has none for a while.      |
+| Tomb Guardian    | defender |    112 |   17.5 |  5.5 |    6 | Turns light blows from the front against whoever struck.                                     |
+| Grave Singer     | support  |     45 |      9 |    4 |    6 | Ties two others together. Each takes a share of what the other suffers, and little of it.    |
 
-From depth 7, corrupted versions of enemies from earlier layers join.
+**How to beat them:**
 
-**Traps:** void cracks, gravity wells, moving darkness that hides everything outside the lantern's light.
+| Enemy            | Warning                                      | Answer                                                                                       |
+| ---------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Grave Hand       | twitching fingers, short red circle          | Strike it while it lies there. Whoever is held strikes it or presses dash to get free        |
+| Possessed Delver | the hero's own movements, last blow 0.72 s   | Wait for the third blow. Light blows first, the heavy one when it cannot step aside any more |
+| Shade            | a shadow on the floor, a red half circle     | Keep moving and turn around. In candlelight it lies open for 1.7 seconds                     |
+| Shard Caster     | crystals line up, four thin lanes            | Count to four, then go in. Up close a ring of splinters bursts out                           |
+| Tomb Guardian    | a raised shield that shines, long lanes      | Heavy blows, or blows from behind. Never light ones from the front                           |
+| Grave Singer     | a thread of violet light between two enemies | Beat her first. Her wail pushes away whoever stands too close                                |
 
-**Boss: The Unquiet One.** Arena: the burial chamber, with an open tomb in the middle and four empty places for the seals.
+**Traps:** cracks that tear open under the feet (0.8 seconds of warning), gravity wells that pull everybody in for 2.3 seconds and then burst, and the wandering darkness. All of them hurt enemies much more than the hero.
 
-1. _Borrowed body._ The spirit wears a miner's body. Human-sized and fast, with a combo, a heavy attack and a dash, like the player.
-2. _Borrowed servants._ It leaves the body and calls echoes of the four bosses, each with one signature attack.
-3. _The dark._ It puts out the light. The player relights candles to see and to weaken it.
-4. _Put to rest._ At zero health it does not die. The player carries out the ritual: four seals at four places, one after another, through its last and wildest attacks. A hit interrupts the current seal but never undoes finished ones. The last seal starts the ending.
+**The ten places** (all in `src/content/origin`):
+
+| Depth | Place               | Mood and special things                                                                 |
+| ----: | ------------------- | --------------------------------------------------------------------------------------- |
+|     1 | The Broken Door     | In front of the wall is the miners' tunnel, behind it something much older. Fire        |
+|     2 | Hall of Names       | Every stone has a name on it, and the last nine are written in chalk. Fire              |
+|     3 | The First Watch     | Statues without faces that were put here to keep something in. **First seal**           |
+|     4 | The Candle Gallery  | Somebody lights them every evening. Fire, trader, lever gate, loose stones              |
+|     5 | The Hanging Shift   | The bell rang, and no tool fell to the ground. Fire, an island over the void            |
+|     6 | The Ossuary         | They ran out of coffins long before they ran out of dead. **Second seal**, lever gate   |
+|     7 | House of Echoes     | Four rooms, four times the same dream: mine, ice, fire and jungle. Fire, trader         |
+|     8 | The Bottomless Nave | A church for something that did not want to be prayed to. Half the floor has left. Fire |
+|     9 | The Nine Graves     | All nine were dug before anybody was dead. **Third seal**, last gate                    |
+|    10 | The Burial Chamber  | Last fire, a round hall, an open tomb, and four empty places                            |
+
+**Champions:**
+
+| Champion        | Is a             | Place               |
+| --------------- | ---------------- | ------------------- |
+| The Left Hand   | Grave Hand       | Hall of Names       |
+| Bertil          | Possessed Delver | The First Watch     |
+| The Hushed      | Shade            | The Candle Gallery  |
+| The Lapidary    | Shard Caster     | The Hanging Shift   |
+| The Doorkeeper  | Tomb Guardian    | The Ossuary         |
+| The First Voice | Grave Singer     | House of Echoes     |
+| Nobody          | Shade            | The Bottomless Nave |
+| The Sexton      | Tomb Guardian    | The Nine Graves     |
+
+**Keepsakes:** a box of matches, a piece of chalk, a dented helmet, a roll of wick, the shift bell, a tally stick, a scrap of music, a plumb line and a water can. They belong to the nine miners themselves. The last one says what became of Mats.
+
+**Boss: The Unquiet One.** Arena: the burial chamber, with an open tomb in the middle, eight candles around it and four empty places for the seals.
+
+1. _Borrowed body (100 to 64 %)._ The spirit wears the body of the lamplighter. Human-sized and fast: three quick cuts, a heavy blow, a dash through the hero that tears the floor open, and splinters. It steps aside when a heavy blow comes.
+2. _Borrowed servants (64 to 33 %)._ It leaves the body and floats out of reach. It calls echoes of the four bosses, each for one blow: the Foreman's hammer, the lance of the Frost Warden, the fist of the Colossus and the root. Whoever strikes the echoes while they stand there hurts the spirit. After three of them it falls down and lies open.
+3. _The dark (33 % to the ritual)._ It puts out the light. In the dark steel hardly touches it, in the light of a candle it takes everything. It sinks into the floor, claws, reaps in a circle, and puts candles out again.
+4. _Put to rest._ It does not die. Four signs glow in the floor. The hero stands on each of them until the seal lies, while the spirit sends its last attacks. A hit undoes the sign in progress, never a finished seal. Every seal gives the title melody one of its voices back.
+
+| Attack       |      Warning | Sign on the ground            | Answer                                                         |
+| ------------ | -----------: | ----------------------------- | -------------------------------------------------------------- |
+| Three cuts   |       0.46 s | red fan                       | Back off or dash through. After the third it stands for 0.75 s |
+| Heavy blow   |       0.92 s | narrow red fan                | Step to the side, then strike: 1.15 s are free                 |
+| Dash through |       0.72 s | lane right through the hero   | Out of the lane, and away from the crack it leaves             |
+| Splinters    |       0.62 s | thin lanes                    | Stand between two of them                                      |
+| Echo         | 0.7 + 0.85 s | the sign of that boss         | Leave it, turn around, strike the echo                         |
+| Volley       |        0.7 s | thin lanes, one after another | Walk on in a circle                                            |
+| Gravity well |        0.7 s | violet circle                 | Walk against it, dash out before it bursts                     |
+| Claw         |       0.55 s | red fan, twice                | Back off, or dash through                                      |
+| Reap         |       0.95 s | red circle around it          | Out of the circle. Then 1.35 s are free                        |
+| Sink         | 0.5 + 0.76 s | a shadow on the floor         | Turn around, stand in the light                                |
+| Wisps        |        0.7 s | violet lights                 | They get tired after four seconds, a blow puts them out        |
+| Snuff        |       0.95 s | circle around a candle        | Leave it. Light the next one                                   |
+| Tear         |        0.7 s | cracks                        | Stand between them                                             |
+
+Reward: the ending. There is no equipment, because the story is over.
 
 Teaches: nothing new. It tests everything the player has learned.
+
+**The ending** (`src/content/village/finale.ts`, about 84 seconds, can be skipped): the purple light goes out from the tomb upwards, nine souls get up and walk home through the mine. In Ashfold the lamplighter stands in front of Lene, Mats in front of Karin, the others at their graves. When the sun rises for the only time in this game, they go with it. Then somebody knocks from inside, three times and a rest, the stones give way, and the hero comes out. After the names and the numbers the player can go down again: the game goes on in the burial chamber.
 
 ---
 
@@ -471,50 +538,50 @@ A piece of level 1 has the lower number, one of level 50 the upper one, and the 
 
 ## Unique items
 
-Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, the eight of layer 4 since 0.8, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, the eight of layer 4 since 0.8, the six of layer 5 since 0.9, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
-| Layer | Item                       | Slot         | Effect                                                                                 |
-| ----: | -------------------------- | ------------ | -------------------------------------------------------------------------------------- |
-|     1 | Boots of the Wind **G**    | boots        | +15 % movement speed. The first hit after a dash deals +25 %.                          |
-|     1 | Ring of Blood **G**        | accessory    | Critical hits heal 2, doubled below half health.                                       |
-|     1 | Gloves of Rage **G**       | gloves       | +15 % attack speed, rising to +30 % during an unbroken combo.                          |
-|     1 | Helm of the Guardian **G** | helmet       | 10 % less damage taken. Blocks one hit completely every 20 s.                          |
-|     1 | Foreman's Maul **B**       | war hammer   | +20 % heavy damage. The ground shakes a second time.                                   |
-|     1 | Canary's Cage              | accessory    | A last-moment dash slows everything else for 0.6 s.                                    |
-|     1 | Miner's Last Lamp          | accessory    | +25 % gold. The map shows secrets and chests within 40 m.                              |
-|     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers leave a small charge.                            |
-|     2 | Frost Amulet **G**         | accessory    | Blows slow enemies. The cold bites deeper and stays twice as long.                     |
-|     2 | Blade of the Gale **G**    | longsword    | 18 % less damage. Every third blow sends a blade of wind through everybody in its way. |
-|     2 | Warden's Vigil **B**       | spear        | Heavy attacks send a row of ice through the ground ahead.                              |
-|     2 | Winterheart                | accessory    | You cannot be frozen. Every 12 s it freezes everybody around you.                      |
-|     2 | Lund's Cleats              | boots        | No slipping on ice, and cold does not slow you down.                                   |
-|     2 | Pale Gloves                | gloves       | Enemies that die cold burst into ice and hurt others.                                  |
-|     2 | Halvar's Avalanche         | greatsword   | 35 % more damage to dazed and frozen enemies.                                          |
-|     2 | Ember Flask                | accessory    | Potions burn everybody around you and drive out the cold.                              |
-|     2 | Silkwalkers                | trousers     | Webs and mire do not hold you. Dashing past somebody chills them.                      |
-|     2 | Colossus Plate             | chest        | Whoever hits you is chilled. Every 15 s ice takes half of the next blow.               |
-|     3 | Colossus' Fists **B**      | gloves       | Heavy attacks open a line of lava.                                                     |
-|     3 | Salamander Hide            | chest        | Ground fire heals instead of hurting.                                                  |
-|     3 | Ember Twins                | twin daggers | Hits stack burn. The finisher detonates all stacks.                                    |
-|     3 | Ashwalkers                 | boots        | Dashes leave a burning trail.                                                          |
-|     3 | Crown of Cinders           | helmet       | Up to +50 % damage as health falls.                                                    |
-|     3 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                                            |
-|     3 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                                         |
-|     3 | Slag Greaves               | trousers     | Standing still builds armour.                                                          |
-|     4 | Heart and Root **B**       | accessory    | Heavy attacks let roots hold everybody they hit for 1.8 s.                             |
-|     4 | Mooncap Hood               | helmet       | Poison cannot hurt you. Poisoned enemies that die give back 3 % of your health.        |
-|     4 | Rootwalker’s Boots         | boots        | Nothing can hold you, slow you in the mire, push you back or stagger you.              |
-|     4 | Whisper                    | shortsword   | Hidden after 1.6 s without a blow. The first blow out of hiding deals +120 %.          |
-|     4 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                            |
-|     4 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.            |
-|     4 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                    |
-|     4 | Thunderhorn                | twin hammers | The whirl ends in thunder that throws everybody off balance.                           |
-|     5 | Shadow Blade **G**         | shortsword   | 20 % chance for extra shadow damage.                                                   |
-|     5 | Hollow Mantle              | chest        | The dash becomes a teleport through enemies.                                           |
-|     5 | Echo Ring                  | accessory    | Every fifth attack is repeated by a shadow.                                            |
-|     5 | Gravebound Gauntlets       | gloves       | Kills call a shade that fights for 6 s.                                                |
-|     5 | Lanternbearer's Grace      | accessory    | Survive one deadly hit with 1 health. Returns at a camp.                               |
-|     5 | Gravedigger's Pick         | war hammer   | Damage grows with every pack beaten since you found it.                                |
+| Layer | Item                       | Slot         | Effect                                                                                                        |
+| ----: | -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
+|     1 | Boots of the Wind **G**    | boots        | +15 % movement speed. The first hit after a dash deals +25 %.                                                 |
+|     1 | Ring of Blood **G**        | accessory    | Critical hits heal 2, doubled below half health.                                                              |
+|     1 | Gloves of Rage **G**       | gloves       | +15 % attack speed, rising to +30 % during an unbroken combo.                                                 |
+|     1 | Helm of the Guardian **G** | helmet       | 10 % less damage taken. Blocks one hit completely every 20 s.                                                 |
+|     1 | Foreman's Maul **B**       | war hammer   | +20 % heavy damage. The ground shakes a second time.                                                          |
+|     1 | Canary's Cage              | accessory    | A last-moment dash slows everything else for 0.6 s.                                                           |
+|     1 | Miner's Last Lamp          | accessory    | +25 % gold. The map shows secrets and chests within 40 m.                                                     |
+|     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers leave a small charge.                                                   |
+|     2 | Frost Amulet **G**         | accessory    | Blows slow enemies. The cold bites deeper and stays twice as long.                                            |
+|     2 | Blade of the Gale **G**    | longsword    | 18 % less damage. Every third blow sends a blade of wind through everybody in its way.                        |
+|     2 | Warden's Vigil **B**       | spear        | Heavy attacks send a row of ice through the ground ahead.                                                     |
+|     2 | Winterheart                | accessory    | You cannot be frozen. Every 12 s it freezes everybody around you.                                             |
+|     2 | Lund's Cleats              | boots        | No slipping on ice, and cold does not slow you down.                                                          |
+|     2 | Pale Gloves                | gloves       | Enemies that die cold burst into ice and hurt others.                                                         |
+|     2 | Halvar's Avalanche         | greatsword   | 35 % more damage to dazed and frozen enemies.                                                                 |
+|     2 | Ember Flask                | accessory    | Potions burn everybody around you and drive out the cold.                                                     |
+|     2 | Silkwalkers                | trousers     | Webs and mire do not hold you. Dashing past somebody chills them.                                             |
+|     2 | Colossus Plate             | chest        | Whoever hits you is chilled. Every 15 s ice takes half of the next blow.                                      |
+|     3 | Colossus' Fists **B**      | gloves       | Heavy attacks open a line of lava.                                                                            |
+|     3 | Salamander Hide            | chest        | Ground fire heals instead of hurting.                                                                         |
+|     3 | Ember Twins                | twin daggers | Hits stack burn. The finisher detonates all stacks.                                                           |
+|     3 | Ashwalkers                 | boots        | Dashes leave a burning trail.                                                                                 |
+|     3 | Crown of Cinders           | helmet       | Up to +50 % damage as health falls.                                                                           |
+|     3 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                                                                   |
+|     3 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                                                                |
+|     3 | Slag Greaves               | trousers     | Standing still builds armour.                                                                                 |
+|     4 | Heart and Root **B**       | accessory    | Heavy attacks let roots hold everybody they hit for 1.8 s.                                                    |
+|     4 | Mooncap Hood               | helmet       | Poison cannot hurt you. Poisoned enemies that die give back 3 % of your health.                               |
+|     4 | Rootwalker’s Boots         | boots        | Nothing can hold you, slow you in the mire, push you back or stagger you.                                     |
+|     4 | Whisper                    | shortsword   | Hidden after 1.6 s without a blow. The first blow out of hiding deals +120 %.                                 |
+|     4 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                                                   |
+|     4 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.                                   |
+|     4 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                                           |
+|     4 | Thunderhorn                | twin hammers | The whirl ends in thunder that throws everybody off balance.                                                  |
+|     5 | Shadow Blade **G**         | shortsword   | One blow in five is struck a second time by a blade of shadow, for 80 % of your normal hit.                   |
+|     5 | Hollow Mantle              | chest        | The dash becomes a teleport, through enemies and over the void. Whoever stands in its way is hurt and marked. |
+|     5 | Echo Ring                  | accessory    | Every fifth blow is repeated by your shadow, for 80 % of its damage.                                          |
+|     5 | Gravebound Gauntlets       | gloves       | Whoever you defeat frees one of the dead. They fight for you for 6 s, up to three at once.                    |
+|     5 | Lanternbearer's Grace      | accessory    | A deadly blow leaves you with 1 health and stuns everybody around you. Lit again at every fire.               |
+|     5 | Gravedigger's Pick         | war hammer   | 1.2 % more damage for every group of enemies beaten since you found it, up to 60 %.                           |
 
 The final boss has no equipment reward because the game ends there. Its reward is the ending. Layer 5 uniques drop from its special chests and elites.
 

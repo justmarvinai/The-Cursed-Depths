@@ -13,7 +13,7 @@ import type {
   Track,
   TraderSpot,
 } from '../map.ts';
-import type { PropPlacement, RoomLight, RoomTemplate } from '../rooms/types.ts';
+import type { GloomPath, PropPlacement, RoomLight, RoomTemplate } from '../rooms/types.ts';
 
 /** How the space between the handmade spots is furnished. */
 export interface Style {
@@ -38,6 +38,10 @@ export interface Style {
   caps?: number;
   ferns?: number;
   held?: number;
+  /** Metres between two groups of coffins, between two skulls in the walls, and between two people of stone. */
+  coffins?: number;
+  skulls?: number;
+  mourners?: number;
 }
 
 /** One place of the world. All positions count from its centre. */
@@ -79,6 +83,13 @@ export interface PlacePlan {
   snappers?: readonly Spot[];
   puffs?: readonly Spot[];
   dewcups?: readonly Spot[];
+  /** Ground that is not there. Pillars are islands and bridges in it. */
+  chasm?: readonly Carve[];
+  /** Cracks that tear open (x, z and direction), places that pull, candles to light, and clouds of darkness. */
+  rifts?: readonly (readonly [number, number, number])[];
+  wells?: readonly Spot[];
+  candles?: readonly Spot[];
+  glooms?: readonly GloomPath[];
   camps?: readonly CampSpot[];
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];

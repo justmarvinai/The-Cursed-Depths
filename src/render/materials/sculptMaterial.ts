@@ -31,6 +31,12 @@ export interface SculptUniforms {
   uCinder: THREE.IUniform<number>;
   /** 1: made in the Enchanted Jungle. */
   uVerdant: THREE.IUniform<number>;
+  /** 1: taken from a grave at the Origin of the Curse. */
+  uBuried: THREE.IUniform<number>;
+  /** 0 to 1: moved by the curse. Pale and dark, with violet veins. */
+  uCurse: THREE.IUniform<number>;
+  /** 0 to 1: not a body, only the memory of one. */
+  uSpectre: THREE.IUniform<number>;
 }
 
 /** Where the hero is in the picture, for everything that must not hide them: x, y and radius in pixels. */
@@ -45,8 +51,8 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uGhost; uniform vec3 uSpyhole; uniform float uRime; uniform float uCinder; uniform float uVerdant;
-float gRime; float gHot; float gGreen;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uGhost; uniform vec3 uSpyhole; uniform float uRime; uniform float uCinder; uniform float uVerdant; uniform float uBuried; uniform float uCurse; uniform float uSpectre;
+float gVein; float gRime; float gHot; float gGreen;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
 vec3 gBlend;
@@ -107,6 +113,9 @@ export function createSculptMaterial(
     uRime: { value: 0 },
     uCinder: { value: 0 },
     uVerdant: { value: 0 },
+    uBuried: { value: 0 },
+    uCurse: { value: 0 },
+    uSpectre: { value: 0 },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as SculptMaterial;
   m.u = u;
@@ -193,6 +202,29 @@ export function createSculptMaterial(
             base=mix(base,mix(soft,hard,metal),uVerdant*.92);
             gGreen*=metal;
           }
+          if(uBuried>0.){
+            /* Black silver, bright where it has been touched. Leather and cloth are as pale as dust, and dust lies in every fold. */
+            float lum=dot(base,vec3(.35,.5,.15)), warm=smoothstep(.02,.22,base.r-base.b);
+            float n=texture2D(uDetail,vDet.xy*1.1+vDet.z*.8).r*.6+texture2D(uDetail,vDet.zy*2.3+vDet.x*.6).b*.4;
+            float dust=smoothstep(.4,.64,n+(1.-vTint.a)*.4-lum*.12);
+            vec3 soft=mix(vec3(.17,.145,.2),vec3(.37,.34,.36),smoothstep(.38,.62,n))*(.24+lum*2.6);
+            vec3 hard=mix(vec3(.12,.105,.16),vec3(.5,.42,.3),warm*.8)*(.25+lum*1.9);
+            hard=mix(hard,vec3(.36,.33,.36)*(.3+lum),dust*.5);
+            base=mix(base,mix(soft,hard,smoothstep(.3,.7,vSurf.g)),uBuried*.94);
+          }
+          gVein=0.;
+          if(uCurse>0.){
+            /* The blood is gone, and something else runs through the veins. */
+            float lum=dot(base,vec3(.35,.5,.15));
+            base=mix(base,vec3(.34,.31,.42)*(.03+lum*1.15),uCurse*.72);
+            float n=texture2D(uDetail,vDet.xy*.62+vDet.z*.47).r*.65+texture2D(uDetail,vDet.zy*1.15+vDet.x*.4).b*.35;
+            float off=abs(n-.5), here=smoothstep(.4,.6,texture2D(uDetail,vDet.zy*.33+vDet.xy*.27+.6).b);
+            gVein=(smoothstep(.024,.004,off)*.8+smoothstep(.085,.0,off)*.22)*here*uCurse;
+          }
+          if(uSpectre>0.){
+            float lum=dot(base,vec3(.35,.5,.15));
+            base=mix(base,vec3(.15,.07,.4)*(.1+lum*1.5),uSpectre);
+          }
           diffuseColor.rgb=base*mix(.55,1.45,clamp(gDetail,0.,1.))*mix(1.,vTint.a,.6);
           gKeep=1.;
           if(uDissolve>0.){
@@ -232,7 +264,7 @@ export function createSculptMaterial(
         .replace(
           '#include <emissivemap_fragment>',
           /* glsl */ `
-          totalEmissiveRadiance+=base*vSurf.b*16.*uGlow+vec3(1.7,.2,.012)*gHot;
+          totalEmissiveRadiance+=base*vSurf.b*16.*uGlow+vec3(1.7,.2,.012)*gHot+vec3(.62,.13,1.7)*gVein*uGlow;
           {
             float f=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
             float soft=kind>.5&&kind<1.5?.35:1.;
@@ -246,8 +278,9 @@ export function createSculptMaterial(
               /* Fewer and fewer pixels, and the outline goes last. */
               float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
               if(grain>1.-uVeil*(1.02-f*.42)) discard;
-              totalEmissiveRadiance+=vec3(.1,.5,.42)*uVeil*f*1.6;
+              totalEmissiveRadiance+=mix(vec3(.1,.5,.42),vec3(.42,.16,1.1),max(uSpectre,uCurse))*uVeil*f*1.6;
             }
+            totalEmissiveRadiance+=vec3(.36,.13,1.05)*uSpectre*(.05+f*1.5);
             totalEmissiveRadiance+=uAura*(.03+f*1.5)+vec3(.25,.5,.8)*uFrost*(.04+f*.7);
           }
           if(uDissolve>0.) totalEmissiveRadiance+=vec3(2.2,.7,5.)*smoothstep(.13,.0,gKeep);`,

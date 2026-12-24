@@ -284,21 +284,6 @@
   color: #a9cdf0;
 }
 
-/* ---- The end of this version */
-.ending h2 {
-  color: #cdb2f2;
-}
-.ending p {
-  max-width: 50rem;
-  text-wrap: balance;
-  text-align: center;
-}
-.ending .more {
-  margin-top: 1.4rem;
-  font: 500 1.2rem / 1.4 var(--text);
-  color: var(--bone-dim);
-}
-
 /* ---- One line that helps for a moment */
 .toast {
   position: absolute;

@@ -11,6 +11,7 @@ import {
 import { BLINK, KINDLE, TICK_BOMB } from '../../content/fire.ts';
 import { ICE, NOVA, PLATES } from '../../content/frost.ts';
 import { type Element, WALL_SLAM } from '../../content/hazards.ts';
+import { BOND, CORRUPT, SHARDS, VOID } from '../../content/tomb.ts';
 import { BELLY, BUSH, VEIL } from '../../content/wild.ts';
 import { angleDelta, angleOf, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import { steer } from '../ai/movement.ts';
@@ -22,6 +23,7 @@ import { EliteState } from './elite.ts';
 import { blink, burstLater, cornered, joinHunt, leaveTrail, onShell, scald } from './embers.ts';
 import { Mind } from './mind.ts';
 import { aimJump, crash, pickAttack, skipAside, stepJump, strikeNow, wayIsFree } from './moves.ts';
+import { evade, hush, isCorrupt, loosen, parry, plunge, rethinks, stepShards, stepStalk } from './shades.ts';
 import { aimGrasp, burrow, stepVeil, stepVolley } from './thorns.ts';
 
 export type EnemyState =
@@ -46,7 +48,13 @@ const AFAR: ReadonlySet<EnemyAttack['kind']> = new Set([
   'grasp',
   'mend',
   'sow',
+  'stalk',
+  'shards',
+  'bond',
 ]);
+
+/** Metres in which the next blow of a string still makes sense. */
+const STRING_REACH = 3.4;
 
 /** Metres and seconds after which an enemy without a way digs itself out. */
 const LOST = { step: 0.5, near: 4, time: 4 } as const;
@@ -153,6 +161,18 @@ export class Enemy {
   outOfReach = 0;
   /** Seconds that roots of the hero hold it. It can still strike. */
   snared = 0;
+  /** Who shares every wound with it, who has seen to that, and for how much longer. */
+  bond: Enemy | null = null;
+  bondBy: Enemy | null = null;
+  bondLeft = 0;
+  private sharing = false;
+  /** Seconds until it can step aside or strike back again. */
+  evadeIn = 0;
+  parryIn = 0;
+  /** It has fallen into the void. Nothing of it is left. */
+  fell = false;
+  /** Comes from another layer, and the curse moves it. */
+  readonly corrupt: boolean;
   /** Parts of a point of health that were not enough for a whole one yet. */
   private mended = 0;
   readonly raised: boolean;
@@ -163,7 +183,7 @@ export class Enemy {
   /** Longer way of an attack that began on ice. */
   private glide = 1;
   /** Seconds it still flies aside. */
-  private skipping = 0;
+  skipping = 0;
   /** Effect of lantern bearers and commanders nearby. The world sets both before each step. */
   auraSpeed = 1;
   auraDamage = 1;
@@ -188,6 +208,7 @@ export class Enemy {
     this.mass = this.def.mass * (champion ? CHAMPION.mass : elite ? ELITE.mass : 1);
     this.floor = options.floor ?? world.floor;
     this.home = options.home ?? null;
+    this.corrupt = this.def.role !== 'boss' && isCorrupt(world.layer, kind);
     this.mind = this.home ? new Mind() : null;
     this.x = this.px = x;
     this.z = this.pz = z;
@@ -234,10 +255,26 @@ export class Enemy {
   }
 
   get targetable(): boolean {
-    return this.state !== 'dead' && !(this.state === 'spawn' && this.t < this.arrival * 0.55);
+    return this.state !== 'dead' && !this.sunken && !(this.state === 'spawn' && this.t < this.arrival * 0.55);
   }
 
-  /** Pretends to be a bush. */
+  /** Nothing but a shadow on the ground. */
+  get sunken(): boolean {
+    return this.state === 'attack' && this.attack?.kind === 'stalk';
+  }
+
+  /** Nobody can bump into it. */
+  get bodiless(): boolean {
+    return this.sunken;
+  }
+
+  /** Crystals that still circle around it. They grow back while it rests. */
+  get shards(): number {
+    if (this.attack?.kind !== 'shards') return SHARDS.count;
+    return this.state === 'attack' || this.state === 'recover' ? SHARDS.count - this.spat : SHARDS.count;
+  }
+
+  /** Pretends to be a bush, or a broken hand. */
   get disguised(): boolean {
     return (this.def.hides ?? false) && this.state === 'idle';
   }
@@ -254,9 +291,14 @@ export class Enemy {
 
   get speed(): number {
     const swift = this.elite?.has('swift') ? ELITE.swift.speed : 1;
+    const cursed = this.corrupt ? CORRUPT.speed : 1;
     const bare = this.def.plated && this.plates <= 0 ? PLATES.light : 1;
     return (
-      this.def.speed * swift * bare * this.auraSpeed * this.status.pace * (this.elite?.enraged ? 1.2 : 1)
+      this.def.speed *
+      (swift * bare * cursed) *
+      this.auraSpeed *
+      this.status.pace *
+      (this.elite?.enraged ? 1.2 : 1)
     );
   }
 
@@ -281,11 +323,12 @@ export class Enemy {
 
   /** Its body is full of ice and bursts after death. Whoever burns has none left. */
   get bursts(): boolean {
-    return this.def.kind === 'frozenMiner' && this.status.burn <= 0;
+    return this.def.kind === 'frozenMiner' && this.status.burn <= 0 && !this.fell;
   }
 
   /** Seconds the dead body stays, so it can crumble. */
   get corpseTime(): number {
+    if (this.fell) return VOID.climb;
     if (this.def.kind === 'magmaTick') return this.spent ? 0 : TICK_BOMB.wait + 0.2;
     return this.bursts ? NOVA.wait : CORPSE_TIME;
   }
@@ -361,6 +404,12 @@ export class Enemy {
     this.mendIn -= dt;
     this.sowIn -= dt;
     this.snared -= dt;
+    this.evadeIn -= dt;
+    this.parryIn -= dt;
+    if (this.bond) {
+      this.bondLeft -= dt;
+      if (this.bondLeft <= 0) loosen(world, this);
+    }
     if (this.def.veiled) stepVeil(world, this, dt);
     if (this.poiseTimer <= 0) this.poise = this.maxPoise;
     if (this.kindled > 0) {
@@ -412,6 +461,7 @@ export class Enemy {
         break;
     }
     this.stepKnockback(world, dt);
+    if (world.field.chasm && this.state !== 'dead' && this.state !== 'spawn') plunge(world, this);
     // Roots around the legs. The arms are free.
     if (this.snared > 0) this.vx = this.vz = 0;
     if (this.vx !== 0 || this.vz !== 0) {
@@ -442,6 +492,8 @@ export class Enemy {
   }
 
   private knock(angle: number, speed: number): void {
+    // No blow in the world moves something with roots.
+    if (this.def.rooted) return;
     this.knockX = dirX(angle) * speed;
     this.knockZ = dirZ(angle) * speed;
     this.slammed = false;
@@ -489,8 +541,12 @@ export class Enemy {
       return;
     }
     if (cornered(this, dist) && blink(world, this)) return;
+    if (this.def.evades) {
+      this.skipping = evade(world, this, dist);
+      if (this.skipping > 0) return;
+    }
     if (this.def.rooted && burrow(world, this, dist, dt)) return;
-    if (this.attack && dist < (this.attack.from ?? 0)) this.attack = null;
+    if (this.attack && (dist < (this.attack.from ?? 0) || rethinks(this, dist))) this.attack = null;
     const attack = this.attack ?? pickAttack(world, this, dist);
     this.attack = attack;
     const far = this.def.glides && world.onIce(this.x, this.z) ? this.def.glides : 1;
@@ -562,6 +618,11 @@ export class Enemy {
     this.enter('spawn');
   }
 
+  /** Strikes back at once, whoever else is busy. */
+  answer(world: World, attack: EnemyAttack): void {
+    this.startWindup(world, attack);
+  }
+
   protected startWindup(world: World, attack: EnemyAttack): void {
     this.enter('windup');
     this.attack = attack;
@@ -629,6 +690,13 @@ export class Enemy {
       if (this.t >= a.active) this.enter('recover');
       return;
     }
+    if (a.kind === 'stalk') {
+      if (!stepStalk(world, this, a, dt)) return;
+      this.followUp = this.def.attacks.find((o) => o.id === a.next) ?? null;
+      this.enter('recover');
+      return;
+    }
+    if (a.kind === 'shards') stepShards(world, this, a, dt);
     const step = ((a.lunge * this.glide) / a.active) * dt;
     const wall =
       step > 0 &&
@@ -662,6 +730,7 @@ export class Enemy {
           ...(a.venom !== undefined && { venom: a.venom }),
         });
         if (hit && this.elite?.has('vampiric')) this.heal(world, amount * ELITE.vampiric.heal);
+        if (hit && a.holds) p.hold.grab(world, a.holds);
       }
     }
     // A bat that misses and meets the rock is an easy target for a moment.
@@ -682,6 +751,7 @@ export class Enemy {
       const d = Math.hypot(p.x - this.x, p.z - this.z);
       const next = this.def.attacks[1];
       this.followUp = a.id === 'overhead' && next && d < 2.5 && world.aiRng.chance(0.45) ? next : null;
+      if (a.next && d < STRING_REACH) this.followUp = this.def.attacks.find((o) => o.id === a.next) ?? null;
       this.enter('recover');
     }
   }
@@ -760,6 +830,24 @@ export class Enemy {
     );
   }
 
+  /** Whoever is bound to somebody only takes a part of it. The other one feels the same. */
+  private halve(
+    world: World,
+    amount: number,
+    crit: boolean,
+    angle: number,
+    by: HitBy,
+    element: Element | null,
+  ): number {
+    const other = this.bond;
+    if (!other || by === 'status' || this.sharing || this.fell) return amount;
+    const part = Math.max(1, Math.round(amount * BOND.share));
+    other.sharing = true;
+    other.takeHit(world, part, crit, TICK, angle, 'status', element);
+    other.sharing = false;
+    return part;
+  }
+
   /** `angle` is the direction the hit travels. Returns false if it was blocked. */
   takeHit(
     world: World,
@@ -801,9 +889,11 @@ export class Enemy {
       this.freeze = Math.max(this.freeze, HIT_STOP.light);
       this.knock(angle, (source.knockback / this.mass ** 0.6) * 0.5);
       world.emit({ type: 'block', enemy: this.id, x: this.x, z: this.z, angle });
+      if (by === 'player') parry(world, this);
       return false;
     }
 
+    amount = this.halve(world, amount, crit, angle, by, element);
     const shielded = this.elite?.absorb(world, this, amount) ?? false;
     if (!shielded) this.health -= amount;
     const killed = this.health <= 0;
@@ -848,6 +938,7 @@ export class Enemy {
       return true;
     }
     if (this.def.role === 'support') world.unward(this);
+    if (this.def.kind === 'graveSinger' && by === 'player') hush(world, this);
     if (this.state === 'spawn' || source.poise === 0 || shielded || opened) return true;
     this.poise -= source.poise;
     this.poiseTimer = 1.6;

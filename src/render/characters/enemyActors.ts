@@ -1,11 +1,13 @@
 import type * as THREE from 'three';
 import { ENEMIES, type EnemyKind } from '../../content/enemies.ts';
+import { ECHO_JOBS } from '../../content/unquietOne.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { AncientActor } from './ancientActor.ts';
 import { BatActor } from './batActor.ts';
 import { BeastActor } from './beastActor.ts';
 import { ColossusActor } from './colossusActor.ts';
 import { ColossusArmActor } from './colossusArm.ts';
+import { EchoActor } from './echoActor.ts';
 import type { EnemyActor } from './enemyLook.ts';
 import { GolemActor, HunterActor, WraithActor } from './frostEnemy.ts';
 import {
@@ -20,6 +22,8 @@ import { DemonActor, LavaGolemActor, PriestActor } from './lavaEnemy.ts';
 import { RatActor } from './ratActor.ts';
 import { RootPartActor } from './rootPartActor.ts';
 import { SpiderActor } from './spiderActor.ts';
+import { CasterActor, DelverActor, ShadeActor, SingerActor, TombGuardianActor } from './tombEnemy.ts';
+import { UnquietActor } from './unquietActor.ts';
 import { WardenActor } from './wardenActor.ts';
 
 /** Where effects belong on a body: middle, top and how big everything is compared to a miner. */
@@ -56,7 +60,15 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   bladeMantis: { middle: 1.2, top: 2, size: 1.05 },
   hornedBeetle: { middle: 0.8, top: 1.4, size: 1.35 },
   sporeMother: { middle: 1.3, top: 2.2, size: 1.2 },
+  graveHand: { middle: 0.4, top: 0.7, size: 0.65 },
+  delver: { middle: 1.25, top: 2, size: 1 },
+  shade: { middle: 1.25, top: 2.1, size: 0.95 },
+  shardCaster: { middle: 1.3, top: 2.1, size: 1 },
+  tombGuardian: { middle: 1.6, top: 2.75, size: 1.5 },
+  graveSinger: { middle: 1.4, top: 2.3, size: 1 },
   ancientRoot: { middle: 2.2, top: 4.6, size: 3.2 },
+  unquietOne: { middle: 1.05, top: 2.1, size: 1.2 },
+  bossEcho: { middle: 1.4, top: 2.9, size: 1.9 },
   rootNode: { middle: 0.8, top: 1.4, size: 1.2 },
 };
 
@@ -66,6 +78,7 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
     case 'spittingBloom':
     case 'bladeMantis':
     case 'hornedBeetle':
+    case 'graveHand':
       return new CritterActor(kind, library, detail);
     case 'rootwalker':
       return new RootwalkerActor(library, detail);
@@ -113,6 +126,20 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
       return new ForemanActor(library, detail);
     case 'frostWarden':
       return new WardenActor(library, detail);
+    case 'delver':
+      return new DelverActor(library, detail);
+    case 'shade':
+      return new ShadeActor(library, detail);
+    case 'shardCaster':
+      return new CasterActor(library, detail);
+    case 'tombGuardian':
+      return new TombGuardianActor(library, detail);
+    case 'graveSinger':
+      return new SingerActor(library, detail);
+    case 'unquietOne':
+      return new UnquietActor(library, detail);
+    case 'bossEcho':
+      return new EchoActor(library, detail);
     default:
       return new HumanEnemyActor(kind, library, detail);
   }
@@ -124,6 +151,8 @@ export const poolSize = (kind: EnemyKind): number =>
     ? 2
     : kind === 'rootNode'
       ? 5
-      : ENEMIES[kind].role === 'boss'
-        ? 1
-        : ENEMIES[kind].most + 3;
+      : kind === 'bossEcho'
+        ? ECHO_JOBS.length
+        : ENEMIES[kind].role === 'boss'
+          ? 1
+          : ENEMIES[kind].most + 3;

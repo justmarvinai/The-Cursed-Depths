@@ -19,6 +19,7 @@ class Kind {
   private readonly material: THREE.Material;
   private readonly group: THREE.Group;
   private readonly flat: boolean;
+  private readonly name: string;
 
   constructor(
     name: string,
@@ -31,6 +32,7 @@ class Kind {
     this.material = material;
     this.group = group;
     this.flat = flat;
+    this.name = name;
     this.mesh = this.create();
     this.mesh.name = name;
   }
@@ -49,6 +51,8 @@ class Kind {
     mesh.castShadow = !this.flat;
     if (!this.flat) castSimpleShadow(mesh);
     mesh.frustumCulled = false;
+    // Drawn together with the floor, so warnings are painted over it.
+    if (PAVED.has(this.name)) mesh.renderOrder = -10;
     this.group.add(mesh);
     return mesh;
   }
@@ -104,7 +108,10 @@ const FLAT = new Set([
   'jungleGrass',
   'jungleMoss',
   'junglePads',
+  'tombSlab',
 ]);
+/** Kinds that are part of the floor. */
+const PAVED = new Set(['tombSlab']);
 /** Kinds one can look through. */
 const CLEAR = new Set(['frostPane']);
 /** Kinds that move in the wind. */

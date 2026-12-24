@@ -44,11 +44,17 @@ export interface WorldSummary {
   hard: boolean;
 }
 
+export type Summary = PracticeSummary | WorldSummary;
+
 export interface Hud {
   health: number;
   maxHealth: number;
   /** Share of all health that the poison in the blood will still take. */
   venom: number;
+  /** Seconds that a shadow stays on the hero, rounded up. The next heavy blow hurts more. */
+  dread: number;
+  /** The flame of the Lanternbearer's Grace: does it still burn? Null if nobody wears it. */
+  grace: boolean | null;
   /** 0 just used, 1 ready. */
   dash: number;
   /** The same for the heavy attack. */
@@ -123,7 +129,9 @@ interface UiState {
   changes: number;
   /** The last pieces that were picked up, the newest at the end. */
   finds: readonly Find[];
-  summary: PracticeSummary | WorldSummary | null;
+  summary: Summary | null;
+  /** At the end of the story: the names move past. */
+  roll: boolean;
   settings: Settings;
   records: Records;
   settingsOpen: boolean;
@@ -143,6 +151,8 @@ export const useUi = create<UiState>()((set, get) => ({
     health: 100,
     maxHealth: 100,
     venom: 0,
+    dread: 0,
+    grace: null,
     dash: 1,
     heavy: 1,
     potions: 1,
@@ -170,6 +180,7 @@ export const useUi = create<UiState>()((set, get) => ({
   changes: 0,
   finds: [],
   summary: null,
+  roll: false,
   settings: loadSettings(storage),
   records: loadRecords(storage),
   settingsOpen: false,

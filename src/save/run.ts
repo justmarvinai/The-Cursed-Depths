@@ -9,7 +9,7 @@ import { cleanBelongings } from './items.ts';
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 4;
+export const RUN_VERSION = 5;
 
 type Raw = Record<string, unknown>;
 /** One step per old version. Each turns the data of that version into the next one. */
@@ -38,6 +38,12 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.fogs = typeof data.fog === 'string' ? { 'old-mine': data.fog } : {};
     if (Array.isArray(data.loot))
       for (const f of data.loot) if (typeof f === 'object' && f !== null) (f as Raw).layer = 1;
+  },
+  // 0.9 remembers whether the flame of the Lanternbearer's Grace still burns.
+  // Until then a game was finished behind the last boss there was. Now only the end of the story counts.
+  4: (data) => {
+    data.grace = true;
+    data.finished = false;
   },
 };
 
@@ -99,6 +105,7 @@ function clean(raw: Raw): RunState | null {
     camp: raw.camp,
     health: num(raw.health, 0),
     potions: num(raw.potions, 0, 0, 99),
+    grace: raw.grace === true,
     gold: Math.floor(num(raw.gold, 0)),
     upgrades: {
       blade: Math.floor(num(bought.blade, 0, 0, UPGRADES.blade.price.length)),

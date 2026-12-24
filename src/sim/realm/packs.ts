@@ -3,6 +3,7 @@ import { ENEMIES } from '../../content/enemies.ts';
 import type { PackSpot } from '../../content/map.ts';
 import { HORDE, PACK } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
+import { countGraves } from '../combat/tombPowers.ts';
 import type { Enemy, SpawnOptions } from '../entities/enemy.ts';
 import { planEncounter } from '../run/encounter.ts';
 import type { World } from '../world.ts';
@@ -110,18 +111,21 @@ export class Pack {
     }
     let busy = false;
     let left = 0;
+    let fell = false;
     let leader: Enemy | null = null;
     for (const m of this.members) {
       if (!m.body) continue;
       if (m.body.state === 'dead') {
         m.alive = false;
         m.body = null;
+        fell ||= !m.called;
         continue;
       }
       left++;
       if (m.champion) leader = m.body;
       if (m.body.engaged) busy = true;
     }
+    if (fell && this.survivors.length === 0) countGraves(world);
     this.refill(world, dt, busy, left, leader);
     if (busy || d < PACK.sleep + radius) return;
     this.awake = false;

@@ -141,6 +141,34 @@ export const ITEM_TEXT = {
     amulet: 'Overgrown Amulet',
     charm: 'Overgrown Charm',
   } satisfies Record<BaseId, string>,
+  /** Taken from the graves of the fifth layer. */
+  tombBase: {
+    shortsword: 'Graveforged Shortsword',
+    longsword: 'Graveforged Longsword',
+    greatsword: 'Graveforged Greatsword',
+    daggers: 'Graveforged Daggers',
+    hammer: 'Graveforged Hammer',
+    twinhammers: 'Graveforged Twin Hammers',
+    spear: 'Graveforged Spear',
+    'leather-helmet': 'Shroud Hood',
+    'chain-helmet': 'Mourner’s Coif',
+    'plate-helmet': 'Bonewrought Helm',
+    'leather-chest': 'Shroud Jerkin',
+    'chain-chest': 'Mourner’s Mail Shirt',
+    'plate-chest': 'Bonewrought Plate',
+    'leather-gloves': 'Shroud Wraps',
+    'chain-gloves': 'Mourner’s Mittens',
+    'plate-gloves': 'Bonewrought Gauntlets',
+    'leather-trousers': 'Shroud Trousers',
+    'chain-trousers': 'Mourner’s Leggings',
+    'plate-trousers': 'Bonewrought Tassets',
+    'leather-boots': 'Shroud Boots',
+    'chain-boots': 'Mourner’s Boots',
+    'plate-boots': 'Bonewrought Greaves',
+    ring: 'Buried Ring',
+    amulet: 'Buried Amulet',
+    charm: 'Buried Charm',
+  } satisfies Record<BaseId, string>,
   /** How a weapon feels, in one line. */
   style: {
     shortsword: 'Fast. Four blows, and a leap as the heavy attack.',
@@ -383,7 +411,45 @@ export const ITEM_TEXT = {
       effect: 'Your whirl ends in a clap of thunder that throws everybody around you off balance.',
       story: 'Both halves of one horn. The beetle is said to be still looking for them.',
     },
+    'shadow-blade': {
+      name: 'Shadow Blade',
+      effect: 'One blow in five is struck by a second blade of shadow, for 80% of your normal hit.',
+      story: 'It casts no shadow. It is one.',
+    },
+    'hollow-mantle': {
+      name: 'Hollow Mantle',
+      effect:
+        'Your dash becomes a teleport: through enemies, over the void. Whoever stands in its way is hurt and marked.',
+      story: 'There is nobody inside. There never was, not even while it walked.',
+    },
+    'echo-ring': {
+      name: 'Echo Ring',
+      effect: 'Every fifth blow is repeated by your shadow, for 80% of its damage.',
+      story: 'Say something into it. It answers in your voice, a little later, and not quite the same.',
+    },
+    'gravebound-gauntlets': {
+      name: 'Gravebound Gauntlets',
+      effect:
+        'Whoever you defeat frees one of the dead. They fight for you for 6 seconds, up to three at once.',
+      story: 'The dead dig out whoever wears them. So far they have always known whom.',
+    },
+    'lanternbearers-grace': {
+      name: 'Lanternbearer’s Grace',
+      effect:
+        'A deadly blow leaves you with 1 health and stuns everybody around you. Lit again at every fire.',
+      story: 'He lit every candle on the way down, so that somebody could find the way back.',
+    },
+    'gravediggers-pick': {
+      name: 'Gravedigger’s Pick',
+      effect:
+        'Grows with your work: 1.2% more damage for every group of enemies beaten since you found it, up to 60%.',
+      story: 'One notch in the haft for every grave. There is still room.',
+    },
   } satisfies Record<UniqueId, { name: string; effect: string; story: string }>,
+  graves: (packs: number, gain: string): string =>
+    packs === 0
+      ? 'No groups beaten yet'
+      : `${packs} ${packs === 1 ? 'group' : 'groups'} so far: ${gain} damage`,
   itemLevel: (level: number): string => `Level ${level}`,
   damagePerHit: 'Damage per hit',
   whirls: (seconds: number) => `Whirls for ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`,

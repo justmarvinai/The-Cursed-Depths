@@ -23,6 +23,7 @@ function Health() {
   const health = useUi((s) => s.hud.health);
   const most = useUi((s) => s.hud.maxHealth);
   const venom = useUi((s) => s.hud.venom);
+  const dread = useUi((s) => s.hud.dread > 0);
   const share = health / most;
   // Poison never takes the last bit of health.
   const ill = Math.min(venom, share);
@@ -41,6 +42,7 @@ function Health() {
         <i className={css.lag} />
         <i className={css.blood} />
         <i className={css.venom} data-ill={ill > 0} />
+        <i className={css.dread} data-on={dread} />
         <i className={css.ticks} />
       </div>
       <span className={css.amount}>
@@ -169,7 +171,37 @@ function Potions() {
         })}
       </div>
       <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
+      <Candle />
     </div>
+  );
+}
+
+/** The candle of the Lanternbearer's Grace. */
+function Candle() {
+  const burns = useUi((s) => s.hud.grace);
+  if (burns === null) return null;
+  return (
+    <svg
+      className={css.candle}
+      data-lit={burns}
+      viewBox="0 0 24 40"
+      role="img"
+      aria-label={TEXT.grace(burns)}
+    >
+      <path
+        className={css.wax}
+        d="M7 19c0-1.6 10-1.6 10 0v15.5H7z M4.5 34.2h15c1 0 1 3.3-.4 3.3H4.9c-1.4 0-1.4-3.3-.4-3.3z"
+      />
+      <path
+        className={css.drop}
+        d="M9 20.5v6.2a1.2 1.2 0 0 0 2.4 0v-4.4a1.2 1.2 0 0 1 2.4 0v2.1a1.2 1.2 0 0 0 2.4 0v-4z"
+      />
+      <path className={css.wick} d="M12 18.4v-3.6" />
+      <path
+        className={css.flame}
+        d="M12 2.5c3 4 4.3 6.2 4.3 8.6a4.3 4.3 0 0 1-8.6 0c0-2.4 1.6-4.4 4.3-8.6z"
+      />
+    </svg>
   );
 }
 
@@ -246,6 +278,7 @@ const TURNS: Readonly<Record<string, readonly number[]>> = {
   warden: BOSS_PLANS.frostWarden.phases,
   flameColossus: BOSS_PLANS.flameColossus.phases,
   ancientRoot: BOSS_PLANS.ancientRoot.phases,
+  unquietOne: BOSS_PLANS.unquietOne.phases,
 };
 
 /** The life of a boss, at the top of the screen. The marks show where he changes. */

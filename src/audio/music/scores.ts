@@ -1,9 +1,22 @@
 import { COLOSSUS, LAVA } from './fireScores.ts';
 import { ANCIENT, JUNGLE } from './jungleScores.ts';
+import { DAWN, FOUR_SEALS, TOMB, UNQUIET } from './tombScores.ts';
 import { beat, chords, dice, drip, hold, type Note, note, run, SEALS, type Track, tune } from './writing.ts';
 
 export type TrackName =
-  'title' | 'mine' | 'foreman' | 'frost' | 'warden' | 'lava' | 'colossus' | 'jungle' | 'ancient';
+  | 'title'
+  | 'mine'
+  | 'foreman'
+  | 'frost'
+  | 'warden'
+  | 'lava'
+  | 'colossus'
+  | 'jungle'
+  | 'ancient'
+  | 'tomb'
+  | 'unquiet'
+  | 'seals'
+  | 'dawn';
 
 // ---- Title: a lonely bell, wind, low strings
 
@@ -249,4 +262,8 @@ export const TRACKS: Readonly<Record<TrackName, Track>> = {
   colossus: COLOSSUS,
   jungle: JUNGLE,
   ancient: ANCIENT,
+  tomb: TOMB,
+  unquiet: UNQUIET,
+  seals: FOUR_SEALS,
+  dawn: DAWN,
 };

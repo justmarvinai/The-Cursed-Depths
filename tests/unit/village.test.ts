@@ -217,7 +217,7 @@ describe('lessons', () => {
     expect(l.handle({ ...blow, x: x + 12, z }, w)).toBe(false);
     expect(l.handle({ ...blow, x: x + 2, z }, w)).toBe(true);
     expect(shown(l)).toBe('dash');
-    l.handle({ type: 'dash', x, z, angle: 0 }, w);
+    l.handle({ type: 'dash', x, z, angle: 0, hollow: false }, w);
     expect(shown(l)).toBeNull();
     expect(l.handle({ ...blow, x: x + 2, z }, w)).toBe(false);
   });

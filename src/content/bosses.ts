@@ -3,6 +3,7 @@ import { COLOSSUS } from './colossus.ts';
 import type { BossKind, EnemyKind } from './enemyTypes.ts';
 import { BOSS } from './foreman.ts';
 import type { UniqueId } from './items/types.ts';
+import { UNQUIET } from './unquietOne.ts';
 import { WARDEN } from './warden.ts';
 
 type Each = readonly [number, number, number];
@@ -39,8 +40,8 @@ export interface BossPlan {
   /** Frost builds up this much slower than on others. */
   chill: number;
   gold: number;
-  /** Everybody who wins gets this. */
-  prize: UniqueId;
+  /** Everybody who wins gets this. After the last one there is something better: the end. */
+  prize: UniqueId | null;
 }
 
 export const BOSS_PLANS: Readonly<Record<BossKind, BossPlan>> = {
@@ -48,6 +49,7 @@ export const BOSS_PLANS: Readonly<Record<BossKind, BossPlan>> = {
   frostWarden: WARDEN,
   flameColossus: COLOSSUS,
   ancientRoot: ANCIENT,
+  unquietOne: UNQUIET,
 };
 
 export const isBoss = (kind: EnemyKind): kind is BossKind => kind in BOSS_PLANS;
@@ -55,6 +57,7 @@ export const planOf = (kind: EnemyKind): BossPlan => {
   // A hand is part of the giant it belongs to.
   if (kind === 'colossusHand') return COLOSSUS;
   if (kind === 'rootNode') return ANCIENT;
+  if (kind === 'bossEcho') return UNQUIET;
   if (!isBoss(kind)) throw new Error(`"${kind}" is not a boss`);
   return BOSS_PLANS[kind];
 };

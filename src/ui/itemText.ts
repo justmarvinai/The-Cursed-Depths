@@ -1,5 +1,5 @@
 import { AFFIXES } from '../content/items/affixes.ts';
-import { BURNT, FROSTED, GROWN, makeOf } from '../content/items/look.ts';
+import { BURIED, BURNT, FROSTED, GROWN, makeOf } from '../content/items/look.ts';
 import type { Bonus, Item } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
 
@@ -7,9 +7,14 @@ const WHOLE = new Set(['critHeal', 'killHeal', ...AFFIXES.filter((a) => a.whole)
 
 /** "Sharp Longsword of the Ox": the first bonus stands before the name, the second one after it. */
 export function nameOf(item: Item): string {
-  const { unique, base, frostBase, lavaBase, jungleBase, words } = TEXT.item;
-  const make = makeOf(item);
-  const names = make === FROSTED ? frostBase : make === BURNT ? lavaBase : make === GROWN ? jungleBase : base;
+  const { unique, base, frostBase, lavaBase, jungleBase, tombBase, words } = TEXT.item;
+  const made: Readonly<Record<number, typeof base>> = {
+    [FROSTED]: frostBase,
+    [BURNT]: lavaBase,
+    [GROWN]: jungleBase,
+    [BURIED]: tombBase,
+  };
+  const names = made[makeOf(item)] ?? base;
   if (item.unique) return unique[item.unique].name;
   const [first, second] = item.affixes;
   const before = first ? `${words[first.stat][0]} ` : '';

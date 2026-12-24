@@ -31,12 +31,29 @@ export class Prologue {
   broken = 0;
   /** Seconds since the hero stepped into the mine. 0 before that. */
   inside = 0;
+  /** Seconds since the stones in the entrance gave way again, at the very end. Negative before that. */
+  freed = -1;
+  /** The one night after which it gets light. */
+  morning = false;
   private pressed = 0;
   private left = false;
 
   constructor(field: RoomField, data: Village) {
     this.data = data;
     field.setClosed(DOOR, true);
+  }
+
+  /** The night after everything: the way in lies under stones, and nobody can strike or enter anything. */
+  bury(field: RoomField): void {
+    this.boards = 0;
+    this.inside = COLLAPSE.dark;
+    this.left = true;
+    field.setClosed(DOOR, false);
+  }
+
+  /** Somebody comes out again. `since` is how many seconds ago the stones gave way. */
+  free(since = 0): void {
+    this.freed = since;
   }
 
   get open(): boolean {
@@ -47,6 +64,7 @@ export class Prologue {
     const p = world.player;
     this.struck += dt;
     if (this.open) this.broken += dt;
+    if (this.freed >= 0) this.freed += dt;
     if (this.inside > 0) {
       this.fall(world, dt);
       return;

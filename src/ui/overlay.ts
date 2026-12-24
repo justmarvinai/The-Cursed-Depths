@@ -66,7 +66,15 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   bladeMantis: { bar: 2.5, number: 2.1, width: 3.6 },
   hornedBeetle: { bar: 1.95, number: 1.75, width: 4.8 },
   sporeMother: { bar: 2.75, number: 2.4, width: 4 },
+  graveHand: { bar: 1.25, number: 1.1, width: 2.4 },
+  delver: { bar: 2.5, number: 2.2, width: 3.8 },
+  shade: { bar: 2.65, number: 2.2, width: 3.4 },
+  shardCaster: { bar: 2.75, number: 2.25, width: 3.4 },
+  tombGuardian: { bar: 3.15, number: 2.7, width: 5.2 },
+  graveSinger: { bar: 2.9, number: 2.4, width: 3.8 },
   ancientRoot: { bar: 5, number: 4, width: 7 },
+  unquietOne: { bar: 2.6, number: 2.2, width: 3 },
+  bossEcho: { bar: 3, number: 2.3, width: 3 },
   rootNode: { bar: 1.8, number: 1.5, width: 3 },
 };
 
@@ -202,7 +210,8 @@ export class Overlay {
         const enemy = world.enemies.find((n) => n.id === e.enemy);
         // A boss has his own bar at the top.
         if (enemy && enemy.state !== 'dead' && enemy.def.role !== 'boss') this.bar(enemy, 3.2);
-        if (!this.numbersOn) break;
+        // Nobody strikes the last blow against the Unquiet One. It falls asleep.
+        if (!this.numbersOn || (e.killed && e.kind === 'unquietOne')) break;
         const strong = e.weight !== 'light';
         const y = LABEL[e.kind].number;
         if (e.by === 'status') this.number(String(e.amount), e.element ?? '', e.x, y, e.z, 0.82, 0.7);

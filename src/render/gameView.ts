@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
+import { FINALE } from '../content/village/finale.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { AncientRoot } from '../sim/entities/ancientRoot.ts';
 import { Colossus } from '../sim/entities/colossus.ts';
+import { UnquietOne } from '../sim/entities/unquietOne.ts';
 import { FrostWarden } from '../sim/entities/warden.ts';
 import type { BossFight } from '../sim/realm/bossFight.ts';
 import type { RoomField } from '../sim/room/field.ts';
@@ -12,6 +14,7 @@ import { World } from '../sim/world.ts';
 import { CameraRig, WIDE } from './cameraRig.ts';
 import { AncientActor } from './characters/ancientActor.ts';
 import { ColossusActor } from './characters/colossusActor.ts';
+import { EchoActor } from './characters/echoActor.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
 import { GolemActor, HunterActor, WraithActor } from './characters/frostEnemy.ts';
@@ -19,9 +22,11 @@ import { HeroActor } from './characters/heroActor.ts';
 import { DrillerActor, ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { RatActor } from './characters/ratActor.ts';
 import { RootPartActor } from './characters/rootPartActor.ts';
+import { UnquietActor } from './characters/unquietActor.ts';
 import { WardenActor } from './characters/wardenActor.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
+import { type FinalScene, HomeEffects } from './fx/homeEffects.ts';
 import { createSculptMaterial, SPYHOLE } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { Portraits } from './portraits.ts';
@@ -32,6 +37,7 @@ import { HeatView } from './scene/heatView.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
 import { LootView } from './scene/lootView.ts';
 import { RealmView } from './scene/realmView.ts';
+import { TombView } from './scene/tombView.ts';
 import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
@@ -52,6 +58,12 @@ const RAGE: readonly Partial<Mood>[] = [
 /** The camera follows everywhere except in the small practice rooms. */
 const roomy = (map: GameMap): boolean => map.realm !== undefined || map.village !== undefined;
 
+/** Metres that somebody falls in the first second, times two. */
+const FALL = 11;
+/** Seconds of the last part after which Lene hums back, and Karin says something. */
+const HUMS = 12;
+const MEETS = 20;
+
 /** With more enemies than this around, each is drawn with fewer triangles. */
 const CROWD = 4;
 
@@ -70,6 +82,8 @@ export class GameView {
   boss!: BossView;
   village!: VillageView;
   portraits!: Portraits;
+  /** The end of the story, while it is told. */
+  finale: FinalScene | null = null;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
@@ -146,6 +160,7 @@ export class GameView {
       this.camera,
       particles,
       this.boss,
+      this.hero,
     );
     stage.scene.add(this.effects.group);
     this.portraits = new Portraits(stage.renderer, library, detail, stage.scene.environment, this.icons);
@@ -167,9 +182,22 @@ export class GameView {
       this.effects.jungle.view = view;
       this.stage.scene.add(view.group);
     }
+    if (map.layer === 5 && !this.effects.tomb.view) {
+      const view = new TombView(this.stage.library, this.stage.detail, this.stage.lights);
+      this.effects.tomb.view = view;
+      this.stage.scene.add(view.group);
+    }
+    if (map.layer === 5) this.callHome();
     this.learn();
     this.boss.freeze(isFrozen(map));
     this.effects.fx.enter(map.layer ?? 1);
+  }
+
+  /** The nine souls of the end. They come with the last layer, so their shaders are ready long before. */
+  private callHome(): void {
+    if (this.effects.home) return;
+    this.effects.home = new HomeEffects(this.effects.fx, this.stage.library);
+    this.stage.scene.add(this.effects.home.procession.group);
   }
 
   /** More models have arrived: the hero and the pictures of the bag may use them from now on. */
@@ -239,6 +267,7 @@ export class GameView {
     this.hero.reset();
     this.trader.reset();
     this.hurt = this.cold = 0;
+    this.stage.post.dark.forget();
     this.place = '';
     if (this.camera.focus) this.jump(0, 0);
   }
@@ -271,12 +300,18 @@ export class GameView {
   update(world: World, alpha: number, dt: number, aimX: number, aimZ: number): void {
     const p = world.player;
     this.hero.update(p, alpha, dt);
+    // Whoever has nothing below their feet goes down faster and faster.
+    this.hero.group.position.y = p.state === 'fall' ? -FALL * lerp(p.pt, p.t, alpha) ** 2 : 0;
     this.effects.heroTrail(this.hero);
     const x = lerp(p.px, p.x, alpha);
     const z = lerp(p.pz, p.z, alpha);
-    this.effects.footstep(this.hero, x, z);
+    if (p.state !== 'fall') this.effects.footstep(this.hero, x, z);
     // Above and in front, so it lights faces and the floor around the hero instead of burning the hood.
     this.stage.lights.hero.position.set(x, 3.7, z + 1.9);
+    // In the dark the lantern is all there is.
+    this.stage.lights.hero.intensity = 15 + 17 * lerp(world.gloom.pdark, world.gloom.dark, alpha);
+    this.stage.post.dark.watch(world, this.stage.camera, x, z, this.stage.time.value, dt);
+    this.tell(this.finale, p, dt);
 
     this.effects.lava.begin(dt);
     this.seen.clear();
@@ -305,11 +340,20 @@ export class GameView {
         actor.carry(e);
       }
       actor.update(e, alpha, dt);
+      actor.group.position.y = e.fell ? -FALL * e.t ** 2 : 0;
       // The shadow of somebody just outside may still fall into the picture.
       this.ball.center.set(e.x, 1.2, e.z);
       this.ball.radius = 2.6 * e.size;
       actor.group.visible = e.def.role === 'boss' || this.frustum.intersectsSphere(this.ball);
       actor.look.simple = crowd && e.def.role !== 'boss';
+      if (world.map.layer === 5) {
+        const shine = this.effects.tomb.follow(e, actor, dt, this.lamp);
+        if (shine > cursed.intensity) {
+          cursed.color.setHex(0x8a50ff);
+          cursed.position.set(this.lamp.x, this.lamp.y + 0.2, this.lamp.z + 0.4);
+          cursed.intensity = shine;
+        }
+      }
       if (actor instanceof PowderManActor && actor.burning) this.effects.fuse(actor.fuse, dt);
       else if (actor instanceof RatActor && actor.fused && e.state !== 'dead')
         this.effects.fuse(actor.fuse, dt);
@@ -355,6 +399,20 @@ export class GameView {
         cursed.color.setHex(0xff4a90);
         cursed.position.set(actor.heart.x, actor.heart.y + 1.3, actor.heart.z + 0.7);
         cursed.intensity = actor.glow;
+      } else if (actor instanceof UnquietActor && e instanceof UnquietOne) {
+        this.effects.boss.unquiet.follow(e, actor, dt);
+        const outside = e.husk !== null;
+        const at = outside ? actor.spirit.heart : actor.lamp.lamp;
+        // His lamp is the last warm light of the tomb. What comes out of him is not warm.
+        cursed.color.setHex(outside ? 0x8a58ff : 0xffb070);
+        cursed.position.set(at.x, Math.max(1.2, at.y + 0.3), at.z + 0.5);
+        cursed.intensity = actor.glow;
+      } else if (actor instanceof EchoActor) {
+        if (actor.glow > cursed.intensity) {
+          cursed.color.setHex(0x9a6cff);
+          cursed.position.set(e.x, 2.4, e.z + 1);
+          cursed.intensity = actor.glow;
+        }
       } else if (actor instanceof RootPartActor)
         actor.material.u.uGhost.value = behind(p, actor.hole.x, actor.hole.z);
       else if (actor instanceof WardenActor) {
@@ -373,12 +431,18 @@ export class GameView {
         this.effects.enemyTrail(e.id, e.state === 'attack' || (e.state === 'recover' && e.t < 0.05), trail);
     }
     for (const [id, a] of this.active) if (!this.seen.has(id)) this.release(id, a);
+    const lamp = this.finale && this.effects.home?.procession.lamp;
+    if (lamp && lamp.w > 0) {
+      cursed.color.setHex(0xffb468);
+      cursed.position.set(lamp.x, lamp.y + 0.1, lamp.z);
+      cursed.intensity = 7 * lamp.w;
+    }
 
     this.traps.update(world, alpha, dt);
     this.heat.update(world, dt);
     this.realm.update(world, dt);
     this.trader.update(world, dt);
-    this.village.update(world, dt);
+    this.village.update(world, dt, this.camera.focus);
     this.effects.beams.begin(dt);
     this.loot.update(world, this.effects.beams, this.stage.time.value);
     this.boss.update(world, this.effects.beams, dt);
@@ -413,12 +477,44 @@ export class GameView {
     this.stage.post.set('uSlow', this.slow);
   }
 
+  /** The last scene: the light that goes out, those who go home, and the morning. */
+  private tell(scene: FinalScene | null, hero: { x: number; z: number }, dt: number): void {
+    const { stage, village } = this;
+    const { lights, post, atmosphere } = stage;
+    this.hero.group.visible = !scene?.alone;
+    const { x, z } = FINALE[scene?.part ?? 'tomb'].calm;
+    post.dark.calm(stage.camera, x, z, scene?.calm ?? 0);
+    lights.setDawn(scene?.dawn ?? 0);
+    lights.setCalm(x, z, scene?.calm ?? 0);
+    atmosphere.setDawn(scene?.dawn ?? 0);
+    post.set('uDawn', scene?.dawn ?? 0);
+    if (scene) this.callHome();
+    this.effects.home?.update(scene, dt);
+    if (!scene) return;
+    if (scene.alone) lights.hero.intensity = 0;
+    const { procession } = this.effects.home ?? {};
+    if (!procession || scene.part !== 'village') return;
+    // Whoever has waited sees nobody else.
+    const [father, mats] = procession.at;
+    if (!scene.alone) {
+      for (const id of ['lene', 'karin', 'odo'] as const) village.watch(id, hero);
+      return;
+    }
+    village.watch('lene', father.w > 0.05 ? father : null, scene.t > HUMS);
+    village.watch('karin', mats.w > 0.05 ? mats : null, mats.w > 0.05 && scene.t > MEETS);
+    village.watch('odo', father.w > 0.05 ? father : null);
+  }
+
   private hallOf(fight: BossFight | undefined): CameraRig['stand'] {
     if (!fight) return null;
     const { spot } = fight;
     if (spot.lake) {
       const [x0, z0, x1, z1] = spot.hall;
       return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, view: WIDE.giant };
+    }
+    if (spot.kind === 'unquietOne') {
+      const [x0, z0, x1, z1] = spot.hall;
+      return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, view: WIDE.middle };
     }
     return spot.kind === 'ancientRoot' ? { x: spot.x, z: spot.z, view: WIDE.middle } : null;
   }

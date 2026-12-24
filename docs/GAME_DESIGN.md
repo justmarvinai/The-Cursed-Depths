@@ -104,6 +104,9 @@ The First Grave Seal opens the shaft at the end of the mine. Every layer is a wo
 - **Poison** (layer 4): it takes the green part of the health bar slowly, never kills by itself, and can be washed out: in clear ponds, with a dewcup or with a potion. Green water and puddles poison whoever stands in them.
 - **Ground that holds** (layer 4): vines and roots grab the feet. Every swing and every press of the dash key tears at them. For a short time afterwards nothing can catch the hero again.
 - **Things that hide** (layer 4): bushes, plants with teeth and hunters that nobody sees. All of them give themselves away, and whoever strikes them first gets a stronger blow.
+- **Darkness** (layer 5): it wanders, and in it everybody sees only as far as their lantern reaches. Marks on the ground stay visible. A blow lights a candle, and candlelight keeps the dark away and makes the dead weaker.
+- **The void** (layer 5): nobody walks over its edge, but blows and dashes can carry them over. The hero wakes on firm ground with a little less health. Nobody dies by falling.
+- **Dread** (layer 5): a shadow on the hero that makes the next heavy blow worse, until it is used up or the light takes it.
 - **Cover:** some attacks stop at pillars and rocks. Bosses have such attacks from layer 2 on, and their hall has something to hide behind.
 
 ## 5. Camera
@@ -260,7 +263,8 @@ The story stays this simple. It is told through the opening, a few villagers' li
 - **What happened:** the miners followed a rich vein and broke into an ancient tomb. Four **grave seals** kept the spirit inside asleep. The miners took them. The spirit woke, and now it haunts everything in the mountain. The purple crystals are its presence growing through the rock.
 - **Bosses:** the spirit's strongest servants. Each guards one grave seal. A seal opens the way to the next layer, and all four are needed at the tomb.
 - **The Unquiet One:** the spirit itself. It cannot be killed, only put to rest. When its strength is broken, the player sets the four seals back into the tomb while it lashes out one last time.
-- **Ending:** the last seal closes. The purple light goes out layer by layer, the workers' souls leave the mine, and morning comes to the village. One ending, about a minute long.
+- **Ending:** the last seal closes. The purple light goes out layer by layer, the workers' souls leave the mine, and morning comes to the village. One ending, 84 seconds long, skippable at any time. It is the only morning in the game. Afterwards the names of those who made the game pass by, then the page with the numbers.
+- **After the ending** the saved game goes on in the burial chamber, for everything that is still undiscovered. Violet light and enemies are there again, because the game needs them, and a line says so: not everybody down there has heard of it yet. In a new game the three villagers have dreamt of the end.
 
 The spirit is evil. There is no twist that excuses it.
 
@@ -270,7 +274,7 @@ The spirit is evil. There is no twist that excuses it.
 - Minimap and map show only what the hero has seen.
 - **Lessons:** nothing is explained before it is needed. A lesson is one line with the right keys, one at a time: walk, attack, heavy attack, dash, breaking a guard, potion, camp, map, bag. It disappears when the player has done it, and is never shown again. The first big blow of a miner comes in slow motion, so there is time to read. Lessons can be switched off or started again in the settings.
 - **Records** in the title menu: time, games, slain, deaths and highest level over all games, the best victories over each boss, and practice.
-- **After each boss** a page sums up the journey. After the last boss that is in the game, the caves stay open and the saved game goes on with the next version.
+- **After each boss** a page sums up the journey. After the last one comes the ending.
 - Screens: title, opening, settings, records, credits, camp, map, inventory and character, merchant, pause, death, ending.
 - Style: dark, calm and warm, see ART_DIRECTION.md. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.

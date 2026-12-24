@@ -5,6 +5,8 @@ import type { Element } from '../../content/hazards.ts';
 import type { Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
+import type { EchoJob } from '../../content/unquietOne.ts';
+import type { Cue } from '../../content/village/finale.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import type { SpearShape } from '../combat/spears.ts';
 
@@ -20,7 +22,7 @@ export type SimEvent =
   // The player
   | { type: 'swing'; attack: string; weight: AttackWeight; x: number; z: number; facing: number }
   | { type: 'heavyWindup'; x: number; z: number; duration: number }
-  | { type: 'dash'; x: number; z: number; angle: number }
+  | { type: 'dash'; x: number; z: number; angle: number; hollow: boolean }
   | { type: 'dodge'; x: number; z: number }
   | {
       type: 'playerHurt';
@@ -165,7 +167,7 @@ export type SimEvent =
   | { type: 'heroFrozen'; x: number; z: number }
   | { type: 'struggle'; x: number; z: number }
   | { type: 'heroThawed'; x: number; z: number }
-  | { type: 'shot'; shot: number; x: number; z: number; angle: number; fire: boolean }
+  | { type: 'shot'; shot: number; x: number; z: number; angle: number; fire: boolean; dark: boolean }
   /** `broken` by the hero's blade. */
   | {
       type: 'shotEnd';
@@ -176,6 +178,7 @@ export type SimEvent =
       broken: boolean;
       fire: boolean;
       petal: boolean;
+      dark: boolean;
     }
   | {
       type: 'web';
@@ -353,8 +356,8 @@ export type SimEvent =
   /** Somebody with roots goes down to come up somewhere else. */
   | { type: 'burrow'; enemy: number; kind: EnemyKind; x: number; z: number }
   /** The ground breaks open, and then roots come out of it. */
-  | { type: 'spears'; spears: number; shape: SpearShape; duration: number }
-  | { type: 'spearsUp'; spears: number; shape: SpearShape; x: number; z: number }
+  | { type: 'spears'; spears: number; shape: SpearShape; duration: number; dark: boolean }
+  | { type: 'spearsUp'; spears: number; shape: SpearShape; x: number; z: number; dark: boolean }
   /** A wall of roots grows, loses a piece, or falls apart. */
   | {
       type: 'fence';
@@ -378,9 +381,64 @@ export type SimEvent =
   | { type: 'faded'; x: number; z: number }
   | { type: 'thorns'; x: number; z: number; angle: number }
   | { type: 'thunder'; x: number; z: number; radius: number }
+  | { type: 'secondBlade'; enemy: number; x: number; z: number; angle: number }
+  | { type: 'heroBlink'; x: number; z: number; tx: number; tz: number }
+  | {
+      type: 'shadowBlow';
+      phase: 'stand' | 'strike';
+      x: number;
+      z: number;
+      facing: number;
+      attack: string;
+      duration: number;
+    }
+  | { type: 'ally'; x: number; z: number; phase: 'rise' | 'strike' | 'sink' }
+  | { type: 'grace'; x: number; z: number; radius: number }
+  | { type: 'pickGrows'; x: number; z: number; packs: number }
   | { type: 'flower'; flower: number; x: number; z: number; phase: 'grow' | 'taken' | 'gone' }
   /** A beetle falls on its back. */
   | { type: 'tipped'; enemy: number; x: number; z: number; angle: number; duration: number }
+  // The void, darkness and light
+  /** The hero falls into the void, and is back on firm ground. */
+  | { type: 'heroFalls'; x: number; z: number }
+  | { type: 'heroReturns'; x: number; z: number }
+  /** Somebody else falls. `back`: they will climb out again. */
+  | { type: 'plunge'; enemy: number; kind: EnemyKind; x: number; z: number; back: boolean }
+  | {
+      type: 'rift';
+      rift: number;
+      x: number;
+      z: number;
+      angle: number;
+      half: number;
+      phase: 'warn' | 'open' | 'shut';
+      duration: number;
+      /** Torn open by somebody. It does not come back. */
+      once: boolean;
+    }
+  | {
+      type: 'well';
+      well: number;
+      x: number;
+      z: number;
+      phase: 'warn' | 'pull' | 'burst';
+      radius: number;
+      duration: number;
+    }
+  | { type: 'candle'; candle: number; x: number; z: number; radius: number; lit: boolean }
+  /** The curse leaves a body and looks for another one. */
+  | { type: 'wisp'; wisp: number; x: number; z: number; wait: number }
+  | { type: 'wispEnd'; wisp: number; x: number; z: number; how: 'cut' | 'hit' | 'fades' }
+  /** A shadow lies on the hero, a heavy blow has used it up, or it is gone. */
+  | { type: 'heroMarked'; x: number; z: number }
+  | { type: 'dreadBurst'; x: number; z: number }
+  | { type: 'heroUnmarked'; x: number; z: number }
+  /** A shade becomes a shadow on the ground, or gets up again. */
+  | { type: 'sink'; enemy: number; x: number; z: number; down: boolean }
+  /** Two enemies share every wound, or they no longer do. */
+  | { type: 'bond'; enemy: number; other: number; by: number; x: number; z: number; up: boolean }
+  /** A guardian turns a light blow around. */
+  | { type: 'parry'; enemy: number; x: number; z: number; angle: number }
   // Bosses
   | {
       type: 'boss';
@@ -418,6 +476,30 @@ export type SimEvent =
   | { type: 'shockEnd'; shock: number; x: number; z: number; big: boolean }
   | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
   | { type: 'pillarWorn'; pillar: number; x: number; z: number }
+  /** The spirit leaves the body it has borrowed. */
+  | { type: 'husk'; x: number; z: number; facing: number }
+  /** Somebody who has already lost comes back for one blow: about to strike, and standing there afterwards. */
+  | {
+      type: 'echo';
+      echo: number;
+      job: EchoJob;
+      x: number;
+      z: number;
+      phase: 'aim' | 'land';
+      duration: number;
+    }
+  | { type: 'echoGone'; x: number; z: number; job: EchoJob; left: number }
+  /** The seals around the tomb: it begins, somebody touches a place, a blow has undone it, a seal is set. */
+  | {
+      type: 'ritual';
+      x: number;
+      z: number;
+      phase: 'begin' | 'touch' | 'broken' | 'set';
+      seat: number;
+      left: number;
+    }
+  /** The curse is over. */
+  | { type: 'peace' }
   | { type: 'graveSeal'; boss: string; x: number; z: number }
   // The open world
   | { type: 'notice'; enemy: number; kind: EnemyKind; x: number; z: number; first: boolean }
@@ -449,6 +531,8 @@ export type SimEvent =
   | { type: 'collapse'; x: number; z: number }
   /** Nothing but dust: time to go on inside the mine. */
   | { type: 'swallowed' }
+  // The end of the story
+  | { type: 'finale'; what: Cue['what']; x: number; z: number }
   // The run
   | { type: 'drop'; pickup: number; x: number; z: number }
   | { type: 'pickup'; pickup: number; x: number; z: number }

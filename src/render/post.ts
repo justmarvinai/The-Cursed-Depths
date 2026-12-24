@@ -6,12 +6,12 @@ import {
   EffectComposer,
   EffectPass,
   RenderPass,
-  ShaderPass,
   SMAAEffect,
   ToneMappingEffect,
   ToneMappingMode,
 } from 'postprocessing';
 import * as THREE from 'three';
+import { DarkPass } from './darkPass.ts';
 import type { Quality } from './quality.ts';
 
 /** Final colour grade: warm lights, cool shadows, dark corners, and feedback for being hurt. */
@@ -20,7 +20,7 @@ class GradeEffect extends Effect {
     super(
       'GradeEffect',
       /* glsl */ `
-      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost; uniform float uHeat;
+      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost; uniform float uHeat; uniform float uDawn;
       /* Hot air bends the light. It rises, and it is stronger far away than near the hero. */
       void mainUv(inout vec2 uv){
         if(uHeat>.001){
@@ -34,12 +34,12 @@ class GradeEffect extends Effect {
         vec3 c=inputColor.rgb;
         float l=dot(c,vec3(.2126,.7152,.0722));
         c=mix(vec3(l),c,1.08-uLow*.35);
-        c+=vec3(-.006,-.001,.017)*(1.-smoothstep(0.,.35,l));
+        c+=vec3(-.006,-.001,.017)*(1.-smoothstep(0.,.35,l))*(1.-uDawn);
         c*=mix(vec3(1.),vec3(1.035,1.,.95),smoothstep(.25,.9,l));
         c=mix(c,c*c*(3.-2.*c),.22);
         c=mix(c,vec3(l)*vec3(1.12,1.02,.72)+vec3(.012,.008,0.),uSlow*.62);
         vec2 q=(uv-.5)*vec2(1.,.92); float d=dot(q,q);
-        c*=1.-smoothstep(.1,.52,d)*.72;
+        c*=1.-smoothstep(.1,.52,d)*(.72-.4*uDawn);
         float edge=smoothstep(.07,.42,d);
         float beat=.75+.25*sin(uTime*6.5);
         c=mix(c,vec3(.42,.012,.01),clamp(edge*(uHurt*.7+uLow*.42*beat),0.,.85));
@@ -67,34 +67,16 @@ class GradeEffect extends Effect {
           ['uSlow', new THREE.Uniform(0)],
           ['uFrost', new THREE.Uniform(0)],
           ['uHeat', new THREE.Uniform(0)],
+          ['uDawn', new THREE.Uniform(0)],
         ]),
       },
     );
   }
 }
 
-/**
- * Turns invalid pixels black before bloom runs. One of them is enough to darken the whole screen,
- * because bloom spreads it, and graphics cards differ in when they produce them.
- */
-const cleanPixels = (): ShaderPass =>
-  new ShaderPass(
-    new THREE.ShaderMaterial({
-      uniforms: { inputBuffer: { value: null } },
-      vertexShader:
-        'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,1.,1.); }',
-      fragmentShader: `varying vec2 vUv; uniform sampler2D inputBuffer;
-        void main(){ vec4 c=texture2D(inputBuffer,vUv);
-          bvec3 good=bvec3(c.r>=0.&&c.r<1e4,c.g>=0.&&c.g<1e4,c.b>=0.&&c.b<1e4);
-          gl_FragColor=all(good)?c:vec4(0.,0.,0.,1.); }`,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-    }),
-  );
-
 export class PostStack {
   readonly composer: EffectComposer;
+  readonly dark = new DarkPass();
   private readonly grade = new GradeEffect();
 
   constructor(
@@ -120,7 +102,7 @@ export class PostStack {
       ao.setQualityMode(quality.occlusion === 'half' ? 'Medium' : 'High');
       this.composer.addPass(ao);
     }
-    this.composer.addPass(cleanPixels());
+    this.composer.addPass(this.dark);
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     const bloom = new BloomEffect({
       luminanceThreshold: 0.95,
@@ -137,7 +119,10 @@ export class PostStack {
     this.composer.addPass(new EffectPass(camera, new SMAAEffect()));
   }
 
-  set(name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost' | 'uHeat', value: number): void {
+  set(
+    name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost' | 'uHeat' | 'uDawn',
+    value: number,
+  ): void {
     const u = this.grade.uniforms.get(name);
     if (u) u.value = value;
   }

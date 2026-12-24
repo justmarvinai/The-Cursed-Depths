@@ -15,6 +15,8 @@ import { ASH_GLSL, BASALT_GLSL, COLUMN_GLSL, LAVA_GLSL } from '../materials/lava
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import { createStoneMap, type StoneMap } from '../materials/stoneMap.ts';
 import type { TextureLab } from '../materials/textureLab.ts';
+import { createMasonryMaterial, createTombFloorMaterial } from '../materials/tombMaterials.ts';
+import { ABYSS_GLSL, BONEDUST_GLSL, MASONRY_GLSL, SLAB_GLSL } from '../materials/tombTextures.ts';
 import { EARTH_GLSL, FLOOR_GLSL, GRAVEL_GLSL, MEADOW_GLSL, ROCK_GLSL } from '../materials/worldTextures.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow, markShadowRange } from '../models/shadowRange.ts';
@@ -50,6 +52,8 @@ export interface WorldLook {
   lava: () => { floor: THREE.Material; rock: THREE.Material };
   /** Moss, roots and two kinds of water. Painted when the fourth layer is needed. */
   jungle: () => { floor: THREE.Material; rock: THREE.Material };
+  /** Slabs, masonry and the void. Painted when the fifth layer is needed. */
+  tomb: () => { floor: THREE.Material; rock: THREE.Material };
 }
 
 export function createWorldLook(
@@ -64,6 +68,7 @@ export function createWorldLook(
   let frost: ReturnType<WorldLook['frost']> | null = null;
   let lava: ReturnType<WorldLook['lava']> | null = null;
   let jungle: ReturnType<WorldLook['jungle']> | null = null;
+  let tomb: ReturnType<WorldLook['tomb']> | null = null;
   return {
     sculpt,
     stone,
@@ -133,6 +138,16 @@ export function createWorldLook(
       };
       return jungle;
     },
+    tomb: () => {
+      if (tomb) return tomb;
+      const dust = lab.surface(textureSize, BONEDUST_GLSL, 0.028);
+      const abyss = lab.surface(textureSize, ABYSS_GLSL, 0.01);
+      tomb = {
+        floor: createTombFloorMaterial(lab.surface(textureSize, SLAB_GLSL, 0.03), dust, abyss, time, stone),
+        rock: createMasonryMaterial(lab.surface(textureSize, MASONRY_GLSL, 0.04), dust, abyss, time, stone),
+      };
+      return tomb;
+    },
   };
 }
 
@@ -146,6 +161,8 @@ export const isFrozen = (map: GameMap): boolean => map.layer === 2;
 export const isMolten = (map: GameMap): boolean => map.layer === 3;
 /** The fourth layer is a world of roots and moss. */
 export const isWild = (map: GameMap): boolean => map.layer === 4;
+/** The fifth layer is a tomb. */
+export const isTomb = (map: GameMap): boolean => map.layer === 5;
 
 let serial = 0;
 
@@ -195,7 +212,9 @@ export class WorldMesh {
         ? look.lava()
         : isWild(map)
           ? look.jungle()
-          : null;
+          : isTomb(map)
+            ? look.tomb()
+            : null;
     this.ground = map.village ? look.meadow() : (special?.floor ?? look.floor);
     this.rock = special?.rock ?? look.rock;
     this.props = new PropField(library, look.sculpt, look.leaves, look.glass);
@@ -453,9 +472,11 @@ function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): Grou
     frozen: isFrozen(map),
     molten: isMolten(map),
     wild: isWild(map),
+    hewn: isTomb(map),
     lava: field.lava,
     bog: field.bog,
     pond: field.pond,
+    chasm: field.chasm,
     ice: field.ice,
     roads: (map.village?.roads ?? []).flatMap(({ points, half }) => along(points, half)),
     crystals: map.lights.filter((l) => l.kind === 'crystal').map((l) => [l.x, l.z, l.strength] as const),

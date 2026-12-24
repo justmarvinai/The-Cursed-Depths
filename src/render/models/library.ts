@@ -15,13 +15,23 @@ export interface LoadedModel {
 
 /** The unique pieces of the first layer. Nobody owns one in the first minutes, except the Foreman. */
 export const TREASURES = 0;
+/** The layer whose people come from everywhere. */
+const LAST = 5;
 
 /** The first download holds only what the first minutes need. The rest follows while somebody plays. */
 const groupOf = (name: string): number => {
   if (name === 'foremans-maul') return 1;
   const layer = UNIQUES.find((u) => u.id === name)?.layer;
   if (layer) return layer === 1 ? TREASURES : layer;
-  return /^frost/.test(name) ? 2 : /^lava/.test(name) ? 3 : /^jungle/.test(name) ? 4 : 1;
+  return /^frost/.test(name)
+    ? 2
+    : /^lava/.test(name)
+      ? 3
+      : /^jungle/.test(name)
+        ? 4
+        : /^tomb/.test(name)
+          ? 5
+          : 1;
 };
 
 /** Loads the baked models once and hands out their geometry. */
@@ -31,6 +41,16 @@ export class ModelLibrary {
 
   /** Models of one layer, or the treasures. What is not special to a deeper layer belongs to the first. */
   need(layer: number, onProgress?: (share: number) => void): Promise<void> {
+    // Everything ends where it began: the tomb remembers all the other layers.
+    if (layer === LAST) return this.all([2, 3, 4, LAST]);
+    return this.group(layer, onProgress);
+  }
+
+  private async all(layers: readonly number[]): Promise<void> {
+    await Promise.all(layers.map((l) => this.group(l)));
+  }
+
+  private group(layer: number, onProgress?: (share: number) => void): Promise<void> {
     let group = this.groups.get(layer);
     if (!group) {
       group = this.load(layer, onProgress);

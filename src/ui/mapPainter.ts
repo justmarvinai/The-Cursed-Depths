@@ -74,6 +74,8 @@ const COVERS: readonly {
   { at: (f, x, z) => f.lavaDistance(x, z), paper: [201, 92, 48], dark: [255, 112, 40] },
   { at: (f, x, z) => f.bogDistance(x, z), paper: [132, 140, 58], dark: [158, 184, 44] },
   { at: (f, x, z) => f.pondDistance(x, z), paper: [104, 146, 148], dark: [84, 176, 190] },
+  // There is nothing there, and that has to be seen.
+  { at: (f, x, z) => f.chasmDistance(x, z), paper: [74, 58, 92], dark: [96, 44, 178] },
 ];
 
 /** Draws the mine like an old map: ink on paper for the map screen, light on dark for the corner. */
@@ -260,7 +262,7 @@ export class MapPainter {
     for (const p of realm.packs) if (p.champion) put('champion', p.spot.x, p.spot.z);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
-    put('exit', this.data.exit[0], this.data.exit[1]);
+    if (this.data.exit) put('exit', this.data.exit[0], this.data.exit[1]);
     for (const c of realm.camps) put(c.done ? 'camp' : 'coldCamp', c.spot.x, c.spot.z);
     return out;
   }

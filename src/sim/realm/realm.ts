@@ -23,7 +23,6 @@ import {
   GOLD,
   GRAVE_SEAL,
   KEEPSAKE,
-  LAYERS,
   LEVER,
   PACK,
   STEPS,
@@ -210,6 +209,7 @@ export class Realm {
     this.trader?.arrive(world, run.night);
     player.health = run.health > 0 ? Math.min(run.health, player.maxHealth) : player.maxHealth;
     player.potions = run.health > 0 ? run.potions : POTION.most;
+    player.grace = run.grace || run.health <= 0;
     world.time = run.time;
     world.kills = run.kills;
   }
@@ -274,6 +274,7 @@ export class Realm {
       camp: this.camp,
       health: Math.max(1, Math.round(player.health)),
       potions: player.potions,
+      grace: player.grace,
       gold: player.gold,
       upgrades: { ...this.upgrades },
       time: Math.round(world.time),
@@ -427,7 +428,8 @@ export class Realm {
       if (b.sealLies) offer('seal', b.spot.id, b.seal.x, b.seal.z, GRAVE_SEAL.reach);
     const cart = this.trader?.spot;
     if (cart) offer('trader', cart.id, cart.x, cart.z, TRADER.reach);
-    offer('exit', 'exit', this.data.exit[0], this.data.exit[1], EXIT_REACH);
+    const { exit } = this.data;
+    if (exit) offer('exit', 'exit', exit[0], exit[1], EXIT_REACH);
     return best;
   }
 
@@ -456,12 +458,25 @@ export class Realm {
         this.bosses.find((b) => b.spot.id === id)?.take(world);
         break;
       case 'exit':
-        if (world.layer >= LAYERS) this.finished = true;
         world.emit({ type: 'descend' });
         break;
       default:
         break;
     }
+  }
+
+  /** Nobody is here any more. Only for the pictures at the end of the story. */
+  forsake(): void {
+    for (const p of this.packs) p.members.length = 0;
+    this.ambushes.length = 0;
+    this.bosses.length = 0;
+  }
+
+  /** The curse is over. It ends only once. */
+  finish(world: World): void {
+    if (this.finished) return;
+    this.finished = true;
+    world.emit({ type: 'peace' });
   }
 
   private atCamp(world: World, { id, x, z }: Target): void {
@@ -498,6 +513,7 @@ export class Realm {
   private rest(world: World): void {
     const p = world.player;
     p.health = p.maxHealth;
+    p.grace = true;
     p.potions = Math.max(p.potions, POTION.most);
     this.night++;
     world.dismiss(() => true);
@@ -520,6 +536,7 @@ export class Realm {
     if (!camp || this.threatened(world)) return false;
     const at = this.standAt(camp.spot, world);
     world.dismiss(() => true);
+    world.allies.clear();
     for (const pack of this.packs) pack.awake = false;
     world.player.place(at.x, at.z);
     this.camp = id;
@@ -565,6 +582,7 @@ export class Realm {
     world.bombs.clear();
     world.blows.clear();
     world.hazards.clear();
+    world.allies.clear();
     this.abandon(world);
     p.revive();
     p.place(at.x, at.z);

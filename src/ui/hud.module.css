@@ -118,6 +118,26 @@
   opacity: 1;
   animation: seethe 0.9s ease-in-out infinite;
 }
+/* A shadow on the hero: smoke of the void drifts over all of the blood. */
+.trough .dread {
+  background:
+    radial-gradient(4rem 1rem at 22% 60%, rgba(20, 4, 42, 0.95), transparent 72%),
+    radial-gradient(5rem 1rem at 58% 40%, rgba(74, 26, 150, 0.85), transparent 72%),
+    radial-gradient(4rem 1rem at 88% 60%, rgba(20, 4, 42, 0.95), transparent 72%),
+    linear-gradient(rgba(150, 90, 255, 0.35), rgba(52, 14, 104, 0.6));
+  background-size: 200% 100%;
+  opacity: 0;
+  transition: opacity 0.2s linear;
+}
+.trough .dread[data-on="true"] {
+  opacity: 1;
+  animation: drift 2.4s linear infinite;
+}
+@keyframes drift {
+  to {
+    background-position-x: 200%;
+  }
+}
 @keyframes seethe {
   50% {
     filter: brightness(1.45) saturate(1.2);
@@ -292,6 +312,37 @@
 }
 .used {
   filter: brightness(1.35);
+}
+.candle {
+  width: 1.75rem;
+  height: 2.9rem;
+  margin: 0 0 0.35rem 0.2rem;
+  overflow: visible;
+}
+.wax {
+  fill: #cdbb93;
+}
+.drop {
+  fill: #a8946c;
+}
+.wick {
+  stroke: #2a1f18;
+  stroke-width: 1.3;
+}
+.flame {
+  fill: #ffc65c;
+  filter: drop-shadow(0 0 0.35rem #ff9a2e);
+  transform-origin: 12px 14px;
+  transition:
+    scale 0.5s,
+    opacity 0.5s;
+}
+.candle[data-lit="false"] .flame {
+  scale: 0;
+  opacity: 0;
+}
+.candle[data-lit="false"] :is(.wax, .drop) {
+  filter: grayscale(0.8) brightness(0.5);
 }
 .refuse {
   animation: refuse 0.32s ease-out;

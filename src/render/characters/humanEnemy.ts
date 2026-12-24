@@ -24,6 +24,14 @@ import { DOWSER_STYLE, DRILLER_STYLE } from './mineStyles.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
 import { P } from './pose.ts';
 import { createSkinned } from './skinnedModel.ts';
+import {
+  CASTER_STYLE,
+  DELVER_STYLE,
+  GUARDIAN_STYLE,
+  LAMPLIGHTER_STYLE,
+  SHADE_STYLE,
+  SINGER_STYLE,
+} from './tombStyles.ts';
 import { WARDEN_STYLE } from './wardenStyle.ts';
 
 interface HumanSpec {
@@ -62,6 +70,17 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
     weaponSize: 1.3,
   },
   frostWarden: { style: WARDEN_STYLE, model: 'frostWarden', weapon: 'wardens-vigil', edge: [1.08, 1.68] },
+  delver: { style: DELVER_STYLE, model: 'tombDelver', weapon: 'pickaxe', edge: [0.25, 0.95] },
+  shade: { style: SHADE_STYLE, model: 'tombShade', edge: [-0.15, 0.24] },
+  shardCaster: { style: CASTER_STYLE, model: 'tombCaster' },
+  tombGuardian: {
+    style: GUARDIAN_STYLE,
+    model: 'tombGuardian',
+    weapon: 'tombGlaive',
+    edge: [0.95, 1.8],
+  },
+  graveSinger: { style: SINGER_STYLE, model: 'tombSinger' },
+  unquietOne: { style: LAMPLIGHTER_STYLE, model: 'tombLamplighter', weapon: 'tombPole', edge: [0.7, 1.28] },
 };
 
 const size = new THREE.Vector3();

@@ -8,12 +8,14 @@ export const STRENGTH = {
     { base: 2.7, rise: 0.92 },
     { base: 7.4, rise: 0.42 },
     { base: 13.6, rise: 0.3 },
+    { base: 23.5, rise: 0.27 },
   ],
   damage: [
     { base: 1.15, rise: 1.6 },
     { base: 3.7, rise: 0.46 },
     { base: 6.1, rise: 0.22 },
     { base: 8.6, rise: 0.17 },
+    { base: 12.6, rise: 0.17 },
   ],
 } as const;
 

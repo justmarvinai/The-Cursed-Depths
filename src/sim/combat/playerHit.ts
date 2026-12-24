@@ -1,10 +1,12 @@
 import { PLAYER } from '../../content/balance.ts';
 import { ELEMENTS, type Element, STATUS } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
+import { CANDLE } from '../../content/tomb.ts';
 import type { AttackDef } from '../../content/weapons.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
 import { addEmber, fervour } from './firePowers.ts';
+import { secondBlade } from './tombPowers.ts';
 import { rootDown } from './wildPowers.ts';
 
 /**
@@ -37,6 +39,8 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     share *
     (1 + kind + bonus) *
     (1 + avalanche) *
+    // The dead do not like the light.
+    (world.gloom.lit(e.x, e.z) ? CANDLE.weak : 1) *
     (p.unseen ? 1 + POWERS.whisper.damage : 1) *
     fervour(p) *
     (1 + (e.elite ? stats.eliteDamage : 0)) *
@@ -58,6 +62,7 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     if (stats.elements[el] > 0) e.status.add(world, e, el, weight, stats.hit / stats.weapon.baseDamage);
   if (stats.powers.has('ember-twins')) addEmber(world, p, e, a);
   if (heavy && stats.powers.has('heart-and-root')) rootDown(world, e);
+  if (stats.powers.has('shadow-blade')) secondBlade(world, p, e, angle);
   if (crit) {
     let heal = stats.critHeal;
     if (stats.powers.has('ring-of-blood'))

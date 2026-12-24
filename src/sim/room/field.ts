@@ -81,6 +81,8 @@ export class RoomField {
   /** Poison water and clear water: distance to the edge, positive in it. */
   readonly bog: Float32Array | null = null;
   readonly pond: Float32Array | null = null;
+  /** The void: distance to its edge, positive over it. */
+  readonly chasm: Float32Array | null = null;
   /** Lava in here has turned to stone: left, top, right and bottom edge. */
   cooled: readonly [number, number, number, number] | null = null;
   /** The same for bodies in the air: rock and closed barriers. */
@@ -102,6 +104,7 @@ export class RoomField {
     if (map.lava?.length) this.lava = this.outline(map.lava, 2, 0.2);
     if (map.bog?.length) this.bog = this.outline(map.bog, 2, 0.35);
     if (map.ponds?.length) this.pond = this.outline(map.ponds, 2, 0.35);
+    if (map.chasm?.length) this.chasm = this.outline(map.chasm, 2, 0.3);
     if (map.village) {
       this.clearing = this.outline(map.village.clearing);
       this.solid.forEach((d, i, all) => {
@@ -323,10 +326,21 @@ export class RoomField {
     return this.pond ? this.sample(this.pond, x, z) : -RANGE;
   }
 
-  /** Metres to the nearest obstacle or to the lava. For everybody who does not want to burn. */
+  /** Metres to the edge of the void, positive over it. */
+  chasmDistance(x: number, z: number): number {
+    return this.chasm ? this.sample(this.chasm, x, z) : -RANGE;
+  }
+
+  /** Is there ground that nobody walks on of their own free will? */
+  get perilous(): boolean {
+    return this.lava !== null || this.chasm !== null;
+  }
+
+  /** Metres to the nearest obstacle, to the lava or to the void. For everybody who wants to live. */
   dry(x: number, z: number): number {
     const d = this.distance(x, z);
-    return this.lava ? Math.min(d, -this.lavaDistance(x, z)) : d;
+    if (this.lava) return Math.min(d, -this.lavaDistance(x, z));
+    return this.chasm ? Math.min(d, -this.sample(this.chasm, x, z)) : d;
   }
 
   wallDistance(x: number, z: number): number {
@@ -355,11 +369,11 @@ export class RoomField {
 
   /**
    * Pushes a circle out of anything solid. Returns true if it touched something. Flying bodies only meet rock,
-   * and with `dry` the lava counts as solid as well.
+   * and with `dry` the lava and the void count as solid as well.
    */
   resolve(body: { x: number; z: number }, radius: number, flying = false, dry = false): boolean {
     const map = flying ? this.air : this.solid;
-    const lava = dry ? this.lava : null;
+    const lava = dry ? (this.lava ?? this.chasm) : null;
     const at = (x: number, z: number): number =>
       lava ? Math.min(this.sample(map, x, z), -this.sample(lava, x, z)) : this.sample(map, x, z);
     let touched = false;

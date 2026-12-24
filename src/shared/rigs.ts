@@ -446,6 +446,117 @@ export const BEETLE: Readonly<Record<string, V3>> = {
   legBL: [0.36, 0.34, -0.34],
   shinBL: [0.66, 0.38, -0.56],
 };
+
+// ---- The Origin of the Curse
+
+/** One of the lost workers. As tall as the hero, and just as upright: something stands inside. */
+export const DELVER: HumanProportions = {
+  hips: [0, 0.98, 0],
+  spine: [0, 1.1, 0],
+  chest: [0, 1.28, 0.005],
+  head: [0, 1.57, 0.04],
+  arm: [0.235, 1.46, 0],
+  elbow: [0.41, 1.21, -0.02],
+  hand: [0.535, 0.975, 0.055],
+  leg: [0.12, 0.95, 0],
+  knee: [0.145, 0.53, 0.02],
+  foot: [0.155, 0.1, -0.02],
+};
+
+/** A shadow with long arms. Nothing below its knees. */
+export const SHADE: HumanProportions = {
+  hips: [0, 1.0, 0],
+  spine: [0, 1.13, 0],
+  chest: [0, 1.34, 0.01],
+  head: [0, 1.62, 0.07],
+  arm: [0.2, 1.53, 0],
+  elbow: [0.4, 1.2, -0.03],
+  hand: [0.55, 0.86, 0.05],
+  leg: [0.09, 0.97, 0],
+  knee: [0.1, 0.55, 0.02],
+  foot: [0.11, 0.12, -0.02],
+};
+
+/** A priest who has carried stone for so long that it grew into him. */
+export const CASTER: HumanProportions = {
+  hips: [0, 0.99, 0],
+  spine: [0, 1.11, 0],
+  chest: [0, 1.31, 0.01],
+  head: [0, 1.6, 0.045],
+  arm: [0.21, 1.49, 0],
+  elbow: [0.38, 1.22, -0.02],
+  hand: [0.5, 0.97, 0.07],
+  leg: [0.105, 0.96, 0],
+  knee: [0.12, 0.53, 0.02],
+  foot: [0.125, 0.1, -0.02],
+};
+
+/** A statue that was told to stay. */
+export const GUARDIAN: HumanProportions = {
+  hips: [0, 0.98, 0],
+  spine: [0, 1.12, 0.005],
+  chest: [0, 1.34, 0.01],
+  head: [0, 1.65, 0.05],
+  arm: [0.315, 1.53, 0],
+  elbow: [0.51, 1.23, -0.02],
+  hand: [0.635, 0.94, 0.06],
+  leg: [0.16, 0.94, 0],
+  knee: [0.19, 0.52, 0.03],
+  foot: [0.2, 0.11, -0.02],
+};
+
+/** A woman below a veil. */
+export const SINGER: HumanProportions = {
+  hips: [0, 0.99, 0],
+  spine: [0, 1.11, 0],
+  chest: [0, 1.31, 0.005],
+  head: [0, 1.6, 0.03],
+  arm: [0.165, 1.49, 0],
+  elbow: [0.31, 1.22, -0.02],
+  hand: [0.44, 0.98, 0.06],
+  leg: [0.08, 0.96, 0],
+  knee: [0.09, 0.53, 0.02],
+  foot: [0.1, 0.1, -0.02],
+};
+
+/** The hand of a statue. It walks on its fingers and drags the rest behind. */
+export const HAND: Readonly<Record<string, V3>> = {
+  palm: [0, 0.25, 0],
+  stump: [0, 0.22, -0.17],
+  leg0: [-0.125, 0.23, -0.02],
+  shin0: [-0.27, 0.27, 0.08],
+  leg1: [-0.1, 0.26, 0.12],
+  shin1: [-0.155, 0.35, 0.29],
+  leg2: [-0.033, 0.27, 0.135],
+  shin2: [-0.045, 0.385, 0.325],
+  leg3: [0.036, 0.265, 0.13],
+  shin3: [0.062, 0.37, 0.305],
+  leg4: [0.1, 0.25, 0.1],
+  shin4: [0.165, 0.33, 0.235],
+};
+/** Where the tips of its fingers stand, thumb first. */
+export const FINGERTIPS: readonly V3[] = [
+  [-0.32, 0.014, 0.17],
+  [-0.18, 0.014, 0.41],
+  [-0.05, 0.014, 0.46],
+  [0.08, 0.014, 0.43],
+  [0.215, 0.014, 0.335],
+];
+
+/** What wore Lene's father. It has no legs, because it never needed any. */
+export const SPIRIT: Readonly<Record<string, V3>> = {
+  root: [0, 1.5, 0],
+  chest: [0, 2.35, 0.05],
+  head: [0, 3.05, 0.25],
+  armR: [-0.62, 2.85, 0.05],
+  foreR: [-1.12, 2.1, 0.2],
+  handR: [-1.3, 1.3, 0.62],
+  armL: [0.62, 2.85, 0.05],
+  foreL: [1.12, 2.1, 0.2],
+  handL: [1.3, 1.3, 0.62],
+  tail: [0, 0.9, -0.15],
+};
+
 const chainRig = (name: string, joints: Readonly<Record<string, V3>>): Rig => ({
   name,
   bones: Object.entries(joints).map(([bone, at]) => ({ name: bone, at })),
@@ -696,6 +807,14 @@ export const RIGS = {
   jungleBeetle: chainRig('jungleBeetle', BEETLE),
   jungleAncient: ancientRig(),
   jungleAncientArm: ancientArmRig(),
+  tombHand: chainRig('tombHand', HAND),
+  tombDelver: humanRig('tombDelver', DELVER),
+  tombShade: humanRig('tombShade', SHADE),
+  tombCaster: humanRig('tombCaster', CASTER),
+  tombGuardian: humanRig('tombGuardian', GUARDIAN),
+  tombSinger: humanRig('tombSinger', SINGER),
+  tombLamplighter: humanRig('tombLamplighter', DELVER),
+  tombSpirit: chainRig('tombSpirit', SPIRIT),
   trader: humanRig('trader', TRADER),
   odo: humanRig('odo', ODO),
   karin: humanRig('karin', KARIN),

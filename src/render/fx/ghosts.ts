@@ -10,8 +10,38 @@ interface Ghost {
   mesh: THREE.SkinnedMesh;
   head: THREE.SkinnedMesh;
   matrices: Float32Array;
-  material: THREE.ShaderMaterial;
+  material: GhostMaterial;
   age: number;
+}
+
+export type GhostMaterial = THREE.ShaderMaterial & {
+  uniforms: { uPower: THREE.IUniform<number>; uColor: THREE.IUniform<THREE.Color> };
+};
+
+/** Only an outline of light: brightest where the body turns away. */
+export function ghostMaterial(color: THREE.ColorRepresentation, body = 0.03): GhostMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uPower: { value: 0 }, uColor: { value: new THREE.Color(color) }, uBody: { value: body } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      #include <common>
+      #include <skinning_pars_vertex>
+      varying vec3 vN; varying vec3 vV;
+      void main(){
+        #include <beginnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        #include <project_vertex>
+        vN=normalMatrix*objectNormal; vV=-mvPosition.xyz;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN; varying vec3 vV; uniform float uPower; uniform vec3 uColor; uniform float uBody;
+      void main(){ vec3 n=vN/max(length(vN),1e-4); float f=pow(clamp(1.-abs(dot(n,normalize(vV))),0.,1.),2.2); gl_FragColor=vec4(uColor*(f*.8+uBody)*uPower,1.); }`,
+  }) as unknown as GhostMaterial;
 }
 
 /** Pale after-images that a dash leaves behind. */
@@ -23,28 +53,7 @@ export class Ghosts {
   constructor(model: LoadedModel, hood: LoadedModel) {
     for (let i = 0; i < COUNT; i++) {
       const matrices = new Float32Array(model.bones.length * 16);
-      const material = new THREE.ShaderMaterial({
-        uniforms: { uPower: { value: 0 } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        vertexShader: /* glsl */ `
-          #include <common>
-          #include <skinning_pars_vertex>
-          varying vec3 vN; varying vec3 vV;
-          void main(){
-            #include <beginnormal_vertex>
-            #include <skinbase_vertex>
-            #include <skinnormal_vertex>
-            #include <begin_vertex>
-            #include <skinning_vertex>
-            #include <project_vertex>
-            vN=normalMatrix*objectNormal; vV=-mvPosition.xyz;
-          }`,
-        fragmentShader: /* glsl */ `
-          varying vec3 vN; varying vec3 vV; uniform float uPower;
-          void main(){ vec3 n=vN/max(length(vN),1e-4); float f=pow(clamp(1.-abs(dot(n,normalize(vV))),0.,1.),2.2); gl_FragColor=vec4(vec3(.2,.34,.7)*(f*.8+.03)*uPower,1.); }`,
-      });
+      const material = ghostMaterial(0x3357b3);
       const mesh = createSkinned(model, material, matrices);
       mesh.castShadow = mesh.receiveShadow = false;
       mesh.matrixAutoUpdate = false;

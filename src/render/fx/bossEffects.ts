@@ -11,6 +11,8 @@ import type { FrostEffects } from './frostEffects.ts';
 import { MARK } from './groundMarks.ts';
 import type { JungleEffects } from './jungleEffects.ts';
 import type { LavaEffects } from './lavaEffects.ts';
+import type { TombEffects } from './tombEffects.ts';
+import { UnquietEffects } from './unquietEffects.ts';
 import { WardenEffects } from './wardenEffects.ts';
 
 const GOLD: Rgb = [4.6, 3.1, 1.1];
@@ -21,6 +23,7 @@ export class BossEffects {
   readonly warden: WardenEffects;
   readonly colossus: ColossusEffects;
   readonly ancient: AncientEffects;
+  readonly unquiet: UnquietEffects;
   private readonly fx: Emitter;
   private readonly view: BossView;
   /** How far each line of breaking ground has been drawn. */
@@ -35,12 +38,20 @@ export class BossEffects {
   private fallen = false;
   private shaken = 0;
 
-  constructor(fx: Emitter, view: BossView, frost: FrostEffects, lava: LavaEffects, jungle: JungleEffects) {
+  constructor(
+    fx: Emitter,
+    view: BossView,
+    frost: FrostEffects,
+    lava: LavaEffects,
+    jungle: JungleEffects,
+    tomb: TombEffects,
+  ) {
     this.fx = fx;
     this.view = view;
     this.warden = new WardenEffects(fx, view, frost);
     this.colossus = new ColossusEffects(fx, view, lava);
     this.ancient = new AncientEffects(fx, jungle);
+    this.unquiet = new UnquietEffects(fx, tomb);
   }
 
   /** What stone and steel throw up here. */
@@ -55,6 +66,7 @@ export class BossEffects {
     this.warden.clear();
     this.colossus.clear();
     this.ancient.clear();
+    this.unquiet.clear();
     this.fallen = false;
   }
 
@@ -66,6 +78,10 @@ export class BossEffects {
     }
     if (e.kind === 'ancientRoot') {
       this.ancient.windup(e, world);
+      return;
+    }
+    if (e.kind === 'unquietOne') {
+      this.unquiet.windup(e, world);
       return;
     }
     if (e.kind === 'frostWarden') {
@@ -114,6 +130,10 @@ export class BossEffects {
     }
     if (e.kind === 'ancientRoot') {
       this.ancient.strike(e, world);
+      return;
+    }
+    if (e.kind === 'unquietOne') {
+      this.unquiet.strike(e, world);
       return;
     }
     if (e.kind === 'frostWarden') {
@@ -239,6 +259,7 @@ export class BossEffects {
         break;
       case 'land':
         if (e.kind === 'frostWarden') this.warden.handle(e);
+        else if (e.kind === 'unquietOne') this.unquiet.handle(e, world);
         if (e.kind !== 'foreman') break;
         this.crash(e.x + dirX(e.facing) * 1.2, e.z + dirZ(e.facing) * 1.2, 2.3, e.facing);
         break;
@@ -262,6 +283,13 @@ export class BossEffects {
       case 'shotEnd':
         this.ancient.handle(e, world);
         break;
+      case 'husk':
+      case 'echo':
+      case 'echoGone':
+      case 'ritual':
+      case 'peace':
+        this.unquiet.handle(e, world);
+        break;
       case 'hand':
       case 'tide':
       case 'fireWall':
@@ -283,6 +311,10 @@ export class BossEffects {
         break;
       case 'boss':
         this.ancient.handle(e, world);
+        if (world.realm?.bosses.find((b) => b.spot.id === e.boss)?.spot.kind === 'unquietOne') {
+          this.unquiet.handle(e, world);
+          if (e.event !== 'start') break;
+        }
         if (e.event === 'start') {
           const spot = world.realm?.bosses.find((b) => b.spot.id === e.boss)?.spot;
           for (const [x, z] of spot?.bars ?? []) {
@@ -339,6 +371,7 @@ export class BossEffects {
     this.warden.storm(world, dt);
     this.colossus.update(world, dt);
     this.ancient.update(world, dt);
+    this.unquiet.update(world, dt);
     this.shaken = Math.max(0, this.shaken - dt);
     if (this.shaken > 0) fx.camera.shake(dt * 1.6);
 

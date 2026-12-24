@@ -46,6 +46,12 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
   for (const [x, z] of map.traps?.vines ?? []) out.push([x, z, 1.5]);
   for (const [x, z] of map.traps?.snappers ?? []) out.push([x, z, 1.7]);
   for (const [x, z] of [...(map.traps?.puffs ?? []), ...(map.traps?.dewcups ?? [])]) out.push([x, z, 1.3]);
+  for (const [x, z, turn] of map.traps?.rifts ?? []) {
+    const [dx, dz] = [Math.sin(turn / DEG), Math.cos(turn / DEG)];
+    for (const far of [-2, 0, 2]) out.push([x + dx * far, z + dz * far, 1.5]);
+  }
+  for (const [x, z] of map.traps?.wells ?? []) out.push([x, z, 2.8]);
+  for (const [x, z] of map.traps?.candles ?? []) out.push([x, z, 1.5]);
   for (const [x, z] of map.traps?.kegs ?? []) out.push([x, z, 1.3]);
   for (const t of map.tracks)
     for (let i = 0; i < t.points.length - 1; i++) {
@@ -54,7 +60,7 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
       const n = Math.ceil(Math.hypot(bx - ax, bz - az));
       for (let k = 0; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, 1.35]);
     }
-  out.push([realm.exit[0], realm.exit[1], 3]);
+  if (realm.exit) out.push([realm.exit[0], realm.exit[1], 3]);
   return out;
 }
 

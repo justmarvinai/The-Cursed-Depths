@@ -25,8 +25,10 @@ budget                = written at each pack, 3 at the entrance to 15 in the Cry
 |     1 | 1.00, 1.25         | 1.00 to 3.75       | 1.15, 1.60         | 1.15 to 5.20       |
 |     2 | 2.70, 0.92         | 2.70 to 8.16       | 3.70, 0.46         | 3.70 to 7.44       |
 |     3 | 7.40, 0.42         | 7.40 to 14.24      | 6.10, 0.22         | 6.10 to 9.05       |
+|     4 | 13.60, 0.30        | 13.60 to 22.58     | 8.60, 0.17         | 8.60 to 11.82      |
+|     5 | 23.50, 0.27        | 23.50 to 37.46     | 12.60, 0.17        | 12.60 to 17.31     |
 
-Layers 4 and 5 get their numbers with their own milestones, measured with heroes who really walked through everything before.
+All numbers were measured with heroes who really walked through everything before.
 
 Packs with an elite spend the budget on one elite (normal cost times 3) plus an escort. In a special fight at most 11 enemies are active at once, the rest arrives in later waves.
 
@@ -84,19 +86,19 @@ Explosions do 60 % of their damage at the rim. A lit keg that touches another li
 
 All numbers are in `src/content/realm.ts`.
 
-| Thing             | Value                                                                                                                                                     |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Packs             | 28 spots with about 200 enemies, and more in each special fight                                                                                           |
-| Hordes            | At most 8 stand around, 14 fight at a time, groups of up to 4 climb out every 2.2 s                                                                       |
-| Attackers at once | 2 up to depth 1, 3 up to 4, then 4. Throwers 2, from depth 6 on 3                                                                                         |
-| Sight             | 9 m to the front, 4.2 m behind. A call reaches 8 m. 0.45 s until they run                                                                                 |
-| Giving up         | 26 m from home, or 5 s without a way to the hero                                                                                                          |
-| Gold from enemies | 40 % carry any: rat 1, bat 2, miner 4, Powder Man 5, guard and bearer 8. Elites 6 times                                                                   |
-| Gold from chests  | 22 to 34, strongboxes 70 to 95. Each depth adds 12 %                                                                                                      |
-| Lost with a death | 25 %                                                                                                                                                      |
-| Blade and armour  | Five steps in each layer: 40, 80, 140, 220, 320, then 420, 560, 720, 900, 1100, then 1300, 1550, 1800, 2100, 2400, then 2800, 3200, 3600, 4100, 4600 gold |
-| Each step         | +6 % damage. -5 % damage taken in layer 1, -2.5 % in layer 2, -2 % in layer 3, -1.5 % in layer 4                                                          |
-| Keepsake          | +5 health                                                                                                                                                 |
+| Thing             | Value                                                                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Packs             | 28 spots with about 200 enemies, and more in each special fight                                                                                                                              |
+| Hordes            | At most 8 stand around, 14 fight at a time, groups of up to 4 climb out every 2.2 s                                                                                                          |
+| Attackers at once | 2 up to depth 1, 3 up to 4, then 4. Throwers 2, from depth 6 on 3                                                                                                                            |
+| Sight             | 9 m to the front, 4.2 m behind. A call reaches 8 m. 0.45 s until they run                                                                                                                    |
+| Giving up         | 26 m from home, or 5 s without a way to the hero                                                                                                                                             |
+| Gold from enemies | 40 % carry any: rat 1, bat 2, miner 4, Powder Man 5, guard and bearer 8. Elites 6 times                                                                                                      |
+| Gold from chests  | 22 to 34, strongboxes 70 to 95. Each depth adds 12 %                                                                                                                                         |
+| Lost with a death | 25 %                                                                                                                                                                                         |
+| Blade and armour  | Five steps in each layer: 40, 80, 140, 220, 320, then 420, 560, 720, 900, 1100, then 1300, 1550, 1800, 2100, 2400, then 2800, 3200, 3600, 4100, 4600, then 5200, 5800, 6500, 7300, 8200 gold |
+| Each step         | +6 % damage. -5 % damage taken in layer 1, -2.5 % in layer 2, -2 % in layer 3, -1.5 % in layer 4, -1.2 % in layer 5                                                                          |
+| Keepsake          | +5 health                                                                                                                                                                                    |
 
 **Automatic travellers, version 0.4** (`node tests/tools/balance.ts [skill] [seed] [style] [short]`): six styles with their own weapon, armour and attributes put on what they find and walk to 33 goals from the first fire to the shaft.
 
@@ -254,11 +256,51 @@ Most of them fall on the long way round to the lever of the Mirror Ponds, where 
 
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
-|   0.3 | 3 of 32  | 2:31              |
-|   0.6 | 9 of 32  | 2:53              |
-|   0.9 | 21 of 32 | 3:29              |
+|   0.3 | 3 of 32  | 2:27              |
+|   0.6 | 5 of 32  | 2:42              |
+|   0.9 | 25 of 32 | 3:45              |
 
-As hard as the Colossus, but longer. Most attempts end in the second phase, when the green water rises. No blow takes more than 14 % of the health. Falling roots cost the most, above all heroes with daggers, who stand right beside the trunk: at skill 0.6 they lost all eight fights. A juggernaut with three legendary pieces won eleven of twelve.
+Measured again in 0.9, because until then strong blows could push the tree away. As hard as the Colossus, but longer. Most attempts end in the second phase, when the green water rises. No blow takes more than 14 % of the health. Falling roots cost the most, above all heroes with daggers, who stand right beside the trunk: at skill 0.6 they lost all eight fights. Heroes with a hammer and plate win most often.
+
+## The Origin of the Curse
+
+Darkness, candles, the void, cracks and wells are in `src/content/tomb.ts`, the enemies in `tombEnemies.ts`, the boss in `unquietOne.ts`. Damage is before layer scaling.
+
+| Thing        | Value                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| The void     | A fall costs 14 % of all health and never kills. 1.1 s of mercy. Ordinary enemies are gone, elites lose 30 % and champions 7 %, then climb out |
+| Crack        | Warns 0.8 s, stays open for 1.5 s, 21 damage. Enemies take 62                                                                                  |
+| Gravity well | Warns 1 s, pulls for 2.3 s over 5 m, then 22 damage within 1.85 m. Enemies take 58. A run is just faster than its pull                         |
+| Darkness     | Clouds that move with 1.5 m/s and rest 2.5 s at each end of their way                                                                          |
+| Candle       | Burns 16 s. Light over 4.6 m. The dead take 1.25 times the damage in it                                                                        |
+| Dread        | 6 s. The next heavy blow hurts 30 % more and uses it up                                                                                        |
+| Wisp         | Leaves the bodies of the corrupted, 4.6 m/s, 8 damage, gone after 4.2 s. A blow puts it out                                                    |
+| Bond         | Two enemies for 9 s. Each takes 40 % of a blow against one of them                                                                             |
+
+**Who arrives here:** travellers who cleared the jungle come with level 26 to 32, 478 to 780 health and 823 to 1218 damage per second. They reach the last fire with level 30 to 36, 569 to 952 health and 1081 to 1834 damage per second.
+
+| Style       | Skill | Time     | Deaths on the way | Tries for The Unquiet One      |
+| ----------- | ----: | -------- | ----------------: | ------------------------------ |
+| lancer      |   0.4 | 15.5 min |                 2 | gave up after 25 minutes there |
+| sword       |   0.4 | 16.2 min |                 1 | gave up after 25 minutes there |
+| executioner |   0.6 | 15.6 min |                 0 | 1                              |
+| lancer      |   0.6 | 15.6 min |                 1 | 1                              |
+| sword       |   0.6 | 16.1 min |                 0 | gave up after 25 minutes there |
+| duelist     |   0.6 | 16.5 min |                 0 | 3                              |
+| juggernaut  |   0.6 | 18.4 min |                 2 | 2                              |
+| shadow      |   0.6 | 21.4 min |                 4 | gave up after 25 minutes there |
+
+Most of them fall in the side room of the First Watch, against Bertil and his friends.
+
+**The Unquiet One** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 5`): eight heroes with what they found on their own, four fights each.
+
+| Skill | Won      | Time of a victory |
+| ----: | -------- | ----------------- |
+|   0.3 | 4 of 32  | 3:06              |
+|   0.6 | 6 of 32  | 3:16              |
+|   0.9 | 26 of 32 | 4:09              |
+
+The longest fight of the game. Careless players fall in the second phase, when they watch the spirit and not the floor. No blow takes more than 25 % of the health. At skill 0.6 only plate, hammers and spears win. Whoever watches wins with every weapon.
 
 ## Practice waves
 
@@ -327,6 +369,9 @@ Small rooms with endless waves, in the title menu.
 | 0.7     | Only one core goes out each time the Colossus lies there                                       | A whirl of the twin hammers could have ended the last phase at once            |
 | 0.8     | Poison ends after 6.5 s and never holds more than 40 % of all health                           | It should hurry the hero to clear water, not decide a fight alone              |
 | 0.8     | A Spitting Bloom digs itself closer from 10 m on instead of 12.5                               | Between the two it was never allowed to attack and could be shot for free      |
+| 0.9     | The Unquiet One: health 3000 to 4200, damage 7.6 to 6.9 on top of a stronger layer             | He fell after two minutes. Four was the plan. With damage 8.5 he became a wall |
+| 0.9     | Layer 5: health 22.6 to 23.5 and damage 11.8 to 12.6 at its beginning, both rise faster        | The way through it was no harder than the jungle                               |
+| 0.9     | The Ancient Root stays where it is                                                             | Strong blows pushed the whole tree away                                        |
 | 0.8     | The Ancient Root: damage 6 to 7.5                                                              | Travellers beat it more often than the Colossus, though it lies a layer deeper |
 
 **Test bots, version 0.2** (5 runs each through all rooms): a careless bot reaches wave 13 on average, a middling one 19, an attentive one 22. In 0.1 the numbers were 12 and 19. Bots do not feel stress and do not enjoy anything, so this only shows that skill pays off and that no single danger dominates.

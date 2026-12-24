@@ -9,12 +9,15 @@ import {
   ring,
   type Signal,
   silence,
+  swell,
   tone,
   whiteNoise,
 } from './dsp.ts';
 import { crackle } from './fireParts.ts';
-import { GLASS, STEEL } from './parts.ts';
+import { morning } from './homeSounds.ts';
+import { BELL, GLASS, STEEL } from './parts.ts';
 import { makeAmbience, type SoundName } from './sounds.ts';
+import { backwards, bones, whispers } from './tombParts.ts';
 
 type Side = 0 | 1;
 
@@ -247,8 +250,80 @@ function bog(side: Side): Signal {
   return finish(loop(out, 2), 0.8);
 }
 
+/** A house in which nobody has breathed for a hundred years. Every now and then something swells and is cut off. */
+function tomb(side: Side): Signal {
+  const r = makeRandom(1110 + side * 53);
+  const length = 20;
+  const air = whiteNoise(length, r);
+  const out = filter(air, 'low', (t) => 210 + Math.sin(t * 0.32 + side * 1.7) * 90, 0.8);
+  // Dust falls through the light.
+  mix(
+    out,
+    filter(
+      filter(air, 'band', (t) => 3100 + Math.sin(t * 0.5 + side) * 900, 1.2),
+      'high',
+      1500,
+    ),
+    0.05,
+  );
+  // Two low tones that do not quite agree. The ones above them carry it on small speakers.
+  for (const [f, gain] of [
+    [73.4, 0.12],
+    [73.9 + side * 0.3, 0.1],
+    [146.8, 0.06],
+    [220.8 + side * 0.4, 0.035],
+  ])
+    mix(out, tone(length, f, 'sine', side * 0.3), gain);
+  for (let i = 0; i < 6; i++) {
+    const long = 1.6 + r() * 1.4;
+    const bell = backwards(ring(long, 146.8 * [1, 1.189, 1.498, 2][Math.floor(r() * 4)], BELL, long, r, 0.4));
+    mix(out, bell, 0.05 + r() * 0.06, r() * (length - 3.2));
+  }
+  for (let i = 0; i < 5; i++) mix(out, bones(r, 0.4, 3, 500, 1500), 0.05 + r() * 0.05, r() * (length - 2));
+  return finish(loop(out, 2), 0.8);
+}
+
+/** The void below the floor. It breathes in, and it never breathes out. */
+function abyss(side: Side): Signal {
+  const r = makeRandom(1210 + side * 59);
+  const length = 20;
+  const air = whiteNoise(length, r);
+  // One long breath fits into the circle five times, so nobody hears where it closes.
+  const breath = (t: number): number => ((t / 3.6 + side * 0.18) % 1) ** 2;
+  const out = filter(air, 'band', (t) => 190 + breath(t) * 330, 2.2);
+  mix(
+    out,
+    filter(air, 'low', (t) => 120 + breath(t) * 120, 0.8),
+    0.9,
+  );
+  for (let i = 0; i < out.length; i++) out[i] *= 0.45 + 0.55 * breath(i / RATE);
+  const hollow = filter(
+    tone(length, (t) => 98 + Math.sin(t * 0.35) * 3 + side, 'saw'),
+    'band',
+    (t) => 300 + breath(t) * 420,
+    3,
+  );
+  mix(out, hollow, 0.12);
+  for (let i = 0; i < 6; i++)
+    mix(out, swell(whispers(r, 1.6, 6, 0.9), 0.5, 1), 0.05 + r() * 0.05, r() * (length - 2.6));
+  return finish(loop(out, 2), 0.8);
+}
+
 /** Endless backgrounds, each with a left and a right side. */
-export const BEDS = { cave: makeAmbience, wind, water, crystals, frost, lava, forge, jungle, bog } as const;
+export const BEDS = {
+  cave: makeAmbience,
+  wind,
+  water,
+  crystals,
+  frost,
+  lava,
+  forge,
+  jungle,
+  bog,
+  tomb,
+  abyss,
+  morning,
+} as const;
 export type Bed = keyof typeof BEDS;
 
 export interface Surroundings {
@@ -262,6 +337,7 @@ const MINE: Surroundings = { beds: { cave: 1 }, calls: ['farPick', 'farStones', 
 const PLACES: Readonly<Record<string, Surroundings>> = {
   title: { beds: { cave: 0.45, wind: 0.5 }, calls: [] },
   ashfold: { beds: { wind: 1 }, calls: ['owl', 'crickets', 'farCreak'] },
+  morning: { beds: { morning: 1, wind: 0.25 }, calls: ['dawnBird', 'dawnChatter', 'dawnBird'] },
   'powder-store': { beds: { cave: 0.9 }, calls: ['farCreak', 'farStones'] },
   'fallen-hall': { beds: { cave: 1 }, calls: ['farStones', 'farMoan'] },
   'drowned-quarters': { beds: { cave: 0.55, water: 1 }, calls: ['farMoan', 'farCreak'] },
@@ -306,6 +382,19 @@ const PLACES: Readonly<Record<string, Surroundings>> = {
   'green-mire': { beds: { bog: 1.1, jungle: 0.45 }, calls: ['farFrogs', 'farFrogs', 'farGroan'] },
   'thorn-court': { beds: { jungle: 0.75, wind: 0.35 }, calls: ['farGroan', 'farBranch', 'farMoan'] },
   heartwood: { beds: { bog: 0.5, jungle: 0.6, cave: 0.35 }, calls: ['farGroan', 'farBranch'] },
+  'broken-door': { beds: { tomb: 0.9, cave: 0.4 }, calls: ['farSlab', 'farKnell', 'farHum'] },
+  'hall-of-names': { beds: { tomb: 1 }, calls: ['farWhispers', 'farBones', 'farSlab'] },
+  'first-watch': { beds: { tomb: 1 }, calls: ['farSlab', 'farSlab', 'farKnell'] },
+  'candle-gallery': { beds: { tomb: 0.75 }, calls: ['farHum', 'farHum', 'farWhispers'] },
+  'hanging-shift': { beds: { abyss: 0.85, cave: 0.4 }, calls: ['farPick', 'farKnell', 'farCreak'] },
+  ossuary: { beds: { tomb: 1 }, calls: ['farBones', 'farBones', 'farWhispers'] },
+  'house-of-echoes': {
+    beds: { tomb: 0.8, abyss: 0.3 },
+    calls: ['farPick', 'farSong', 'farPrayer', 'farGroan'],
+  },
+  'bottomless-nave': { beds: { abyss: 1.1 }, calls: ['farWhispers', 'farKnell'] },
+  'nine-graves': { beds: { tomb: 0.8, wind: 0.3 }, calls: ['farHum', 'farKnell', 'farWhispers'] },
+  'burial-chamber': { beds: { abyss: 0.7, tomb: 0.6 }, calls: ['farHum', 'farWhispers'] },
   'warden-lake': { beds: { frost: 0.9, crystals: 0.35 }, calls: ['farIce', 'farSong'] },
 };
 

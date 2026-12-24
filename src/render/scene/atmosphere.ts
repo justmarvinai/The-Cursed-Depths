@@ -20,6 +20,7 @@ export class Atmosphere {
   private readonly density: THREE.IUniform<number> = { value: 1 };
   private readonly heat: THREE.IUniform<number> = { value: 0 };
   private readonly spores: THREE.IUniform<number> = { value: 0 };
+  private readonly dawn: THREE.IUniform<number> = { value: 0 };
   private readonly mists: THREE.Mesh[] = [];
   private goal = 1;
 
@@ -34,6 +35,7 @@ export class Atmosphere {
       uDensity: this.density,
       uHeat: this.heat,
       uSpores: this.spores,
+      uDawn: this.dawn,
       uLamp: { value: this.positions },
       uLampColor: { value: this.colors },
     };
@@ -54,7 +56,7 @@ export class Atmosphere {
       new THREE.ShaderMaterial({
         uniforms: { ...shared, uHeight: { value: 1080 } },
         vertexShader: /* glsl */ `
-          attribute vec4 aSeed; varying vec3 vColor; uniform vec2 uCenter; uniform float uTime; uniform float uHeight; uniform float uHeat; uniform float uSpores; ${lit}
+          attribute vec4 aSeed; varying vec3 vColor; uniform vec2 uCenter; uniform float uTime; uniform float uHeight; uniform float uHeat; uniform float uSpores; uniform float uDawn; ${lit}
           void main(){
             float t=uTime*(.35+aSeed.w*.5);
             vec3 p=vec3(aSeed.x*28.-14.,aSeed.y*4.2,aSeed.z*18.-9.);
@@ -69,7 +71,7 @@ export class Atmosphere {
             /* The same few specks surround the camera wherever it goes. */
             p.x=mod(p.x-uCenter.x+14.,28.)-14.+uCenter.x; p.z=mod(p.z-uCenter.y+9.,18.)-9.+uCenter.y;
             float twinkle=.55+.45*sin(uTime*(1.+aSeed.x*2.)+aSeed.z*40.);
-            vColor=(lampLight(p)*1.5+vec3(.012,.016,.026))*mix(twinkle,.8,uHeat*.6)*(.4+aSeed.w);
+            vColor=(lampLight(p)*1.5+vec3(.012,.016,.026)+vec3(.2,.12,.05)*uDawn)*mix(twinkle,.8,uHeat*.6)*(.4+aSeed.w);
             vColor=mix(vColor,vec3(2.6,.62,.07)*twinkle*smoothstep(4.3,2.6,p.y)*smoothstep(0.,.5,p.y),ember);
             vColor=mix(vColor,(aSeed.x>.8?vec3(1.7,.42,1.05):vec3(.34,1.5,.72))*pow(.5+.5*sin(uTime*(.7+aSeed.y)+aSeed.x*60.),3.)*1.3,fly);
             vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
@@ -95,12 +97,12 @@ export class Atmosphere {
           vertexShader:
             'varying vec3 vP; void main(){ vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }',
           fragmentShader: /* glsl */ `
-            varying vec3 vP; uniform float uTime; uniform float uLayer; uniform float uDensity; ${GLSL_NOISE} ${lit}
+            varying vec3 vP; uniform float uTime; uniform float uLayer; uniform float uDensity; uniform float uDawn; ${GLSL_NOISE} ${lit}
             void main(){
               vec2 p=vP.xz*.24+vec2(uTime*.018,uTime*.007)*(1.+uLayer)+uLayer*7.;
               float n=fbm(p+fbm(p*1.7+uTime*.01,64.,3.,2)*.5,64.,1.,4);
               float a=smoothstep(-.12-.12*(uDensity-1.),.5,n)*uDensity;
-              vec3 c=lampLight(vP)*.5+vec3(.016,.021,.036);
+              vec3 c=lampLight(vP)*.5+vec3(.016,.021,.036)+vec3(.34,.24,.15)*uDawn*smoothstep(-10.,-6.5,vP.z);
               gl_FragColor=vec4(c*a*.2,1.);
             }`,
           blending: THREE.AdditiveBlending,
@@ -142,6 +144,11 @@ export class Atmosphere {
   /** Dust turns into ash and embers. */
   setHeat(hot: boolean): void {
     this.heat.value = hot ? 1 : 0;
+  }
+
+  /** 1: the mist over the meadows and the specks in the air have caught the sun. */
+  setDawn(amount: number): void {
+    this.dawn.value = amount;
   }
 
   /** Some of the dust begins to glow and to wander. */
