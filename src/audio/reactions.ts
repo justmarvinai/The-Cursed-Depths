@@ -2,6 +2,8 @@ import { isBoss } from '../content/bosses.ts';
 import { ENEMIES, type EnemyKind, isWild } from '../content/enemies.ts';
 import type { Rarity } from '../content/items/types.ts';
 import type { VillagerId } from '../content/map.ts';
+import type { EchoJob } from '../content/unquietOne.ts';
+import { clamp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import type { SoundName } from './sounds.ts';
@@ -131,6 +133,41 @@ const WARNING: Readonly<Record<string, SoundName>> = {
   rootSeeds: 'warnAncientSeeds',
   mire: 'warnAncientMire',
   rootCry: 'warnAncientCry',
+  handGrab: 'warnHandGrab',
+  mirrorCut: 'warnMirrorCut',
+  mirrorBack: 'warnMirrorBack',
+  mirrorLeap: 'warnMirrorLeap',
+  mirrorEnd: 'warnMirrorEnd',
+  shadeStep: 'warnShadeStep',
+  shadeRise: 'warnShadeRise',
+  shardVolley: 'warnShardVolley',
+  shardBloom: 'warnShardBloom',
+  graveSweep: 'warnGraveSweep',
+  gravePierce: 'warnGravePierce',
+  riposte: 'warnRiposte',
+  bond: 'warnBond',
+  wail: 'warnWail',
+  bodyCut: 'warnBodyCut',
+  bodyCutAgain: 'warnBodyCutAgain',
+  bodyCutLast: 'warnBodyCutLast',
+  bodyCleave: 'warnBodyCleave',
+  bodyPass: 'warnBodyPass',
+  bodyPassAgain: 'warnBodyPassAgain',
+  bodyDodge: 'warnBodyDodge',
+  bodySplinters: 'warnBodySplinters',
+  spiritEcho: 'warnSpiritEcho',
+  spiritEchoAgain: 'warnSpiritEchoAgain',
+  spiritVolley: 'warnSpiritVolley',
+  spiritWell: 'warnSpiritWell',
+  darkClaw: 'warnDarkClaw',
+  darkClawAgain: 'warnDarkClawAgain',
+  darkReap: 'warnDarkReap',
+  darkSink: 'warnDarkSink',
+  darkRise: 'warnDarkRise',
+  darkWisps: 'warnDarkWisps',
+  darkSnuff: 'warnDarkSnuff',
+  darkTear: 'warnDarkTear',
+  spiritCry: 'warnSpiritCry',
 };
 const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   leap: ['leap'],
@@ -233,9 +270,50 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   rootSeeds: ['seedsThrown', { pitch: 0.75, gain: 1.3 }],
   mire: ['rootStamp', { pitch: 0.6, gain: 1.1 }],
   rootCry: ['ancientCries'],
+  handGrab: ['handSnaps'],
+  mirrorCut: ['mirrorSlash'],
+  mirrorBack: ['mirrorSlash', { pitch: 1.12 }],
+  mirrorLeap: ['mirrorSlash', { pitch: 0.8, gain: 1.2 }],
+  mirrorEnd: ['mirrorSlash', { pitch: 0.7, gain: 1.35 }],
+  shadeStep: ['shadeSlides'],
+  shadeRise: ['shadeBites'],
+  shardBloom: ['shardRing'],
+  graveSweep: ['graveBlade'],
+  gravePierce: ['graveThrust'],
+  riposte: ['graveThrust', { pitch: 1.15, gain: 0.9 }],
+  wail: ['wailBlast'],
+  bodyCut: ['mirrorSlash', { pitch: 0.92, gain: 1.15 }],
+  bodyCutAgain: ['mirrorSlash', { gain: 1.15 }],
+  bodyCutLast: ['mirrorSlash', { pitch: 0.78, gain: 1.35 }],
+  bodyCleave: ['graveBlade', { pitch: 1.12 }],
+  bodyPass: ['bodyPasses'],
+  bodyPassAgain: ['bodyPasses', { pitch: 1.1 }],
+  spiritEcho: ['spiritCalls'],
+  spiritEchoAgain: ['spiritCalls', { pitch: 1.19 }],
+  spiritWell: ['spiritSmites'],
+  darkClaw: ['darkClaws'],
+  darkClawAgain: ['darkClaws', { pitch: 1.12 }],
+  darkReap: ['darkReaps'],
+  darkSink: ['shadeSinks', { pitch: 0.8, gain: 1.4 }],
+  darkRise: ['darkRises'],
+  darkSnuff: ['windSnuffs'],
+  spiritCry: ['spiritCries'],
 };
 /** The voices of these belong to what they set free. */
-const SILENT: ReadonlySet<string> = new Set(['blowUp', 'swell', 'colossusNova', 'rootGrasp', 'rootGrip']);
+const SILENT: ReadonlySet<string> = new Set([
+  'blowUp',
+  'swell',
+  'colossusNova',
+  'rootGrasp',
+  'rootGrip',
+  'shardVolley',
+  'bond',
+  'bodyDodge',
+  'bodySplinters',
+  'spiritVolley',
+  'darkWisps',
+  'darkTear',
+]);
 type BossEvent = Extract<SimEvent, { type: 'boss' }>['event'];
 const BOSS_CUE: Readonly<Record<string, Readonly<Record<BossEvent, SoundName>>>> = {
   foreman: { start: 'bossStart', phase: 'bossPhase', cart: 'cartHit', won: 'bossFalls' },
@@ -247,6 +325,7 @@ const BOSS_CUE: Readonly<Record<string, Readonly<Record<BossEvent, SoundName>>>>
     won: 'colossusFalls',
   },
   ancientRoot: { start: 'ancientWakes', phase: 'ancientCries', cart: 'heartOpens', won: 'ancientFalls' },
+  unquietOne: { start: 'unquietStart', phase: 'unquietPhase', cart: 'spiritOpens', won: 'unquietFalls' },
 };
 const DROP: Readonly<Record<Rarity, SoundName>> = {
   common: 'dropCommon',
@@ -265,6 +344,7 @@ const SMALL: ReadonlySet<EnemyKind> = new Set([
   'frostSpider',
   'magmaTick',
   'thornling',
+  'graveHand',
 ]);
 /** How deep somebody is when they climb out of the ground, and when they call. */
 const DEPTH: Readonly<Partial<Record<EnemyKind, number>>> = {
@@ -274,6 +354,9 @@ const DEPTH: Readonly<Partial<Record<EnemyKind, number>>> = {
   lavaGolem: 0.55,
   rootwalker: 0.7,
   hornedBeetle: 0.6,
+  tombGuardian: 0.6,
+  shade: 1.4,
+  graveSinger: 1.2,
 };
 const VOICE: Readonly<Partial<Record<EnemyKind, number>>> = {
   guard: 0.65,
@@ -292,10 +375,25 @@ const VOICE: Readonly<Partial<Record<EnemyKind, number>>> = {
   bladeMantis: 1.7,
   hornedBeetle: 0.55,
   sporeMother: 1.25,
+  delver: 0.92,
+  shade: 1.7,
+  shardCaster: 1.35,
+  tombGuardian: 0.48,
+  graveSinger: 1.5,
+};
+/** What the hero hears when one of the four comes back for a blow, and how deep. */
+const ECHOES: Readonly<Record<EchoJob, readonly [SoundName, number]>> = {
+  foreman: ['bossSlam', 0.94],
+  warden: ['spearLunge', 0.92],
+  hand: ['handFalls', 0.94],
+  root: ['clubFalls', 0.94],
 };
 
 /** How deep somebody's breath sounds before they speak. */
 const MOUTH: Readonly<Record<VillagerId, number>> = { odo: 0.72, karin: 1, lene: 1.45 };
+
+/** The four seals: a chord in D major that opens from below. */
+const SEAL_TONES = [0.749, 1, 1.26, 1.498] as const;
 
 /** Decides which sound belongs to what just happened. */
 export function react(out: Player, e: SimEvent, world: World): void {
@@ -383,7 +481,8 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
 
     case 'dash':
-      out.play('dash', { x: e.x });
+      // With the Hollow Mantle nobody dashes, see heroBlink.
+      if (!e.hollow) out.play('dash', { x: e.x });
       break;
     case 'dodge':
       out.play('dodge', { x: e.x });
@@ -418,6 +517,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
         out.push(0.6, 0.8);
       }
       if (e.kind === 'bat' || e.kind === 'frostWraith') out.play('swoop', { x: e.x, pitch: 0.8 });
+      else if (e.kind === 'shade') out.play('wispFlies', { x: e.x, pitch: 0.8 });
       else if (SMALL.has(e.kind)) out.play('digSmall', { x: e.x });
       else out.play('dig', { x: e.x, pitch: DEPTH[e.kind] ?? 1 });
       if (ENEMIES[e.kind].hot) out.play('fireLives', { x: e.x, gain: 0.8 });
@@ -475,6 +575,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       if (e.kind === 'flameColossus' || e.kind === 'ancientRoot' || e.kind === 'rootNode') break;
       if (e.kind === 'foreman') out.play('bossDazed', { x: e.x });
       else if (e.kind === 'frostWarden') out.play('wardenDazed', { x: e.x });
+      else if (e.kind === 'unquietOne') out.play('spiritDazed', { x: e.x });
       else if (!SMALL.has(e.kind) && e.kind !== 'bat')
         out.play('stagger', { x: e.x, pitch: DEPTH[e.kind] ?? 1 });
       break;
@@ -574,11 +675,19 @@ export function react(out: Player, e: SimEvent, world: World): void {
         out.play('petalCut', { x: e.x, gain: e.broken ? 1.2 : 0.8, pitch: e.broken ? 1.1 : 0.9 });
         break;
       }
+      if (e.dark) {
+        out.play('shardEnds', { x: e.x, gain: e.broken ? 1.3 : 0.7, pitch: e.broken ? 1.12 : 0.95 });
+        break;
+      }
       out.play(e.fire ? 'fireballEnds' : 'icicleBreak', {
         x: e.x,
         gain: e.broken ? 1.3 : 0.8,
         pitch: e.broken ? 1.15 : 1,
       });
+      break;
+    case 'shot':
+      // Fire and ice are heard once for all of them. Splinters of the void leave one after the other.
+      if (e.dark) out.play('shardsFly', { x: e.x });
       break;
     case 'webLands':
       out.play('webLands', { x: e.x });
@@ -796,9 +905,111 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'flower':
       if (e.phase === 'grow') out.play('flowerGrows', { x: e.x });
       break;
+    case 'secondBlade':
+      out.play('secondBlade', { x: e.x });
+      break;
+    case 'heroBlink':
+      out.play('heroBlink', { x: e.tx });
+      break;
+    case 'shadowBlow':
+      out.play(e.phase === 'stand' ? 'shadowStands' : 'shadowStrikes', { x: e.x });
+      break;
+    case 'ally':
+      out.play(e.phase === 'rise' ? 'minersRise' : e.phase === 'sink' ? 'minersRest' : 'minerStrikes', {
+        x: e.x,
+      });
+      break;
+    case 'grace':
+      out.play('graceFlares', { x: e.x });
+      out.push(0.85, 1.4);
+      break;
+    case 'pickGrows':
+      out.play('pickGrows', { x: e.x });
+      break;
     case 'tipped':
       out.play('beetleTips', { x: e.x });
       out.push(0.35, 0.3);
+      break;
+
+    case 'heroFalls':
+      out.play('heroPlunges', { x: e.x });
+      out.push(0.85, 0.9);
+      break;
+    case 'heroReturns':
+      out.play('heroReturns', { x: e.x });
+      break;
+    case 'plunge':
+      out.play('plunge', { x: e.x, pitch: SMALL.has(e.kind) ? 1.5 : (VOICE[e.kind] ?? 1) });
+      break;
+    case 'rift':
+      out.play(e.phase === 'warn' ? 'riftWarn' : e.phase === 'open' ? 'riftOpen' : 'riftShut', { x: e.x });
+      break;
+    case 'well':
+      out.play(e.phase === 'warn' ? 'wellWarn' : e.phase === 'pull' ? 'wellPull' : 'wellBurst', { x: e.x });
+      if (e.phase === 'burst') out.push(0.4, 0.4);
+      break;
+    case 'candle':
+      out.play(e.lit ? 'candleLit' : 'candleOut', { x: e.x });
+      break;
+    case 'wisp':
+      out.play('wispFlies', { x: e.x });
+      break;
+    case 'wispEnd':
+      // One that hits is heard as the shadow it leaves.
+      if (e.how !== 'hit') out.play(e.how === 'cut' ? 'wispCut' : 'wispFades', { x: e.x });
+      break;
+    case 'heroMarked':
+      out.play('dreadMarks', { x: e.x });
+      break;
+    case 'dreadBurst':
+      out.play('dreadBurst', { x: e.x });
+      out.push(0.6, 0.4);
+      break;
+    case 'heroUnmarked':
+      out.play('dreadFades', { x: e.x });
+      break;
+    case 'sink':
+      out.play('shadeSinks', { x: e.x, pitch: e.down ? 1 : 1.25 });
+      break;
+    case 'bond':
+      out.play(e.up ? 'bondTies' : 'bondBreaks', { x: e.x });
+      break;
+    case 'parry':
+      out.play('parry', { x: e.x });
+      out.push(0.35, 0.25);
+      break;
+    case 'husk':
+      out.play('huskFalls', { x: e.x });
+      out.push(0.9, 2);
+      break;
+    case 'echo': {
+      const [blow, pitch] = ECHOES[e.job];
+      if (e.phase === 'aim') out.play('echoComes', { x: e.x, pitch: 0.8 + pitch * 0.2 });
+      else {
+        out.play(blow, { x: e.x, pitch });
+        out.play('echoBlow', { x: e.x });
+      }
+      break;
+    }
+    case 'echoGone':
+      out.play('echoShatters', { x: e.x, pitch: 0.9 + (3 - e.left) * 0.06 });
+      out.push(0.6, 0.9);
+      break;
+    case 'ritual':
+      if (e.phase === 'begin') {
+        out.play('ritualBegins');
+        out.push(0.7, 1.5);
+      } else if (e.phase === 'touch') out.play('sealTouched', { x: e.x });
+      else if (e.phase === 'broken') out.play('sealLost', { x: e.x });
+      else {
+        // Every seal is a tone of the same chord. The last one closes it.
+        out.play('sealSet', { x: e.x, pitch: SEAL_TONES[clamp(3 - e.left, 0, 3)] });
+        out.push(0.7, 1.2);
+      }
+      break;
+    case 'peace':
+      out.play('peaceComes', { delay: 0.6 });
+      out.push(0.95, 5);
       break;
 
     case 'notice':

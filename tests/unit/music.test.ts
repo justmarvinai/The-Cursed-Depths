@@ -76,8 +76,8 @@ describe('the instruments', () => {
       const { notes, variants } = instrument(name);
       seconds += (makeNote(name, note, variant).length / RATE) * notes.length * variants;
     }
-    // About 35 MB. Four layers and four bosses share these notes.
-    expect(seconds).toBeLessThan(190);
+    // About 35 MB. Five layers, five bosses and the ending share these notes.
+    expect(seconds).toBeLessThan(200);
   });
 });
 

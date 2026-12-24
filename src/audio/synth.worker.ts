@@ -7,6 +7,8 @@ import { makeHall, makeNote } from './music/instruments.ts';
 import { allNotes, noteKey } from './music/notes.ts';
 import { makeCave, makeSound, SOUNDS, type SoundName } from './sounds.ts';
 import { BEDS, type Bed } from './surroundings.ts';
+import { TOMB_SOUNDS } from './tombSounds.ts';
+import { UNQUIET_SOUNDS } from './unquietSounds.ts';
 import { WARDEN_SOUNDS } from './wardenSounds.ts';
 
 type Data = Float32Array<ArrayBuffer>;
@@ -52,8 +54,10 @@ const DEEP = [
   ...Object.keys(COLOSSUS_SOUNDS),
   ...Object.keys(JUNGLE_SOUNDS),
   ...Object.keys(ANCIENT_SOUNDS),
+  ...Object.keys(TOMB_SOUNDS),
+  ...Object.keys(UNQUIET_SOUNDS),
 ];
-const DEEP_BEDS: readonly Bed[] = ['frost', 'crystals', 'lava', 'forge', 'jungle', 'bog'];
+const DEEP_BEDS: readonly Bed[] = ['frost', 'crystals', 'lava', 'forge', 'jungle', 'bog', 'tomb', 'abyss'];
 
 self.onmessage = (e: MessageEvent<SynthPart>): void => {
   if (e.data !== 'music') {

@@ -25,6 +25,8 @@ import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
 import { MINE_SOUNDS } from './mineSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
+import { TOMB_SOUNDS } from './tombSounds.ts';
+import { UNQUIET_SOUNDS } from './unquietSounds.ts';
 import { VILLAGE_SOUNDS } from './villageSounds.ts';
 import { WARDEN_SOUNDS } from './wardenSounds.ts';
 import { WORLD_SOUNDS } from './worldSounds.ts';
@@ -41,6 +43,8 @@ export const SOUNDS = {
   ...COLOSSUS_SOUNDS,
   ...JUNGLE_SOUNDS,
   ...ANCIENT_SOUNDS,
+  ...TOMB_SOUNDS,
+  ...UNQUIET_SOUNDS,
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,
   ...VILLAGE_SOUNDS,

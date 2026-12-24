@@ -1,4 +1,5 @@
 import type { BossKind } from '../../content/enemies.ts';
+import { UnquietOne } from '../../sim/entities/unquietOne.ts';
 import type { World } from '../../sim/world.ts';
 import type { Cue } from './player.ts';
 
@@ -10,6 +11,8 @@ const CALM_AFTER = 3;
 const AWE = 11;
 
 export const TITLE: Cue = { track: 'title', levels: { bed: 1, melody: 1, choir: 1 }, fade: 2.5 };
+/** The end of the story, and the names of those who made it. */
+export const DAWN: Cue = { track: 'dawn', levels: { melody: 1, bed: 1 }, fade: 1 };
 export const VILLAGE: Cue = { track: 'title', levels: { bed: 0.8, choir: 0.45 }, fade: 2.5 };
 /** Every layer has its own music, for walking and for fighting. */
 export const LAYERS: readonly { calm: Cue; combat: Cue }[] = [
@@ -28,6 +31,10 @@ export const LAYERS: readonly { calm: Cue; combat: Cue }[] = [
   {
     calm: { track: 'jungle', levels: { calm: 1 }, fade: 3 },
     combat: { track: 'jungle', levels: { calm: 0.6, combat: 1 }, fade: 3 },
+  },
+  {
+    calm: { track: 'tomb', levels: { calm: 1 }, fade: 3 },
+    combat: { track: 'tomb', levels: { calm: 0.6, combat: 1 }, fade: 3 },
   },
 ];
 const FOREMAN: readonly Cue[] = [
@@ -50,11 +57,17 @@ const ANCIENT: readonly Cue[] = [
   { track: 'ancient', levels: { first: 0.95, second: 1 }, fade: 1 },
   { track: 'ancient', levels: { first: 1, second: 0.95, third: 1.2 }, fade: 1 },
 ];
-/** The last layer belongs to the seals. */
 const UNQUIET: readonly Cue[] = [
-  { track: 'title', levels: { bed: 0.9 }, fade: 1 },
-  { track: 'title', levels: { bed: 0.7, melody: 1 }, fade: 1 },
-  { track: 'title', levels: { choir: 1.1 }, fade: 1.6 },
+  { track: 'unquiet', levels: { first: 0.95 }, fade: 1 },
+  { track: 'unquiet', levels: { first: 0.75, second: 1 }, fade: 1 },
+  { track: 'unquiet', levels: { first: 0.5, third: 1.1 }, fade: 1 },
+];
+/** Every seal gives the melody back one of its voices. The first is played while all four are still open. */
+export const SEALS: readonly Cue[] = [
+  { track: 'seals', levels: { bed: 1 }, fade: 1.6 },
+  { track: 'seals', levels: { bed: 1, first: 1 }, fade: 1.6 },
+  { track: 'seals', levels: { bed: 0.9, first: 1, second: 1 }, fade: 1.6 },
+  { track: 'seals', levels: { bed: 0.8, first: 1, second: 1, third: 1 }, fade: 1.6 },
 ];
 /** What plays in each phase of a boss. */
 export const BOSS: Readonly<Record<BossKind, readonly Cue[]>> = {
@@ -78,7 +91,7 @@ export class Conductor {
       this.boss = false;
       return TITLE;
     }
-    if (stage === 'ending') return TITLE;
+    if (stage === 'ending') return DAWN;
     if (stage === 'death') return SILENCE;
     const { realm, prologue } = world;
     if (prologue) return prologue.inside > 0 ? SILENCE : VILLAGE;
@@ -86,6 +99,8 @@ export class Conductor {
     const boss = realm?.bosses.find((b) => b.active);
     if (boss) {
       this.boss = true;
+      const { body } = boss;
+      if (body instanceof UnquietOne && body.ritual) return SEALS[Math.min(3, body.set)];
       return BOSS[boss.spot.kind][boss.body?.phase ?? 0];
     }
     if (this.boss) {
