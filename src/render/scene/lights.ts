@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { GameMap, Mood } from '../../content/map.ts';
 import type { RoomLight } from '../../content/rooms/types.ts';
-import { clamp, damp } from '../../shared/math.ts';
+import { clamp, damp, smoothstep } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { Quality } from '../quality.ts';
@@ -102,6 +102,22 @@ export const PLAIN_MOOD: Mood = { sky: 0x5f74ad, ground: 0x2a1c14, light: 1, mis
 /** Half of the area that the light from above covers. */
 const SUN = { w: 15, d: 11 } as const;
 const SUN_FROM = new THREE.Vector3(-6, 17, 6.5);
+/** The one morning in this game. The sun comes up behind the houses, low and warm, and climbs a little. */
+const MORNING = {
+  /** Share of the dawn in which the moon goes. After that the sun is there. */
+  moon: 0.3,
+  sun: new THREE.Color(1, 0.63, 0.3),
+  power: 8.8,
+  low: new THREE.Vector3(16.4, 7.6, 5.6),
+  // Not too low, or the firs would keep the whole village in their shadow.
+  high: new THREE.Vector3(13.2, 12.2, 6),
+  sky: new THREE.Color(0xccd0ea),
+  ground: new THREE.Color(0x8c7454),
+  light: 2.9,
+  /** What is left of the lamps in daylight. */
+  lamps: 0.16,
+} as const;
+const MOON = new THREE.Color(0x8fa8e6);
 
 /**
  * All lights of the world. Their number never changes: adding or removing one would force the graphics card
@@ -118,10 +134,13 @@ export class WorldLights {
   private readonly spots: SpotSlot[] = [];
   private readonly effects: EffectLight[] = [];
   private readonly sky = new THREE.HemisphereLight(PLAIN_MOOD.sky, PLAIN_MOOD.ground, 0.85);
-  private readonly sun = new THREE.DirectionalLight(0x8fa8e6, 0.95);
+  private readonly sun = new THREE.DirectionalLight(MOON, 0.95);
   private readonly sunX = new THREE.Vector3();
   private readonly sunY = new THREE.Vector3();
-  private readonly sunZ = SUN_FROM.clone().normalize();
+  private readonly sunZ = new THREE.Vector3();
+  private readonly sunFrom = SUN_FROM.clone();
+  /** 0 is the light of every day down here, 1 is a morning. */
+  private dawn = 0;
   private readonly texel: number;
   private readonly skyGoal = new THREE.Color(PLAIN_MOOD.sky);
   private readonly groundGoal = new THREE.Color(PLAIN_MOOD.ground);
@@ -151,9 +170,7 @@ export class WorldLights {
     sun.shadow.normalBias = 0.035;
     sun.shadow.radius = 3;
     this.texel = (SUN.w * 2) / quality.sunShadow;
-    // The same axes that the shadow camera uses.
-    this.sunX.set(0, 1, 0).cross(this.sunZ).normalize();
-    this.sunY.copy(this.sunZ).cross(this.sunX);
+    this.turnSun(SUN_FROM);
     this.group.add(this.sky, sun, sun.target);
 
     for (let i = 0; i < quality.shadowLamps; i++) {
@@ -184,6 +201,43 @@ export class WorldLights {
       this.group.add(light);
       this.effects.push({ light, left: 0, time: 1, power: 0 });
     }
+  }
+
+  /** The same axes that the shadow camera uses. */
+  private turnSun(from: THREE.Vector3): void {
+    this.sunFrom.copy(from);
+    this.sunZ.copy(from).normalize();
+    this.sunX.set(0, 1, 0).cross(this.sunZ).normalize();
+    this.sunY.copy(this.sunZ).cross(this.sunX);
+  }
+
+  /** From night to morning. The light from above changes its place while there is almost none of it. */
+  setDawn(dawn: number): void {
+    if (dawn === this.dawn) return;
+    this.dawn = dawn;
+    const up = smoothstep(MORNING.moon, 1, dawn);
+    if (dawn <= MORNING.moon) {
+      this.turnSun(SUN_FROM);
+      this.sun.color.copy(MOON);
+      return;
+    }
+    this.turnSun(this.sunny.lerpVectors(MORNING.low, MORNING.high, up));
+    this.sun.color.copy(MORNING.sun);
+  }
+
+  private readonly sunny = new THREE.Vector3();
+  private readonly quiet = { x: 0, z: 0, radius: 0 };
+
+  /** The curse has gone out in this circle, and with it every lamp that it kept burning. */
+  setCalm(x: number, z: number, radius: number): void {
+    Object.assign(this.quiet, { x, z, radius });
+  }
+
+  /** How much is left of a lamp. */
+  private left({ kind, position }: LightSource): number {
+    const { x, z, radius } = this.quiet;
+    if (radius <= 0 || (kind !== 'crystal' && kind !== 'soul')) return 1;
+    return 1 - 0.88 * smoothstep(0, 2.4, radius - Math.hypot(position.x - x, position.z - z));
   }
 
   /** Learns where the lamps of a map hang. Campfires come last, in the order of the camps. */
@@ -282,7 +336,7 @@ export class WorldLights {
       .multiplyScalar(u)
       .addScaledVector(this.sunY, v)
       .addScaledVector(this.sunZ, w);
-    this.sun.position.copy(target.position).add(SUN_FROM);
+    this.sun.position.copy(target.position).add(this.sunFrom);
     if (!jump) return;
     // Lamps of the old surroundings let go at once instead of fading out.
     for (const s of [...this.points, ...this.spots]) s.source = null;
@@ -366,6 +420,17 @@ export class WorldLights {
     this.lightNow += (this.lightGoal - this.lightNow) * k;
     this.sky.intensity = 0.85 * this.lightNow;
     this.sun.intensity = 0.95 * this.lightNow;
+    const { dawn } = this;
+    if (dawn > 0) {
+      this.sky.color.copy(this.skyGoal).lerp(MORNING.sky, dawn);
+      this.sky.groundColor.copy(this.groundGoal).lerp(MORNING.ground, dawn);
+      this.sky.intensity = 0.85 * (this.lightNow + (MORNING.light - this.lightNow) * dawn);
+      this.sun.intensity =
+        dawn <= MORNING.moon
+          ? 0.95 * this.lightNow * (1 - smoothstep(0, MORNING.moon, dawn))
+          : MORNING.power * smoothstep(MORNING.moon, 1, dawn);
+    }
+    const lamps = 1 - (1 - MORNING.lamps) * dawn;
 
     // The lamps take turns: each frame redraws the shadows of only one of them.
     if (this.spots.length > 0) this.spots[this.turn % this.spots.length].light.shadow.needsUpdate = true;
@@ -385,12 +450,13 @@ export class WorldLights {
           : 0.93 +
             noise3(time * 3.1, s.seed, 0) * (kind === 'fire' ? 0.3 : 0.16) +
             noise3(time * 11, s.seed, 4) * (kind === 'fire' ? 0.16 : 0.09);
+      s.flicker *= this.left(source);
       const spot = this.spots.find((o) => o.source === source);
       const shared = spot?.fade ?? 0;
       const p = POWER[kind];
       s.light.distance = p.far + (p.near - p.far) * shared;
-      s.light.intensity = (p.alone + (p.withSpot - p.alone) * shared) * strength * s.flicker * s.fade;
-      if (spot) spot.light.intensity = 36 * strength * s.flicker * spot.fade;
+      s.light.intensity = (p.alone + (p.withSpot - p.alone) * shared) * strength * s.flicker * s.fade * lamps;
+      if (spot) spot.light.intensity = 36 * strength * s.flicker * spot.fade * lamps;
     }
     for (const s of this.spots) if (!s.source || s.fade <= 0) s.light.intensity = 0;
     for (const e of this.effects) {

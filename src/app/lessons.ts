@@ -151,6 +151,7 @@ export class Lessons {
         break;
       case 'ritual':
         if (e.phase === 'begin') this.show('seals');
+        if (e.phase === 'set') this.learn('seals');
         break;
       case 'tossLands':
         if (e.seed) this.show('seeds');

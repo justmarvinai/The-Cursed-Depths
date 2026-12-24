@@ -434,6 +434,16 @@ export const TEXT = {
       }
     >
   >,
+  /** The ritual, by the number of seals that are still missing. */
+  ritual: {
+    set: [
+      'The last seal lies.',
+      'The third seal lies. It asks who will be there when it sleeps.',
+      'The second seal lies. The shadows get up more slowly.',
+      'The first seal lies. Something very old begins to yawn.',
+    ],
+    broken: 'The sign has gone out. Stand on it again, and do not get hit.',
+  },
   graveSeals: {
     foreman: {
       name: 'First Grave Seal',
@@ -497,16 +507,6 @@ export const TEXT = {
     keepsakes: (n: number, all: number): string => `Keepsakes ${n} / ${all}`,
     chests: (n: number, all: number): string => `Chests ${n} / ${all}`,
     champions: (n: number, all: number): string => `Champions ${n} / ${all}`,
-  },
-  ending: {
-    title: 'The Way Down',
-    lines: [
-      'Behind you the leaves come down, all of them at once, without a sound. You hold the fourth seal, and you think of the fifth mould, the one that nobody ever filled.',
-      'The roots have let go of the last door. The stairs behind it are older than the mine, older than the mountain. Nothing grows on them. Somewhere below, something breathes in, and it does not breathe out again.',
-    ],
-    explore: 'Stay in the jungle',
-    more: 'The last layer opens in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
-    charLevel: 'Level',
   },
   records: {
     title: 'Records',

@@ -44,6 +44,8 @@ export interface WorldSummary {
   hard: boolean;
 }
 
+export type Summary = PracticeSummary | WorldSummary;
+
 export interface Hud {
   health: number;
   maxHealth: number;
@@ -127,7 +129,9 @@ interface UiState {
   changes: number;
   /** The last pieces that were picked up, the newest at the end. */
   finds: readonly Find[];
-  summary: PracticeSummary | WorldSummary | null;
+  summary: Summary | null;
+  /** At the end of the story: the names move past. */
+  roll: boolean;
   settings: Settings;
   records: Records;
   settingsOpen: boolean;
@@ -176,6 +180,7 @@ export const useUi = create<UiState>()((set, get) => ({
   changes: 0,
   finds: [],
   summary: null,
+  roll: false,
   settings: loadSettings(storage),
   records: loadRecords(storage),
   settingsOpen: false,

@@ -5,6 +5,13 @@ import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 
+/** What the village knows about those who came before this hero. */
+export function fame(games: number, bosses: Readonly<Record<string, unknown>>): Fame {
+  if ('unquietOne' in bosses) return 'over';
+  if (Object.keys(bosses).length > 0) return 'won';
+  return games > 1 ? 'again' : 'first';
+}
+
 /** What somebody in the village says. The first line depends on what they have already seen. */
 export function speech(who: VillagerId, line: number, fame: Fame): { text: string; more: boolean } {
   const own = VILLAGE_TEXT.talk[who];
@@ -14,7 +21,8 @@ export function speech(who: VillagerId, line: number, fame: Fame): { text: strin
 }
 
 /** What the game has to do after an event, beyond showing a message. */
-export type Consequence = 'camp' | 'trader' | 'found' | 'ending' | 'save' | 'victory' | 'triumph' | null;
+export type Consequence =
+  'camp' | 'trader' | 'found' | 'descend' | 'save' | 'victory' | 'triumph' | 'peace' | null;
 
 /** Turns what happens in the open world into words for the player. */
 export function tell(e: SimEvent, world: World): Consequence {
@@ -82,11 +90,20 @@ export function tell(e: SimEvent, world: World): Consequence {
       hint(e.open ? text.open : text.pillar);
       return null;
     }
+    case 'echoGone':
+      if (e.left > 0) hint(TEXT.bosses.unquietOne.pillar);
+      return null;
+    case 'ritual':
+      if (e.phase === 'set') hint(TEXT.ritual.set[e.left] ?? '');
+      else if (e.phase === 'broken') hint(TEXT.ritual.broken);
+      return null;
     case 'graveSeal':
       useUi.getState().set({ found: { id: e.boss, count: 1, all: 4 } });
       return 'found';
     case 'descend':
-      return 'ending';
+      return 'descend';
+    case 'peace':
+      return 'peace';
     case 'upgrade': {
       const { set, changes } = useUi.getState();
       set({ changes: changes + 1 });

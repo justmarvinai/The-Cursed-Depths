@@ -20,7 +20,7 @@ class GradeEffect extends Effect {
     super(
       'GradeEffect',
       /* glsl */ `
-      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost; uniform float uHeat;
+      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost; uniform float uHeat; uniform float uDawn;
       /* Hot air bends the light. It rises, and it is stronger far away than near the hero. */
       void mainUv(inout vec2 uv){
         if(uHeat>.001){
@@ -34,12 +34,12 @@ class GradeEffect extends Effect {
         vec3 c=inputColor.rgb;
         float l=dot(c,vec3(.2126,.7152,.0722));
         c=mix(vec3(l),c,1.08-uLow*.35);
-        c+=vec3(-.006,-.001,.017)*(1.-smoothstep(0.,.35,l));
+        c+=vec3(-.006,-.001,.017)*(1.-smoothstep(0.,.35,l))*(1.-uDawn);
         c*=mix(vec3(1.),vec3(1.035,1.,.95),smoothstep(.25,.9,l));
         c=mix(c,c*c*(3.-2.*c),.22);
         c=mix(c,vec3(l)*vec3(1.12,1.02,.72)+vec3(.012,.008,0.),uSlow*.62);
         vec2 q=(uv-.5)*vec2(1.,.92); float d=dot(q,q);
-        c*=1.-smoothstep(.1,.52,d)*.72;
+        c*=1.-smoothstep(.1,.52,d)*(.72-.4*uDawn);
         float edge=smoothstep(.07,.42,d);
         float beat=.75+.25*sin(uTime*6.5);
         c=mix(c,vec3(.42,.012,.01),clamp(edge*(uHurt*.7+uLow*.42*beat),0.,.85));
@@ -67,6 +67,7 @@ class GradeEffect extends Effect {
           ['uSlow', new THREE.Uniform(0)],
           ['uFrost', new THREE.Uniform(0)],
           ['uHeat', new THREE.Uniform(0)],
+          ['uDawn', new THREE.Uniform(0)],
         ]),
       },
     );
@@ -118,7 +119,10 @@ export class PostStack {
     this.composer.addPass(new EffectPass(camera, new SMAAEffect()));
   }
 
-  set(name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost' | 'uHeat', value: number): void {
+  set(
+    name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost' | 'uHeat' | 'uDawn',
+    value: number,
+  ): void {
     const u = this.grade.uniforms.get(name);
     if (u) u.value = value;
   }

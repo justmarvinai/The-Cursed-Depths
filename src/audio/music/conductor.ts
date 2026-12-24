@@ -3,7 +3,8 @@ import { UnquietOne } from '../../sim/entities/unquietOne.ts';
 import type { World } from '../../sim/world.ts';
 import type { Cue } from './player.ts';
 
-export type Stage = 'title' | 'play' | 'death' | 'ending';
+/** `farewell` is the end of the story before the music comes back. */
+export type Stage = 'title' | 'play' | 'death' | 'farewell' | 'ending';
 
 /** Seconds a fight has to be over before the music believes it. */
 const CALM_AFTER = 3;
@@ -92,7 +93,7 @@ export class Conductor {
       return TITLE;
     }
     if (stage === 'ending') return DAWN;
-    if (stage === 'death') return SILENCE;
+    if (stage === 'death' || stage === 'farewell') return SILENCE;
     const { realm, prologue } = world;
     if (prologue) return prologue.inside > 0 ? SILENCE : VILLAGE;
     this.awe = Math.max(0, this.awe - dt);

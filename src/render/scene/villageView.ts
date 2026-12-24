@@ -17,6 +17,7 @@ import { groundHeight } from './ground.ts';
 
 const RAD = Math.PI / 180;
 const FAR = 26;
+const GRAVITY = 12;
 
 interface Character {
   body: HumanProportions;
@@ -142,6 +143,8 @@ class Villager {
   private readonly pose: Pose = makePose({});
   private readonly cast: Character;
   private readonly seed: number;
+  /** Somebody they look at instead of the hero, for example a soul. */
+  gaze: { x: number; z: number } | null = null;
   private look = 0;
   private turn = 0;
   private near = 0;
@@ -161,17 +164,20 @@ class Villager {
     this.mesh.position.set(x, groundHeight(x, z), z);
     this.turn = turn * RAD;
     this.look = this.near = this.speaks = 0;
+    this.gaze = null;
   }
 
   update(world: World, talking: boolean, sits: boolean, time: number, dt: number): void {
     const { mesh, pose, cast, seed } = this;
-    const p = world.player;
+    const p = this.gaze ?? world.player;
     const dx = p.x - mesh.position.x;
     const dz = p.z - mesh.position.z;
-    const close = Math.hypot(dx, dz) < 4.2;
+    const close = this.gaze !== null || Math.hypot(dx, dz) < 4.2;
     const t = time + seed * 7;
     this.near += ((close ? 1 : 0) - this.near) * damp(2.2, dt);
     this.speaks += ((talking ? 1 : 0) - this.speaks) * damp(4, dt);
+    // Whoever they have waited for gets all of their attention.
+    if (this.gaze && !sits) this.turn += angleDelta(this.turn, Math.atan2(dx, dz)) * damp(1.3, dt);
     const away = angleDelta(this.turn, Math.atan2(dx, dz)) / RAD;
     // The body follows a listener a little, the head does the rest.
     const body = sits ? 0 : clamp(away, -65, 65) * this.near * 0.75;
@@ -262,6 +268,7 @@ export class VillageView {
   private place(story: Prologue): void {
     this.shown = story;
     const { data } = story;
+    this.moved.odo = this.moved.karin = this.moved.lene = false;
     for (const v of data.villagers) this.people[v.id].place(v.x, v.z, v.turn);
     const [x, z] = data.fire;
     this.embers.position.set(x, groundHeight(x, z), z);
@@ -274,7 +281,8 @@ export class VillageView {
     }
   }
 
-  update(world: World, dt: number): void {
+  /** `eye` is where the camera looks in a scene, when the hero is somewhere else. */
+  update(world: World, dt: number, eye: { x: number; z: number } | null = null): void {
     const story = world.prologue;
     this.group.visible = story !== null;
     if (!story) {
@@ -283,11 +291,11 @@ export class VillageView {
     }
     if (this.shown !== story) this.place(story);
     this.time += dt;
-    const p = world.player;
+    const p = eye ?? world.player;
     for (const v of story.data.villagers) {
       const who = this.people[v.id];
       who.mesh.visible = Math.hypot(v.x - p.x, v.z - p.z) < FAR || dt === 0;
-      who.update(world, story.speaker?.id === v.id, v.id === 'odo', this.time, dt);
+      who.update(world, story.speaker?.id === v.id || this.moved[v.id], v.id === 'odo', this.time, dt);
     }
     this.knock(story, dt);
     this.moveBoards(story, dt);
@@ -348,9 +356,40 @@ export class VillageView {
     }
   }
 
+  /** Who looks where in the last scene. Whoever talks is moved by what they see. */
+  watch(id: VillagerId, at: { x: number; z: number } | null, moved = false): void {
+    this.people[id].gaze = at;
+    this.moved[id] = moved;
+  }
+
+  private readonly moved: Record<VillagerId, boolean> = { odo: false, karin: false, lene: false };
+
+  /** Pushed out from inside: the upper ones fly, the lower ones roll to the side. */
+  private burst(f: Fall, x: number, z: number, t: number): void {
+    const side = f.x < 0 ? -1 : 1;
+    const vx = side * (1.5 + Math.abs(f.x) * 0.9) + f.spin.z * 0.12;
+    const vz = 2.1 + f.y * 1.1 + f.spin.y * 0.25;
+    const vy = 1.1 + f.y * 0.9;
+    const air = (vy + Math.sqrt(vy * vy + 2 * GRAVITY * Math.max(0, f.y))) / GRAVITY;
+    const flown = Math.min(t, air);
+    // On the ground they roll until they are tired.
+    const rolled = Math.max(0, 1 - Math.exp(-Math.max(0, t - air) * 2.6)) * 0.34;
+    const mx = x + f.x + vx * (flown + rolled);
+    const mz = z + f.z + vz * (flown + rolled);
+    const up = Math.max(0, f.y + vy * flown - 0.5 * GRAVITY * flown * flown);
+    f.mesh.position.set(mx, groundHeight(mx, mz) + up, mz);
+    const turned = flown + rolled * 1.4;
+    f.mesh.rotation.set(f.x + vz * turned * 1.7, f.z * 3, -vx * turned * 1.5);
+  }
+
   private fall(story: Prologue): void {
     const { x, z } = story.data.boards;
     for (const f of this.falls) {
+      if (story.freed >= 0) {
+        f.mesh.visible = true;
+        this.burst(f, x, z, story.freed);
+        continue;
+      }
       const t = story.inside - f.at;
       f.mesh.visible = t > 0;
       if (t <= 0) continue;

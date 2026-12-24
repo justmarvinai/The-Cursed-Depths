@@ -20,6 +20,7 @@ import {
   whiteNoise,
 } from './dsp.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
+import { HOME_SOUNDS } from './homeSounds.ts';
 import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
@@ -48,6 +49,7 @@ export const SOUNDS = {
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,
   ...VILLAGE_SOUNDS,
+  ...HOME_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

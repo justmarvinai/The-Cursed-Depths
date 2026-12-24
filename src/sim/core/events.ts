@@ -6,6 +6,7 @@ import type { Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
 import type { EchoJob } from '../../content/unquietOne.ts';
+import type { Cue } from '../../content/village/finale.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import type { SpearShape } from '../combat/spears.ts';
 
@@ -530,6 +531,8 @@ export type SimEvent =
   | { type: 'collapse'; x: number; z: number }
   /** Nothing but dust: time to go on inside the mine. */
   | { type: 'swallowed' }
+  // The end of the story
+  | { type: 'finale'; what: Cue['what']; x: number; z: number }
   // The run
   | { type: 'drop'; pickup: number; x: number; z: number }
   | { type: 'pickup'; pickup: number; x: number; z: number }

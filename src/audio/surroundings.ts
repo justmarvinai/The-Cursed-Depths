@@ -14,6 +14,7 @@ import {
   whiteNoise,
 } from './dsp.ts';
 import { crackle } from './fireParts.ts';
+import { morning } from './homeSounds.ts';
 import { BELL, GLASS, STEEL } from './parts.ts';
 import { makeAmbience, type SoundName } from './sounds.ts';
 import { backwards, bones, whispers } from './tombParts.ts';
@@ -321,6 +322,7 @@ export const BEDS = {
   bog,
   tomb,
   abyss,
+  morning,
 } as const;
 export type Bed = keyof typeof BEDS;
 
@@ -335,6 +337,7 @@ const MINE: Surroundings = { beds: { cave: 1 }, calls: ['farPick', 'farStones', 
 const PLACES: Readonly<Record<string, Surroundings>> = {
   title: { beds: { cave: 0.45, wind: 0.5 }, calls: [] },
   ashfold: { beds: { wind: 1 }, calls: ['owl', 'crickets', 'farCreak'] },
+  morning: { beds: { morning: 1, wind: 0.25 }, calls: ['dawnBird', 'dawnChatter', 'dawnBird'] },
   'powder-store': { beds: { cave: 0.9 }, calls: ['farCreak', 'farStones'] },
   'fallen-hall': { beds: { cave: 1 }, calls: ['farStones', 'farMoan'] },
   'drowned-quarters': { beds: { cave: 0.55, water: 1 }, calls: ['farMoan', 'farCreak'] },

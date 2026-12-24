@@ -1,3 +1,4 @@
+import { VILLAGE_TEXT } from '../content/text/village.ts';
 import { ARRIVAL, CUT, SHOTS } from '../content/village/opening.ts';
 import { clamp, lerp, smoothstep } from '../shared/math.ts';
 import type { PlayerInput } from '../sim/core/input.ts';
@@ -15,6 +16,10 @@ export class Opening {
   zoom = 1;
   tilt = 60;
   private leaving = false;
+
+  get line(): string {
+    return VILLAGE_TEXT.opening[this.shot] ?? '';
+  }
 
   /** Moves the scene. Returns true when a new picture begins. */
   step(world: World, dt: number): boolean {

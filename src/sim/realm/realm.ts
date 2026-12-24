@@ -465,6 +465,13 @@ export class Realm {
     }
   }
 
+  /** Nobody is here any more. Only for the pictures at the end of the story. */
+  forsake(): void {
+    for (const p of this.packs) p.members.length = 0;
+    this.ambushes.length = 0;
+    this.bosses.length = 0;
+  }
+
   /** The curse is over. It ends only once. */
   finish(world: World): void {
     if (this.finished) return;

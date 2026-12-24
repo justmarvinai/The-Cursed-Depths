@@ -14,7 +14,7 @@ const fragment = /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D inputBuffer; uniform highp sampler2D uDepth;
 uniform mat4 uBack; uniform float uOn; uniform float uTime; uniform vec2 uHero;
-uniform vec4 uNight; uniform float uNightOn;
+uniform vec4 uNight; uniform float uNightOn; uniform vec4 uCalm;
 uniform vec4 uClouds[${MOST.clouds}]; uniform vec4 uCandles[${MOST.candles}];
 float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -22,6 +22,18 @@ void main(){
   vec4 c=texture2D(inputBuffer,vUv);
   bvec3 good=bvec3(c.r>=0.&&c.r<1e4,c.g>=0.&&c.g<1e4,c.b>=0.&&c.b<1e4);
   if(!all(good)) c=vec4(0.,0.,0.,1.);
+  if(uOn>.001||uCalm.w>.001){
+    float depth=texture2D(uDepth,vUv).r;
+    vec4 w=uBack*vec4(vUv*2.-1.,depth*2.-1.,1.); vec3 p=w.xyz/w.w;
+    if(uCalm.w>.001){
+      /* Everything violet loses its colour and most of its light, from the middle outwards. At the edge it flares up once more. */
+      float far=distance(p.xz,uCalm.xy)+(n(p.xz*.8)-.5)*1.6-uCalm.z;
+      float violet=smoothstep(.12,.62,(c.b-c.g*1.12)/max(c.b,1e-3))*smoothstep(-.1,.3,(c.r-c.g)/max(c.b,1e-3)+.12);
+      float grey=dot(c.rgb,vec3(.3,.4,.3));
+      c.rgb=mix(c.rgb,vec3(.5,.62,.86)*grey*.2/(1.+grey*8.),violet*smoothstep(0.,-2.6,far)*uCalm.w);
+      c.rgb+=vec3(.75,.85,1.2)*grey*violet*exp(-far*far*.9)*2.2*uCalm.w;
+    }
+  }
   if(uOn>.001){
     float depth=texture2D(uDepth,vUv).r;
     vec4 w=uBack*vec4(vUv*2.-1.,depth*2.-1.,1.); vec3 p=w.xyz/w.w;
@@ -80,6 +92,7 @@ export class DarkPass extends ShaderPass {
       uHero: { value: new THREE.Vector2() },
       uNight: { value: new THREE.Vector4() },
       uNightOn: { value: 0 },
+      uCalm: { value: new THREE.Vector4() },
       uClouds: { value: vectors(MOST.clouds) },
       uCandles: { value: vectors(MOST.candles) },
     };
@@ -100,6 +113,20 @@ export class DarkPass extends ShaderPass {
 
   override setDepthTexture(texture: THREE.Texture | null): void {
     this.u.uDepth.value = texture;
+  }
+
+  /** The purple light goes out in a circle that grows. Radius 0 is the world as it always was. */
+  calm(camera: THREE.PerspectiveCamera, x: number, z: number, radius: number): void {
+    (this.u.uCalm.value as THREE.Vector4).set(x, z, radius, radius > 0 ? 1 : 0);
+    if (radius <= 0) return;
+    this.look(camera);
+  }
+
+  /** From the picture back to the world. */
+  private look(camera: THREE.PerspectiveCamera): void {
+    camera.updateMatrixWorld();
+    this.back.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
+    (this.u.uBack.value as THREE.Matrix4).copy(this.back);
   }
 
   /** Where it is dark in this moment. Costs nothing where there is no darkness. */
@@ -127,9 +154,7 @@ export class DarkPass extends ShaderPass {
     u.uNightOn.value = this.night;
     u.uTime.value = time;
     (u.uHero.value as THREE.Vector2).set(x, z);
-    camera.updateMatrixWorld();
-    this.back.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
-    (u.uBack.value as THREE.Matrix4).copy(this.back);
+    this.look(camera);
   }
 
   /** The night is over at once, for example after a jump. */

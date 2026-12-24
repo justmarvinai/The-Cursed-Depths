@@ -26,6 +26,33 @@ export interface Player {
   push(amount: number, time: number): void;
 }
 
+/** The end of the story. */
+function farewell(out: Player, { what, x }: Extract<SimEvent, { type: 'finale' }>): void {
+  switch (what) {
+    case 'dark':
+      out.play('lightGoes', { x });
+      break;
+    case 'souls':
+      out.play('soulsRise', { x });
+      break;
+    case 'home':
+      out.play('cameHome', { x });
+      break;
+    case 'sunrise':
+      // One of them has to begin.
+      out.play('dawnBird', { x, gain: 2 });
+      out.play('dawnChatter', { x: x - 6, gain: 1.6, delay: 2.6 });
+      break;
+    case 'knock':
+      out.play('stoneKnock', { x });
+      break;
+    case 'stones':
+      out.play('stonesGive', { x });
+      out.push(0.5, 1.6);
+      break;
+  }
+}
+
 /** One voice per attack, so a warning is understood without looking. */
 const WARNING: Readonly<Record<string, SoundName>> = {
   leap: 'warnLeap',
@@ -1088,6 +1115,9 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'collapse':
       out.play('collapse');
       out.push(0.9, 4);
+      break;
+    case 'finale':
+      farewell(out, e);
       break;
 
     case 'waveStart':

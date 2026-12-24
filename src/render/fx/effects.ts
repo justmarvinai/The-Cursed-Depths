@@ -24,6 +24,7 @@ import { GaleBlades } from './galeBlades.ts';
 import { Ghosts } from './ghosts.ts';
 import { MARK } from './groundMarks.ts';
 import { HazardEffects } from './hazardEffects.ts';
+import type { HomeEffects } from './homeEffects.ts';
 import { JungleEffects, SAP } from './jungleEffects.ts';
 import { CINDER, LavaEffects } from './lavaEffects.ts';
 import { LootEffects } from './lootEffects.ts';
@@ -86,6 +87,8 @@ export class Effects {
   readonly lava: LavaEffects;
   readonly jungle: JungleEffects;
   readonly tomb: TombEffects;
+  /** The end of the story. Prepared together with the last layer. */
+  home: HomeEffects | null = null;
   readonly beams = new Beams();
   readonly blades: FlyingBlades;
   private readonly bubbles = new Bubbles();
@@ -300,6 +303,7 @@ export class Effects {
         if (
           this.graves.handle(e, this.hero) ||
           this.tomb.handle(e, world) ||
+          this.home?.handle(e) ||
           this.lava.handle(e, world) ||
           this.frost.handle(e, world) ||
           this.jungle.handle(e)

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { loadRun } from '../../src/save/run.ts';
 import { FEW_PICTURES, open, player, playing, use } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
@@ -153,4 +154,94 @@ test('a new game starts even when the sound breaks', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await page.getByRole('button', { name: 'One life' }).click();
   await expect(page.getByText('Skip')).toBeVisible({ timeout: 40_000 });
+});
+
+/** The last seal lies: from here on the story tells itself. */
+const putToRest = (page: Page) =>
+  page.evaluate(async () => {
+    const cd = window.__cd;
+    if (!cd) throw new Error('no test access');
+    await cd.begin(false, 7, 5);
+    const { world } = cd.game;
+    world.player.growth.charLevel = 30;
+    world.realm?.finish(world);
+  });
+/** Whether the saved game knows that the story is over. */
+const finished = async (page: Page): Promise<boolean | undefined> => {
+  const stored = await page.evaluate(() => ({ ...localStorage }));
+  const storage = {
+    read: (key: string) => stored[`cursed-depths:${key}`] ?? null,
+    write: () => {},
+    remove: () => {},
+  };
+  return loadRun(storage)?.finished;
+};
+
+test('the end of the story can be skipped, and the game goes on afterwards', async ({ page }) => {
+  const problems = await open(page, FEW_PICTURES);
+  await page.getByRole('button', { name: 'New game' }).focus();
+  await putToRest(page);
+  await expect(page.getByText('The last seal lies where it was taken from.')).toBeVisible({
+    timeout: 20_000,
+  });
+  // Whoever closes the page now sees the end again.
+  expect(await finished(page)).toBe(false);
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('heading', { name: 'Morning' })).toBeVisible({ timeout: 60_000 });
+  expect(await finished(page)).toBe(true);
+  await expect(page.getByText('It is yours.')).toBeVisible();
+  await page.getByRole('button', { name: 'Go down again' }).click();
+  await playing(page);
+  const after = await page.evaluate(() => {
+    const game = window.__cd?.game;
+    return { layer: game?.world.layer, finale: game?.view.finale, music: game?.audio.playing };
+  });
+  expect(after).toMatchObject({ layer: 5, finale: null });
+  expect(problems).toEqual([]);
+});
+
+test('the end of the story from the tomb to the morning: every picture, the names, the numbers', async ({
+  page,
+}) => {
+  const problems = await open(page, '?manual');
+  await putToRest(page);
+  const seen = await page.evaluate(async () => {
+    const cd = window.__cd;
+    if (!cd) throw new Error('no test access');
+    const { game } = cd;
+    const gl = game.view.stage.renderer.getContext();
+    const [w, h] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+    const pixels = new Uint8Array(w * h * 4);
+    const shots: { line: string; light: number }[] = [];
+    let last = '';
+    for (let i = 0; i < 6000 && cd.ui.getState().screen !== 'ending'; i++) {
+      game.tick(1 / 30);
+      if (game.travelling) await new Promise((done) => setTimeout(done, 16));
+      const line = cd.ui.getState().scene?.line ?? '';
+      // In the middle of the fade there is nothing to see yet.
+      if (!line || line === last || game.view.fade < 0.99) continue;
+      last = line;
+      game.draw(1 / 30);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      let sum = 0;
+      for (let k = 0; k < pixels.length; k += 4) sum += pixels[k] + pixels[k + 1] + pixels[k + 2];
+      shots.push({ line, light: sum / (w * h * 3) });
+    }
+    return shots;
+  });
+  expect(seen).toHaveLength(9);
+  for (const { line, light } of seen) expect(light, line).toBeGreaterThan(5);
+  // The names begin on their own.
+  await expect(page.getByRole('heading', { name: 'The Cursed Depths' })).toBeVisible();
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.getByRole('heading', { name: 'Morning' })).toBeVisible();
+  // The way back needs a clock that runs.
+  await page.evaluate(() => {
+    if (window.__cd) window.__cd.game.manual = false;
+  });
+  await page.getByRole('button', { name: 'To the title' }).click();
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible({ timeout: 30_000 });
+  expect(await finished(page)).toBe(true);
+  expect(problems).toEqual([]);
 });

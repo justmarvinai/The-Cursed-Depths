@@ -5,7 +5,8 @@ import type { GameMap } from '../content/map.ts';
 import { LAYERS, type Upgrade } from '../content/realm.ts';
 import { RAIL_HUB, ROOM_LIST, ROOMS } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
-import { VILLAGE_TEXT } from '../content/text/village.ts';
+import { ENDING_TEXT, VILLAGE_TEXT } from '../content/text/village.ts';
+import { FINALE } from '../content/village/finale.ts';
 import type { WeaponClass } from '../content/weapons.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
@@ -28,13 +29,23 @@ import { openAshfold } from '../sim/village/ashfold.ts';
 import { STEP, World } from '../sim/world.ts';
 import { MapPainter } from '../ui/mapPainter.ts';
 import { Overlay } from '../ui/overlay.ts';
-import { announce, type Hud, hint, type Saved, type Screen, showFind, useUi } from '../ui/store.ts';
+import {
+  announce,
+  type Hud,
+  hint,
+  type Saved,
+  type Screen,
+  type Summary,
+  showFind,
+  useUi,
+} from '../ui/store.ts';
+import { Finale } from './finale.ts';
 import { Ledger } from './ledger.ts';
 import { Lessons } from './lessons.ts';
 import { menuSounds } from './menuSounds.ts';
 import { Opening } from './opening.ts';
 import { Saver } from './saver.ts';
-import { speech, tell } from './story.ts';
+import { fame, speech, tell } from './story.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
@@ -125,7 +136,10 @@ export class Game {
   private readonly saver = new Saver(storage);
   private readonly ledger = new Ledger(storage);
   private readonly lessons = new Lessons(storage);
-  private opening: Opening | null = null;
+  /** The scene that is shown instead of the game: the beginning or the end of the story. */
+  private opening: Opening | Finale | null = null;
+  /** The game whose story has just come to its end. */
+  private ended: { run: RunState; summary: Summary } | null = null;
   /** The village, built when it is needed for the first time. */
   private village: { map: GameMap; field: RoomField } | null = null;
   /** The game that begins as soon as the hero has entered the mine. */
@@ -401,7 +415,7 @@ export class Game {
     this.slow.left = 0;
     this.deadTime = 0;
     this.later = null;
-    this.opening = null;
+    this.opening = this.view.finale = null;
     this.lessons.clear();
     this.ledger.open(this.world);
     this.audio.setPaused(false);
@@ -473,7 +487,6 @@ export class Game {
   descend(): void {
     const { layer } = this.world;
     if (layer < LAYERS) this.changeLayer(layer + 1);
-    else this.ending();
   }
 
   /** Tests and the developer menu may begin in a deeper layer. */
@@ -518,9 +531,13 @@ export class Game {
     );
   }
 
-  /** Shows the beginning again without ending the saved game (developer menu). */
-  stage(where: 'opening' | 'village'): void {
+  /** Shows the beginning or the end without touching the saved game (developer menu). */
+  stage(where: 'opening' | 'village' | 'ending'): void {
     if (this.passage) return;
+    if (where === 'ending') {
+      void this.library.need(LAYERS).then(() => this.conclude());
+      return;
+    }
     const { camp, x, z } = startOf(1);
     const run = newRun(1, false, camp, x, z);
     this.enterVillage(this.world.realm?.snapshot(this.world) ?? this.pending ?? run, where === 'opening');
@@ -537,17 +554,24 @@ export class Game {
   }
 
   /** Camera, captions and darkness of the opening scene. */
-  private stepScene(scene: Opening, dt: number): void {
+  private stepScene(scene: Opening | Finale, dt: number): void {
     const { camera } = this.view;
     const { set } = useUi.getState();
+    const over = scene.done;
     const cut = scene.step(this.world, dt);
-    this.view.fade = this.fadeTarget = scene.fade;
+    // On the way out of the last picture the passage decides how dark it is.
+    if (!this.passage) this.view.fade = this.fadeTarget = scene.fade;
     this.showZoom = scene.zoom;
     camera.focus = scene.focus;
     camera.tilt = (scene.tilt * Math.PI) / 180;
     if (cut) {
-      set({ scene: { line: VILLAGE_TEXT.opening[scene.shot], out: false } });
+      set({ scene: { line: scene.line, out: false } });
       this.view.jump(scene.focus.x, scene.focus.z);
+    }
+    if (scene instanceof Finale) {
+      this.view.finale = scene;
+      if (scene.done && !over) this.proceed(scene);
+      return;
     }
     if (!scene.done) return;
     this.opening = null;
@@ -560,6 +584,105 @@ export class Game {
     set({ screen: 'playing', scene: { line: '', out: true } });
     // The black bars leave first.
     this.later = { time: 0.8, go: () => announce(TEXT.places.ashfold, 'place') };
+  }
+
+  // ---- The end of the story
+
+  /** The last seal lies. From here on the story tells itself: in the tomb, in the mine above it, and in the village. */
+  private conclude(): void {
+    const { world } = this;
+    const { realm, kills, time } = world;
+    if (!realm || this.passage) return;
+    const { place, deaths, hard } = realm;
+    this.ended = {
+      run: realm.snapshot(world),
+      summary: { mode: 'world', place: place.id, kills, time, deaths, lost: 0, hard },
+    };
+    // Whoever closes the page during the scene sees it again.
+    this.saver.write({ ...this.ended.run, finished: false });
+    this.count();
+    if (world.layer === LAYERS) this.show(new Finale('tomb'));
+    else this.above();
+  }
+
+  private show(scene: Finale): void {
+    this.opening = scene;
+    this.input.enabled = false;
+    this.input.release();
+    this.lessons.clear();
+    useUi.getState().set({
+      screen: 'opening',
+      scene: { line: '', out: false },
+      talk: null,
+      banner: null,
+      toast: null,
+    });
+    this.audio.setStage(scene.last ? 'ending' : 'farewell');
+  }
+
+  /** One part of the end is over. The next one is somewhere else. */
+  private proceed({ part, skipped, last }: Finale): void {
+    useUi.getState().set({ scene: { line: '', out: false } });
+    if (last && !skipped) this.ending(true);
+    else if (part === 'tomb' && !skipped) this.above();
+    else this.home(skipped);
+  }
+
+  /** The same light goes out in the mine, where nobody is left to fight. */
+  private above(): void {
+    const { shots } = FINALE.mine;
+    const [x, z] = shots[0].from;
+    this.arrive(
+      1,
+      () => ({ x, z }),
+      () => {
+        const { map, field } = this.mine;
+        // The hero is still far below. Somebody has to stand somewhere, so they wait at a fire.
+        const fire = this.mine.realm.camps[0];
+        this.world = new World(1, map, field, newRun(1, false, fire.id, fire.x, fire.z));
+        this.world.realm?.forsake();
+        this.begin();
+        this.show(new Finale('mine'));
+      },
+    );
+  }
+
+  /** The village, when nobody is missing any more. */
+  private home(over: boolean): void {
+    this.village ??= openAshfold();
+    const { map, field } = this.village;
+    this.fields.set(map.id, field);
+    this.enterRoom(
+      map,
+      () => {
+        this.world = new World(1, map, field);
+        const { gear } = this.world.player;
+        Object.assign(gear.worn, this.ended?.run.worn);
+        this.world.player.refresh();
+        this.begin();
+        const scene = new Finale('village', over);
+        this.show(scene);
+        if (!over) return;
+        scene.rest(this.world);
+        this.view.finale = scene;
+        this.view.jump(scene.focus.x, scene.focus.z);
+        this.ending(false);
+      },
+      0,
+    );
+  }
+
+  /** The last picture stays, and next to it stands what it has cost. */
+  private ending(roll: boolean): void {
+    if (!this.ended) return;
+    const { run, summary } = this.ended;
+    this.saver.write(run);
+    useUi.getState().set({ screen: 'ending', summary, scene: null, roll });
+  }
+
+  /** Back into the depths. The curse is gone, but not everybody down there has heard of it. */
+  goOn(): void {
+    if (this.ended) this.startWorld(this.ended.run, () => hint(ENDING_TEXT.goesOn));
   }
 
   /** The way in has come down. The game goes on inside. */
@@ -712,6 +835,8 @@ export class Game {
   save(): void {
     const { screen } = useUi.getState();
     if (!this.world?.realm || screen === 'title' || screen === 'loading' || screen === 'dead') return;
+    // The world of a scene is only a picture.
+    if (this.opening) return;
     if (this.passage && screen === 'passage') return;
     this.saver.now(this.world);
     this.count();
@@ -902,7 +1027,7 @@ export class Game {
     this.world = this.titleWorld();
     this.world.drainEvents();
     this.view.hero.resting = false;
-    this.opening = null;
+    this.opening = this.view.finale = null;
     this.pending = null;
     this.lessons.clear();
     this.view.camera.focus = { x, z: gateZ + TITLE_VIEW };
@@ -1075,12 +1200,15 @@ export class Game {
         this.openTrader();
         break;
       case 'found':
-      case 'ending':
+      case 'descend':
         this.input.enabled = false;
         this.input.release();
         this.save();
         if (e.type === 'descend') this.descend();
         else useUi.getState().set({ screen: 'found' });
+        break;
+      case 'peace':
+        this.conclude();
         break;
       case 'victory':
         this.slow = { left: 0.42, scale: 0.3 };
@@ -1125,8 +1253,7 @@ export class Game {
       announce(TEXT.championBeaten(TEXT.champion[e.champion].name), 'cleared', TEXT.championsLeft(e.left));
     else if (e.type === 'talk') {
       const { records } = useUi.getState();
-      const won = Object.keys(records.bosses).length > 0;
-      const words = speech(e.who, e.line, won ? 'won' : records.games > 1 ? 'again' : 'first');
+      const words = speech(e.who, e.line, fame(records.games, records.bosses));
       useUi.getState().set({ talk: { who: e.who, line: e.line, ...words } });
     } else if (e.type === 'talkEnd' || e.type === 'enterMine') useUi.getState().set({ talk: null });
     else if (e.type === 'swallowed') this.swallowed();
@@ -1142,20 +1269,6 @@ export class Game {
   private triumph(boss: string): void {
     const records = this.ledger.beaten(this.world, boss);
     if (records) useUi.getState().set({ records });
-  }
-
-  /** The way down is open. What it has cost so far, and the melody of the title. */
-  private ending(): void {
-    const { realm, kills, time } = this.world;
-    if (!realm) return;
-    const { place, deaths, hard } = realm;
-    this.audio.setStage('ending');
-    useUi.getState().set({
-      screen: 'ending',
-      summary: { mode: 'world', place: place.id, kills, time, deaths, lost: 0, hard },
-      banner: null,
-      toast: null,
-    });
   }
 
   private afterDeath(dt: number): void {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
+import { FINALE } from '../content/village/finale.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { AncientRoot } from '../sim/entities/ancientRoot.ts';
@@ -25,6 +26,7 @@ import { UnquietActor } from './characters/unquietActor.ts';
 import { WardenActor } from './characters/wardenActor.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
+import { type FinalScene, HomeEffects } from './fx/homeEffects.ts';
 import { createSculptMaterial, SPYHOLE } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { Portraits } from './portraits.ts';
@@ -58,6 +60,9 @@ const roomy = (map: GameMap): boolean => map.realm !== undefined || map.village 
 
 /** Metres that somebody falls in the first second, times two. */
 const FALL = 11;
+/** Seconds of the last part after which Lene hums back, and Karin says something. */
+const HUMS = 12;
+const MEETS = 20;
 
 /** With more enemies than this around, each is drawn with fewer triangles. */
 const CROWD = 4;
@@ -77,6 +82,8 @@ export class GameView {
   boss!: BossView;
   village!: VillageView;
   portraits!: Portraits;
+  /** The end of the story, while it is told. */
+  finale: FinalScene | null = null;
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
@@ -180,9 +187,17 @@ export class GameView {
       this.effects.tomb.view = view;
       this.stage.scene.add(view.group);
     }
+    if (map.layer === 5) this.callHome();
     this.learn();
     this.boss.freeze(isFrozen(map));
     this.effects.fx.enter(map.layer ?? 1);
+  }
+
+  /** The nine souls of the end. They come with the last layer, so their shaders are ready long before. */
+  private callHome(): void {
+    if (this.effects.home) return;
+    this.effects.home = new HomeEffects(this.effects.fx, this.stage.library);
+    this.stage.scene.add(this.effects.home.procession.group);
   }
 
   /** More models have arrived: the hero and the pictures of the bag may use them from now on. */
@@ -296,6 +311,7 @@ export class GameView {
     // In the dark the lantern is all there is.
     this.stage.lights.hero.intensity = 15 + 17 * lerp(world.gloom.pdark, world.gloom.dark, alpha);
     this.stage.post.dark.watch(world, this.stage.camera, x, z, this.stage.time.value, dt);
+    this.tell(this.finale, p, dt);
 
     this.effects.lava.begin(dt);
     this.seen.clear();
@@ -415,12 +431,18 @@ export class GameView {
         this.effects.enemyTrail(e.id, e.state === 'attack' || (e.state === 'recover' && e.t < 0.05), trail);
     }
     for (const [id, a] of this.active) if (!this.seen.has(id)) this.release(id, a);
+    const lamp = this.finale && this.effects.home?.procession.lamp;
+    if (lamp && lamp.w > 0) {
+      cursed.color.setHex(0xffb468);
+      cursed.position.set(lamp.x, lamp.y + 0.1, lamp.z);
+      cursed.intensity = 7 * lamp.w;
+    }
 
     this.traps.update(world, alpha, dt);
     this.heat.update(world, dt);
     this.realm.update(world, dt);
     this.trader.update(world, dt);
-    this.village.update(world, dt);
+    this.village.update(world, dt, this.camera.focus);
     this.effects.beams.begin(dt);
     this.loot.update(world, this.effects.beams, this.stage.time.value);
     this.boss.update(world, this.effects.beams, dt);
@@ -453,6 +475,34 @@ export class GameView {
     this.stage.post.set('uFade', this.fade);
     this.slow += ((world.slow > 0 ? 1 : 0) - this.slow) * Math.min(1, dt * 9);
     this.stage.post.set('uSlow', this.slow);
+  }
+
+  /** The last scene: the light that goes out, those who go home, and the morning. */
+  private tell(scene: FinalScene | null, hero: { x: number; z: number }, dt: number): void {
+    const { stage, village } = this;
+    const { lights, post, atmosphere } = stage;
+    this.hero.group.visible = !scene?.alone;
+    const { x, z } = FINALE[scene?.part ?? 'tomb'].calm;
+    post.dark.calm(stage.camera, x, z, scene?.calm ?? 0);
+    lights.setDawn(scene?.dawn ?? 0);
+    lights.setCalm(x, z, scene?.calm ?? 0);
+    atmosphere.setDawn(scene?.dawn ?? 0);
+    post.set('uDawn', scene?.dawn ?? 0);
+    if (scene) this.callHome();
+    this.effects.home?.update(scene, dt);
+    if (!scene) return;
+    if (scene.alone) lights.hero.intensity = 0;
+    const { procession } = this.effects.home ?? {};
+    if (!procession || scene.part !== 'village') return;
+    // Whoever has waited sees nobody else.
+    const [father, mats] = procession.at;
+    if (!scene.alone) {
+      for (const id of ['lene', 'karin', 'odo'] as const) village.watch(id, hero);
+      return;
+    }
+    village.watch('lene', father.w > 0.05 ? father : null, scene.t > HUMS);
+    village.watch('karin', mats.w > 0.05 ? mats : null, mats.w > 0.05 && scene.t > MEETS);
+    village.watch('odo', father.w > 0.05 ? father : null);
   }
 
   private hallOf(fight: BossFight | undefined): CameraRig['stand'] {

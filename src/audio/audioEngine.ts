@@ -116,7 +116,6 @@ export class AudioEngine {
     this.level(0.5);
   }
 
-  /** The piece of music that plays now. */
   /** Sounds that are still being computed. */
   get missing(): number {
     return (Object.keys(SOUNDS) as SoundName[]).filter(
@@ -124,6 +123,7 @@ export class AudioEngine {
     ).length;
   }
 
+  /** The piece of music that plays now. */
   get playing(): TrackName | null {
     return this.music?.track ?? null;
   }
@@ -139,7 +139,8 @@ export class AudioEngine {
     this.music?.follow(this.conductor.cue(stage, world, dt));
     const outside = stage !== 'title' && world.prologue !== null;
     mixer.cave.gain.value = outside ? ECHO_OUTSIDE : 1;
-    const place = stage === 'title' ? 'title' : outside ? 'ashfold' : (world.realm?.place.id ?? '');
+    const village = world.prologue?.morning ? 'morning' : 'ashfold';
+    const place = stage === 'title' ? 'title' : outside ? village : (world.realm?.place.id ?? '');
     const call = this.air?.follow(surroundings(place), world.fighting || this.weather.paused);
     if (call && stage !== 'death')
       this.play(call, {
