@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type EnemyAttack, MIN_WARNING } from '../../src/content/enemies.ts';
+import { SEAL_COUNT } from '../../src/content/realm.ts';
 import { CANDLE } from '../../src/content/tomb.ts';
 import {
   UNQUIET_MOVES as MOVES,
@@ -12,11 +13,12 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
 import { UnquietOne } from '../../src/sim/entities/unquietOne.ts';
 import type { BossFight } from '../../src/sim/realm/bossFight.ts';
-import { openLayer } from '../../src/sim/realm/layers.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const { map, field } = openLayer(5);
+const den = openLevel(3, 6, 1);
+const { map, field } = den;
 const LIGHT = { weight: 'light', poise: 10, knockback: 0, guardBreak: false } as const;
 
 interface Chamber {
@@ -29,7 +31,7 @@ interface Chamber {
 }
 
 function chamber(seed = 3): Chamber {
-  const w = new World(seed, map, field, { ...newRun(seed, false, 'camp-last', 170, 66), layer: 5 });
+  const w = new World(seed, map, field, newRun(seed, false, den));
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   const [x0, z0, x1, z1] = fight.spot.hall;
@@ -274,7 +276,7 @@ describe('the Unquiet One', () => {
     expect(candle.lit).toBe(false);
   });
 
-  it('does not die of blows. Four seals put it to rest', () => {
+  it('does not die of blows. The seals put it to rest', () => {
     const c = chamber();
     const b = c.begin();
     wound(c, b, 0.3);
@@ -283,7 +285,7 @@ describe('the Unquiet One', () => {
     expect(b.health).toBe(1);
     expect(b.ritual).toBe(true);
     expect(seen.some((e) => e.type === 'ritual' && e.phase === 'begin')).toBe(true);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < SEAL_COUNT; i++) {
       expect(c.fight.record.won).toBe(false);
       // Whoever is hit has to begin again, but never loses what is already done.
       for (let k = 0; k < 12 && !b.seats[i].done; k++) seal(c, b, i);
@@ -334,7 +336,7 @@ describe('the Unquiet One', () => {
   });
 
   it('ends a game that was closed in the very last moment', () => {
-    const run = { ...newRun(3, false, 'camp-last', 170, 66), layer: 5 };
+    const run = newRun(3, false, den);
     const won = { tries: 1, won: true, time: 200, paid: true, taken: true };
     const w = new World(3, map, field, { ...run, bosses: { unquietOne: won } });
     const seen: SimEvent[] = [];

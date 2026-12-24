@@ -663,6 +663,115 @@ export const TOMB_SOUNDS = {
         1.4,
       ),
   },
+  lanternLow: {
+    variants: 2,
+    gain: 0.55,
+    echo: 0.3,
+    make: (r) =>
+      // The flame gasps for air, and the glass rattles
+      blend(
+        0.8,
+        [
+          swell(
+            blaze(r, 0.7, (u) => 900 - u * 500 + Math.sin(u * 40) * 200, 0.4),
+            0.2,
+            1,
+          ),
+          0.9,
+        ],
+        [chime(r, [1244, 932], 0.12, 0.35), 0.4, 0.05],
+      ),
+  },
+  lanternOut: {
+    variants: 1,
+    gain: 0.85,
+    echo: 0.5,
+    make: (r) =>
+      // Out. And then something in the dark takes a breath.
+      blend(
+        1.5,
+        [
+          swell(
+            filter(whiteNoise(0.3, r), 'band', (t) => 1700 - t * 4000, 1.2),
+            0.1,
+            1,
+          ),
+          0.8,
+        ],
+        [hollowBeat(0.6, 92), 0.9, 0.18],
+        [swell(whispers(r, 1.1, 16), 0.6, 1), 1, 0.3],
+        [
+          backwards(
+            swell(
+              filter(whiteNoise(0.9, r), 'band', (t) => 420 + t * 500, 1.5),
+              0.1,
+              1.6,
+            ),
+          ),
+          0.5,
+          0.3,
+        ],
+      ),
+  },
+  lanternBack: {
+    variants: 1,
+    gain: 0.6,
+    echo: 0.35,
+    make: (r) =>
+      blend(
+        0.8,
+        [
+          swell(
+            blaze(r, 0.5, (u) => 500 + u * 1100, 0.5),
+            0.3,
+            1.1,
+          ),
+          1,
+        ],
+        [chime(r, [932, 1244], 0.08, 0.5), 0.35, 0.12],
+      ),
+  },
+  shadowBites: {
+    variants: 3,
+    gain: 0.8,
+    echo: 0.35,
+    make: (r) =>
+      // Teeth without a mouth
+      blend(
+        0.55,
+        [hollowBeat(0.35, 118), 1],
+        [splinters(r, 0.25, 9, 900, 2600), 0.6],
+        [backwards(whoosh(r, 0.3, 260, 1300, 0.2, 0.7)), 0.8],
+      ),
+  },
+  dawn: {
+    variants: 1,
+    gain: 0.95,
+    echo: 0.6,
+    make: (r) =>
+      // One candle after the other, and the hall breathes out
+      blend(
+        3.2,
+        [
+          swell(
+            blaze(r, 1.6, (u) => 300 + u * 1500, 0.6),
+            0.35,
+            1.4,
+          ),
+          0.8,
+        ],
+        [chime(r, [392, 493.9, 587.3, 784, 987.8, 1174.7], 0.13, 1.5), 0.7, 0.05],
+        [
+          swell(
+            dirge(r, 1.8, (t) => 390 - t * 90, 'a', 0.3),
+            0.2,
+            1.6,
+          ),
+          0.5,
+          0.2,
+        ],
+      ),
+  },
   dreadMarks: {
     variants: 2,
     gain: 0.8,

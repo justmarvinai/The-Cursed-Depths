@@ -1,7 +1,9 @@
 import type { VillagerId } from '../content/map.ts';
+import { SEAL_COUNT } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import { depthOfCamp, homeOf, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 
@@ -20,9 +22,23 @@ export function speech(who: VillagerId, line: number, fame: Fame): { text: strin
   return { text: lines[Math.min(line, last)], more: line < last };
 }
 
+/** Fires of the handmade places have a name. The others are called after the level they burn in. */
+export const campName = (camp: string): string => {
+  const { layer, level } = depthOfCamp(camp);
+  return TEXT.camps[camp] ?? (levelsOf(layer) > 1 ? TEXT.threshold(level) : TEXT.lastStairs);
+};
+
+/** The same in a list of all fires. There the name of the level tells more. */
+export const fireName = (camp: string): string =>
+  TEXT.camps[camp] ?? TEXT.places[homeOf(depthOfCamp(camp))] ?? campName(camp);
+
+/** The last layer has only one level, and nobody has to count to one. */
+export const levelName = (layer: number, level: number): string =>
+  levelsOf(layer) > 1 ? TEXT.level(level) : '';
+
 /** What the game has to do after an event, beyond showing a message. */
 export type Consequence =
-  'camp' | 'trader' | 'found' | 'descend' | 'save' | 'victory' | 'triumph' | 'peace' | null;
+  'camp' | 'trader' | 'found' | 'descend' | 'ascend' | 'save' | 'victory' | 'triumph' | 'peace' | null;
 
 /** Turns what happens in the open world into words for the player. */
 export function tell(e: SimEvent, world: World): Consequence {
@@ -45,7 +61,7 @@ export function tell(e: SimEvent, world: World): Consequence {
     case 'sold':
       return 'save';
     case 'travel':
-      announce(TEXT.camps[e.camp] ?? '', 'place', TEXT.places[realm.place.id] ?? '');
+      announce(campName(e.camp), 'place', TEXT.places[realm.place.id] ?? '');
       return 'save';
     case 'chest':
       return 'save';
@@ -53,22 +69,40 @@ export function tell(e: SimEvent, world: World): Consequence {
       hint(TEXT.gateOpen);
       return 'save';
     case 'sealed':
-      hint(e.boss ? TEXT.guarded : TEXT.sealed(e.left));
+      hint(e.boss ? TEXT.guarded : TEXT.sealed);
       return null;
-    case 'locked':
-      hint(realm.near?.use === 'camp' ? TEXT.locked.camp : TEXT.locked.chest);
+    case 'locked': {
+      const use = realm.near?.use;
+      hint(use === 'camp' ? TEXT.locked.camp : use === 'chest' ? TEXT.locked.chest : TEXT.locked.door);
       return null;
+    }
+    case 'shut':
+      hint(TEXT.doorShut(e.keepsake, e.foes));
+      return null;
+    case 'ready':
+      hint(TEXT.doorReady);
+      return 'save';
+    case 'door':
+      return 'save';
+    case 'foe':
+      hint(TEXT.strongLeft(e.left));
+      return 'save';
     case 'crack':
       if (!e.broken) hint(TEXT.crack);
       return e.broken ? 'save' : null;
-    case 'keepsake':
-      useUi.getState().set({ found: { id: e.keepsake, count: e.found, all: realm.keepsakes.length } });
+    case 'keepsake': {
+      const all = keepsakesOf(realm.layer);
+      const count = realm.found.filter((k) => all.includes(k)).length;
+      useUi.getState().set({ found: { id: e.keepsake, layer: realm.layer, count, all: all.length } });
       return 'found';
+    }
+    case 'dawn':
+      announce(TEXT.dawn, 'cleared', TEXT.dawnSub);
+      return null;
     case 'ambush': {
       if (e.phase === 'start') announce(TEXT.ambush, 'danger');
       if (e.phase !== 'won') return null;
-      const seal = realm.ambushes.find((a) => a.spot.id === e.ambush)?.spot.seal ?? false;
-      announce(TEXT.ambushWon, 'cleared', seal ? TEXT.sealBroken(realm.sealsLeft) : '');
+      announce(TEXT.ambushWon, 'cleared');
       return 'victory';
     }
     case 'boss': {
@@ -90,18 +124,25 @@ export function tell(e: SimEvent, world: World): Consequence {
       hint(e.open ? text.open : text.pillar);
       return null;
     }
+    case 'grave':
+      // Said once in every fight, when the first hole is there.
+      if (e.phase === 'open' && e.grave === 1) hint(TEXT.bosses.gravedigger.pillar);
+      return null;
     case 'echoGone':
       if (e.left > 0) hint(TEXT.bosses.unquietOne.pillar);
       return null;
     case 'ritual':
-      if (e.phase === 'set') hint(TEXT.ritual.set[e.left] ?? '');
+      if (e.phase === 'set') hint(TEXT.ritual.set[Math.min(e.left, TEXT.ritual.set.length - 1)]);
       else if (e.phase === 'broken') hint(TEXT.ritual.broken);
       return null;
     case 'graveSeal':
-      useUi.getState().set({ found: { id: e.boss, count: 1, all: 4 } });
+      useUi
+        .getState()
+        .set({ found: { id: e.boss, layer: world.layer, count: world.layer, all: SEAL_COUNT } });
       return 'found';
     case 'descend':
-      return 'descend';
+    case 'ascend':
+      return e.type;
     case 'peace':
       return 'peace';
     case 'upgrade': {

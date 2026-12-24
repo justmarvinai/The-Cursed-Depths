@@ -5,12 +5,13 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
 import { Colossus } from '../../src/sim/entities/colossus.ts';
 import type { BossFight } from '../../src/sim/realm/bossFight.ts';
-import { openLayer } from '../../src/sim/realm/layers.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { TIDE_GRID } from '../../src/sim/room/tide.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const { map, field } = openLayer(3);
+const den = openLevel(3, 3, 10);
+const { map, field } = den;
 const LIGHT = { weight: 'light', poise: 10, knockback: 0, guardBreak: false } as const;
 const HEAVY = { weight: 'heavy', poise: 40, knockback: 2, guardBreak: true } as const;
 
@@ -25,8 +26,7 @@ interface Lake {
 
 function lake(seed = 3, change: Partial<RunState> = {}): Lake {
   const w = new World(seed, map, field, {
-    ...newRun(seed, false, 'camp-hearth', 171, 108),
-    layer: 3,
+    ...newRun(seed, false, den),
     ...change,
   });
   const fight = w.realm?.bosses[0];

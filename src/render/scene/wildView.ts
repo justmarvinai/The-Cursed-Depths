@@ -166,7 +166,7 @@ export class WildView {
 
   update(world: World, alpha: number, dt: number): void {
     this.time += dt;
-    this.group.visible = world.map.layer === 4;
+    this.group.visible = world.map.look === 4;
     if (!this.group.visible) return;
     const p = world.player;
     const { wild } = world;

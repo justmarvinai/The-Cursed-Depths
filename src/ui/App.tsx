@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
+import { levelName } from '../app/story.ts';
 import { TEXT } from '../content/text/en.ts';
 import { CampPanel } from './CampPanel.tsx';
 import { Death } from './Death.tsx';
@@ -8,7 +9,8 @@ import { HeroScreen } from './HeroScreen.tsx';
 import { Hud } from './Hud.tsx';
 import { MapScreen } from './MapScreen.tsx';
 import { useMenuKeys } from './menuKeys.ts';
-import { Embers, Panel } from './Ornaments.tsx';
+import { Nine } from './Nine.tsx';
+import { Embers, Panel, Twig } from './Ornaments.tsx';
 import { Scene } from './Scene.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
 import { Found } from './Story.tsx';
@@ -45,11 +47,28 @@ function Loading() {
 
 /** The dark between two places. */
 function Passage() {
-  const words = useUi((s) => s.descent);
-  return <div className={`${css.passage} ${words ? css.descent : ''}`}>{words ?? TEXT.loading.room}</div>;
+  const to = useUi((s) => s.descent);
+  if (!to) return <div className={css.passage}>{TEXT.loading.room}</div>;
+  return (
+    <div className={`${css.passage} ${css.descent}`}>
+      <small>{[TEXT.layers[to.layer], levelName(to.layer, to.level)].filter(Boolean).join(' · ')}</small>
+      <h2>{TEXT.places[to.name]}</h2>
+      <Twig />
+      {to.words && <p>{to.words}</p>}
+    </div>
+  );
 }
 
 function Pause({ game }: { game: Game }) {
+  const [reads, read] = useState(false);
+  return reads ? (
+    <Nine game={game} back={() => read(false)} />
+  ) : (
+    <PauseMenu game={game} read={() => read(true)} />
+  );
+}
+
+function PauseMenu({ game, read }: { game: Game; read: () => void }) {
   const set = useUi((s) => s.set);
   const practice = useUi((s) => s.hud.place === '');
   const ref = useMenuKeys<HTMLElement>();
@@ -61,6 +80,11 @@ function Pause({ game }: { game: Game }) {
           <button type="button" className={css.button} onClick={() => game.resume()}>
             {TEXT.resume}
           </button>
+          {!practice && (
+            <button type="button" className={css.button} onClick={read}>
+              {TEXT.nine.title}
+            </button>
+          )}
           <button type="button" className={css.button} onClick={() => set({ settingsOpen: true })}>
             {TEXT.settings}
           </button>

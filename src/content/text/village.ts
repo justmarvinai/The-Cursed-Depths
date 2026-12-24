@@ -11,8 +11,8 @@ export type Fame = 'first' | 'again' | 'won' | 'over';
 export const VILLAGE_TEXT = {
   opening: [
     'Ashfold lived from the mine, and for a hundred years the mine was good to Ashfold.',
-    'Then nine miners dug too deep. They broke into a tomb and took the four golden seals inside it.',
-    'None of them came home. But every night, somebody down there is still working.',
+    'Then ten miners dug too deep. They broke into a tomb, and nine of them took a golden seal each.',
+    'They ran for the surface. Every one of them fell in another depth. And every night, somebody down there is still working.',
     'The mine was nailed shut. Tonight, somebody has come to open it.',
   ],
   skip: 'Skip',
@@ -26,14 +26,15 @@ export const VILLAGE_TEXT = {
   talk: {
     odo: [
       'I hoped somebody would come. I also hoped nobody would.',
-      'We were ten. Behind the vein there was a door, and behind the door a tomb with four golden seals. I said: leave them.',
-      'The others pried them out. I turned back. I am the only one who did.',
-      'Those seals kept something asleep. Bring all four back to the tomb, and it will sleep again.',
+      'We were ten. Behind the vein there was a door, and behind the door a tomb with a ring of golden seals. I said: leave them.',
+      'Nine seals, nine pairs of hands. I turned back. I am the only one who did.',
+      'I heard them run. One after the other they went quiet, each of them in another depth. What killed them has their seal now.',
+      'Those seals kept something asleep. Bring them back to where they belong, and it will sleep again.',
       'I nailed the boards on myself. Good oak. Strike them hard.',
     ],
     karin: [
       'Nine graves and nobody in them. We buried their helmets, so that there is a place to go to.',
-      'The smallest one is for Mats. He was twelve. He carried their water.',
+      'The smallest one is for Mats. He was twelve. He carried their water, and he was always cold.',
       'If you find his boots down there, do not leave them lying in the dark.',
     ],
     lene: [
@@ -115,9 +116,12 @@ export const LESSON_TEXT = {
   held: 'Roots hold you. Strike them, or press again and again to tear them off.',
   seeds: 'Step on the seeds before they hatch.',
   candle: 'Strike a candle to light it. The dark keeps away from it, and the dead are weaker in its light.',
+  shadow:
+    'The shadow eats the light of your lantern. Without light it bites. Light enough candles, and it leaves this hall for good.',
   dread: 'A shadow lies on you: the next heavy blow hurts much more. Candlelight takes it away.',
   void: 'Blows can carry you over the edge. You do not die down there, but it costs health.',
   echoes: 'You cannot reach it up there. Strike its echoes while they stand.',
   night: 'Steel hardly touches it in the dark. Light the candles and fight it there.',
-  seals: 'Put it to rest. Stand on each of the four signs until the seal lies, and do not get hit.',
+  hisLamp: 'He carries the only light. Stay close to it, or the shadow bites.',
+  seals: 'Put it to rest. Stand on every sign until the seal lies, and do not get hit.',
 } as const;

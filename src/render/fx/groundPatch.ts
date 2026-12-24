@@ -27,8 +27,8 @@ export class Patches {
   private used = 0;
 
   /**
-   * `body` sets `col` and `a`. It knows vUv (-1 to 1), uSize (half of it, in metres), vWorld, uT, uA, uB and uTime.
-   * What uA and uB mean is up to it.
+   * `body` sets `col` and `a`. It knows vUv (-1 to 1), uSize (half of it, in metres), vWorld, uT, uA, uB, uC and uTime.
+   * What the three letters mean is up to it.
    */
   constructor(count: number, order: number, time: THREE.IUniform<number>, body: string, parent: THREE.Group) {
     const geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
@@ -39,6 +39,7 @@ export class Patches {
         uT: { value: 0 },
         uA: { value: 0 },
         uB: { value: 0 },
+        uC: { value: 0 },
         uSeed: { value: i * 5.3 },
       };
       const material = new THREE.ShaderMaterial({
@@ -58,7 +59,7 @@ export class Patches {
           }`,
         fragmentShader: /* glsl */ `
           varying vec2 vUv; varying vec3 vWorld;
-          uniform float uTime; uniform vec2 uSize; uniform float uT; uniform float uA; uniform float uB; uniform float uSeed;
+          uniform float uTime; uniform vec2 uSize; uniform float uT; uniform float uA; uniform float uB; uniform float uC; uniform float uSeed;
           ${PATCH_NOISE}
           void main(){
             vec3 ray=normalize(vWorld-cameraPosition); vec2 deep=ray.xz/max(.25,-ray.y);

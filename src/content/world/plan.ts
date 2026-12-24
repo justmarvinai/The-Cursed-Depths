@@ -44,12 +44,11 @@ export interface Style {
   mourners?: number;
 }
 
-/** One place of the world. All positions count from its centre. */
+/** One handmade place. All positions count from its centre. */
 export interface PlacePlan {
   id: string;
+  /** The level it belongs to, 1 to 10. */
   depth: number;
-  x: number;
-  z: number;
   mood: Mood;
   water: number;
   stone: number;
@@ -101,6 +100,15 @@ export interface PlacePlan {
   bosses?: readonly BossSpot[];
 }
 
+/** One cell of a level: a handmade place, or a cave that was dug for this game. */
+export interface CellPlan extends PlacePlan {
+  /** Its middle in the level. */
+  x: number;
+  z: number;
+  /** Decides how it is furnished. */
+  seed: number;
+}
+
 export const PLACE_HALF = { w: 30, d: 22 } as const;
 
 /** Turn of a door that closes a way running in this direction. */
@@ -131,6 +139,9 @@ export const box = (x: number, z: number, w: number, d: number, turn = 0): Carve
   turn,
 });
 export const way = (half: number, ...points: readonly Spot[]): Carve => ({ kind: 'path', half, points });
+
+/** A narrow way through the void, over lava or through the bog. */
+export const bridge = (half: number, ...points: readonly Spot[]): Carve => ({ kind: 'bridge', half, points });
 
 /** Timber around a real gate that faces the camera. */
 export const gateFrame = (x: number, z: number): PropPlacement[] => [

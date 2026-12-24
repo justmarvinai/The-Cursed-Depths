@@ -1,5 +1,6 @@
+import type { Spot } from '../content/map.ts';
 import { ENDING_TEXT } from '../content/text/village.ts';
-import { FINALE, MORNING, PARTS, type PartId, RETURN } from '../content/village/finale.ts';
+import { type FinalPart, MORNING, PARTS, type PartId, partAt, RETURN } from '../content/village/finale.ts';
 import { CUT, type Shot } from '../content/village/opening.ts';
 import { clamp, lerp, smoothstep } from '../shared/math.ts';
 import type { PlayerInput } from '../sim/core/input.ts';
@@ -28,17 +29,23 @@ export class Finale {
   private inShot = 0;
   private told = 0;
   private leaving = false;
+  /** What happens, and where. */
+  readonly plan: FinalPart;
   private readonly shots: readonly Shot[];
   private readonly whole: number;
 
-  /** With `over` the part has already been seen: only its last picture is left. */
-  constructor(part: PartId, over = false) {
+  /**
+   * `middle` is where the place lies in which the part is shown.
+   * With `over` the part has already been seen: only its last picture is left.
+   */
+  constructor(part: PartId, middle: Spot = [0, 0], over = false) {
     this.part = part;
-    this.shots = FINALE[part].shots;
+    this.plan = partAt(part, middle);
+    this.shots = this.plan.shots;
     this.whole = this.shots.reduce((n, s) => n + s.time, 0);
     if (!over) return;
     this.t = this.whole;
-    this.told = FINALE[part].cues.length;
+    this.told = this.plan.cues.length;
     this.shot = this.shots.length - 1;
     this.inShot = this.shots[this.shot].time;
     this.skipped = true;
@@ -56,7 +63,7 @@ export class Finale {
 
   /** How far from its beginning the purple light has gone out, in metres. */
   get calm(): number {
-    const { at, speed } = FINALE[this.part].calm;
+    const { at, speed } = this.plan.calm;
     return Math.max(0, this.t - at) * speed;
   }
 
@@ -125,7 +132,7 @@ export class Finale {
   }
 
   private tell(world: World): void {
-    const { cues } = FINALE[this.part];
+    const { cues } = this.plan;
     for (; this.told < cues.length && cues[this.told].at <= this.t; this.told++) {
       const { what, x, z } = cues[this.told];
       if (what === 'stones') world.prologue?.free();

@@ -1,11 +1,14 @@
 import { FROST_CAVERNS } from '../../content/caverns/frostCaverns.ts';
 import { LAVA_CHAMBERS } from '../../content/chambers/lavaChambers.ts';
 import { ENCHANTED_JUNGLE } from '../../content/jungle/enchantedJungle.ts';
-import type { GameMap, Realm } from '../../content/map.ts';
+import { planLevel, planPlace } from '../../content/levels/level.ts';
+import type { GameMap, Realm, Spot } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
+import { FORGOTTEN_TOMBS } from '../../content/origin/forgottenTombs.ts';
 import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
-import { buildLayer, type LayerPlan } from '../../content/world/compose.ts';
+import { buildLevel, type LayerPlan, type LevelPlan } from '../../content/world/compose.ts';
 import { RoomField } from '../room/field.ts';
+import { passable } from './passable.ts';
 import { addBarriers } from './realm.ts';
 import type { RunState } from './state.ts';
 
@@ -15,47 +18,90 @@ export const PLANS: readonly LayerPlan[] = [
   FROST_CAVERNS,
   LAVA_CHAMBERS,
   ENCHANTED_JUNGLE,
+  FORGOTTEN_TOMBS,
   ORIGIN_OF_THE_CURSE,
 ];
 
-/** One layer, ready to play: map, collision and doors. */
-export interface Layer {
+/** One level, ready to play: map, collision and doors. */
+export interface Level {
   layer: number;
+  level: number;
   map: GameMap;
   field: RoomField;
   realm: Realm;
+  /** Middle of the handmade place around which the level was dug. */
+  middle: Spot;
 }
 
-/** Digs out one layer. This takes a moment, so whoever needs it more often keeps it. */
-export function openLayer(layer: number): Layer {
+const TRIES = 40;
+
+function build(plan: LevelPlan): Level | null {
+  const made = buildLevel(plan, (m) => new RoomField(m));
+  const { layer, level, home, cells } = plan;
+  const cell = cells.find((c) => c.id === home.id);
+  if (!made?.map.realm || !cell) return null;
+  addBarriers(made.field, made.map.realm);
+  if (!passable(made.field, made.map.realm, made.map)) return null;
+  return { layer, level, ...made, realm: made.map.realm, middle: [cell.x, cell.z] };
+}
+
+/**
+ * Digs out one level of one game. This takes a moment, so whoever needs it more often keeps it.
+ * The same seed always gives the same caves.
+ */
+export function openLevel(seed: number, layer: number, level: number): Level {
   const plan = PLANS[layer - 1];
   if (!plan) throw new Error(`There is no layer ${layer}`);
-  const { map, field } = buildLayer(plan, (m) => new RoomField(m));
-  if (!map.realm) throw new Error(`Layer ${layer} is empty`);
-  addBarriers(field, map.realm);
-  return { layer, map, field, realm: map.realm };
+  for (let attempt = 0; attempt < TRIES; attempt++) {
+    const drawn = planLevel(plan, level, seed, attempt);
+    const made = drawn && build(drawn);
+    if (made) return made;
+  }
+  throw new Error(`Level ${level} of layer ${layer} cannot be built for ${seed}`);
 }
 
-/** Which layer a fire burns in. */
-export function layerOfCamp(camp: string): number {
-  const i = PLANS.findIndex((p) => p.plans.some((place) => place.camps?.some((c) => c.id === camp)));
-  return i < 0 ? 1 : i + 1;
+/** One handmade place without its surroundings, for scenes. */
+export function openPlace(layer: number, level: number): Level {
+  const made = build(planPlace(PLANS[layer - 1], level));
+  if (!made) throw new Error(`Place ${level} of layer ${layer} cannot be built`);
+  return made;
 }
 
-/** The deepest layer a game has seen. The explored squares are kept under the name of each map. */
-export function deepestLayer(run: Pick<RunState, 'layer' | 'fogs'>): number {
-  return Math.max(run.layer, ...PLANS.filter((p) => p.id in run.fogs).map((p) => p.layer));
+/** How many levels a layer has. */
+export const levelsOf = (layer: number): number => PLANS[layer - 1]?.plans.length ?? 0;
+
+export interface Depth {
+  layer: number;
+  level: number;
 }
 
-/** Where a layer begins, without digging it out first. */
-export function startOf(layer: number): { camp: string; x: number; z: number } {
-  const plan = PLANS[layer - 1];
-  const camp = plan?.plans.flatMap((p) => p.camps ?? [])[0];
-  if (!plan || !camp) throw new Error(`There is no layer ${layer}`);
-  return { camp: camp.id, x: plan.start[0], z: plan.start[1] };
+/** Which level a fire burns in. Those of the random caves carry it in their name. */
+export function depthOfCamp(camp: string): Depth {
+  const dug = /^fire-(\d+)\.(\d+)$/.exec(camp);
+  if (dug) return { layer: Number(dug[1]), level: Number(dug[2]) };
+  for (const { layer, plans } of PLANS) {
+    const at = plans.findIndex((p) => p.camps?.some((c) => c.id === camp));
+    if (at >= 0) return { layer, level: at + 1 };
+  }
+  return { layer: 1, level: 1 };
 }
 
-/** All fires from top to bottom, with their layer. */
-export const ALL_CAMPS: readonly { id: string; layer: number }[] = PLANS.flatMap((p) =>
-  p.plans.flatMap((place) => (place.camps ?? []).map((c) => ({ id: c.id, layer: p.layer }))),
-);
+/** Everything that somebody left behind in one layer. */
+export const keepsakesOf = (layer: number): string[] =>
+  PLANS[layer - 1]?.plans.flatMap((p) => (p.keepsakes ?? []).map((k) => k.id)) ?? [];
+
+/** The place that gives a level its name. */
+export const homeOf = ({ layer, level }: Depth): string => PLANS[layer - 1]?.plans[level - 1]?.id ?? '';
+
+/** The deepest level a game has seen. The explored squares are kept under the name of each map. */
+export function deepest(run: Pick<RunState, 'layer' | 'level' | 'fogs'>): Depth {
+  let best: Depth = { layer: run.layer, level: run.level };
+  for (const { id, layer, plans } of PLANS)
+    for (let level = 1; level <= plans.length; level++)
+      if (
+        `${id}-${level}` in run.fogs &&
+        (layer > best.layer || (layer === best.layer && level > best.level))
+      )
+        best = { layer, level };
+  return best;
+}

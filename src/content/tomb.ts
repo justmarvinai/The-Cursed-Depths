@@ -3,12 +3,14 @@ import type { ShotShape } from './frost.ts';
 /** Numbers of the void, of darkness and light, the rules that make the fifth layer different. Damage is before layer scaling. */
 
 /**
- * Ground that is not there. Nobody walks over its edge, but a blow or a dash can carry them over it.
+ * Ground that is not there. Whoever walks on at its edge falls, and a blow or a dash carries people over it.
  * The hero wakes on the last firm ground with less health, never dead.
  */
 export const VOID = {
   /** Whoever is thrown faster than this, in m/s, does not stop at the edge. */
   thrown: 1.4,
+  /** Seconds the hero hesitates at the edge before the next step goes into nothing. */
+  brink: 0.2,
   /** Metres beyond the edge that still carry. */
   rim: 0.1,
   /** Seconds until the hero is back, and the share of all health it costs. */
@@ -46,6 +48,9 @@ export const WELL = {
   /** Metres in a second near its middle, and at its rim. */
   hero: [4.1, 1.6],
   others: [6, 2.4],
+  /** Who lives here knows these places: they keep this far away, and hold on to the ground. Whoever is thrown does not. */
+  shy: 1.4,
+  braced: 0.1,
   burst: 1.85,
   player: 22,
   enemy: 58,
@@ -61,6 +66,42 @@ export const DARK = {
   edge: 1.6,
   /** Seconds until the eyes have noticed. */
   falls: 0.5,
+} as const;
+
+/**
+ * Halls that belong to the shadow. In them, and in every cloud, the lantern of the hero burns down. When it goes out,
+ * the shadow bites. Every light in the hall keeps it away, and when enough of them burn at the same time, it leaves
+ * this hall for good.
+ */
+export const SHADOW = {
+  /** Candles that have to burn at the same time. */
+  needs: (level: number): number => (level < 5 ? 3 : 4),
+  /** Shadowed halls in one level. */
+  halls: (level: number): number => (level < 3 ? 1 : level < 7 ? 2 : 3),
+  /** Metres between two candles of one hall, at least. */
+  apart: 7,
+  /** A candle in the shadow shines this far, and burns this long. Before it goes out it gets smaller. */
+  radius: 5.8,
+  least: 3.4,
+  lasts: 38,
+  /** Metres at the edge of a hall in which it gets dark. */
+  edge: 3,
+} as const;
+
+/** The lantern on the belt of the hero. */
+export const LANTERN = {
+  /** Seconds it burns in the dark, seconds to fill it elsewhere, and next to a light. */
+  burns: 17,
+  fills: 5,
+  light: 1.5,
+  /** Metres that it keeps the shadow away: full, and with the last bit of oil. */
+  reach: [4.5, 1.9],
+  /** From here on it flickers. */
+  low: 0.32,
+  /** Without light: seconds until the first bite, between two of them, and the share of all health that each takes. */
+  mercy: 1.1,
+  tick: 0.8,
+  bite: 0.05,
 } as const;
 
 /** A grave candle. A blow lights it. Darkness does not come near it, and the dead are weaker in its light. */

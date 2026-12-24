@@ -1,4 +1,5 @@
 import type { Spot } from '../map.ts';
+import { SEAL_COUNT } from '../realm.ts';
 import { box, oval, type PlacePlan, way } from '../world/plan.ts';
 
 /** Middle of the chamber. The tomb stands here. */
@@ -11,16 +12,14 @@ const around = (turn: number, far: number): Spot => [
   TOMB.z + Math.cos((turn * Math.PI) / 180) * far,
 ];
 
-/** Four places for four seals, and candles between them. */
-const SEATS = [45, 135, 225, 315].map((a) => around(a, 8.4));
+/** One place for every seal, and candles behind them. */
+const SEATS = Array.from({ length: SEAL_COUNT }, (_, i) => around(((i + 0.5) * 360) / SEAL_COUNT, 8.4));
 const CANDLES = [22, 68, 112, 158, 202, 248, 292, 338].map((a) => around(a, 10.7));
 
 /** Everything began here. It has been waiting for somebody who finishes it. */
 export const burialChamber: PlacePlan = {
   id: 'burial-chamber',
   depth: 10,
-  x: 150,
-  z: 66,
   mood: { sky: 0xa490cc, ground: 0x3a2650, light: 0.6, mist: 0.9 },
   water: 0.08,
   stone: 0xc4bccc,
@@ -40,6 +39,8 @@ export const burialChamber: PlacePlan = {
     { kind: 'signpost', x: 17.4, z: 4.4, turn: -8 },
   ],
   camps: [{ id: 'camp-last', x: 20.8, z: -0.6 }],
+  // Whoever waits behind the bars has carried it for a long time.
+  keepsakes: [{ id: 'keep-doll', x: 23.8, z: 3.2 }],
   bosses: [
     {
       id: 'unquietOne',

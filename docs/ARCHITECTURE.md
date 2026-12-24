@@ -31,12 +31,13 @@ src/
     entities/   player, enemies, elites
     room/       distance map, traps
     ai/         behaviours, attack tokens, steering, boss scripts
-    realm/      the open world: packs, ambushes, boss fights, camps, chests, gates, fog, state of a game
+    realm/      a level of the world: packs, sleepers, ambushes, boss fights, camps, chests, the door, fog, state of a game
     village/    the night before the mine: talks, boards, collapse
     items/      rolling pieces, bag and equipment, the numbers of the hero, loot on the ground
     run/        encounter budget, practice waves
   content/    Data only: enemies, bosses, items, balance, texts
-    mine/       the Old Mine: ten places, written by hand
+    mine/       the Old Mine: ten places, written by hand. caverns, chambers, jungle and origin: the others
+    levels/     digs one level from a number: cells, caves, tunnels, guests, traps, enemies, chests
     rooms/      the six practice rooms, which are also parts of the mine
   render/     Shows the simulation. Reads it, never changes it.
     scene/      building the world in squares, camera, lights, camps, chests and gates
@@ -59,7 +60,7 @@ tests/        unit, simulation, browser
 **Main rule:** `sim` imports nothing from `render`, `ui`, `audio` or `three`. A test enforces it. This gives us:
 
 - combat and world tests in milliseconds, without a browser
-- a traveller that plays the whole mine for balancing
+- a traveller that plays whole layers for balancing
 - saves that contain only plain data
 - visuals that can change without breaking rules
 
@@ -87,12 +88,17 @@ Characters are circles. Each map has one distance map with a cell size of 0.2 m 
 
 Each enemy is a small state machine: spawn, approach, position, wind-up, attack, recover, stagger, die. A room director hands out attack tokens and spreads enemies around the player. Navigation uses one flow field around the hero, updated a few times per second and shared by all enemies.
 
-### The open world
+### Layers and levels
 
-- **Data.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe ten places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. `oldMine.ts` joins them and fills the space between with lamps, crystals and debris (`dress.ts`).
-- **Layers.** `content/world` has what every layer shares: joining places, filling the space between, lookups. `content/caverns`, `content/chambers`, `content/jungle` and `content/origin` describe the ten places of the deeper layers in the same way as `content/mine`. `sim/realm/layers.ts` opens a layer when it is needed. A game knows all layers it has visited, and each keeps its own realm.
-- **Rules.** `sim/realm/realm.ts` holds everything that lasts: camps, chests, gates, seals, keepsakes, upgrades, explored ground. `packs.ts` wakes and puts to sleep the enemies around the hero, so 125 enemies cost no more than the few nearby. `ambush.ts` runs the fights at the seals.
-- **Picture.** `render/scene/worldMesh.ts` cuts the map into squares of 16 m. Web Workers build rock, floor and pebbles, always the square next that is closest to the hero. A finished square stays. The whole mine is ready after a while in the background, and nobody ever waits except at the start and after fast travel.
+- **Three words.** `layer` is the position (1 to 6 today), `level` one of its maps (1 to 10), `look` the layer whose rock, light, people, music and models it shares. The last layer looks like the tombs, so it has `look: 5`.
+- **Places by hand.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe ten places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. A `LayerPlan` lists them, the last one belongs to the boss.
+- **Digging.** `content/levels/level.ts` makes the map of one level from the seed of the game, in 0.1 to 0.7 seconds, in this order: `layout.ts` chooses the grid and the cells, `mirror.ts` turns places around, `caves.ts` digs, `arms.ts` joins everything with tunnels, `kits.ts` has the pieces of each layer, `settle.ts` puts enemies, chests and fires into it, then `shadows.ts` and `sleepers.ts`. Numbers are in `numbers.ts`. `node tests/tools/levels.ts` draws them.
+- **Nobody gets stuck.** When everything stands in its place, `sim/realm/passable.ts` walks through the finished level: to the keepsake, every strong enemy, every fire, every lever, the door and every chest. If one way is narrower than 1.1 m, the level is dug again with other numbers. That takes one to four tries.
+- **One level at a time.** `sim/realm/layers.ts` opens it (`openLevel`). Everything else of the game is only a list of what is done, by names such as `fire-2.4` or `3.7.1-chest0`. So names must never change, or saved games forget.
+- **The door.** `Realm.goals` counts keepsake and strong enemies. `door` opens with F, `descend` and `ascend` lead to the next and the previous level.
+- **Shared.** `content/world` has what every layer shares: joining places, filling the space between, lookups.
+- **Rules.** `sim/realm/realm.ts` holds everything that lasts: camps, chests, gates, seals, keepsakes, upgrades, explored ground. `packs.ts` wakes and puts to sleep the enemies around the hero, so 125 enemies cost no more than the few nearby. `ambush.ts` runs the special fights, `sleepers.ts` whoever lies in a grave or stands as a statue.
+- **Picture.** `render/scene/worldMesh.ts` cuts the map into squares of 16 m. Web Workers build rock, floor and pebbles, always the square next that is closest to the hero. A finished square stays. The whole level is ready after a while in the background, and nobody ever waits except at the start and after fast travel.
 - **Lights.** The pool moves to the lamps closest to the camera. Lights are never added.
 - **Places** differ through data only: mood (light, fog, colours), a small texture with rock colour and curse for each place, and water. No new shader.
 
@@ -111,7 +117,7 @@ The village is a small map of its own with the same field, light pool and materi
 
 ### Darkness
 
-`sim/room/gloom.ts` knows where it is dark and which candles burn. `render/darkPass.ts` is the last step before the colours are finished: it works out the place of every pixel from the depth picture and takes the light away there. It keeps bright, red and violet pixels. It also removes invalid pixels (NaN), which was the task of the former pass `cleanPixels`. In layers without darkness it only does that.
+`sim/room/gloom.ts` knows where it is dark, which candles burn, which halls belong to the shadow, and how much oil is left in the lantern. `render/darkPass.ts` is the last step before the colours are finished: it works out the place of every pixel from the depth picture and takes the light away there. It keeps bright, red and violet pixels. It also removes invalid pixels (NaN), which was the task of the former pass `cleanPixels`. In layers without darkness it only does that.
 
 ### Lessons and records
 
@@ -159,19 +165,19 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-**Measured in milestones 6 to 9** (High, in the middle of a pack in every place, `node tests/tools/load.ts`): in the Old Mine 0.98 to 1.40 million triangles on average and 1.48 million at most, in the Frost Caverns 0.72 to 1.28 million and 1.50 million at most, 1.37 million in the village. In the Lava Chambers at most 0.85 to 1.21 million in nine places, and 1.60 million at the Flame Colossus, which is exactly the limit. In the Enchanted Jungle 0.85 to 1.29 million on average, at most 1.35 million in the Hanging Gardens and the Thorn Court and 1.06 million at the Ancient Root. In the Origin of the Curse 0.69 to 1.14 million on average, at most 1.20 million in the House of Echoes and 0.78 million at The Unquiet One. 132 to 317 draw calls. Two places are a little above 300, the Deep Shaft and the Breathing Hall. No shader is compiled after loading. The first download is 8.94 MB, measured in the browser until the title appears. The unique pieces and the models of the ice, the fire, the jungle and the tomb follow quietly (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
+**Measured in milestone 9.1** (High, at three places in each of the ten levels of every layer, `node tests/tools/load.ts "" "" <layer>`), in millions of triangles: the Old Mine 0.71 to 1.34 on average and 1.49 at most, the Frost Caverns 0.57 to 1.43 on average and 1.58 at most, the Lava Chambers 0.53 to 1.18 on average and 1.27 at most, the Enchanted Jungle 0.65 to 1.31 on average and 1.42 at most, the Forgotten Tombs 0.60 to 1.06 on average and 1.20 at most. The fight against the Gravedigger has up to 0.94 million, the village 1.36 million. The fights of the older bosses were measured in milestones 5 to 9 and have not changed since: the Flame Colossus is the heaviest with up to 1.60 million, which is exactly the limit. At most 311 draw calls: the Breathing Hall is a little above 300, all other places are below. No shader is prepared while somebody plays: `node tests/tools/shaders.ts <layer>` visits every group, chest and fire of all levels. The first download is 9.3 MB, measured in the browser until the title appears. The unique pieces and the models of the ice, the fire, the jungle and the tomb follow quietly (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
 
-| Measure            | Budget                                                       |
-| ------------------ | ------------------------------------------------------------ |
-| Frame rate         | 60 fps, never below 50 in the busiest boss moment            |
-| Simulation         | 2 ms per frame                                               |
-| Draw calls         | 300 including shadows                                        |
-| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)       |
-| Lights             | fixed pool: 12 point lights, 3 with shadows                  |
-| First download     | under 9 MB (was 5 before 0.3), later layers load during play |
-| Full game download | under 30 MB                                                  |
-| Fast travel        | under 2 s                                                    |
-| Memory             | under 900 MB, stable after hours                             |
+| Measure            | Budget                                                   |
+| ------------------ | -------------------------------------------------------- |
+| Frame rate         | 60 fps, never below 50 in the busiest boss moment        |
+| Simulation         | 2 ms per frame                                           |
+| Draw calls         | 300 including shadows                                    |
+| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)   |
+| Lights             | fixed pool: 12 point lights, 3 with shadows              |
+| First download     | under 10 MB (9.3 in 0.10), later layers load during play |
+| Full game download | under 30 MB                                              |
+| Fast travel        | under 2 s                                                |
+| Memory             | under 900 MB, stable after hours                         |
 
 Rules that keep it there:
 
@@ -188,7 +194,7 @@ Rules that keep it there:
 - Four separate records: game, records, lessons, settings. A broken game can never destroy the others.
 - The game (`save/run.ts`) is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
 - `app/saver.ts` saves every 20 seconds, soon after important things, and when the page is hidden or closed. A death is written before the death screen appears.
-- Every save has a version, and each format change ships with a migration and a test.
+- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
 - Size: 2 to 3 KB for the world, about 7 KB with a full bag. The explored ground is stored as bits.
 - The browser is asked to keep the data permanently. Clearing browser data still deletes it, so settings offer export and import as a file.
 

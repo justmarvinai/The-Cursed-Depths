@@ -63,6 +63,8 @@ export interface SpawnOptions {
   elite?: EliteModifier;
   /** A named one. It brings everything else with it. */
   champion?: ChampionId;
+  /** A strong one that keeps the door to the next level shut. */
+  guard?: boolean;
   /** Size and health compared to a normal one of its kind. */
   size?: number;
   health?: number;
@@ -88,6 +90,8 @@ export class Enemy {
   readonly id: number;
   readonly def: EnemyDef;
   readonly elite: EliteState | null;
+  /** The door to the next level stays shut while it lives. */
+  readonly strong: boolean;
   readonly status = new StatusSet();
   readonly size: number;
   readonly radius: number;
@@ -208,7 +212,7 @@ export class Enemy {
     this.mass = this.def.mass * (champion ? CHAMPION.mass : elite ? ELITE.mass : 1);
     this.floor = options.floor ?? world.floor;
     this.home = options.home ?? null;
-    this.corrupt = this.def.role !== 'boss' && isCorrupt(world.layer, kind);
+    this.corrupt = this.def.role !== 'boss' && isCorrupt(world.look, kind);
     this.mind = this.home ? new Mind() : null;
     this.x = this.px = x;
     this.z = this.pz = z;
@@ -218,6 +222,7 @@ export class Enemy {
     const share = (options.health ?? 1) * (champion?.health ?? (elite ? ELITE.health : 1));
     this.maxHealth = Math.round(this.def.health * share * enemyHealthScale(world.layer, this.floor));
     this.health = this.maxHealth;
+    this.strong = options.guard === true || champion !== null;
     this.elite = elite ? new EliteState(elite, this.maxHealth, options.champion) : null;
     this.baseDamage =
       this.def.damage *
@@ -426,7 +431,8 @@ export class Enemy {
       case 'spawn':
         if (this.t >= this.arrival) {
           this.arrival = this.def.spawnTime;
-          this.enter('approach');
+          this.enter(this.homed ? 'idle' : 'approach');
+          this.homed = false;
         }
         break;
       case 'idle':
@@ -595,14 +601,33 @@ export class Enemy {
       const at = { x: p.x + dirX(a) * r, z: p.z + dirZ(a) * r };
       if (world.field.dry(at.x, at.z) < this.radius + 0.15 || world.flow.steps(at.x, at.z) > r * 1.8)
         continue;
-      this.releaseToken(world);
-      this.x = this.px = at.x;
-      this.z = this.pz = at.z;
-      this.vx = this.vz = this.knockX = this.knockZ = 0;
-      this.enter('spawn');
-      this.appear(world);
+      this.comeUp(world, at.x, at.z);
       return;
     }
+  }
+
+  /** Has lost the way back. Under the ground every way is straight. */
+  digHome(world: World, x: number, z: number): void {
+    world.emit({ type: 'burrow', enemy: this.id, kind: this.def.kind, x: this.x, z: this.z });
+    this.homed = true;
+    this.comeUp(world, x, z);
+  }
+
+  /** Comes up at home and has forgotten the player. */
+  private homed = false;
+
+  private comeUp(world: World, x: number, z: number): void {
+    this.releaseToken(world);
+    this.x = this.px = x;
+    this.z = this.pz = z;
+    this.vx = this.vz = this.knockX = this.knockZ = 0;
+    this.enter('spawn');
+    this.appear(world);
+  }
+
+  /** Stops dead, whatever has pushed it. */
+  protected halt(): void {
+    this.vx = this.vz = this.knockX = this.knockZ = 0;
   }
 
   /** Leaves this place and comes out of the smoke or out of the ground somewhere else. */

@@ -19,7 +19,7 @@ export const CUT = 0.55;
 export const SHOTS: readonly Shot[] = [
   { time: 6.4, from: [-9.5, 6.6], to: [-6.2, 5.4], zoom: [0.98, 1.06], tilt: [40, 43] },
   { time: 7, from: [11.4, -3.2], to: [8.8, -3.3], zoom: [1.75, 1.6], tilt: [38, 41] },
-  { time: 6.6, from: [0.9, -5.6], to: [0.2, -7.2], zoom: [1.35, 1.75], tilt: [40, 34] },
+  { time: 7.8, from: [0.9, -5.6], to: [0.2, -7.2], zoom: [1.35, 1.75], tilt: [40, 34] },
   { time: 5.6, from: [0.8, 13.6], to: [1.1, 16.6], zoom: [1.12, 1.02], tilt: [47, 55], walk: true },
 ];
 

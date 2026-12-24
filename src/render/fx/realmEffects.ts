@@ -1,8 +1,9 @@
 import { CRACK, GATE } from '../../content/realm.ts';
+import { SLEEPER } from '../../content/sleepers.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
-import { FIRE_HEIGHT, HEART_HEIGHT } from '../scene/realmView.ts';
+import { FIRE_HEIGHT, HEART_HEIGHT, SEALS } from '../scene/realmView.ts';
 import { CURSE, DUST, type Emitter, PALE, type Rgb, r, STEEL } from './emitter.ts';
 import { MARK } from './groundMarks.ts';
 
@@ -64,8 +65,37 @@ export class RealmEffects {
         this.door(e.x, e.z, 26);
         camera.shake(0.3);
         break;
+      case 'door':
+        // Two wings of oak, as wide as a cart. Cold air comes out of the dark behind them.
+        this.door(e.x, e.z + 0.5, 34);
+        for (let i = 0; i < 4; i++)
+          fx.dust(e.x + r(-1.4, 1.4), r(0.1, 2.6), e.z + 0.4, 8, 0.4, 0.8, 0.5, DUST, 0.4, 1.6);
+        fx.motes(e.x, 1.2, e.z + 0.2, 60, 1.2, 1.5, PALE, 1.7, 0.05);
+        lights.flash(e.x, 1.8, e.z + 0.8, 0xbfd4ff, 26, 1.4);
+        camera.shake(0.45);
+        break;
+      case 'shut':
+        // Whatever still holds it shut glows for a moment.
+        fx.motes(e.x, 1.9, e.z + 0.7, 26, 0.9, 0.7, e.foes > 0 ? CURSE : PALE, 0.9, 0.05);
+        lights.flash(e.x, 1.9, e.z + 0.9, e.foes > 0 ? 0x9a50ff : 0xbfd4ff, 14, 0.5);
+        break;
+      case 'foe':
+        fx.motes(e.x, 0.6, e.z, 40, 0.6, 2.6, CURSE, 1.6, 0.055);
+        this.crystal(world, e.left);
+        break;
+      case 'ready': {
+        const door = world.realm?.door?.spot;
+        if (!door) break;
+        fx.motes(door.x, 1.8, door.z + 0.7, 70, 1.3, 1.6, PALE, 2, 0.05);
+        marks.add(MARK.ring, door.x, door.z + 1.6, 3.4, 1.2, 0xbfd4ff, { power: 1.1 });
+        lights.flash(door.x, 2, door.z + 0.9, 0xbfd4ff, 24, 1.6);
+        break;
+      }
       case 'crack':
         this.crack(e.x, e.z, e.angle, e.broken);
+        break;
+      case 'sleeper':
+        this.sleeper(e);
         break;
       case 'keepsake':
         fx.motes(e.x, 0.4, e.z, 50, 0.4, 1.8, PALE, 1.8, 0.05);
@@ -97,6 +127,19 @@ export class RealmEffects {
     fx.chunks(fx.debris, x, 0.2, z, r(0, 6), 8, 2.2, 0.5);
   }
 
+  /** One of the crystals on the door bursts. */
+  private crystal(world: World, left: number): void {
+    const { fx } = this;
+    const { realm } = world;
+    const door = realm?.door?.spot;
+    if (!realm || !door) return;
+    const { foes } = realm.goals;
+    const x = door.x + (foes - left - 1 - (foes - 1) / 2) * SEALS.gap;
+    fx.chunks(fx.ice, x, SEALS.y, door.z + SEALS.z, Math.PI / 2, 9, 2.6, 1);
+    fx.motes(x, SEALS.y, door.z + SEALS.z, 24, 0.2, 1.4, CURSE, 1.2, 0.05);
+    fx.lights.flash(x, SEALS.y, door.z + SEALS.z + 0.4, 0x9a50ff, 18, 0.6);
+  }
+
   private crack(x: number, z: number, angle: number, broken: boolean): void {
     const { fx } = this;
     if (!broken) {
@@ -113,6 +156,49 @@ export class RealmEffects {
     fx.lights.flash(x, 1.4, z, 0xffc890, 20, 0.35);
     fx.camera.shake(0.65);
     fx.camera.hit(0.03);
+  }
+
+  /** Grit trickles, then everything shakes, then somebody is there. */
+  private sleeper({ x, z, shell, phase, turn }: Extract<SimEvent, { type: 'sleeper' }>): void {
+    const { fx } = this;
+    const { lights, camera, marks } = fx;
+    const high = shell === 'earth' ? 0.25 : shell === 'ash' || shell === 'roots' ? 1 : 1.8;
+    const splinters = shell === 'ice' ? fx.ice : fx.debris;
+    const tint = shell === 'ash' ? SMOKE : DUST;
+    if (phase === 'murmurs') {
+      fx.dust(x + r(-0.3, 0.3), high, z + r(-0.3, 0.3), 4, 0.15, 0.3, 0.2, tint, 0.45, 0.9);
+      fx.chunks(splinters, x, high, z, r(0, 6.3), 3, 0.8, 0.22);
+      return;
+    }
+    if (phase === 'stirs') {
+      // Light through the first cracks
+      lights.flash(x, high * 0.6 + 0.3, z, shell === 'ice' ? 0x58a8ff : 0x9a50ff, 15, SLEEPER.warns);
+      marks.add(MARK.ring, x, z, 1.7, SLEEPER.warns, 0x8a50e0, { power: 0.8 });
+      for (let i = 0; i < 3; i++) {
+        fx.dust(x + r(-0.4, 0.4), high * r(0.4, 1), z + r(-0.4, 0.4), 7, 0.3, 0.7, 0.34, tint, 0.5, 1.3);
+        fx.chunks(splinters, x, high * r(0.5, 1), z, r(0, 6.3), 3, 1.6, 0.3);
+      }
+      camera.shake(0.1);
+      return;
+    }
+    if (shell === 'earth') {
+      // The earth jumps, and the slab goes with it
+      for (let i = 0; i < 4; i++) {
+        const far = r(-0.6, 0.6);
+        const [ox, oz] = [dirX(turn) * far, dirZ(turn) * far];
+        fx.chunks(fx.debris, x + ox, 0.15, z + oz, i * 1.57, 8, 3, 0.8);
+        fx.dust(x + ox, 0.1, z + oz, 12, 0.5, 2.6, 0.6, DUST, 0.65, 1.7);
+      }
+    } else
+      for (let i = 0; i < 5; i++) {
+        const y = 0.3 + (i / 5) * high;
+        fx.chunks(splinters, x, y, z, i * 1.26, shell === 'ash' ? 4 : 8, 4.2, shell === 'ash' ? 0.5 : 0.95);
+        fx.dust(x, y, z, 10, 0.5, 2.2, 0.6, tint, 0.6, 1.5);
+      }
+    if (shell === 'ash') fx.motes(x, 0.7, z, 26, 0.5, 1.6, EMBER, 1.3, 0.045);
+    fx.motes(x, 0.8, z, 16, 0.5, 1.4, CURSE, 1.1, 0.05);
+    lights.flash(x, 1.3, z, shell === 'ice' ? 0x78c0ff : 0x9a50ff, 30, 0.45);
+    camera.shake(0.36);
   }
 
   private boards(x: number, z: number, angle: number, broken: boolean): void {
@@ -192,7 +278,7 @@ export class RealmEffects {
       camera.shake(0.5);
       marks.add(MARK.ring, e.x, e.z, 7, 0.9, 0x9a50ff, { power: 1.4 });
       lights.flash(e.x, 1.6, e.z, 0x8a3cff, 30, 0.7);
-    } else if (e.phase === 'won' && spot?.seal) {
+    } else if (e.phase === 'won' && spot?.heart) {
       fx.chunks(fx.shards, e.x, HEART_HEIGHT, e.z, r(0, 6), 34, 6.5, 1.5);
       fx.motes(e.x, 1, e.z, 90, 0.7, 2.6, CURSE, 2, 0.08);
       fx.sparks(e.x, HEART_HEIGHT, e.z, 0, 3.1, 50, 10, CURSE);
@@ -219,7 +305,7 @@ export class RealmEffects {
       for (const { spot, done } of realm.camps) if (done && near(spot.x, spot.z)) this.fire(spot.x, spot.z);
       if (this.beat % 3 !== 0) continue;
       for (const a of realm.ambushes)
-        if (a.spot.seal && a.phase !== 'won' && near(a.spot.x, a.spot.z))
+        if (a.spot.heart && a.phase !== 'won' && near(a.spot.x, a.spot.z))
           this.fx.motes(a.spot.x, HEART_HEIGHT - 0.5, a.spot.z, 1.4, 0.4, 0.7, CURSE, 1.1, 0.045);
       if (this.beat % 24 !== 0) continue;
       const { chests, keepsakes, coins } = realm;

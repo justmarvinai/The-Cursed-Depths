@@ -1,25 +1,84 @@
 import { clamp } from '../../shared/math.ts';
 import type { RoomField } from '../../sim/room/field.ts';
-import type { Carve, GameMap, Realm, Spot, Track } from '../map.ts';
-import type { GloomPath, PropPlacement, RoomLight, RoomTraps } from '../rooms/types.ts';
-import { PLACE_HALF, type PlacePlan } from './plan.ts';
+import { KEG } from '../hazards.ts';
+import type { Kit } from '../levels/kits.ts';
+import { reachable } from '../levels/site.ts';
+import type {
+  CampSpot,
+  Carve,
+  ChestSpot,
+  DoorSpot,
+  GameMap,
+  PackSpot,
+  Realm,
+  SleeperSpot,
+  Spot,
+  Track,
+  TraderSpot,
+} from '../map.ts';
+import {
+  type GloomPath,
+  PROP_COLLIDERS,
+  type PropPlacement,
+  type RoomLight,
+  type RoomTraps,
+} from '../rooms/types.ts';
+import { HIDINGS } from '../sleepers.ts';
+import { narrows } from './furnish.ts';
+import type { CellPlan, PlacePlan } from './plan.ts';
 
-/** Everything that makes one layer: its places, and how the ground between them is furnished. */
+/** One layer from top to bottom: ten handmade places, one for each level. The last one belongs to its boss. */
 export interface LayerPlan {
   id: string;
   /** 1 is the Old Mine. */
   layer: number;
-  bounds: GameMap['bounds'];
+  /** The layer whose stone, light and people it shares. */
+  look: number;
   plans: readonly PlacePlan[];
+  /** Where the hero arrives in the first place, counted from its middle. */
   start: Spot;
-  /** The way further down. The last layer has none. */
+  /** The shaft behind the boss, counted from the middle of the last place. The last layer has none. */
   exit: Spot | null;
-  dress: (
-    map: GameMap,
-    realm: Realm,
-    plans: readonly PlacePlan[],
-    field: RoomField,
-  ) => { props: PropPlacement[]; lights: RoomLight[] };
+  dress: Dress;
+  kit: Kit;
+}
+type Dress = (
+  map: GameMap,
+  realm: Realm,
+  plans: readonly CellPlan[],
+  field: RoomField,
+) => { props: PropPlacement[]; lights: RoomLight[] };
+
+/** One level, ready to be dug. */
+export interface LevelPlan {
+  id: string;
+  layer: number;
+  look: number;
+  level: number;
+  bounds: GameMap['bounds'];
+  /** The handmade place that gives the level its name and its light. */
+  home: PlacePlan;
+  cells: readonly CellPlan[];
+  start: Spot;
+  exit: Spot | null;
+  door: DoorSpot | null;
+  back: DoorSpot | null;
+  dress: Dress;
+  /** Fills the caves once they are dug. */
+  settle: (map: GameMap, realm: Realm, field: RoomField, shells: readonly PropPlacement[]) => Extras | null;
+}
+/** What only finds its place when the caves are there. */
+export interface Extras {
+  packs: PackSpot[];
+  chests: ChestSpot[];
+  camps: CampSpot[];
+  traders: TraderSpot[];
+  sleepers: SleeperSpot[];
+  /** Where the levers of the locked chambers are, by the name of their gate. */
+  levers: ReadonlyMap<string, readonly [number, number, number]>;
+  traps: Partial<RoomTraps>;
+  props: PropPlacement[];
+  lights: RoomLight[];
 }
 
 const move = <T extends { x: number; z: number }>(
@@ -35,7 +94,9 @@ const rings = (list: RoomTraps['rockfall'], dx: number, dz: number): (readonly [
   (list ?? []).map(([x, z, r]) => [x + dx, z + dz, r] as const);
 
 const carve = (c: Carve, dx: number, dz: number): Carve =>
-  c.kind === 'path' ? { ...c, points: spots(c.points, dx, dz) } : { ...c, x: c.x + dx, z: c.z + dz };
+  c.kind === 'path' || c.kind === 'bridge'
+    ? { ...c, points: spots(c.points, dx, dz) }
+    : { ...c, x: c.x + dx, z: c.z + dz };
 
 /** How far a spot is from the middle of a way, compared to its width. Below 1 it stands in the way. */
 function inWay(ways: readonly Carve[], x: number, z: number): boolean {
@@ -58,7 +119,7 @@ function inWay(ways: readonly Carve[], x: number, z: number): boolean {
  */
 function stamp(
   { room, x, z, open }: NonNullable<PlacePlan['stamps']>[number],
-  plan: PlacePlan,
+  plan: CellPlan,
 ): { props: PropPlacement[]; lights: RoomLight[]; track: Track[]; kegs: Spot[] } {
   const blocks = (p: { x: number; z: number }): boolean =>
     (Math.abs(p.x) > 7.5 || Math.abs(p.z) > 4) && inWay(plan.carve, p.x + x, p.z + z);
@@ -89,7 +150,8 @@ function stamp(
 }
 
 /** Puts all places together. Still without furniture. */
-function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: GameMap; realm: Realm } {
+function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
+  const { id, layer, look, level, bounds, home, cells: plans, start, exit, door, back } = plan;
   const shapes: Carve[] = [];
   const props: PropPlacement[] = [];
   const lights: RoomLight[] = [];
@@ -148,24 +210,28 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
     for (const g of p.glooms ?? []) glooms.push({ ...g, points: spots(g.points, x, z) });
     for (const k of ['vines', 'snappers', 'puffs', 'dewcups'] as const) plants[k].push(...spots(p[k], x, z));
   }
-  const all = <T extends { x: number; z: number }>(pick: (p: PlacePlan) => readonly T[] | undefined): T[] =>
+  const all = <T extends { x: number; z: number }>(pick: (p: CellPlan) => readonly T[] | undefined): T[] =>
     plans.flatMap((p) => move(pick(p), p.x, p.z));
   const realm: Realm = {
-    places: plans.map(({ id, depth, x, z, mood, water, stone, veins }) => ({
-      id,
-      depth,
-      mood,
-      water,
-      stone,
-      veins,
-      area: [x - PLACE_HALF.w, z - PLACE_HALF.d, x + PLACE_HALF.w, z + PLACE_HALF.d],
-    })),
+    // A level is one place, however many caves it has.
+    places: [
+      {
+        id: home.id,
+        depth: level,
+        mood: home.mood,
+        water: home.water,
+        stone: home.stone,
+        veins: home.veins,
+        area: bounds,
+      },
+    ],
     camps: all((p) => p.camps),
     packs: all((p) => p.packs),
     chests: all((p) => p.chests),
     keepsakes: all((p) => p.keepsakes),
     traders: all((p) => p.traders),
     cracks: all((p) => p.cracks),
+    sleepers: [],
     gates: plans.flatMap((p) =>
       move(p.gates, p.x, p.z).map((g) =>
         g.lever ? { ...g, lever: [g.lever[0] + p.x, g.lever[1] + p.z, g.lever[2]] as const } : g,
@@ -193,10 +259,14 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
       })),
     ),
     exit,
+    door,
+    back,
   };
   const map: GameMap = {
     id,
     layer,
+    look,
+    level,
     bounds,
     carve: shapes,
     props,
@@ -219,6 +289,16 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
   return { map, realm };
 }
 
+/** Lamps on both sides of every door, so nobody walks past one in the dark. */
+const doorLamps = ({ door, back }: Realm): RoomLight[] =>
+  [door, back].flatMap((d) =>
+    d
+      ? [-1, 1].map(
+          (k) => ({ kind: 'lantern', x: d.x + k * 2.3, y: 2.3, z: d.z + 0.62, strength: 1.05 }) as const,
+        )
+      : [],
+  );
+
 /** The solid parts of everything the player can use. What moves on them is drawn elsewhere. */
 function fixtures(realm: Realm, field: RoomField): PropPlacement[] {
   const out: PropPlacement[] = [];
@@ -236,8 +316,9 @@ function fixtures(realm: Realm, field: RoomField): PropPlacement[] {
   for (const k of realm.keepsakes) out.push({ kind: 'cairn', x: k.x, z: k.z });
   for (const { lever } of realm.gates)
     if (lever) out.push({ kind: 'leverBase', x: lever[0], z: lever[1], turn: lever[2] });
-  for (const a of realm.ambushes) if (a.seal) out.push({ kind: 'sealStone', x: a.x, z: a.z });
+  for (const a of realm.ambushes) if (a.heart) out.push({ kind: 'sealStone', x: a.x, z: a.z });
   if (realm.exit) out.push({ kind: 'deepShaft', x: realm.exit[0], z: realm.exit[1] });
+  for (const d of [realm.door, realm.back]) if (d) out.push({ kind: 'doorFrame', x: d.x, z: d.z });
   return out;
 }
 
@@ -246,40 +327,122 @@ function hung<T extends readonly number[]>(
   list: readonly (readonly [number, number, number, ...T])[] | undefined,
   field: RoomField,
 ): (readonly [number, number, number, ...T])[] {
-  return (list ?? []).map(([x0, z0, turn, ...rest]) => {
+  return (list ?? []).flatMap(([x0, z0, turn, ...rest]) => {
     const [dx, dz] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
     let [x, z] = [x0 + dx * 2.5, z0 + dz * 2.5];
-    for (let far = 0; far < 5.5 && field.wallDistance(x, z) > 0.12; far += 0.05) {
+    for (let far = 0; far < 5.5; far += 0.05) {
+      if (field.wallDistance(x, z) <= 0.12) return [[x, z, turn, ...rest] as const];
       x -= dx * 0.05;
       z -= dz * 0.05;
     }
-    return [x, z, turn, ...rest] as const;
+    // A tunnel has opened the wall behind it.
+    return [];
   });
 }
 
+/** Leaves lie on the water. Everything else belongs on firm ground. */
+const SWIMS = /^junglePads$/;
+const soaked = (field: RoomField, { x, z }: PropPlacement): boolean =>
+  Math.max(
+    field.lavaDistance(x, z),
+    field.bogDistance(x, z),
+    field.pondDistance(x, z),
+    field.chasmDistance(x, z),
+  ) > 0.05;
+
+/** Half the width of every way that somebody has to take. Nobody should have to search for the gap. */
+const WAY = 0.6;
+
+/** Are the ways to everything that matters wide enough, now that every stone has found its place? */
+function open(field: RoomField, realm: Realm, { bounds, start }: GameMap): boolean {
+  const { door, back, camps, packs, keepsakes, cracks, gates, traders } = realm;
+  // Scenes have no doors, and nobody has to walk anywhere.
+  if (!door && !back) return true;
+  const can = reachable(field, bounds, start, cracks, gates, WAY);
+  const near = ({ x, z }: { x: number; z: number }): boolean => {
+    for (let dz = -1.5; dz <= 1.5; dz += 0.5)
+      for (let dx = -1.5; dx <= 1.5; dx += 0.5) if (can(x + dx, z + dz)) return true;
+    return false;
+  };
+  const strong = packs.filter((p) => p.guard || p.champion);
+  return [
+    ...camps,
+    ...strong,
+    ...keepsakes,
+    ...traders,
+    ...(door ? [{ x: door.x, z: door.z + 2 }] : []),
+  ].every(near);
+}
+
+const split = <T>(list: readonly T[], test: (t: T) => boolean): [T[], T[]] => {
+  const yes: T[] = [];
+  const no: T[] = [];
+  for (const t of list) (test(t) ? yes : no).push(t);
+  return [yes, no];
+};
+
+/** Both lists of every kind of trap. */
+const joined = (a: RoomTraps, b: Partial<RoomTraps>): RoomTraps => {
+  const out: Record<string, unknown> = { ...a };
+  for (const [kind, list] of Object.entries(b))
+    if (Array.isArray(list)) out[kind] = [...((out[kind] as unknown[] | undefined) ?? []), ...list];
+  return out as RoomTraps;
+};
+
 /**
- * One layer as one open world.
- * `build` makes the collision map. It is handed in because it lives in the simulation.
+ * Digs one level and fills it. `build` makes the collision map. It is handed in because it lives in the
+ * simulation. Returns nothing if something important cannot be reached.
  */
-export function buildLayer(
-  plan: LayerPlan,
+export function buildLevel(
+  plan: LevelPlan,
   build: (map: GameMap) => RoomField,
-): { map: GameMap; field: RoomField } {
-  const { map, realm } = compose(plan);
+): { map: GameMap; field: RoomField } | null {
+  const { map: whole, realm: empty } = compose(plan);
+  // Somebody could be in there. What they stand on is only solid as long as they sleep.
+  const [shells, rest] = split(whole.props, (p) => !!HIDINGS[p.kind] && !p.tilt && !p.y);
+  const map: GameMap = { ...whole, props: rest };
   const field = build(map);
-  const { traps } = map;
-  if (traps)
-    map.traps = {
+  const more = plan.settle(map, empty, field, shells);
+  if (!more) return null;
+  const realm: Realm = {
+    ...empty,
+    packs: [...empty.packs, ...more.packs],
+    chests: [...empty.chests, ...more.chests],
+    camps: [...more.camps, ...empty.camps],
+    traders: [...empty.traders, ...more.traders],
+    sleepers: more.sleepers,
+    gates: empty.gates.map((g) => ({ ...g, lever: more.levers.get(g.id) ?? g.lever })),
+  };
+  const traps = joined(map.traps ?? {}, more.traps);
+  const full: GameMap = {
+    ...map,
+    realm,
+    traps: {
       ...traps,
       vents: hung(traps.vents, field),
       spears: hung(traps.spears, field),
       jets: hung(traps.jets, field),
-    };
-  const { props, lights } = plan.dress(map, realm, plan.plans, field);
-  props.push(...fixtures(realm, field));
-  field.addProps(props);
-  return {
-    map: { ...map, props: [...map.props, ...props], lights: [...map.lights, ...lights] },
-    field,
+      kegs: (traps.kegs ?? []).filter(([x, z]) => !narrows(field, x, z, KEG.radius)),
+    },
+    props: [...map.props, ...more.props],
+    lights: [...map.lights, ...more.lights, ...doorLamps(realm)],
   };
+  field.addProps(more.props);
+  const { props: loose, lights } = plan.dress(full, realm, plan.cells, field);
+  const props = fixtures(realm, field);
+  field.addProps(props);
+  for (const p of loose) {
+    if (!SWIMS.test(p.kind) && (p.y ?? 0) < 0.6 && soaked(field, p)) continue;
+    const body = PROP_COLLIDERS[p.kind];
+    // What carries a lamp stays, or the lamp would hang in the air.
+    const holds = lights.some((l) => Math.hypot(l.x - p.x, l.z - p.z) < 1.4);
+    if (body && !p.tilt && !holds) {
+      const size = 'r' in body ? body.r : Math.max(body.w, body.d);
+      if (narrows(field, p.x, p.z, size * (p.scale ?? 1))) continue;
+    }
+    props.push(p);
+    field.addProps([p]);
+  }
+  if (!open(field, realm, full)) return null;
+  return { map: { ...full, props: [...full.props, ...props], lights: [...full.lights, ...lights] }, field };
 }

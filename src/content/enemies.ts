@@ -3,6 +3,7 @@ import { COLOSSUS_HAND, FLAME_COLOSSUS } from './colossus.ts';
 import type { EnemyDef, EnemyKind } from './enemyTypes.ts';
 import { FOREMAN } from './foreman.ts';
 import { FROST_ENEMIES } from './frostEnemies.ts';
+import { GRAVEDIGGER } from './gravedigger.ts';
 import { JUNGLE_ENEMIES } from './jungleEnemies.ts';
 import { LAVA_ENEMIES } from './lavaEnemies.ts';
 import { MINE_ENEMIES } from './mineEnemies.ts';
@@ -24,6 +25,7 @@ export const ENEMIES: Record<EnemyKind, EnemyDef> = {
   colossusHand: COLOSSUS_HAND,
   ancientRoot: ANCIENT_ROOT,
   rootNode: ROOT_NODE,
+  gravedigger: GRAVEDIGGER,
   unquietOne: UNQUIET_ONE,
   bossEcho: BOSS_ECHO,
 };
@@ -59,17 +61,18 @@ export const CORRUPTED = [
 const TOMB = [
   ...(Object.keys(TOMB_ENEMIES) as EnemyKind[]),
   ...CORRUPTED,
+  'gravedigger',
   'unquietOne',
   'bossEcho',
 ] as const satisfies readonly EnemyKind[];
 
 /** Everybody who can turn up in a layer. Practice rooms and the village have none, there it is the mine. */
-export const kindsOf = (layer = 1): readonly EnemyKind[] =>
-  [MINE, FROST, LAVA, JUNGLE, TOMB][layer - 1] ?? MINE;
+export const kindsOf = (look = 1): readonly EnemyKind[] =>
+  [MINE, FROST, LAVA, JUNGLE, TOMB][look - 1] ?? MINE;
 
 /** Does somebody belong to the tomb? */
 export const isTomb = (kind: EnemyKind): boolean =>
-  kind in TOMB_ENEMIES || kind === 'unquietOne' || kind === 'bossEcho';
+  kind in TOMB_ENEMIES || kind === 'gravedigger' || kind === 'unquietOne' || kind === 'bossEcho';
 
 /** Is somebody made of leaves and roots, or has lived among them for too long? */
 export const isWild = (kind: EnemyKind): boolean =>

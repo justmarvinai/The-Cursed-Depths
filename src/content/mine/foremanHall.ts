@@ -29,8 +29,6 @@ const lamp = (x: number, z: number, strength = 1, shadow = false): RoomLight => 
 export const foremanHall: PlacePlan = {
   id: 'foreman-hall',
   depth: 10,
-  x: 210,
-  z: 110,
   mood: { sky: 0x6a5a86, ground: 0x4c2a26, light: 1, mist: 1.05 },
   water: 0,
   stone: 0xb4a6bc,
@@ -117,4 +115,4 @@ export const foremanHall: PlacePlan = {
   ],
 };
 
-export const EXIT = { x: 207, z: 88.6 } as const;
+export const FOREMAN_EXIT = [HALL.x, -21.4] as const;

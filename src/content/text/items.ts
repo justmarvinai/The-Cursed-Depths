@@ -445,6 +445,12 @@ export const ITEM_TEXT = {
         'Grows with your work: 1.2% more damage for every group of enemies beaten since you found it, up to 60%.',
       story: 'One notch in the haft for every grave. There is still room.',
     },
+    'last-word': {
+      name: 'The Last Word',
+      effect:
+        'A heavy blow buries whoever has less than 20% of their life left. Every one you put in the ground heals 4.',
+      story: 'He never said much at a funeral. He let the spade finish.',
+    },
   } satisfies Record<UniqueId, { name: string; effect: string; story: string }>,
   graves: (packs: number, gain: string): string =>
     packs === 0

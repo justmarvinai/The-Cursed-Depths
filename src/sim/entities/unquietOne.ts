@@ -23,7 +23,7 @@ const { ritual: RITUAL, dark: DARK, echo: ECHO } = UNQUIET;
 /** More health than anybody can take away in one step. */
 const PLENTY = 1e7;
 
-/** One of the four empty places around the tomb. */
+/** One of the empty places around the tomb. */
 export interface Seat {
   x: number;
   z: number;
@@ -34,7 +34,7 @@ export interface Seat {
 
 /**
  * The Unquiet One. First it wears the body of the lamplighter and fights like the hero. Then it leaves the body and
- * calls back those who have already lost. Then it puts out the light. It cannot die: in the end the four seals
+ * calls back those who have already lost. Then it puts out the light. It cannot die: in the end the seals
  * have to be set around its tomb while it holds on to the world with everything it has.
  */
 export class UnquietOne extends Boss<Special> {
@@ -562,7 +562,7 @@ export class UnquietOne extends Boss<Special> {
     }
   }
 
-  /** Whoever stands in one of the four places without being hurt sets a seal there. */
+  /** Whoever stands in one of the places without being hurt sets a seal there. */
   private fillSeats(world: World, dt: number): void {
     const p = world.player;
     const hurt = p.wounds > this.wounds;

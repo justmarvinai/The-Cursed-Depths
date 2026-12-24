@@ -4,8 +4,6 @@ import { across, box, gateFrame, oval, type PlacePlan, pillar, way } from '../wo
 const snares: PlacePlan = {
   id: 'snare-garden',
   depth: 6,
-  x: 90,
-  z: 22,
   mood: { sky: 0x9ab67c, ground: 0x3c4a28, light: 0.6, mist: 1 },
   water: 0.7,
   stone: 0xaeb094,
@@ -108,7 +106,7 @@ const snares: PlacePlan = {
       waves: [11, 11, 15],
       kinds: ['thornling', 'bladeMantis', 'hornedBeetle', 'spittingBloom', 'sporeMother'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -117,8 +115,6 @@ const snares: PlacePlan = {
 const gardens: PlacePlan = {
   id: 'hanging-gardens',
   depth: 7,
-  x: 150,
-  z: 22,
   mood: { sky: 0xc08cb4, ground: 0x4a3a5a, light: 0.58, mist: 1.1 },
   water: 0.7,
   stone: 0xb4a4ac,
@@ -211,8 +207,6 @@ const gardens: PlacePlan = {
 const mire: PlacePlan = {
   id: 'green-mire',
   depth: 8,
-  x: 210,
-  z: 22,
   mood: { sky: 0x9cb468, ground: 0x4a5a1c, light: 0.58, mist: 1.5 },
   water: 1,
   stone: 0xa4a888,
@@ -297,15 +291,13 @@ const mire: PlacePlan = {
     { id: 'chest-mire-island', x: 1.2, z: -0.9, turn: 0, rich: true },
     { id: 'chest-mire-east', x: 27.6, z: -6.6, turn: -60 },
   ],
-  keepsakes: [{ id: 'keep-oar', x: 12.6, z: -0.6 }],
+  keepsakes: [{ id: 'keep-oar', x: 1.6, z: 6.6 }],
 };
 
 /** Thorns as thick as arms, in rows and straight as a wall. Somebody planted them, to keep something in. */
 const thorns: PlacePlan = {
   id: 'thorn-court',
   depth: 9,
-  x: 210,
-  z: 66,
   mood: { sky: 0xb0788c, ground: 0x4a2c3c, light: 0.56, mist: 1 },
   water: 0.5,
   stone: 0xaa9a98,
@@ -394,9 +386,6 @@ const thorns: PlacePlan = {
     { id: 'chest-thorns-south', x: 15.4, z: 14.6, turn: 60 },
   ],
   keepsakes: [{ id: 'keep-shears', x: 25.4, z: 13 }],
-  gates: [
-    { id: 'gate-heart', x: -14.9, z: 9.9, turn: 0, seals: ['seal-ponds', 'seal-snares', 'seal-thorns'] },
-  ],
   ambushes: [
     {
       id: 'seal-thorns',
@@ -419,7 +408,7 @@ const thorns: PlacePlan = {
       waves: [10, 11, 14],
       kinds: ['hornedBeetle', 'sporeMother', 'bladeMantis', 'rootwalker', 'thornling'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };

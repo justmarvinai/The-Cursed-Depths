@@ -391,7 +391,8 @@ function lavaCrucible(): Sculpt {
 /** Those who once ruled here had themselves carved: robes, a crown of horns, hands on a hammer. */
 function lavaStatue(): Sculpt {
   const s = new Sculptor();
-  const stone = s.layer(BASALT, {
+  // Paler than the rock behind it: one of these may move, so nobody should overlook them.
+  const stone = s.layer(vary(BASALT, { color: hex('#8d7a70'), glow: 0.08 }), {
     relief: (x, y, z) =>
       fbm(x * 6, y * 6, z * 6, 3) * 0.022 +
       // Folds of the robe

@@ -1,24 +1,60 @@
 # Content Bible
 
-Everything that has to be built for 1.0. Rules are in [GAME_DESIGN.md](GAME_DESIGN.md), formulas in [BALANCE.md](BALANCE.md).
+Everything that is in the game. Rules are in [GAME_DESIGN.md](GAME_DESIGN.md), formulas in [BALANCE.md](BALANCE.md).
 
 **Reading the numbers.** Health and damage are base values before layer and floor scaling, so enemies in different layers can be compared. A longsword light hit deals about 10. The player starts with 100 health. "Cost" is what the enemy uses up from the budget of a pack. "From" is the lowest depth (1 to 10) of a place where it lives.
 
-## Totals for 1.0
+## Totals of the five finished layers
 
 | Content                                                  | Per layer |                Total |
 | -------------------------------------------------------- | --------: | -------------------: |
 | Enemy types                                              |   6 to 10 |                   34 |
-| Bosses                                                   |         1 |                    5 |
+| Bosses, with the one of the last layer                   |         1 |                    6 |
 | Trap types                                               |    3 to 4 |                   17 |
-| Places of the open world                                 |        10 |                   50 |
+| Handmade places, one for each level                      |        10 |     50, and the last |
 | Champions                                                |         8 |                   40 |
-| Unique items                                             |   6 to 10 |                   40 |
+| Unique items                                             |   6 to 10 |                   41 |
 | Weapon classes                                           |         - |                    7 |
 | Armour families (each with 5 slots and 5 layer looks)    |         - |                    3 |
-| Music tracks (calm and combat versions) plus boss themes |     1 + 1 | 5 + 5, title, ending |
+| Music tracks (calm and combat versions) plus boss themes |     1 + 1 | 5 + 6, title, ending |
 
-Every layer also gets six or seven camps, twenty chests, three seals, nine keepsakes, shortcuts and secret chambers.
+Every layer also gets nine keepsakes, about 45 chests, a fire in every level and one more in half of them, a trader in every second level, shortcuts and secret chambers.
+
+## How a level is made
+
+`src/content/levels`. Every new game gets other levels, and one game always the same ones. The same number gives the same level again.
+
+1. A grid of cells of 60 x 44 metres. One cell is the beginning (the door that has fallen shut, a fire, no enemies), one the end (the door to the next level and those who guard it).
+2. In between lies the handmade place that gives the level its name, sometimes mirrored, and one place that visits from a neighbouring level.
+3. The other cells are caves of six kinds, dug from the seed. Tunnels connect all of them, usually in a circle, so there are two ways.
+4. Lamps, crystals, debris, traps, packs, chests and sleepers follow, with the pieces of the layer. No gap of lava, water or void on the way is wider than a dash.
+5. The keepsake lies at the far end of the place that gives the level its name or of the caves behind it. The leaders of the guard stand in front of the door and at the great places.
+
+The tables "The ten places" below tell what the heart of each level looks like. What they call "seal" is a special fight for a strongbox. The levers and gates in them still open short ways.
+
+**Sleepers** (`src/content/sleepers.ts`), three to six in a level:
+
+| Layer | Who sleeps there                                                         |
+| ----: | ------------------------------------------------------------------------ |
+|     1 | Two kinds of graves of miners with a cross of planks, and heaps of earth |
+|     2 | Blocks of ice in the walls with somebody inside                          |
+|     3 | Kneeling figures of ash and statues with horns                           |
+|     4 | Somebody who sat down and was held by roots, and faces of stone          |
+|     5 | Open and closed graves, guards and mourners of stone                     |
+
+## The nine miners
+
+Each of them took one golden seal from the grave and ran. Each fell in another depth, and what killed them has their seal now. Nine keepsakes in nine levels tell one life, in the order in which they are found. The page "The Nine" in the pause menu keeps all of them. Texts: `src/content/text/miners.ts`.
+
+|    Layer | Miner         | Who they were                                                       | Keepsakes in the order of the levels                                                                               |
+| -------: | ------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+|        1 | Konrad        | The foreman. He saw daylight and turned round to count the others   | lamp, whistle, watch, portrait, shift book, wedding ring, letter, broken pick, his hammer                          |
+|        2 | Mats          | The water boy, twelve years old, son of Karin                       | red mitten, tin cup, bone skate, Lund's diary, harmonica, snow goggles, brass tag, compass, small boots            |
+|        3 | Bertil        | The blaster, with his dog Cinder. He blew up the bridge behind them | burnt rope, clay pipe, dry flask, apron, melted coin, dog collar, black candle, clay mould, last fuse              |
+|        4 | Hanna         | A miner in winter, the doctor of Ashfold for the rest of the year   | pressed seedling, herbs, shard of a mirror, spoon, mossy pillow, single boot, dry petal, broken oar, garden shears |
+|        5 | Ivo           | The tally keeper. Somebody down there likes people who count        | matches, chalk, dented helmet, roll of wick, shift bell, tally stick, abacus, plumb line, folding rule             |
+|   6 to 9 | still to come | The last of them will be the lamplighter, the father of Lene        |                                                                                                                    |
+| the last | nobody        |                                                                     | a straw doll that somebody promised to bring home                                                                  |
 
 ---
 
@@ -84,11 +120,9 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 |     9 | Crystal Vein     | The curse grows openly. Last camp, elites, the Foreman's Gate                       |
 |    10 | Foreman's Hall   | Four wooden pillars, two pairs of rails, one man. The gate behind him leads down    |
 
-**Keepsakes:** a lamp, a whistle, a pipe, a doll, boots, a ring, a letter, a pickaxe and a hammer. Each has a short text in `src/content/text/en.ts`.
-
 **Before the mine: Ashfold** (`src/content/village`). A small village at night with three people: Odo, the tenth miner, who turned back; Karin, mother of Mats; and Lene, whose father promised to come up on Sunday. The boards in front of the mine take three blows or one heavy and one light blow. They say something else to a player who has been here before, and again after a victory.
 
-**Boss: The Cursed Foreman.** 3400 health, which depth 10 turns into about 12750. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
+**Boss: The Cursed Foreman.** 3800 health, which level 10 turns into about 14,250. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
 
 He never stands still for long. He runs after the hero, leaps at whoever keeps away or drinks, pushes away whoever stands too close, jumps back when he has lost much health, and joins blows to strings that differ from fight to fight. The openings are at the end of a string, after a leap, after a whirl and whenever he is dazed.
 
@@ -176,9 +210,7 @@ Blue ice, soft light from below, breath in the air, frozen miners inside the wal
 | The Pale Sister  | Frost Wraith | Defiling, Shielded   | Breathing Hall   |
 | The Old Colossus | Ice Golem    | Vampiric, Commanding | Blue Quarry      |
 
-**Keepsakes:** a red mitten, a tin cup, a bone skate, Lund's diary, a harmonica, snow goggles, a brass tag, a compass and a small portrait. Together they tell what happened to Surveyor Lund and his people.
-
-**Boss: The Frost Warden.** 4200 health, which depth 10 turns into about 34,300. A tall woman in frozen armour with a spear and a shield of ice. She kept the second seal for so long that she forgot what for. All numbers are in `src/content/warden.ts`.
+**Boss: The Frost Warden.** 4200 health, which level 10 turns into about 34,300. A tall woman in frozen armour with a spear and a shield of ice. She kept the second seal for so long that she forgot what for. All numbers are in `src/content/warden.ts`.
 
 1. _Duty (100 to 68 %)._ Strings of two or three thrusts and sweeps from behind her shield, always with the long lunge at the end. Then the spear is stuck, and the shield is far away. Hammering against the shield gets it back into the face. A heavy blow opens it.
 2. _Blizzard (68 to 34 %)._ The wind sweeps the snow off the lake: only ice is left. A beam of cold turns over the whole lake, and a storm pushes everybody. Behind a pillar both cannot reach the hero, but the beam wears pillars out.
@@ -217,10 +249,10 @@ Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.
 | Enemy         | Role     | Health | Damage | Cost | From | Behaviour                                                                                 |
 | ------------- | -------- | -----: | -----: | ---: | ---: | ----------------------------------------------------------------------------------------- |
 | Magma Tick    | swarm    |     11 |     14 |  1.2 |    1 | Runs at the hero, swells and bursts. A dead one is a bomb that flies where it was hit.    |
-| Salamander    | melee    |     40 |   10.6 |    2 |    1 | Darts in a line and leaves a burning trail. Strikes with its tail all around it.          |
+| Salamander    | melee    |     40 |   10.6 |  2.3 |    1 | Darts in a line and leaves a burning trail. Strikes with its tail all around it.          |
 | Fire Demon    | ranged   |     30 |     14 |  2.5 |    2 | Three fireballs in a fan. Cornered, it is gone in smoke and stands somewhere else.        |
 | Ash Hound     | assassin |     26 |     12 |  2.4 |    3 | Hunts in pairs. They go to opposite sides, and when one leaps, the other does too.        |
-| Lava Golem    | defender |    105 |     19 |  6.5 |    6 | Hard crust in front, open core in its back. Its fists leave pools, and it throws lava.    |
+| Lava Golem    | defender |     97 |   17.5 |  7.5 |    6 | Hard crust in front, open core in its back. Its fists leave pools, and it throws lava.    |
 | Cinder Priest | support  |     36 |      9 |  3.5 |    6 | Sets the weapon of a friend on fire, and calls somebody back who has fallen not long ago. |
 
 **How to beat them:**
@@ -264,9 +296,7 @@ Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.
 | Kilnheart          | Lava Golem    | Volatile, Commanding | The Broken Causeway |
 | Slagfist           | Lava Golem    | Vampiric, Shielded   | The Slag Works      |
 
-**Keepsakes:** a burnt rope, old tongs, a dry flask, a leather apron, a melted coin, a dog collar, a black candle, a clay mould and a furnace key. Together they tell of people who came down for gold with their dog Cinder, and of the founders long before them: these did not dig here, they poured the four seals, and next to the four moulds there is a fifth one that has never been filled.
-
-**Boss: The Flame Colossus.** 2700 health, which depth 10 turns into about 38,400. It fills the lake behind the platform, and only its hands can be reached. All numbers are in `src/content/colossus.ts`.
+**Boss: The Flame Colossus.** 3000 health, which level 10 turns into about 43,000. It fills the lake behind the platform, and only its hands can be reached. All numbers are in `src/content/colossus.ts`.
 
 1. _Rising (100 to 70 %)._ Slams and sweeps in strings of up to two, rain of lava, fans of fire. A hand that ends a string stays stuck in the rock for more than two seconds, and that is when it can be hit. When the hands have taken enough, the whole giant falls onto the platform for about four seconds.
 2. _Tide (70 to 36 %)._ The lake rises over parts of the platform, always in a pattern that glows first for 2.2 seconds. Walls of fire run over it with two holes in them. The hands clap.
@@ -350,9 +380,7 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Sickle          | Blade Mantis   | Enraged, Splitting   | The Green Mire      |
 | The Hollow King | Rootwalker     | Vampiric, Commanding | The Court of Thorns |
 
-**Keepsakes:** a pressed seedling, a bundle of herbs, a shard of a mirror, a carved spoon, a mossy pillow, a single boot, a dry petal, a broken oar and garden shears. They belong to a small party that went to sleep here one after the other, and to a gardener who cut the hedges every day so that something would stay inside.
-
-**Boss: The Ancient Root.** 2900 health, which depth 10 turns into about 65,500. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
+**Boss: The Ancient Root.** 2900 health, which level 10 turns into about 65,500. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
 
 1. _Awakening (100 to 68 %)._ Roots as thick as barrels fall on the hero, alone or two in a row. The last one of a string stays on the ground for 2.7 seconds, and that is the moment to hit: its bark takes 62 % of the damage, the end of a fallen root 150 %. Spears run away from the trunk, three rings strike one after the other, one arm wipes around the whole clearing.
 2. _Growth (68 to 34 %)._ The heart closes. Walls of roots cut the clearing into three parts, and in each of them a node feeds the heart. Walls can be cut down. When all three nodes are gone, the heart lies open for 5.4 seconds.
@@ -376,7 +404,7 @@ Reward: Heart and Root, two more pieces, 420 gold and the Fourth Grave Seal.
 
 Teaches: area control, choosing between adds and boss. Key: Fourth Grave Seal.
 
-## Layer 5: Origin of the Curse
+## Layer 5: The Forgotten Tombs
 
 The ancient tomb the miners broke into. Bone-white halls, black ghost light, candles, and the miners' tools floating mid-swing. Numbers are in `src/content/tomb.ts`, `tombEnemies.ts` and `unquietOne.ts`.
 
@@ -423,14 +451,14 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 |     7 | House of Echoes     | Four rooms, four times the same dream: mine, ice, fire and jungle. Fire, trader         |
 |     8 | The Bottomless Nave | A church for something that did not want to be prayed to. Half the floor has left. Fire |
 |     9 | The Nine Graves     | All nine were dug before anybody was dead. **Third seal**, last gate                    |
-|    10 | The Burial Chamber  | Last fire, a round hall, an open tomb, and four empty places                            |
+|    10 | The Last Acre       | Last fire, trader, a square hall that is one large graveyard, and somebody still digs   |
 
 **Champions:**
 
 | Champion        | Is a             | Place               |
 | --------------- | ---------------- | ------------------- |
 | The Left Hand   | Grave Hand       | Hall of Names       |
-| Bertil          | Possessed Delver | The First Watch     |
+| Gunnar          | Possessed Delver | The First Watch     |
 | The Hushed      | Shade            | The Candle Gallery  |
 | The Lapidary    | Shard Caster     | The Hanging Shift   |
 | The Doorkeeper  | Tomb Guardian    | The Ossuary         |
@@ -438,14 +466,42 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 | Nobody          | Shade            | The Bottomless Nave |
 | The Sexton      | Tomb Guardian    | The Nine Graves     |
 
-**Keepsakes:** a box of matches, a piece of chalk, a dented helmet, a roll of wick, the shift bell, a tally stick, a scrap of music, a plumb line and a water can. They belong to the nine miners themselves. The last one says what became of Mats.
+**Boss: The Gravedigger.** 7000 health, which level 10 turns into about 262,000. A giant in a coat of burial cloth with a spade and a lantern. He has a grave for everybody, and the hero's is open already. Arena: the Last Acre, a square hall with candles along its walls. All numbers are in `src/content/gravedigger.ts`.
 
-**Boss: The Unquiet One.** Arena: the burial chamber, with an open tomb in the middle, eight candles around it and four empty places for the seals.
+**What the fight is about:** every grave that he digs stays open for 34 seconds, up to four at a time. They are holes for the hero, and the only thing that stops him. Whoever stands behind a grave when he leaps or ploughs through the hall lets him fall into his own work, where he lies dazed for 3.4 seconds.
+
+1. _Work (100 to 67 %)._ Strings with the spade. The third blow gets stuck in the floor. Now and then the ground gives way under the hero.
+2. _Company (67 to 35 %)._ He knocks on the floor three times, and whoever lies in an open grave gets up. Rows of gravestones grow out of the ground, and he ploughs from wall to wall.
+3. _Last light (35 to 0 %)._ He puts out all candles. His lantern is the only light, and the shadow bites whoever is too far away from it. He leaps twice in a row, spins with the spade, and covers his lantern for a moment.
+
+| Attack         | Warning | Sign on the ground         | Answer                                                       |
+| -------------- | ------: | -------------------------- | ------------------------------------------------------------ |
+| Spade, right   |   0.6 s | wide half circle           | Dash through or step back                                    |
+| Spade, left    |  0.44 s | wide half circle           | The same, right after the first                              |
+| Spade, edge    |  1.05 s | narrow wedge               | Step aside. The spade is stuck for 1.35 seconds              |
+| Flat of it     |  0.42 s | short half circle          | Pushes away, often towards a grave. Do not stand on his feet |
+| Whirl          |   0.8 s | circle around him          | Run away. Afterwards he is dizzy                             |
+| Leap           |   0.8 s | circle where he lands      | Stand behind a grave: he lands in it                         |
+| Plough         |  0.95 s | lane through the hall      | The same. Otherwise step out of the lane                     |
+| Digging        |  0.62 s | a rectangle under the hero | Leave it. What opens there stays open                        |
+| Rows of stones |  0.85 s | lanes                      | Stand between them                                           |
+| Three knocks   |     1 s | light in the graves        | Strike the first who climbs out, or be somewhere else        |
+| No light       |   0.6 s | it gets dark               | Listen, and dash when his steps stop                         |
+
+Whoever falls into a grave loses some health and climbs out again. Reward: The Last Word, two more pieces, 420 gold and the Fifth Grave Seal.
+
+Teaches: watching the ground, and using the enemy's own work against him.
+
+## The last layer: Origin of the Curse
+
+One level so far: the burial chamber below the graves. Trader and fire at the beginning, one keepsake, the straw doll. Milestone 9.6 builds the way there.
+
+**Boss: The Unquiet One.** Arena: the burial chamber, with an open tomb in the middle, eight candles around it and empty places for the seals.
 
 1. _Borrowed body (100 to 64 %)._ The spirit wears the body of the lamplighter. Human-sized and fast: three quick cuts, a heavy blow, a dash through the hero that tears the floor open, and splinters. It steps aside when a heavy blow comes.
-2. _Borrowed servants (64 to 33 %)._ It leaves the body and floats out of reach. It calls echoes of the four bosses, each for one blow: the Foreman's hammer, the lance of the Frost Warden, the fist of the Colossus and the root. Whoever strikes the echoes while they stand there hurts the spirit. After three of them it falls down and lies open.
+2. _Borrowed servants (64 to 33 %)._ It leaves the body and floats out of reach. It calls echoes of the bosses above, each for one blow: the Foreman's hammer, the lance of the Frost Warden, the fist of the Colossus and the root. Whoever strikes the echoes while they stand there hurts the spirit. After three of them it falls down and lies open.
 3. _The dark (33 % to the ritual)._ It puts out the light. In the dark steel hardly touches it, in the light of a candle it takes everything. It sinks into the floor, claws, reaps in a circle, and puts candles out again.
-4. _Put to rest._ It does not die. Four signs glow in the floor. The hero stands on each of them until the seal lies, while the spirit sends its last attacks. A hit undoes the sign in progress, never a finished seal. Every seal gives the title melody one of its voices back.
+4. _Put to rest._ It does not die. Five signs glow in the floor, one for each seal that the hero has brought. The hero stands on each of them until the seal lies, while the spirit sends its last attacks. A hit undoes the sign in progress, never a finished seal. Every seal gives the title melody one of its voices back.
 
 | Attack       |      Warning | Sign on the ground            | Answer                                                         |
 | ------------ | -----------: | ----------------------------- | -------------------------------------------------------------- |
@@ -538,7 +594,7 @@ A piece of level 1 has the lower number, one of level 50 the upper one, and the 
 
 ## Unique items
 
-Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, the eight of layer 4 since 0.8, the six of layer 5 since 0.9, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, the eight of layer 4 since 0.8, the six of layer 5 since 0.9 and the seventh since 0.10, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
 | Layer | Item                       | Slot         | Effect                                                                                                        |
 | ----: | -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -582,6 +638,7 @@ Uniques are Legendary, with one fixed effect plus three random affixes. The eigh
 |     5 | Gravebound Gauntlets       | gloves       | Whoever you defeat frees one of the dead. They fight for you for 6 s, up to three at once.                    |
 |     5 | Lanternbearer's Grace      | accessory    | A deadly blow leaves you with 1 health and stuns everybody around you. Lit again at every fire.               |
 |     5 | Gravedigger's Pick         | war hammer   | 1.2 % more damage for every group of enemies beaten since you found it, up to 60 %.                           |
+|     5 | The Last Word **B**        | greatsword   | A heavy blow buries whoever has less than 20 % of their health left. Every one of them heals 4.               |
 
 The final boss has no equipment reward because the game ends there. Its reward is the ending. Layer 5 uniques drop from its special chests and elites.
 

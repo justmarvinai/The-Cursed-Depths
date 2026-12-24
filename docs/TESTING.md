@@ -20,14 +20,15 @@ CI runs on every push. A milestone is not finished while anything is red.
 
 `src/app/bot.ts` is the automatic player for unit tests, browser tests, pictures and balance runs. Its `skill` is the chance to notice a danger in time. `tests/tools/journey.ts` puts it on a journey through the open world.
 
-Seven measurements are separate commands:
+Eight measurements are separate commands:
 
 - `node tests/tools/balance.ts 0.55 3 lancer`: health, gold and deaths at every goal for a player of that skill, seed and style (`styles.ts`). With `short` after the style it prints one line. A number from `2` to `5` after that plays the Frost Caverns, the Lava Chambers, the Enchanted Jungle or the Origin of the Curse, with a hero who really walked through everything before (`heroes.ts` keeps these heroes)
 - `node tests/tools/weapons.ts`: how far a bot gets with each of the seven weapon classes
 - `node tests/tools/deaths.ts lancer 2 0.6 3`: who kills a traveller, and where. The last number is the layer
 - `node tests/tools/hurts.ts lancer 2 0.6 3`: what costs a traveller their health, in the same way
 - `node tests/tools/boss.ts 0.3,0.6,0.9 4 2`: how often travellers with the equipment they found beat a boss, for several skills. The last number is the layer
-- `node tests/tools/load.ts`: triangles and draw calls in the village and all ten places (needs the dev server on port 5199). The third argument is the layer
+- `node tests/tools/levels.ts 3 1,5,9 7,8 out.png`: digs levels of a layer for some seeds, counts what is in them and draws them as a map
+- `node tests/tools/load.ts`: triangles and draw calls in the village and at three places in each of the ten levels (needs the dev server on port 5199). The second argument is one level, or `""` for all, the third is the layer
 - `node tests/tools/music.ts folder title:20 foreman-all:27`: renders music into WAV files and pictures of all tones (needs the dev server)
 
 Keep the suites fast: independent groups run in parallel, and quick checks finish in about a minute. Long bot runs are a separate command.

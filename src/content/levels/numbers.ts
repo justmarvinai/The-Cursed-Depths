@@ -1,0 +1,22 @@
+/** Numbers of the levels. Reasons: docs/BALANCE.md */
+
+/** Levels in one layer. The last one belongs to the boss. */
+export const LEVELS = 10;
+
+export const LEVEL = {
+  /** Caves in one level, the handmade ones included. */
+  cells: (level: number): number => (level < 3 ? 5 : 6),
+  /** Tunnels between the beginning and the door, at least. */
+  apart: (level: number): number => (level < 3 ? 2 : 3),
+  /** Strong ones that keep the door shut, those with a name included. One of them always stands in front of it. */
+  strong: (level: number): number => (level < 2 ? 2 : level < 4 ? 3 : level < 7 ? 4 : 5),
+  /** What a group in a cave costs. */
+  budget: (level: number): number => 3.6 + 0.65 * level,
+  /** Share of that for the company of a strong one. The strong one itself comes on top. */
+  escort: 0.7,
+  /** Groups in one cave, and in a handmade place that visits this level. */
+  packs: 2,
+  guests: 2,
+  /** Every so many levels the trader waits behind the door. */
+  trader: 2,
+} as const;

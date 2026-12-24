@@ -86,6 +86,60 @@ export const TOMB: Track = {
   },
 };
 
+// ---- The Gravedigger: a funeral march for one spade. Then the guests arrive. Then somebody puts out the light.
+
+const FUNERAL_TEMPO = 92;
+const PROCESSION = chords('Dm Dm Cm Dm Bb Bb Gm A Dm F Eb Dm Gm Bb As A');
+/** The melody of the seals, two octaves down: he hums it while he works, and he always knew what it was. */
+const DIRGE = tune(SEALS, 'horn', 1, 0.12, -24);
+/** In, up, and over the shoulder. The fourth one is always a little late. */
+const SPADE = ['X.....x.X.....x.', 'X.....x.X.....x.', 'X.....x.X.....x.', 'X.....x...X..x.x'];
+const EARTH = ['...x.......x....', '...x.......x.x..', '...x.......x....', '...x........x...'];
+const TREAD = ['0..00.1.0..00.2.', '0..00.1.3..2.1.-', '0..00.1.0..00.2.', '0..0-.0.3.2.1.0.'];
+/** What those in the other graves have to say about it. */
+const GUESTS = tune(
+  'D4:2 C4:2 | D4:4 | Eb4:2 D4:2 | A3:4 | Bb3:3 C4:1 | D4:4 | D4:2 Bb3:2 | C#4:4 |' +
+    'D4:2 F4:2 | C4:4 | Eb4:3 D4:1 | A3:4 | Bb3:2 D4:2 | F4:4 | E4:2 D4:2 | C#4:4',
+  'choir',
+  1.05,
+  -0.15,
+);
+const HEARSE = ['0000-000000-0010', '0010-010-0100-00', '0000-000000-0010', '01020103-0-3-2-1'];
+const TOLLING = tune('D4:4 | -:4 | D4:4 | -:4 | D4:4 | -:4 | Bb3:4 | A3:4', 'knell', 1.05, 0.35);
+
+export const GRAVEDIGGER: Track = {
+  tempo: FUNERAL_TEMPO,
+  gain: 1.05,
+  bars: 16,
+  layers: {
+    first: (bar) => [
+      ...(bar % 8 === 0 ? [note(0, 'drone', 'D1', 32, 0.65), note(0, 'boom', 'D1', 4, 0.7)] : []),
+      ...beat(SPADE[bar % 4], 'bigDrum', 38, 0.7),
+      ...beat(SPADE[bar % 4], 'pick', 86, 0.8, -0.3),
+      ...beat(EARTH[bar % 4], 'timber', 45, 0.9, 0.35),
+      ...run(PROCESSION[bar], TREAD[bar % 4], 'bows', 1),
+      ...DIRGE[bar],
+      ...hold(PROCESSION, bar, 'strings', [1, 2], 0.5),
+      ...TOLLING[bar % 8],
+    ],
+    second: (bar) => [
+      ...GUESTS[bar],
+      ...beat('x.xxx.x.x.xxx.xx', 'skin', 48, 0.72, 0.35),
+      ...beat('o.xo.xo.o.xo.xox', 'bones', 86, 1, -0.4),
+      ...hold(PROCESSION, bar, 'strings', [2, 3], 0.6),
+      ...hold(PROCESSION, bar, 'organ', [2, 4], 0.4),
+    ],
+    third: (bar) => [
+      ...run(PROCESSION[bar], HEARSE[bar % 4], 'bows', 1.1),
+      ...beat('X..X..X.X..X..XX', 'bigDrum', 38, 0.6),
+      ...beat('....X.......X.x.', 'anvil', 62, 0.7, 0.2),
+      ...hold(PROCESSION, bar, 'choir', [3, 4], 0.6),
+      ...(bar % 4 === 0 ? [note(0, 'glass', bar % 8 ? 'C#5' : 'Eb5', 14, 0.4, 0.5)] : []),
+      ...(bar % 8 === 7 ? [note(0, 'rise', 'D4', 4, 0.95)] : []),
+    ],
+  },
+};
+
 // ---- The Unquiet One: a man who hums. Then everybody he has been. Then the dark.
 
 const UNQUIET_TEMPO = 104;
@@ -153,13 +207,13 @@ export const UNQUIET: Track = {
   },
 };
 
-// ---- The four seals: a heart that beats slower, and a melody that gets its voices back one by one.
+// ---- The seals: a heart that beats slower, and a melody that gets its voices back one by one.
 
 const RETURN = chords('Dm Dm Bb Bb Gm Gm As A Dm F Eb Bb Gm A Dm Dm');
 const WHOLE = tune(SEALS, 'bell', 1.05, 0.1);
 const UNDER = tune(SEALS, 'hum', 1.1, -0.2, -12);
 
-export const FOUR_SEALS: Track = {
+export const RITUAL: Track = {
   tempo: 66,
   gain: 1.35,
   bars: 16,
@@ -186,7 +240,7 @@ export const FOUR_SEALS: Track = {
 // ---- The morning: a child hums what her father hummed. And for the first time somebody sings it to its end.
 
 const MORNING = chords('Dm Dm Bb Bb Gm Gm As A ' + 'D D Bm Bm G A As A D A G D Em A D D');
-/** The melody of the four seals under a sky. */
+/** The melody of the seals under a sky. */
 const DAY =
   'D5:3 A4:1 | B4:2 A4:2 | F#4:3 G4:1 | D4:4 | B4:3 D5:1 | C#5:2 B4:1 G4:1 | A4:4 | -:4 |' +
   'D5:3 A4:1 | C#5:2 A4:2 | B4:3 G4:1 | F#4:4 | G4:2 B4:2 | A4:3 E4:1 | D4:4 | -:4';

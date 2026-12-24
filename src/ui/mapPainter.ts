@@ -4,9 +4,10 @@ import { fbm, noise3 } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
 import type { Realm } from '../sim/realm/realm.ts';
 import type { RoomField } from '../sim/room/field.ts';
+import type { World } from '../sim/world.ts';
 
 /** Pixels of the drawing for each metre of the world. */
-const DETAIL = 4;
+const DETAIL = 5;
 
 export type MapMark =
   | 'camp'
@@ -15,10 +16,13 @@ export type MapMark =
   | 'chest'
   | 'gate'
   | 'crack'
-  | 'seal'
   | 'boss'
-  | 'champion'
+  | 'strong'
   | 'keepsake'
+  | 'candle'
+  | 'flame'
+  | 'door'
+  | 'back'
   | 'exit';
 type Look = 'paper' | 'dark';
 
@@ -42,11 +46,14 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   chest: 'M-9-1V8H9V-1ZM-9-3C-9-7-7-8-5-8H5C7-8 9-7 9-3ZM-2-2H2V3H-2Z',
   gate: 'M-9-9H9V-6H7V9H4V-6H1.5V9H-1.5V-6H-4V9H-7V-6H-9Z',
   crack: 'M-9 7L-5-4 0 1 3-9 9 7 4 3 0 8-4 3Z',
-  seal: 'M0-11L6-1 0 11-6-1Z',
   boss: 'M-10-10H10V-1H3V11H-3V-1H-10ZM-6-7V-4H-2V-7ZM2-7V-4H6V-7Z',
-  champion:
+  strong:
     'M-11-11C-11-6-9-4-7-3-8 1-7 4-4 5V10H4V5C7 4 8 1 7-3 9-4 11-6 11-11 9-8 7-7 5-7-2-9 2-9-5-7-7-7-9-8-11-11ZM-5-2L-1 0-2 2.5-5 1.5ZM5-2L1 0 2 2.5 5 1.5Z',
   keepsake: 'M-2-3H2V9H-2ZM0-11C3-8 3-5 0-4-3-5-3-8 0-11Z',
+  candle: 'M-3-2H3V10H-3ZM-.8-6H.8V-2H-.8Z',
+  flame: 'M-3 0H3V10H-3ZM0-13C4-8 5-5 0-2-5-5-4-8 0-13Z',
+  door: 'M-9 10V-3C-9-9-4-12 0-12S9-9 9-3V10H5V-2C5-5 3-7 0-7S-5-5-5-2V10ZM-2-4H2V2H5L0 9-5 2H-2Z',
+  back: 'M-9 10V-3C-9-9-4-12 0-12S9-9 9-3V10H5V-2C5-5 3-7 0-7S-5-5-5-2V10ZM-2 9V3H-5L0-4 5 3H2V9Z',
   exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
 };
 const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
@@ -56,10 +63,13 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   chest: ['#8a5a14', '#e8b45c'],
   gate: ['#3a2a1e', '#b9aea2'],
   crack: ['#4d3a29', '#a89a86'],
-  seal: ['#6d28b8', '#b777ff'],
   boss: ['#8d1420', '#ff6a5e'],
-  champion: ['#7a1c3a', '#ff8a78'],
+  strong: ['#7a1c3a', '#ff8a78'],
   keepsake: ['#385a78', '#a9cdf0'],
+  candle: ['#4a4258', '#a79cc4'],
+  flame: ['#b4690e', '#ffd06a'],
+  door: ['#6b4a12', '#ffd27a'],
+  back: ['#5b4632', '#a89a86'],
   exit: ['#3c1a66', '#b777ff'],
 };
 
@@ -245,21 +255,32 @@ export class MapPainter {
    * Everything worth marking that the player has seen. `lamp` is a point from where hidden things nearby
    * show up as well: the gift of the Miner's Last Lamp.
    */
-  marks(realm: Realm, lamp: { x: number; z: number } | null): { kind: MapMark; x: number; z: number }[] {
+  marks(world: World, lamp: { x: number; z: number } | null): { kind: MapMark; x: number; z: number }[] {
+    const { realm, gloom, player } = world;
+    if (!realm) return [];
     const out: { kind: MapMark; x: number; z: number }[] = [];
-    const put = (kind: MapMark, x: number, z: number, hidden = false): void => {
+    const put = (kind: MapMark, x: number, z: number, hidden = false, wanted = false): void => {
       const near = hidden && lamp !== null && Math.hypot(x - lamp.x, z - lamp.z) < POWERS.lamp.reach;
-      if (near || realm.fog.at(x, z)) out.push({ kind, x, z });
+      if (near || (wanted && realm.wanting) || realm.fog.at(x, z)) out.push({ kind, x, z });
     };
     for (const g of realm.gates) if (!g.done) put('gate', g.spot.x, g.spot.z);
     for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z, true);
     for (const c of realm.chests) if (!c.done) put('chest', c.spot.x, c.spot.z, true);
-    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true);
-    for (const a of realm.ambushes) if (a.spot.seal && a.phase !== 'won') put('seal', a.spot.x, a.spot.z);
+    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true, true);
     for (const b of realm.bosses)
       if (b.phase !== 'won')
         put('boss', (b.spot.hall[0] + b.spot.hall[2]) / 2, (b.spot.hall[1] + b.spot.hall[3]) / 2);
-    for (const p of realm.packs) if (p.champion) put('champion', p.spot.x, p.spot.z);
+    for (const p of realm.packs) if (p.strong) put('strong', p.spot.x, p.spot.z, false, true);
+    // Whoever stands in the shadow sees where its candles are.
+    const around = gloom.hallAt(player.x, player.z);
+    for (const c of gloom.candles)
+      if (c.hall && c.hall.free === null && (c.hall === around || realm.fog.at(c.x, c.z)))
+        out.push({ kind: c.lit ? 'flame' : 'candle', x: c.x, z: c.z });
+    const { back } = this.data;
+    if (back) put('back', back.x, back.z);
+    // Once nothing is missing any more, everybody knows where to go.
+    if (realm.door && (realm.goals.ready || realm.fog.at(realm.door.spot.x, realm.door.spot.z + 1)))
+      out.push({ kind: 'door', x: realm.door.spot.x, z: realm.door.spot.z });
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
     if (this.data.exit) put('exit', this.data.exit[0], this.data.exit[1]);

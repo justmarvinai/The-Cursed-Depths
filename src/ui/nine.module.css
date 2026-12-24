@@ -1,0 +1,84 @@
+/* The nine miners and what they left behind */
+.nine {
+  width: min(104rem, 97vw);
+}
+.nine > h2 {
+  text-align: center;
+}
+.lead {
+  text-align: center;
+  font: italic 500 1.35rem / 1.3 var(--text);
+  color: var(--bone-dim);
+}
+.names {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0.8rem;
+}
+.name {
+  padding: 0.35rem 0.4rem 0.5rem;
+  font: 600 1.9rem / 1.05 var(--title);
+  color: var(--bone-dim);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid rgba(138, 104, 70, 0.3);
+}
+.name small {
+  display: block;
+  margin-top: 0.2rem;
+  font: 500 1.05rem / 1.1 var(--text);
+}
+.name:is(:hover, :focus-visible) {
+  color: #f6e8cd;
+  outline: none;
+}
+.name[aria-selected="true"] {
+  color: #fff2da;
+  border-color: var(--gold);
+}
+.nine h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font: 600 1.4rem / 1.2 var(--text);
+  color: var(--gold);
+}
+.nine h3 small {
+  font: 700 1.15rem / 1.2 var(--caps);
+  color: #a9cdf0;
+}
+.things {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  /* The same height for everybody, or the page jumps. */
+  grid-auto-rows: minmax(6.9rem, 1fr);
+  gap: 0.7rem 1.8rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.things li {
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(138, 104, 70, 0.32);
+}
+.things h4 {
+  margin: 0 0 0.15rem;
+  font: 700 1.2rem / 1.2 var(--caps);
+  color: #f1e2c6;
+}
+.things p {
+  font: italic 500 1.24rem / 1.28 var(--text);
+}
+.missing {
+  opacity: 0.4;
+}
+.fate {
+  min-height: 1.4em;
+  margin-top: 0.7rem;
+  text-align: center;
+  font: 500 1.4rem / 1.3 var(--text);
+  color: #ffe9c2;
+}

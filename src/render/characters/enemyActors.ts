@@ -10,6 +10,7 @@ import { ColossusArmActor } from './colossusArm.ts';
 import { EchoActor } from './echoActor.ts';
 import type { EnemyActor } from './enemyLook.ts';
 import { GolemActor, HunterActor, WraithActor } from './frostEnemy.ts';
+import { GravediggerActor } from './gravediggerActor.ts';
 import {
   DrillerActor,
   ForemanActor,
@@ -67,6 +68,7 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   tombGuardian: { middle: 1.6, top: 2.75, size: 1.5 },
   graveSinger: { middle: 1.4, top: 2.3, size: 1 },
   ancientRoot: { middle: 2.2, top: 4.6, size: 3.2 },
+  gravedigger: { middle: 1.8, top: 3.2, size: 1.9 },
   unquietOne: { middle: 1.05, top: 2.1, size: 1.2 },
   bossEcho: { middle: 1.4, top: 2.9, size: 1.9 },
   rootNode: { middle: 0.8, top: 1.4, size: 1.2 },
@@ -136,6 +138,8 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
       return new TombGuardianActor(library, detail);
     case 'graveSinger':
       return new SingerActor(library, detail);
+    case 'gravedigger':
+      return new GravediggerActor(library, detail);
     case 'unquietOne':
       return new UnquietActor(library, detail);
     case 'bossEcho':

@@ -32,12 +32,13 @@ export const xpFor = (charLevel: number): number => Math.round(30 * charLevel **
 
 export const XP = {
   /** For each point of an enemy's cost. */
-  perCost: 2.1,
+  perCost: 0.9,
   elite: 3,
   champion: 14,
   /** Added for every depth. */
   perDepth: 0.05,
-  layer: [1, 1.5, 2.1, 2.8, 3.6],
+  /** A hero leaves the first layer with level 11, the fifth with 33. The rest up to 50 is for the layers to come. */
+  layer: [1, 1.8, 2.2, 2.7, 3.2, 3.6],
   place: 12,
   keepsake: 15,
   secret: 15,

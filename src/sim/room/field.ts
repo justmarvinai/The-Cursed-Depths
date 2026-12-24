@@ -38,7 +38,7 @@ const boxDistance = (b: Barrier, x: number, z: number): number => {
 
 /** Distance to the edge of a carved shape. Positive inside. */
 function carved(s: Exclude<Carve, { kind: 'room' }>, x: number, z: number): number {
-  if (s.kind === 'path') {
+  if (s.kind === 'path' || s.kind === 'bridge') {
     let best = 1e9;
     for (let i = 0; i < s.points.length - 1; i++) {
       const [ax, az] = s.points[i];
@@ -209,9 +209,9 @@ export class RoomField {
         x1 = Math.max(x1, x + by);
         z1 = Math.max(z1, z + by);
       };
-      if (s.kind === 'path') for (const [x, z] of s.points) grow(x, z, s.half + RANGE);
+      if (s.kind === 'path' || s.kind === 'bridge') for (const [x, z] of s.points) grow(x, z, s.half + RANGE);
       else grow(s.x, s.z, Math.hypot(s.w, s.d) + RANGE);
-      const pillar = s.kind === 'pillar';
+      const pillar = s.kind === 'pillar' || s.kind === 'bridge';
       this.each(x0, z0, x1, z1, (i, x, z) => {
         const d = clamp(carved(s, x, z), -RANGE, RANGE);
         raw[i] = pillar ? Math.min(raw[i], -d) : Math.max(raw[i], d);

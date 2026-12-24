@@ -16,8 +16,6 @@ const PILLARS = [
 export const wardenLake: PlacePlan = {
   id: 'warden-lake',
   depth: 10,
-  x: 30,
-  z: 22,
   mood: { sky: 0x78b0ee, ground: 0x2a78b8, light: 0.67, mist: 1.1 },
   water: 0.3,
   stone: 0xb0d0ee,
@@ -81,4 +79,4 @@ export const wardenLake: PlacePlan = {
   gates: [{ id: 'gate-grave-2', x: LAKE.x, z: -12.2, turn: 0, boss: 'warden' }],
 };
 
-export const WARDEN_EXIT = { x: 30 + LAKE.x, z: 22 - 17.4 } as const;
+export const WARDEN_EXIT = [LAKE.x, -17.4] as const;

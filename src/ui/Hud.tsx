@@ -5,6 +5,7 @@ import { CHAMPION, type ChampionId } from '../content/champions.ts';
 import { POTION } from '../content/hazards.ts';
 import type { Rarity } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
+import { LANTERN } from '../content/tomb.ts';
 import { Art } from './art.tsx';
 import css from './hud.module.css';
 import { rarityStyle } from './Item.tsx';
@@ -171,8 +172,38 @@ function Potions() {
         })}
       </div>
       <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
+      <Lantern />
       <Candle />
     </div>
+  );
+}
+
+/** The lantern on the belt. Its glass empties in the dark. It is only shown where something could happen to it. */
+function Lantern() {
+  const oil = useUi((s) => s.hud.lantern);
+  if (oil === null) return null;
+  return (
+    <svg
+      className={css.lantern}
+      data-low={oil < LANTERN.low}
+      data-full={oil >= 1}
+      viewBox="0 0 28 44"
+      role="img"
+      aria-label={TEXT.lantern(oil)}
+    >
+      <path className={css.ironwork} d="M9.5 8.5a4.5 5.5 0 0 1 9 0M14 3V.8" />
+      <path className={css.iron} d="M7 9h14l2.4 5H4.6zM4.4 36h19.2v3.2H4.4zM6.8 39.2h14.4l1.4 3.4H5.4z" />
+      <path className={css.glass} d="M6 14h16v22H6z" />
+      <g style={{ clipPath: `inset(${(1 - oil) * 100}% 0 0)` }} className={css.oil}>
+        <path d="M6.6 14.4h14.8v21.2H6.6z" />
+      </g>
+      <path
+        className={css.wickfire}
+        d="M14 18c3 4 4.2 6.6 4.2 9.2a4.2 4.2 0 0 1-8.4 0c0-2.6 1.4-4.8 4.2-9.2z"
+        style={{ scale: `${oil === 0 ? 0 : 0.5 + oil * 0.5}` }}
+      />
+      <path className={css.ironwork} d="M6 14v22M22 14v22M10.6 14v22M17.4 14v22" />
+    </svg>
   );
 }
 
@@ -278,6 +309,7 @@ const TURNS: Readonly<Record<string, readonly number[]>> = {
   warden: BOSS_PLANS.frostWarden.phases,
   flameColossus: BOSS_PLANS.flameColossus.phases,
   ancientRoot: BOSS_PLANS.ancientRoot.phases,
+  gravedigger: BOSS_PLANS.gravedigger.phases,
   unquietOne: BOSS_PLANS.unquietOne.phases,
 };
 

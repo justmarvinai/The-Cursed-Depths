@@ -4,8 +4,6 @@ import {
   capsule,
   cylinder,
   ellipsoid,
-  halfSpace,
-  intersect,
   place,
   type Shape,
   subtract,
@@ -211,44 +209,28 @@ function frostKeepCompass(): Sculpt {
   return done('frostKeepCompass', s, 0.22, 0.29);
 }
 
-function frostKeepPortrait(): Sculpt {
+/** Side by side, the way his mother likes it. */
+function frostKeepBoots(): Sculpt {
   const s = new Sculptor();
-  const at = [0, 0.14, 0] as const;
-  const turn = [-0.55, 0.15, 0.06] as const;
-  const oval = (rx: number, ry: number, d: number): Shape => ellipsoid([0, 0, 0], [rx, ry, d]);
-  s.layer(M.gold)
-    .add(
-      place(
-        subtract(
-          intersect(oval(0.13, 0.165, 0.2), box([0, 0, 0], [0.2, 0.2, 0.016], 0.006)),
-          oval(0.103, 0.138, 0.3),
-        ),
-        at,
-        turn,
-      ),
-      undefined,
-      0,
-    )
-    .add(place(torus([0, 0, 0], 0.02, 0.007), [0.01, 0.29, -0.09], [PI / 2 - 0.5, 0, 0]), undefined, 0);
-  s.layer(material('#28303c', { rough: 0.5 })).add(
-    place(intersect(oval(0.11, 0.145, 0.2), box([0, 0, -0.006], [0.2, 0.2, 0.006], 0.002)), at, turn),
-    undefined,
-    0,
-  );
-  const pale = material('#a9bccb', { rough: 0.5, edge: hex('#e8f2f8') });
-  s.layer(pale)
-    .add(
-      place(intersect(ellipsoid([0, 0.03, 0], [0.036, 0.05, 0.012]), halfSpace([0, 0, -1], 0)), at, turn),
-      undefined,
-      0.01,
-    )
-    .add(place(ellipsoid([0, -0.075, 0], [0.075, 0.05, 0.01]), at, turn), undefined, 0.02);
-  s.layer(material('#d7e3ea', { rough: 0.8 }))
-    .add(place(capsule([-0.04, 0.05, 0.002], [-0.05, -0.05, 0.002], 0.014, 0.012), at, turn), undefined, 0.01)
-    .add(place(capsule([0.04, 0.05, 0.002], [0.05, -0.05, 0.002], 0.014, 0.012), at, turn), undefined, 0.01)
-    .add(place(capsule([-0.03, 0.078, 0.002], [0.03, 0.078, 0.002], 0.016), at, turn), undefined, 0.01);
-  s.layer(FROZEN_IRON).add(box([0, 0.02, -0.08], [0.07, 0.02, 0.05], 0.01), undefined, 0.01);
-  return done('frostKeepPortrait', s, 0.2, 0.34);
+  const leather = s.layer(M.leather, {
+    relief: (x, y, z) => fbm(x * 12, y * 12, z * 12, 4) * 0.012,
+    reliefMax: 0.012,
+  });
+  const sole = s.layer(M.darkLeather);
+  for (const [x, turn, lean] of [
+    [-0.12, 0.15, 0.06],
+    [0.12, -0.3, -0.1],
+  ]) {
+    const at = (p: Shape): Shape => place(p, [x, 0, 0], [0, turn, lean]);
+    leather
+      .add(at(capsule([0, 0.08, -0.04], [0, 0.29, -0.06], 0.07, 0.078)), undefined, 0.03)
+      .add(at(ellipsoid([0, 0.075, 0.07], [0.068, 0.062, 0.13])), undefined, 0.05)
+      .cut(at(capsule([0, 0.28, -0.06], [0, 0.5, -0.07], 0.06)));
+    sole.add(at(box([0, 0.012, 0.03], [0.07, 0.016, 0.165], 0.014)), undefined, 0.01);
+    sole.add(at(cylinder([0, 0.27, -0.06], 0.04, 0.02, 0.01)), undefined, 0);
+  }
+  s.layer(SNOW).add(ellipsoid([0.1, 0.0, 0.14], [0.16, 0.03, 0.09]), undefined, 0.02);
+  return done('frostKeepBoots', s, 0.28, 0.42, 0.009);
 }
 
 export const MODELS = {
@@ -260,5 +242,5 @@ export const MODELS = {
   frostKeepGoggles,
   frostKeepTag,
   frostKeepCompass,
-  frostKeepPortrait,
+  frostKeepBoots,
 };

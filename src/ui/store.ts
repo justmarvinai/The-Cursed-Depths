@@ -5,6 +5,7 @@ import type { VillagerId } from '../content/map.ts';
 import { storage } from '../platform/storage.ts';
 import { loadRecords, type Records } from '../save/records.ts';
 import { type Action, loadSettings, type Settings, saveSettings } from '../save/settings.ts';
+import type { Goals } from '../sim/realm/realm.ts';
 
 export type Screen =
   | 'loading'
@@ -53,6 +54,10 @@ export interface Hud {
   venom: number;
   /** Seconds that a shadow stays on the hero, rounded up. The next heavy blow hurts more. */
   dread: number;
+  /** What is left in the lantern, 0 to 1. Null where there is no darkness. */
+  lantern: number | null;
+  /** Candles that burn in this hall, and how many the shadow is afraid of, like "1 / 3". Empty outside. */
+  candles: string;
   /** The flame of the Lanternbearer's Grace: does it still burn? Null if nobody wears it. */
   grace: boolean | null;
   /** 0 just used, 1 ready. */
@@ -67,6 +72,10 @@ export interface Hud {
   gold: number;
   /** Id of the place, empty in practice rooms. */
   place: string;
+  /** 1 to 10, or 0 where there are no levels. */
+  level: number;
+  /** What the door to the next level asks for. */
+  goals: Goals | null;
   charLevel: number;
   /** Share of the experience for the next level, 0 to 1. */
   xp: number;
@@ -114,8 +123,8 @@ interface UiState {
   /** One line that helps for a moment. */
   toast: { id: number; text: string } | null;
   scene: Scene | null;
-  /** Words in the dark between two layers. */
-  descent: string | null;
+  /** Where the way through the dark leads. Between two layers there are some words as well. */
+  descent: { layer: number; level: number; name: string; words: string | null } | null;
   /** Somebody is speaking. `more` says whether there is something else to hear. */
   talk: { who: VillagerId; line: number; text: string; more: boolean } | null;
   /** What the player learns now. */
@@ -124,7 +133,7 @@ interface UiState {
   emptyPotion: number;
   /** Grows when a heavy attack was asked for before it was ready. */
   tooEarly: number;
-  found: { id: string; count: number; all: number } | null;
+  found: { id: string; layer: number; count: number; all: number } | null;
   /** Counts up when a menu has changed something in the world: bought, put on, learned. */
   changes: number;
   /** The last pieces that were picked up, the newest at the end. */
@@ -152,6 +161,8 @@ export const useUi = create<UiState>()((set, get) => ({
     maxHealth: 100,
     venom: 0,
     dread: 0,
+    lantern: null,
+    candles: '',
     grace: null,
     dash: 1,
     heavy: 1,
@@ -161,6 +172,8 @@ export const useUi = create<UiState>()((set, get) => ({
     kills: 0,
     gold: 0,
     place: '',
+    level: 0,
+    goals: null,
     charLevel: 1,
     xp: 0,
     points: 0,

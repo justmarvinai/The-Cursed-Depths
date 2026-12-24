@@ -21,7 +21,7 @@ export const BLAZE = { lasts: 2.2, perSecond: 2.4, tick: 0.5 } as const;
 
 /** Ground that burns for a while. */
 export const FIRE = {
-  player: 4,
+  player: 3.4,
   every: 0.5,
   /** Seconds in which it grows and dies down. Until it has grown it does not hurt. */
   grows: 0.18,

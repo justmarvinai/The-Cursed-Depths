@@ -89,7 +89,8 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
 
 test('the trader sells and buys, and says goodbye', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);
-  await mine(page);
+  await page.evaluate(() => window.__cd?.begin(false, 7, 1, 2));
+  await playing(page);
   await page.evaluate(async () => {
     const cd = window.__cd;
     const spot = cd?.game.world.realm?.trader?.spot;

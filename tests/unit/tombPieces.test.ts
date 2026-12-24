@@ -9,7 +9,7 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import { equip } from '../../src/sim/items/actions.ts';
 import { hitOf } from '../../src/sim/items/stats.ts';
-import { openOldMine } from '../../src/sim/realm/oldMine.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
 import { memory, press, run, wearing } from './helpers.ts';
@@ -57,6 +57,48 @@ function dummy(w: World, x: number, z: number, health = 1e5): Enemy {
 }
 const of = <T extends SimEvent['type']>(events: SimEvent[], type: T): Extract<SimEvent, { type: T }>[] =>
   events.filter((e): e is Extract<SimEvent, { type: T }> => e.type === type);
+
+describe('The Last Word', () => {
+  /** One heavy blow at somebody with this share of their health. */
+  const strike = (share: number, elite = false) => {
+    const w = nave('last-word');
+    const p = w.player;
+    const e = w.spawn('miner', 0, 1.6, { rises: true, ...(elite && { elite: 'swift' }) });
+    e.enter('stagger');
+    e.staggerFor = 1e4;
+    // Tough enough to survive the blow itself.
+    p.stats.hit = 0.01;
+    e.health = e.maxHealth * share;
+    p.health = 40;
+    w.drainEvents();
+    press(w, { heavy: true });
+    const events = run(w, 1.6);
+    return { e, p, events };
+  };
+
+  it('buries whoever is nearly dead, and that heals a little', () => {
+    const { e, p, events } = strike(POWERS.lastWord.below - 0.02);
+    expect(e.state).toBe('dead');
+    expect(of(events, 'interred')).toHaveLength(1);
+    expect(p.health).toBeGreaterThanOrEqual(40 + POWERS.lastWord.heals);
+  });
+
+  it('leaves everybody else standing: the healthy ones, and those with a name', () => {
+    for (const { e, events } of [strike(0.6), strike(0.1, true)]) {
+      expect(e.state).not.toBe('dead');
+      expect(of(events, 'interred')).toHaveLength(0);
+    }
+  });
+
+  it('only heavy blows can do it', () => {
+    const w = nave('last-word');
+    const e = dummy(w, 0, 1.4, 4);
+    w.player.stats.hit = 0.01;
+    press(w, { attack: true });
+    expect(of(run(w, 0.6), 'interred')).toHaveLength(0);
+    expect(e.health).toBeLessThan(4);
+  });
+});
 
 describe('Shadow Blade', () => {
   it('strikes a second time with about one blow in five', () => {
@@ -221,7 +263,7 @@ describe('Gravedigger’s Pick', () => {
   });
 
   it('counts a group when its last member has fallen, and the saved game remembers it', () => {
-    const { map: mine, field: ground } = openOldMine();
+    const { map: mine, field: ground } = openLevel(3, 1, 9);
     const w = new World(3, mine, ground);
     const { player: p, realm } = w;
     const pack = realm?.packs.find((o) => o.spot.id === 'crystal-west');

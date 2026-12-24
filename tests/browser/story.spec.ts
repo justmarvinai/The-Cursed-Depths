@@ -84,7 +84,7 @@ test('the Foreman: his bar, his music, the seal, and the records afterwards', as
   await page.evaluate(async () => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
-    await cd.begin();
+    await cd.begin(false, 7, 1, 10);
     const [foreman] = cd.game.world.realm?.bosses ?? [];
     await cd.go(foreman.spot.x, foreman.spot.z + 6);
   });
@@ -121,7 +121,11 @@ test('the Foreman: his bar, his music, the seal, and the records afterwards', as
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Leave the mine' }).click();
   await page.getByRole('button', { name: 'Records' }).click({ timeout: 40_000 });
-  await expect(page.getByRole('heading', { name: 'The Cursed Foreman' })).toBeVisible();
+  // One line for each boss. The first number counts the victories.
+  const line = page
+    .getByRole('row')
+    .filter({ has: page.getByRole('rowheader', { name: 'The Cursed Foreman' }) });
+  await expect(line.getByRole('cell').first()).toHaveText('1');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Credits' }).click();
   await expect(page.getByText('Thank you for playing.')).toBeVisible();
@@ -161,7 +165,7 @@ const putToRest = (page: Page) =>
   page.evaluate(async () => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
-    await cd.begin(false, 7, 5);
+    await cd.begin(false, 7, 6);
     const { world } = cd.game;
     world.player.growth.charLevel = 30;
     world.realm?.finish(world);
@@ -196,7 +200,7 @@ test('the end of the story can be skipped, and the game goes on afterwards', asy
     const game = window.__cd?.game;
     return { layer: game?.world.layer, finale: game?.view.finale, music: game?.audio.playing };
   });
-  expect(after).toMatchObject({ layer: 5, finale: null });
+  expect(after).toMatchObject({ layer: 6, finale: null });
   expect(problems).toEqual([]);
 });
 

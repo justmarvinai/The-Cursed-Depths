@@ -121,8 +121,12 @@ export class TrapView {
 
   private addLine(): void {
     // A band of light on the track while a cart is on its way.
+    // It stands here from the start, so its shader is prepared while loading. Without normals, like the real one,
+    // or it would be another shader.
+    const standIn: THREE.BufferGeometry = this.square.clone();
+    standIn.deleteAttribute('normal');
     const band = new THREE.Mesh(
-      new THREE.BufferGeometry(),
+      standIn,
       new THREE.ShaderMaterial({
         uniforms: { uT: { value: 0 }, uPower: { value: 0 }, uDir: { value: 1 }, uTime: { value: 0 } },
         vertexShader:
@@ -130,7 +134,7 @@ export class TrapView {
         fragmentShader: /* glsl */ `
           varying vec2 vUv; uniform float uT; uniform float uPower; uniform float uDir; uniform float uTime;
           void main(){
-            float e=1.-abs(vUv.x); float a=fract((vUv.y*uDir-abs(vUv.x)*.4)*.75-uTime*2.4);
+            float e=1.-abs(vUv.x); float a=fract((vUv.y*uDir+abs(vUv.x)*.4)*.75-uTime*2.4);
             float arrow=smoothstep(.45,.6,a)*smoothstep(1.,.85,a)*smoothstep(0.,.2,e);
             float blink=.75+.25*sin(uTime*(8.+uT*16.));
             gl_FragColor=vec4(vec3(1.,.042,.006)*(.1+smoothstep(.09,.0,e)*.9+arrow*.5)*blink*uPower,1.);
@@ -178,7 +182,7 @@ export class TrapView {
   /** Prepares the traps of another map. */
   place(world: World): void {
     const { hazards } = world;
-    const frozen = world.map.layer === 2;
+    const frozen = world.map.look === 2;
     const { vents } = world.cold;
     this.hazards = hazards;
     while (this.vents.length < vents.length) this.vents.push(this.add('frostVent', this.shared));

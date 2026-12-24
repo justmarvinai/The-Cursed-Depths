@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 8 are done. Milestone 9 is finished and waits for your test: all five layers, the last boss and the ending are in the game. Milestone 10 starts after your approval.**
+**Status: milestones 1 to 9 are done. Milestone 9.1 (ten levels in every layer, and everything from the playtest of 0.9) is finished and waits for your test. The next one starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -14,11 +14,17 @@ Each milestone ends with a playable version, a pull request and a stop. The next
 |     6 | Frost Caverns       | 0.6     | Layer 2 complete, hordes and champions in layer 1 | done          |
 |     7 | Lava Chambers       | 0.7     | Layer 3 complete, twin hammers                    | done          |
 |     8 | Enchanted Jungle    | 0.8     | Layer 4 complete                                  | done          |
-|     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending: all content in       | ready to test |
+|     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending                       | done          |
+|   9.1 | Ten Levels Deep     | 0.10    | Ten levels in every layer, new boss of the tombs  | ready to test |
+|   9.2 | Layer 6             | 0.11    | Ten levels, a boss, the sixth miner               | planned       |
+|   9.3 | Layer 7             | 0.12    | Ten levels, a boss, the seventh miner             | planned       |
+|   9.4 | Layer 8             | 0.13    | Ten levels, a boss, the eighth miner              | planned       |
+|   9.5 | Layer 9             | 0.14    | Ten levels, a boss, the ninth miner               | planned       |
+|   9.6 | The Last Layer      | 0.15    | Layer 10: the way to the grave, the ending        | planned       |
 |    10 | Release             | 1.0     | Balance, polish, performance, launch              | planned       |
 | later | Windows version     | -       | Electron. Not part of this plan                   | after 1.0     |
 
-The first five milestones build the systems and finish layer 1 to final quality. The next four fill the game with content on that proven base. Combat comes first, because nothing else can save a game that does not feel good.
+The first five milestones build the systems and finish layer 1 to final quality. The others fill the game with content on that proven base. Combat comes first, because nothing else can save a game that does not feel good.
 
 ---
 
@@ -128,6 +134,49 @@ Changed on request of your friend: no random floors with locked rooms and no los
 
 **Done when:** all content from [CONTENT.md](docs/CONTENT.md) is in the game.
 
+## Milestone 9.1: Ten Levels Deep (0.10)
+
+**Goal:** the wishes from the playtest of 0.9, and the shape that the whole game will have.
+
+- Every layer has ten levels instead of one large world. Nine of them are a little smaller and a little different in every game, the tenth is the boss, whose arena has not changed
+- One keepsake in each level, and a door to the next one. It opens when the keepsake is found and all strong enemies are beaten
+- Each layer belongs to one of the nine miners who died in it. The nine keepsakes tell one life
+- The Forgotten Tombs have a boss of their own, the Gravedigger. The Unquiet One waits below, in the last layer
+- The void can be walked into. All gaps can be crossed. Enemies keep away from gravity wells
+- Halls that the shadow has taken: it bites whoever stands in the dark, until enough candles burn. The grave lantern keeps it away for a while
+- Enemies climb out of graves and break out of statues, ice and roots
+- Arrows on the ground point the right way, and the hero holds all weapons the right way round
+
+**Please test:** is a level too long or too short? Do you always know what the door still wants? Is the shadow fair? Is the Gravedigger a worthy boss for the fifth layer?
+
+**Done when:** the way from the first door to the last grave can be played without a break.
+
+## Milestones 9.2 to 9.5: four more layers (0.11 to 0.14)
+
+**Goal for each:** a new world with its own way of fighting, like frost, lava and jungle before.
+
+- Ten levels: nine handmade places with random caves around them, and a boss with arena, music and reward
+- Six enemies, three to four traps, champions, eight uniques, the look of the layer for all armour
+- One of the nine miners, whose life is told by nine keepsakes
+
+Nothing is decided yet. The Abandoned Temple and the Shadow World come from the friend's first design, the other two are suggestions:
+
+| Layer | Name                 | What is new there                                                        | Whose layer                           |
+| ----: | -------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+|     6 | The Abandoned Temple | Gods of stone that watch, pressure plates, blessings with a price        | the singer, who was heard to the last |
+|     7 | The Iron Works       | Machines of the founders: belts, presses, steam                          | Veit, the smith                       |
+|     8 | The Sunken City      | Water that rises and falls, currents, bells under water                  | the youngest woman, who drew the maps |
+|     9 | The Shadow World     | The village once more, upside down and without light. Everything listens | the lamplighter, the father of Lene   |
+
+## Milestone 9.6: The Last Layer (0.15)
+
+**Goal:** the curse is sealed where it began.
+
+- Layer 10 leads to the burial chamber with the Unquiet One and the ending. Both are already in the game, today directly below the Forgotten Tombs
+- The nine seals of the nine bosses lie down in their places, and the nine miners go home
+
+**To decide before it starts:** does the last layer have ten levels as well, or only the way to the grave?
+
 ## Milestone 10: Release (1.0)
 
 **Goal:** a finished game, not a finished feature list.
@@ -150,7 +199,7 @@ Changed on request of your friend: no random floors with locked rooms and no los
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Combat does not feel good                 | It is built and approved first                                                                           |
 | Generated characters look stiff or simple | The look test proved the base. Milestone 1 brings the hero to final quality before 35 more models follow |
-| Building five worlds by hand takes long   | One place is about 70 lines of data. Lamps, crystals and debris in between are placed by rules           |
+| Building ten worlds by hand takes long    | One place is about 70 lines of data. Caves, lamps, crystals and debris in between are placed by rules    |
 | Rich graphics stutter on some PCs         | Budgets checked in every milestone, lower quality levels available                                       |
 | Generated music disappoints               | First full tracks in milestone 5. Files can be swapped at any time                                       |
 | Players get lost or miss the way          | Map, minimap, lights and names lead. Tuned with your feedback                                            |

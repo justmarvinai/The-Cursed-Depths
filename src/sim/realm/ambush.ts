@@ -82,7 +82,7 @@ export class Ambush {
     this.phase = 'won';
     this.lock(world, false);
     world.emit({ type: 'ambush', ambush: spot.id, x: spot.x, z: spot.z, phase: 'won' });
-    gainXp(world, spot.seal ? XP.seal : XP.seal / 2);
+    gainXp(world, spot.heart ? XP.seal : XP.seal / 2);
   }
 
   /** The player fell. Next time it starts from the beginning. */

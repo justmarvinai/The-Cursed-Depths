@@ -199,9 +199,11 @@ test('changing the quality rebuilds the picture and the fight goes on', async ({
   await practice(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Medium' }).click();
+  // The whole picture is built anew. Without a graphics card that takes 20 seconds, and the browser may
+  // answer the click only after it.
+  await page.getByRole('button', { name: 'Medium' }).click({ timeout: 60_000 });
   await expect(page.getByRole('button', { name: 'Medium' })).toHaveAttribute('aria-pressed', 'true', {
-    timeout: 40_000,
+    timeout: 60_000,
   });
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');

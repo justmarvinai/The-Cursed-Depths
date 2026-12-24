@@ -85,6 +85,8 @@ export class Player {
   readonly dread = new Dread();
   /** The last firm ground, for whoever falls into the void. */
   private readonly firm = { x: 0, z: 0 };
+  /** Seconds of walking against the edge of the void. */
+  private brink = 0;
   potions: number = POTION.start;
   gold = 0;
   /** Extra attack speed from an unbroken combo, and how long it still holds. */
@@ -331,10 +333,28 @@ export class Player {
     return this.state === 'fall';
   }
 
-  /** Stops at every edge while walking. Only a dash or a blow carries further. */
+  /** Hesitates at every edge. Whoever walks on, dashes or is thrown goes over it. */
   careful(world: World): boolean {
     if (!world.field.chasm || this.state === 'dash' || this.state === 'fall') return false;
-    return Math.hypot(this.knockX, this.knockZ) < VOID.thrown;
+    return this.brink < VOID.brink && Math.hypot(this.knockX, this.knockZ) < VOID.thrown;
+  }
+
+  /** Does the next step go into nothing? The feet notice it for a moment before the head does. */
+  private feel(world: World, x: number, z: number, dt: number): void {
+    const { field } = world;
+    const len = Math.hypot(x, z);
+    const step = 0.55 / (len || 1);
+    const ahead =
+      field.chasm !== null &&
+      len > 0.3 &&
+      field.chasmDistance(this.x, this.z) > -PLAYER.radius - 0.15 &&
+      field.chasmDistance(this.x + x * step, this.z + z * step) > 0;
+    if (!ahead) {
+      this.brink = Math.max(0, this.brink - dt * 2);
+      return;
+    }
+    if (this.brink === 0) world.emit({ type: 'brink', x: this.x, z: this.z, angle: angleOf(x, z) });
+    this.brink += dt;
   }
 
   /** Firm ground to come back to. */
@@ -354,6 +374,7 @@ export class Player {
   }
 
   private comeBack(world: World): void {
+    this.brink = 0;
     const { x, z } = this.firm;
     this.place(x, z);
     this.mercy = VOID.mercy;
@@ -471,6 +492,7 @@ export class Player {
         ? BOG.slow
         : 1;
     const speedScale = this.hold.active ? 0 : step * ground;
+    this.feel(world, input.moveX * speedScale, input.moveZ * speedScale, dt);
     const ice = this.slides(world);
     const cold = this.stats.powers.has('lunds-cleats') ? 1 : this.chill.pace;
     const full = PLAYER.runSpeed * this.stats.moveSpeed * cold;
@@ -813,12 +835,22 @@ export class Player {
     if (this.state === 'dead' || world.cheats.godMode) return;
     const share = reductionOf(this.stats, world.depth, this.health / this.maxHealth, 'fire');
     const dealt = Math.max(1, Math.round(amount * enemyDamageScale(world.layer, world.floor) * (1 - share)));
+    if (this.survives(world, dealt))
+      world.emit({ type: 'scorch', x: this.x, z: this.z, amount: dealt, from });
+  }
+
+  /** The shadow takes a share of all health. No armour helps against it, only light. */
+  gnaw(world: World, share: number): void {
+    if (this.state === 'dead' || world.cheats.godMode) return;
+    const amount = Math.max(1, Math.round(this.maxHealth * share));
+    if (this.survives(world, amount)) world.emit({ type: 'gnaw', x: this.x, z: this.z, amount });
+  }
+
+  /** Takes health without a blow. False if that was the end. */
+  private survives(world: World, dealt: number): boolean {
     this.health = dealt >= this.health && graceHolds(world, this) ? 1 : Math.max(0, this.health - dealt);
+    if (this.health > 0) return true;
     const { x, z, facing } = this;
-    if (this.health > 0) {
-      world.emit({ type: 'scorch', x, z, amount: dealt, from });
-      return;
-    }
     this.enter('dead');
     this.freeze = 0.16;
     world.emit({
@@ -830,6 +862,7 @@ export class Player {
       heavy: false,
       killed: true,
     });
+    return false;
   }
 
   /** Returns true if the attack connected. */

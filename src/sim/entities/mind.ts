@@ -7,6 +7,10 @@ import type { Enemy } from './enemy.ts';
 
 /** Walks that end before a crumb is reached would leave it standing. Close enough counts. */
 const NEAR = 0.6;
+/** How fast wings lose their speed. */
+const GLIDE = 1.6;
+/** Metres at which walls and crates no longer hide anybody. */
+const BESIDE = 1.7;
 
 /**
  * What an enemy of the open world does while it is not fighting: stroll around its home, notice the player,
@@ -46,7 +50,12 @@ export class Mind {
       return;
     }
     if (!this.walking) {
-      if (!e.def.flying) e.brake(dt);
+      // Wings glide on for a while. Without any brake a bat would leave its cave and never come back.
+      if (e.def.flying) {
+        const k = damp(GLIDE, dt);
+        e.vx -= e.vx * k;
+        e.vz -= e.vz * k;
+      } else e.brake(dt);
       this.pause -= dt;
       if (this.pause > 0) return;
       const { aiRng } = world;
@@ -55,7 +64,7 @@ export class Mind {
       this.goalX = home.x + Math.sin(a) * r;
       this.goalZ = home.z + Math.cos(a) * r;
       this.pause = aiRng.range(1.2, 5);
-      if (!world.field.lineClear(e.x, e.z, this.goalX, this.goalZ, e.radius)) return;
+      if (!e.def.flying && !world.field.lineClear(e.x, e.z, this.goalX, this.goalZ, e.radius)) return;
       this.walking = true;
       this.stuck = 0;
     }
@@ -95,7 +104,8 @@ export class Mind {
     // Somebody who has faded is only seen from close by.
     const dim = 1 - (1 - POWERS.whisper.sight) * p.hidden;
     if (d > dim * (e.def.hides ? BUSH.sight : ahead ? PACK.sight : PACK.behind)) return false;
-    if (!world.field.lineClear(e.x, e.z, p.x, p.z, 0.08)) return false;
+    // A bat may rest on a chest, and from there no line is clear. But nobody overlooks a hero this close.
+    if (d > BESIDE && !world.field.lineClear(e.x, e.z, p.x, p.z, 0.08)) return false;
     this.wake(world, e);
     return true;
   }
@@ -145,7 +155,10 @@ export class Mind {
     e.health = Math.min(e.maxHealth, e.health + e.maxHealth * 0.12 * dt);
     const next = this.crumbs[this.crumbs.length - 1];
     if (!next) {
-      e.enter('idle');
+      const { home } = e;
+      if (home && Math.hypot(e.x - home.x, e.z - home.z) > home.radius + PACK.astray)
+        e.digHome(world, home.x, home.z);
+      else e.enter('idle');
       return;
     }
     if (this.walk(e, next.x, next.z, 0.72, dt)) this.crumbs.pop();

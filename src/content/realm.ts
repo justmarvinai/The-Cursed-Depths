@@ -18,10 +18,14 @@ export const PACK = {
   startle: 0.45,
   /** Seconds without a way to the player until they give up. */
   lost: 5,
+  /** Metres beyond its home at which somebody without a way back digs itself in and comes up there again. */
+  astray: 2.5,
 } as const;
 
 /** How many layers can be played so far. */
-export const LAYERS = 5;
+export const LAYERS = 6;
+/** Every layer above the last one hides a seal, and the last one has a place for each of them. */
+export const SEAL_COUNT = LAYERS - 1;
 
 /** How crowded the depths are. */
 export const HORDE = {
@@ -29,6 +33,8 @@ export const HORDE = {
   crowd: (depth: number): number => 1.4 + 0.07 * depth,
   /** Special fights grow less: there nobody can walk away. */
   waves: (depth: number): number => 1.15 + 0.035 * depth,
+  /** Kinds that cost this much never become more in a crowd. A wall of shields is no fun, however large the hall. */
+  heavy: 3.5,
   /** Only so many stand around. The others lie in the ground below. */
   standing: 8,
   /** Reinforcements come when this share of those who stood around is left. */
@@ -45,10 +51,12 @@ export const HORDE = {
 /** Gold that enemies carry. Depth adds a share. */
 export const GOLD = {
   /** Chance that an enemy carries any. */
-  chance: 0.4,
-  elite: 6,
-  champion: 22,
+  chance: 0.35,
+  elite: 5,
+  champion: 18,
   perDepth: 0.12,
+  /** What everything is worth in each layer. */
+  layer: [0.45, 1, 1.5, 2, 2.5, 3],
   /** Coins on the ground fly to the player from this close. */
   pull: 2.6,
   chest: [22, 34],
@@ -61,6 +69,8 @@ export const CHEST = { reach: 1.7, open: 0.7, potion: 0.35 } as const;
 export const CAMP = { reach: 2.3, safe: 9 } as const;
 export const LEVER = { reach: 1.6, time: 0.6 } as const;
 export const EXIT_REACH = 3;
+/** The door to the next level: half its width and depth, how close somebody has to stand, and the seconds it takes. */
+export const DOOR = { w: 2.3, d: 0.4, reach: 2.7, opens: 1.1 } as const;
 export const GATE = { w: 2, d: 0.35, reach: 2.6 } as const;
 export const CRACK = { w: 1.75, d: 0.6 } as const;
 export const KEEPSAKE = { reach: 1.5, health: 5 } as const;
@@ -74,20 +84,20 @@ export const AMBUSH = {
   most: 11,
 } as const;
 
-const PRICES = [
-  ...[40, 80, 140, 220, 320],
-  ...[420, 560, 720, 900, 1100],
-  ...[1300, 1550, 1800, 2100, 2400],
-  ...[2800, 3200, 3600, 4100, 4600],
-  ...[5200, 5800, 6500, 7300, 8200],
-] as const;
-/** What gold buys at a camp: prices of the steps, and what each step gives. Every layer adds five. */
-export const UPGRADES = {
-  blade: { price: PRICES, step: [0.06, 0.06, 0.06, 0.06, 0.06] },
-  armour: { price: PRICES, step: [0.05, 0.025, 0.02, 0.015, 0.012] },
-} as const;
-export type Upgrade = keyof typeof UPGRADES;
 export const STEPS = 5;
+/** Costs of a step: 40 gold for the first step, 300 for the fifth, 2240 for number 25. */
+const stepPrice = (step: number): number => Math.round((40 * step ** 1.25) / 10) * 10;
+/** What gold buys at a camp: what each step gives in each layer, and the prices. Every layer adds five steps. */
+const GAINS = {
+  blade: [0.06, 0.06, 0.06, 0.06, 0.06, 0.06],
+  armour: [0.05, 0.025, 0.02, 0.015, 0.012, 0.01],
+} as const;
+const upgrade = (step: readonly number[]) => ({
+  step,
+  price: Array.from({ length: step.length * STEPS }, (_, i) => stepPrice(i + 1)),
+});
+export const UPGRADES = { blade: upgrade(GAINS.blade), armour: upgrade(GAINS.armour) };
+export type Upgrade = keyof typeof UPGRADES;
 /** What so many steps give together. */
 export const upgradeGain = (upgrade: Upgrade, steps: number): number =>
   UPGRADES[upgrade].step.reduce<number>(

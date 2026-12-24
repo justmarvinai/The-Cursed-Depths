@@ -86,6 +86,8 @@ export class World {
   readonly prologue: Prologue | null;
   /** 1 is the Old Mine. */
   readonly layer: number;
+  /** The layer whose stone, light and people it shares. */
+  readonly look: number;
   floor = 1;
   time = 0;
   tick = 0;
@@ -100,6 +102,7 @@ export class World {
     this.seed = seed;
     this.map = map;
     this.layer = map.layer ?? 1;
+    this.look = map.look ?? this.layer;
     this.field = field;
     this.flow = new FlowField(field);
     this.wadeFlow = field.perilous ? new FlowField(field, undefined, false) : this.flow;
@@ -117,7 +120,12 @@ export class World {
     this.player.place(x, z);
     if (!run?.worn) dressForStart(this);
     this.realm = map.realm
-      ? new Realm(this, map, map.realm, run ?? newRun(seed, false, map.realm.camps[0].id, x, z))
+      ? new Realm(
+          this,
+          map,
+          map.realm,
+          run ?? newRun(seed, false, { layer: this.layer, level: map.level ?? 1, map, realm: map.realm }),
+        )
       : null;
     this.prologue = map.village ? new Prologue(field, map.village) : null;
     if (this.realm || this.prologue) this.waves.enabled = false;

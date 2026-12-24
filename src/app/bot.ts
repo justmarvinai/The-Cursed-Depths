@@ -76,8 +76,8 @@ export class Bot {
     for (const t of w.cold.webs)
       if (t.wait > 0 && this.sees(`t${t.id}`)) out.push([t.x, t.z, WEB.radius, t.wait]);
     fireDangers((key) => this.sees(key), w, out);
-    if (w.layer === 4) jungleDangers((key) => this.sees(key), w, out);
-    if (w.layer === 5) tombDangers((key) => this.sees(key), w, out);
+    if (w.look === 4) jungleDangers((key) => this.sees(key), w, out);
+    if (w.look === 5) tombDangers((key) => this.sees(key), w, out);
     return out;
   }
   /** Boss moves that run in a line: out of the way, or behind a pillar. Returns true if there is something to do. */
@@ -288,11 +288,11 @@ export class Bot {
       return input;
     }
     if (fireStep((key) => this.sees(key), w, input)) return input;
-    if (w.layer === 4 && jungleStep((key) => this.sees(key), w, input, this.clickGap <= 0)) {
+    if (w.look === 4 && jungleStep((key) => this.sees(key), w, input, this.clickGap <= 0)) {
       if (input.attack || input.heavy) this.clickGap = 0.16;
       return input;
     }
-    if (w.layer === 5 && tombStep((key) => this.sees(key), w, input, this.clickGap <= 0)) {
+    if (w.look === 5 && tombStep((key) => this.sees(key), w, input, this.clickGap <= 0)) {
       if (input.attack) this.clickGap = 0.16;
       return input;
     }

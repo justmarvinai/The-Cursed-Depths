@@ -233,7 +233,8 @@ export class AudioEngine {
     if (body && body.state !== 'dead') {
       const gain = 1 - smoothstep(4, 30, this.far(world, body.x, body.z));
       if (seen.steps !== heard.steps && gain > 0) this.play('bossStep', { x: body.x, gain });
-      if (seen.strokes !== heard.strokes && gain > 0) this.play('bossWork', { x: body.x, gain });
+      if (seen.strokes !== heard.strokes && gain > 0)
+        this.play(body.def.kind === 'gravedigger' ? 'spadeDigs' : 'bossWork', { x: body.x, gain });
     }
     heard.steps = seen.steps;
     heard.strokes = seen.strokes;

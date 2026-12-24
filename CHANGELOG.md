@@ -2,7 +2,64 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
-## [Unreleased]
+## [0.10.0] - 2026-12-24
+
+Milestone 9.1 "Ten Levels Deep". The wishes from the playtest of 0.9: every layer has ten levels, each layer belongs to one dead miner, and the tombs have a boss of their own.
+
+### Added
+
+**Ten levels in every layer**
+
+- Each layer is now ten levels instead of one large world. Nine are a little smaller and different in every new game: one great handmade place, a second one that visits from another level, and caves around them that are dug anew. The tenth is the boss, whose hall has not changed
+- A door leads to the next level. It opens when the keepsake of the level is found and all of its strong enemies are beaten. Crystals on the door and two lines below the minimap show what is missing, and whoever tries the shut door sees on the map where to look
+- A short dark picture between two levels, with the name of the next one. The way back up is always open, and everything there is as it was left
+- The fire menu lists the levels of one layer at a time. The records have a line for every boss
+
+**The nine miners**
+
+- Every layer tells the life of one of the nine miners who died in it, with nine keepsakes in nine levels: Konrad the foreman, Mats the water boy, Bertil with his dog Cinder, Hanna the doctor and Ivo who counted everything
+- A page "The Nine" in the pause menu keeps all notes. When the ninth is found it tells how the miner died
+- Twenty-five new models of keepsakes, and new lines for the villagers and the opening scene
+
+**The Forgotten Tombs**
+
+- The fifth layer has a new name and a boss of its own: the Gravedigger. He digs graves that stay open, and falls into them himself if you stand behind one. In the end his lantern is the only light, and you have to stay close to him
+- His greatsword, The Last Word, buries whoever has little life left
+- The Unquiet One and the ending wait one layer deeper, in the Origin of the Curse. It asks for five seals now
+
+**The shadow**
+
+- Some halls of the tombs belong to the shadow. It bites whoever stands in the dark, until enough candles burn. Then it leaves the hall for good
+- The grave lantern keeps the shadow away for a while. It fills up again in the light
+
+**Sleepers**
+
+- Enemies climb out of graves and break out of statues, blocks of ice, figures of ash and roots. Something stirs, the stone shakes in violet light, then they are there. Most statues stay statues
+
+### Changed
+
+- The void can be walked into. The hero totters at the edge for a moment, then falls
+- Gaps on the way to a chest are never wider than a dash. Several could not be crossed before
+- Enemies walk around gravity wells, lava, water and the void on their own. Before, black holes swallowed them before anybody could fight
+- There is no last gate with three seals any more, so it can no longer open too early. Special fights now guard strongboxes
+- Champions count for the door of their level
+- The strong enemies at a door are of many kinds, each with its own power. Their group is a little smaller, and when they call for help, only small enemies come
+- The kind of weapon in your hand is found more often
+- The Foreman and the Flame Colossus are a little stronger, because heroes come to them stronger. The falling roots of the Ancient Root stop following you earlier, but hurt more
+- Experience, gold, prices, loot and strength are new for ten levels. A hero leaves the first layer with level 11 to 12. Gold counts little in the first layer and more in each one below, and steps for blade and armour get dearer more evenly
+- Games from version 0.9 go on: the hero keeps level, equipment, gold, fires and beaten bosses, and stands at the beginning of the layer they had reached
+
+### Fixed
+
+- The arrows in the lanes of mine carts, charges and beams move in the direction of the attack
+- The war hammer, both twin hammers and the pickaxes hold their striking side forward. All weapons were checked in all blows
+- All keepsakes of the jungle and the tombs looked like a lamp
+- Bats without a target glided away across the whole map. Enemies who lose their way home dig themselves back
+- The first click in the title answers at once. The loading screen now waits until the graphics card has finished
+- The first mine cart, and the first plants in the tombs, made the picture stutter for a moment
+- The names of strong enemies are not written across the map and the goals any more
+- A champion that rested on a chest did not notice the hero beside it
+- The walls of roots sink when the Ancient Root falls. Before, they could lock the hero in after the victory
 
 ## [0.9.0] - 2026-12-24
 

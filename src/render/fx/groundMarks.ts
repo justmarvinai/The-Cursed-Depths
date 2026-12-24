@@ -128,7 +128,7 @@ export class GroundMarks {
                   /* Danger lane: arrows run along it, the light fills it until the blow comes. */
                   vec2 m=(1.-abs(vUv))*uSize; float edge=min(m.x,m.y); float along=vUv.y*.5+.5;
                   float rim=smoothstep(.07,.0,edge); float len=uSize.y*2.;
-                  float arrow=smoothstep(.5,.62,fract(along*len*.9-abs(vUv.x)*.45-uAge*2.6))*smoothstep(.95,.8,fract(along*len*.9-abs(vUv.x)*.45-uAge*2.6));
+                  float arrow=smoothstep(.5,.62,fract(along*len*.9+abs(vUv.x)*.45-uAge*2.6))*smoothstep(.95,.8,fract(along*len*.9+abs(vUv.x)*.45-uAge*2.6));
                   float fill=smoothstep(uT+.02,uT-.05,along);
                   c=uColor*(.12+fill*.3+rim*.95+arrow*.5*smoothstep(.02,.15,m.x))*smoothstep(0.,.12,uT)*uPower;
                 } else if(uKind<7.5){

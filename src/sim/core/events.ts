@@ -5,6 +5,7 @@ import type { Element } from '../../content/hazards.ts';
 import type { Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
+import type { Shell } from '../../content/sleepers.ts';
 import type { EchoJob } from '../../content/unquietOne.ts';
 import type { Cue } from '../../content/village/finale.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
@@ -399,6 +400,8 @@ export type SimEvent =
   /** A beetle falls on its back. */
   | { type: 'tipped'; enemy: number; x: number; z: number; angle: number; duration: number }
   // The void, darkness and light
+  /** One more step, and there is no ground. */
+  | { type: 'brink'; x: number; z: number; angle: number }
   /** The hero falls into the void, and is back on firm ground. */
   | { type: 'heroFalls'; x: number; z: number }
   | { type: 'heroReturns'; x: number; z: number }
@@ -426,6 +429,12 @@ export type SimEvent =
       duration: number;
     }
   | { type: 'candle'; candle: number; x: number; z: number; radius: number; lit: boolean }
+  /** The lantern of the hero gets low, goes out, or burns again. */
+  | { type: 'lantern'; x: number; z: number; now: 'low' | 'out' | 'back' }
+  /** The shadow bites whoever has no light. */
+  | { type: 'gnaw'; x: number; z: number; amount: number }
+  /** Enough candles burn: the shadow leaves this hall for good. The place is that of the last candle. */
+  | { type: 'dawn'; hall: string; x: number; z: number }
   /** The curse leaves a body and looks for another one. */
   | { type: 'wisp'; wisp: number; x: number; z: number; wait: number }
   | { type: 'wispEnd'; wisp: number; x: number; z: number; how: 'cut' | 'hit' | 'fades' }
@@ -476,6 +485,24 @@ export type SimEvent =
   | { type: 'shockEnd'; shock: number; x: number; z: number; big: boolean }
   | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
   | { type: 'pillarWorn'; pillar: number; x: number; z: number }
+  /** A grave of the Gravedigger: the floor sinks, it is open, it fills up again, or he lies in it himself. */
+  | {
+      type: 'grave';
+      grave: number;
+      x: number;
+      z: number;
+      angle: number;
+      phase: 'warn' | 'open' | 'fills' | 'his';
+      duration: number;
+    }
+  /** He knocks on the floor, the third time somebody answers. */
+  | { type: 'knock'; x: number; z: number; n: number }
+  /** He throws off what he has carried for so long. */
+  | { type: 'coffin'; x: number; z: number; facing: number }
+  /** He covers his lantern, or takes his hand away again. */
+  | { type: 'lamp'; x: number; z: number; on: boolean }
+  /** The Last Word: somebody goes into the ground without dying first. */
+  | { type: 'interred'; x: number; z: number; size: number }
   /** The spirit leaves the body it has borrowed. */
   | { type: 'husk'; x: number; z: number; facing: number }
   /** Somebody who has already lost comes back for one blow: about to strike, and standing there afterwards. */
@@ -513,12 +540,31 @@ export type SimEvent =
   | { type: 'gold'; x: number; z: number; amount: number }
   | { type: 'lever'; gate: string; x: number; z: number }
   | { type: 'gate'; gate: string; x: number; z: number; open: boolean }
-  /** A gate is still shut: seals left, or the grave seal of a boss is missing. */
-  | { type: 'sealed'; gate: string; x: number; z: number; left: number; boss?: string }
-  /** The player looks down into the next layer. */
+  /** A gate is still shut: it has a lever on the other side, or the grave seal of a boss is missing. */
+  | { type: 'sealed'; gate: string; x: number; z: number; boss?: string }
+  /** The door to the next level: what it still waits for, or that it opens. */
+  | { type: 'shut'; door: string; x: number; z: number; keepsake: boolean; foes: number }
+  | { type: 'door'; door: string; x: number; z: number }
+  /** Everything the door asks for is done. */
+  | { type: 'ready' }
+  /** A strong one that kept the door shut has fallen. */
+  | { type: 'foe'; pack: string; x: number; z: number; left: number }
+  /** The player goes on into the next level, or back into the one before. */
   | { type: 'descend' }
+  | { type: 'ascend' }
   | { type: 'locked'; x: number; z: number }
   | { type: 'crack'; crack: string; x: number; z: number; angle: number; broken: boolean }
+  /** Somebody in a grave or a statue: a small sign, then it shakes, then it is open. */
+  | {
+      type: 'sleeper';
+      sleeper: string;
+      kind: EnemyKind;
+      shell: Shell;
+      x: number;
+      z: number;
+      turn: number;
+      phase: 'murmurs' | 'stirs' | 'opens';
+    }
   | { type: 'keepsake'; keepsake: string; x: number; z: number; found: number }
   | { type: 'ambush'; ambush: string; x: number; z: number; phase: 'start' | 'won' | 'reset' }
   | { type: 'upgrade'; upgrade: 'blade' | 'armour'; step: number }

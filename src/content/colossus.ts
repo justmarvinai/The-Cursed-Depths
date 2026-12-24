@@ -160,8 +160,8 @@ const BODY: Omit<EnemyDef, 'kind' | 'health' | 'damage' | 'radius' | 'attacks'> 
 export const FLAME_COLOSSUS: EnemyDef = {
   ...BODY,
   kind: 'flameColossus',
-  health: 2700,
-  damage: 5.9,
+  health: 3000,
+  damage: 6.8,
   radius: 2.1,
   attacks: Object.values(COLOSSUS_MOVES),
 };

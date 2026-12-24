@@ -246,7 +246,7 @@ export class Hazards {
         if (!s.struck.has(PLAYER_ID) && this.onPlate(s, p.x, p.z, PLAYER.radius)) {
           s.struck.add(PLAYER_ID);
           const angle = s.wall ? s.angle : angleOf(p.x - s.x, p.z - s.z);
-          if (this.hurtPlayer(world, SPIKES.player, angle) && world.layer === 2)
+          if (this.hurtPlayer(world, SPIKES.player, angle) && world.look === 2)
             p.chill.add(world, CHILL.perHit);
         }
         const count = world.enemies.length;

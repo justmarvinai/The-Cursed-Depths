@@ -8,7 +8,8 @@ export type LavaKind = 'magmaTick' | 'salamander' | 'fireDemon' | 'ashHound' | '
 export type JungleKind =
   'thornling' | 'rootwalker' | 'spittingBloom' | 'bladeMantis' | 'hornedBeetle' | 'sporeMother';
 export type TombKind = 'graveHand' | 'delver' | 'shade' | 'shardCaster' | 'tombGuardian' | 'graveSinger';
-export type BossKind = 'foreman' | 'frostWarden' | 'flameColossus' | 'ancientRoot' | 'unquietOne';
+export type BossKind =
+  'foreman' | 'frostWarden' | 'flameColossus' | 'ancientRoot' | 'gravedigger' | 'unquietOne';
 export type EnemyKind =
   | MineKind
   | FrostKind
@@ -106,7 +107,10 @@ export interface EnemyAttack {
     | 'echo'
     | 'bend'
     | 'wisps'
-    | 'tear';
+    | 'tear'
+    /** Opens graves below the hero, and covers the only lantern. */
+    | 'dig'
+    | 'dim';
   windup: number;
   active: number;
   recovery: number;

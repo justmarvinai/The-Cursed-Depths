@@ -3,13 +3,14 @@ import { LAYERS, UPGRADES } from '../content/realm.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { Growth } from '../sim/entities/growth.ts';
 import { widen } from '../sim/realm/fog.ts';
+import { depthOfCamp, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { RunState } from '../sim/realm/state.ts';
 import { cleanBelongings } from './items.ts';
 
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 5;
+export const RUN_VERSION = 6;
 
 type Raw = Record<string, unknown>;
 /** One step per old version. Each turns the data of that version into the next one. */
@@ -44,6 +45,34 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
   4: (data) => {
     data.grace = true;
     data.finished = false;
+  },
+  // 0.10 dug the mine anew: every layer has ten levels, and no two games have the same ones. The hero keeps all
+  // that they are and carry. They go on at the beginning of their layer, or below it if its boss is beaten.
+  5: (data) => {
+    const won = (typeof data.bosses === 'object' && data.bosses !== null ? data.bosses : {}) as Raw;
+    const old = ['foreman', 'warden', 'flameColossus', 'ancientRoot'];
+    const layer = Math.floor(num(data.layer, 1, 1, 5));
+    const boss = won[old[layer - 1]];
+    const beaten = typeof boss === 'object' && boss !== null && (boss as Raw).won === true;
+    data.layer = beaten ? layer + 1 : layer;
+    data.level = 1;
+    // Nowhere yet: whoever opens the game puts them at the first fire.
+    data.camp = '';
+    data.x = data.z = 0;
+    data.loot = [];
+    data.trader = null;
+    data.packs = {};
+    data.fogs = {};
+    data.finished = false;
+    // The spirit has moved one layer further down, and whoever has seen the end may see it again.
+    delete won.unquietOne;
+    for (const list of ['chests', 'gates', 'cracks', 'ambushes', 'champions', 'places', 'guards'])
+      data[list] = [];
+    // What was found above stays, and its fires still burn. Here, everything waits to be found again.
+    const below = Array.from({ length: LAYERS }, (_, i) => i + 1).filter((l) => l >= Number(data.layer));
+    const again = new Set(below.flatMap(keepsakesOf));
+    data.keepsakes = words(data.keepsakes).filter((k) => !again.has(k));
+    data.camps = words(data.camps).filter((c) => depthOfCamp(c).layer < Number(data.layer));
   },
 };
 
@@ -96,10 +125,12 @@ function clean(raw: Raw): RunState | null {
   const fogs: RunState['fogs'] = {};
   if (typeof raw.fogs === 'object' && raw.fogs !== null)
     for (const [id, f] of Object.entries(raw.fogs as Raw)) if (typeof f === 'string') fogs[id] = f;
+  const layer = Math.floor(num(raw.layer, 1, 1, LAYERS));
   return {
     seed: num(raw.seed, 1),
     hard: flag(raw.hard),
-    layer: Math.floor(num(raw.layer, 1, 1, LAYERS)),
+    layer,
+    level: Math.floor(num(raw.level, 1, 1, levelsOf(layer))),
     x: num(raw.x, 0, -1e4, 1e4),
     z: num(raw.z, 0, -1e4, 1e4),
     camp: raw.camp,
@@ -122,6 +153,9 @@ function clean(raw: Raw): RunState | null {
     keepsakes: words(raw.keepsakes),
     ambushes: words(raw.ambushes),
     champions: words(raw.champions).filter((c): c is ChampionId => c in CHAMPIONS),
+    guards: words(raw.guards),
+    risen: words(raw.risen),
+    freed: words(raw.freed),
     places: words(raw.places),
     bosses: bosses(raw.bosses),
     entered: flag(raw.entered),

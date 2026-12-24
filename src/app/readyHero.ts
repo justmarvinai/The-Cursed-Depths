@@ -12,8 +12,12 @@ import type { World } from '../sim/world.ts';
 /** So many pieces lie on the way for each part of the body. Players keep the best. */
 const FINDS = 4;
 
-/** Levels and steps of a hero who walked here, measured with travellers. The way through the ice is slower. */
-const levelAt = (depth: number): number => Math.round(Math.min(depth, 10) + Math.max(0, depth - 10) * 0.6);
+/** Levels of a hero at the end of each layer, measured with travellers. */
+const LEVELS = [1, 11, 18, 23.5, 28.5, 33, 37] as const;
+const levelAt = (depth: number): number => {
+  const i = Math.min(LEVELS.length - 2, Math.floor(depth / 10));
+  return Math.round(LEVELS[i] + (LEVELS[i + 1] - LEVELS[i]) * (depth / 10 - i));
+};
 const stepsAt = (depth: number): number => Math.min(UPGRADES.blade.price.length, Math.floor(depth / 2));
 
 /**

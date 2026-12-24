@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { DREAD, RIFT, WELL } from '../../content/tomb.ts';
+import { SEAL_COUNT } from '../../content/realm.ts';
+import { DREAD, RIFT, SHADOW, WELL } from '../../content/tomb.ts';
 import { UNQUIET } from '../../content/unquietOne.ts';
 import { clamp, damp, dirX, dirZ, lerp, smoothstep } from '../../shared/math.ts';
 import { UnquietOne } from '../../sim/entities/unquietOne.ts';
@@ -9,6 +10,7 @@ import type { FlameField } from '../fx/flames.ts';
 import { Patches } from '../fx/groundPatch.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
+import { Graveyard } from './graveyard.ts';
 import { groundHeight } from './ground.ts';
 import { Herd } from './herd.ts';
 import type { WorldLights } from './lights.ts';
@@ -79,7 +81,7 @@ const BLOT_BODY = /* glsl */ `
   col=(vec3(.3,.08,.95)*hem*mix(.5,.9,uA)+vec3(2.6,1.7,4.6)*eye*blink)*uT;
   a=shape*.93*uT;`;
 
-/** One of the four places around the tomb. uT: how much is done, uA: 0 to 1 visible, uB: 1 when its seal is set. */
+/** One of the places around the tomb. uT: how much is done, uA: 0 to 1 visible, uB: 1 when its seal is set. */
 const SEAT_BODY = /* glsl */ `
   float d=length(vUv); float ang=atan(vUv.x,-vUv.y)/6.28318+.5;
   float line=smoothstep(.035,.0,abs(d-.93))+smoothstep(.02,.0,abs(d-.78))*.7;
@@ -134,6 +136,8 @@ interface Thread {
 /** What the fifth layer has besides walls: candles, cracks, places that pull, shadows, crystals, threads and seals. */
 export class TombView {
   readonly group = new THREE.Group();
+  /** The hall of the Gravedigger. */
+  readonly graveyard: Graveyard;
   private readonly herds: Herd[] = [];
   private readonly cold: Herd;
   private readonly warm: Herd;
@@ -182,9 +186,10 @@ export class TombView {
       new Patches(count, order, this.time, body, this.group);
     this.wells = patches(COUNT.wells, -8.6, WELL_BODY);
     this.rifts = patches(COUNT.rifts, -8.5, RIFT_BODY);
-    this.seats = patches(4, -8.4, SEAT_BODY);
+    this.seats = patches(SEAL_COUNT, -8.4, SEAT_BODY);
     this.blots = patches(COUNT.blots, -7.5, BLOT_BODY);
     this.patches = [this.wells, this.rifts, this.seats, this.blots];
+    this.graveyard = new Graveyard(library, detail, this.time, this.group);
     // A ball of nothing with a hem of light.
     const core = new THREE.ShaderMaterial({
       vertexShader:
@@ -198,7 +203,7 @@ export class TombView {
       this.cores.push(mesh);
       this.group.add(mesh);
     }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < SEAL_COUNT; i++) {
       const look = createSculptMaterial(detail, 1.3);
       look.u.uAura.value.setRGB(0.12, 0.2, 0.42);
       const mesh = new THREE.Mesh(library.get('graveSeal').geometry, look);
@@ -219,6 +224,7 @@ export class TombView {
   }
 
   clear(): void {
+    this.graveyard.clear();
     this.standing.length = 0;
     this.burning.clear();
     this.torn.clear();
@@ -235,7 +241,7 @@ export class TombView {
 
   update(world: World, flames: FlameField, alpha: number, dt: number): void {
     this.time.value += dt;
-    this.group.visible = world.map.layer === 5;
+    this.group.visible = world.map.look === 5;
     if (!this.group.visible) return;
     const p = world.player;
     const seen = (t: { x: number; z: number }): boolean =>
@@ -252,6 +258,7 @@ export class TombView {
     this.showBlots(world, alpha, dt);
     this.showThreads(world, alpha);
     this.showSeats(world, dt);
+    this.graveyard.update(world, dt);
     for (const h of this.herds) h.end();
     for (const s of this.patches) s.end();
   }
@@ -277,7 +284,10 @@ export class TombView {
         continue;
       }
       // Before it goes out it flickers, so nobody stands in the dark without a warning.
-      const low = c.lit && c.left < 3 ? 0.72 + 0.28 * Math.sin(this.time.value * (9 + (3 - c.left) * 7)) : 1;
+      const flicker =
+        c.lit && c.left < 3 ? 0.72 + 0.28 * Math.sin(this.time.value * (9 + (3 - c.left) * 7)) : 1;
+      // In a hall of the shadow the flame shows how much is left.
+      const low = c.hall ? flicker * (0.35 + 0.75 * (c.radius / SHADOW.radius) ** 2) : flicker;
       flames.put(c.x, y + WICK * 1.12, c.z, 0.5 * now * low, c.id * 1.7, 1.5 * low);
       flames.put(c.x, y + WICK * 1.12, c.z, 0.26 * now * low, c.id * 1.7 + 4, 2.2 * low);
     }
@@ -432,7 +442,7 @@ export class TombView {
     const asks = boss instanceof UnquietOne && boss.ritual;
     this.asked += ((asks ? 1 : 0) - this.asked) * damp(2.4, dt);
     const places = won?.spot.seats ?? [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < SEAL_COUNT; i++) {
       const at = places[i];
       const seat = seats[i];
       const seal = this.seals[i];

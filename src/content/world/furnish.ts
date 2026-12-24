@@ -1,7 +1,7 @@
 import type { Rng } from '../../shared/rng.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
-import { PLACE_HALF, type PlacePlan } from './plan.ts';
+import { type CellPlan, PLACE_HALF } from './plan.ts';
 
 export type Ring = readonly [number, number, number];
 
@@ -24,6 +24,7 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
   for (const k of realm.keepsakes) out.push([k.x, k.z, 1.5]);
   for (const t of realm.traders) out.push([t.x, t.z + 0.6, 3.1]);
   for (const c of realm.cracks) out.push([c.x, c.z, 3]);
+  for (const s of realm.sleepers) out.push([s.x, s.z, 1.6]);
   for (const g of realm.gates) {
     out.push([g.x, g.z, 3.2]);
     if (g.lever) out.push([g.lever[0], g.lever[1], 1.8]);
@@ -61,7 +62,26 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
       for (let k = 0; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, 1.35]);
     }
   if (realm.exit) out.push([realm.exit[0], realm.exit[1], 3]);
+  for (const d of [realm.door, realm.back])
+    if (d) for (const far of [0, 2.4, 4.8]) out.push([d.x, d.z + far, 2.9]);
   return out;
+}
+
+const LOOKS = 24;
+/** Room that has to stay between a thing and the wall on its other side. */
+const PASS = 1;
+
+/** Would something this big leave only a gap in a narrow way? Then there is rock on two sides of it. */
+export function narrows(field: RoomField, x: number, z: number, r: number): boolean {
+  let sides = 0;
+  let before = true;
+  for (let i = 0; i <= LOOKS; i++) {
+    const a = (i / LOOKS) * Math.PI * 2;
+    const free = field.distance(x + Math.sin(a) * (r + PASS), z + Math.cos(a) * (r + PASS)) > 0.1;
+    if (i > 0 && free && !before) sides++;
+    before = free;
+  }
+  return sides > 1;
 }
 
 /** Everything of one kind keeps its distance from its own kind. */
@@ -79,7 +99,7 @@ export class Spread {
 
 /** All free spots at the foot of the walls and near them, in a random order that never changes. */
 export function survey(
-  plan: PlacePlan,
+  plan: CellPlan,
   field: RoomField,
   rng: Rng,
 ): { feet: Foot[]; floor: Foot[]; foot: (f: Foot, far: number) => Foot } {

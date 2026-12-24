@@ -1,7 +1,7 @@
 import type { ChampionId } from './champions.ts';
 import type { BossKind, EnemyKind } from './enemies.ts';
 import type { Rarity, Slot } from './items/types.ts';
-import type { PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
+import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 
 export type Spot = readonly [number, number];
 
@@ -14,6 +14,8 @@ export type Carve =
   | { kind: 'path'; points: readonly Spot[]; half: number }
   /** Rock that stays inside a cave. */
   | { kind: 'pillar'; x: number; z: number; w: number; d: number; turn?: number }
+  /** Firm ground that leads through a danger. `half` is half of its width. */
+  | { kind: 'bridge'; points: readonly Spot[]; half: number }
   /** A handmade room. Openings at its edges go on for `reach` metres. */
   | { kind: 'room'; x: number; z: number; map: readonly string[]; reach: number };
 
@@ -64,6 +66,8 @@ export interface PackSpot extends Marked {
   elite?: boolean;
   /** Lives here until it is beaten once. */
   champion?: ChampionId;
+  /** A strong one leads them. The door stays shut until it is beaten, and it never comes back. */
+  guard?: boolean;
 }
 
 export interface ChestSpot extends Marked {
@@ -87,8 +91,6 @@ export interface GateSpot extends Marked {
   turn: number;
   /** Position and direction of the lever that opens it for good. */
   lever?: readonly [number, number, number];
-  /** Opens by hand once these fights are won. */
-  seals?: readonly string[];
   /** Opens for whoever carries the grave seal of this boss. */
   boss?: string;
 }
@@ -96,6 +98,14 @@ export interface GateSpot extends Marked {
 /** Loose stones in front of a secret. A heavy attack or an explosion breaks them. */
 export interface CrackSpot extends Marked {
   turn: number;
+}
+
+/** A grave, a statue or a block of ice with somebody in it. */
+export interface SleeperSpot extends Marked {
+  turn: number;
+  scale: number;
+  model: PropKind;
+  kind: EnemyKind;
 }
 
 /** A fight that locks its exits until it is won. */
@@ -108,8 +118,8 @@ export interface AmbushSpot extends Marked {
   waves: readonly number[];
   kinds: readonly EnemyKind[];
   elite?: boolean;
-  /** The winner breaks one of the seals of the last gate. */
-  seal?: boolean;
+  /** A crystal of the curse hangs in the middle. It breaks when the fight is won. */
+  heart?: boolean;
 }
 
 /** The hall of a boss. The fight begins as soon as the player stands in it. */
@@ -127,7 +137,7 @@ export interface BossSpot extends Marked {
   snow?: readonly [number, number, number, number];
   /** Lava that turns to stone when it is over: left, top, right and bottom edge. */
   lake?: readonly [number, number, number, number];
-  /** Four empty places around a tomb. */
+  /** Empty places around a tomb, one for every seal. */
   seats?: readonly Spot[];
   /** Where the treasure falls, if not where the body lies. */
   trophy?: Spot;
@@ -143,12 +153,18 @@ export interface Realm {
   traders: readonly TraderSpot[];
   gates: readonly GateSpot[];
   cracks: readonly CrackSpot[];
+  sleepers: readonly SleeperSpot[];
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];
-  /** The way down to the next layer. */
-  /** The way further down. The last layer has none. */
+  /** The shaft behind a boss. */
   exit: Spot | null;
+  /** The door to the next level, and the one the hero came through. */
+  door: DoorSpot | null;
+  back: DoorSpot | null;
 }
+
+/** A door in a wall in the north. It looks south, so the hero always sees it. */
+export type DoorSpot = Marked;
 
 export type VillagerId = 'odo' | 'karin' | 'lene';
 
@@ -176,11 +192,14 @@ export interface Village {
   fire: Spot;
 }
 
-/** One connected world without loading screens: a practice room, the village or a whole layer. */
+/** One connected world without loading screens: a practice room, the village or a level. */
 export interface GameMap {
   id: string;
   /** Practice rooms and the village belong to the first. */
   layer?: number;
+  /** The layer whose stone, light and people it shares. */
+  look?: number;
+  level?: number;
   /** Left, top, right and bottom edge. */
   bounds: readonly [number, number, number, number];
   carve: readonly Carve[];

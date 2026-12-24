@@ -158,3 +158,28 @@ With the ice there are 239 sounds and 17 instruments. Computing all of them befo
 
 _Accepted, 2026-12-23._
 The Frost Amulet and the Blade of the Gale are in the game as the GDD describes them. The other eight unique pieces of layer 2 replace our earlier proposals, because each of them now answers something in the ice: slipping, webs, cold, shields and hordes.
+
+## D32. Ten levels in every layer, dug anew for each game
+
+_Accepted, 2026-12-24. Feedback after 0.9. Replaces the one large world per layer from D17, but not its other half: nothing is lost after a death._
+The friend wants levels with a clear goal: a keepsake, strong enemies, a door. Fully random caves would have thrown away fifty places that they called "incredible", and fully handmade ones would need fifty more. So the heart of each level is one of the places, and the caves around it come from the seed. A second place visits from a neighbouring level, so even the ninth game looks a little different. Within one game a level never changes, because whoever falls should know the way.
+
+## D33. The door counts leaders, not everybody
+
+_Accepted, 2026-12-24._
+"Defeated all bigger enemies" could mean every elite. Then somebody would search a dark corner for the last one. The door only counts those who stand still at known places: the leaders of the guard, the leader at each great place, and the champion. Crystals on the door and a line below the minimap count them. Whoever tries the shut door finds everything that is still missing on the map, also where they have never been.
+
+## D34. Nine miners, nine layers, and the last one below
+
+_Accepted, 2026-12-24. Feedback after 0.9._
+Every layer belongs to one of the nine who died. Each took a golden seal and ran, and the boss of each layer now holds the seal of the one he has killed. So the keepsakes tell one life instead of nine scraps, and the bosses get a reason. The Foreman is the first miner himself. The lamplighter comes ninth, because the last boss wears his body.
+
+## D35. The shadow bites only where a player can see why
+
+_Accepted, 2026-12-24. Feedback after 0.9: candles were "cool but a bit useless"._
+Darkness everywhere that costs health would only make people hurry. So it happens in halls that are marked on the map, the lantern gives 17 seconds, and enough candles free the hall for good. The candles are never more than one lantern apart. The wandering clouds still only take the sight.
+
+## D36. Gold and experience follow one curve for ten layers
+
+_Accepted, 2026-12-24._
+Ten levels have twice as many enemies as one large world. Instead of fewer enemies there is less in each of them. Prices of the steps are one formula, `40 x step ^ 1.25`, and a hero ends the first layer with level 11, the fifth with 33 and the last with 50. Every new layer only needs its own factor.

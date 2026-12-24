@@ -1,5 +1,7 @@
 import { CHAMPION, CHAMPIONS, type ChampionId } from '../../content/champions.ts';
-import { ENEMIES } from '../../content/enemies.ts';
+import { ELITE, ELITE_MODIFIERS } from '../../content/elites.ts';
+import { ENEMIES, kindsOf } from '../../content/enemies.ts';
+import { LEVEL } from '../../content/levels/numbers.ts';
 import type { PackSpot } from '../../content/map.ts';
 import { HORDE, PACK } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
@@ -15,7 +17,7 @@ export const hash = (text: string): number => {
   return h >>> 0;
 };
 
-interface Member extends Pick<SpawnOptions, 'elite' | 'champion'> {
+interface Member extends Pick<SpawnOptions, 'elite' | 'champion' | 'guard'> {
   kind: Enemy['def']['kind'];
   alive: boolean;
   body: Enemy | null;
@@ -35,16 +37,24 @@ export class Pack {
   awake = false;
   /** The named one who leads them, until it is beaten. */
   champion: ChampionId | null;
+  /** A strong one that keeps the door shut, until it is beaten. */
+  guard: boolean;
   /** How many stood around when the player came. */
   private first = 0;
   private timer = 0;
   private calls = 0;
 
-  constructor(spot: PackSpot, depth: number, seed: number, night: number, beaten = false) {
+  constructor(spot: PackSpot, depth: number, seed: number, night: number, beaten = false, fallen = false) {
     this.spot = spot;
     this.depth = depth;
     this.champion = beaten ? null : (spot.champion ?? null);
+    this.guard = !fallen && spot.guard === true;
     this.gather(seed, night);
+  }
+
+  /** Somebody here still keeps the door shut. */
+  get strong(): boolean {
+    return this.champion !== null || this.guard;
   }
 
   /** New enemies move in. */
@@ -53,11 +63,15 @@ export class Pack {
     const rng = new Rng(hash(`${seed}/${this.spot.id}/${night}`), 11);
     this.awake = false;
     const crowd = HORDE.crowd(this.depth);
+    const { champion } = this.spot;
+    const guard = this.spot.guard ? this.leader(seed) : null;
+    const leader = guard?.kind ?? (champion && CHAMPIONS[champion].kind);
     this.members = planEncounter(rng, {
-      budget: budget * crowd,
+      budget: budget * crowd * (this.spot.guard ? LEVEL.escort : 1),
       kinds,
       elite: elite ?? false,
       crowd,
+      ...(leader && { leader }),
     }).flatMap((g) =>
       Array.from({ length: g.count }, () => ({
         kind: g.kind,
@@ -66,13 +80,37 @@ export class Pack {
         ...(g.elite ? { elite: g.elite } : {}),
       })),
     );
-    if (this.champion)
+    // Whoever led them keeps the first place, even if nobody stands there any more. Saved games count on it.
+    if (champion)
       this.members.unshift({
-        kind: CHAMPIONS[this.champion].kind,
-        champion: this.champion,
-        alive: true,
-        body: null,
+        ...{ kind: CHAMPIONS[champion].kind, champion, body: null },
+        alive: this.champion !== null,
       });
+    if (guard) this.members.unshift(guard);
+  }
+
+  /** One of the stronger ones, bigger than any elite. It is the same one after every rest. */
+  private leader(seed: number): Member {
+    const rng = new Rng(hash(`${seed}/${this.spot.id}/guard`), 11);
+    const able = this.spot.kinds.filter(
+      (k) => !ENEMIES[k].plain && ENEMIES[k].role !== 'support' && ENEMIES[k].cost >= ELITE.guard.from,
+    );
+    // The heavier, the likelier. But not always the same golem in front of every door.
+    const kinds = able.length > 0 ? able : this.spot.kinds;
+    let at = rng.range(
+      0,
+      kinds.reduce((sum, k) => sum + ENEMIES[k].cost, 0),
+    );
+    let kind = kinds[0];
+    for (const k of kinds) {
+      kind = k;
+      at -= ENEMIES[k].cost;
+      if (at <= 0) break;
+    }
+    const fitting = ELITE_MODIFIERS.filter(
+      (m) => !(ENEMIES[kind].flying && m === 'cursedGround') && !(kind === 'powder' && m === 'vampiric'),
+    );
+    return { kind, elite: rng.pick(fitting), guard: true, alive: this.guard, body: null };
   }
 
   get survivors(): number[] {
@@ -117,12 +155,16 @@ export class Pack {
       if (!m.body) continue;
       if (m.body.state === 'dead') {
         m.alive = false;
+        if (m.guard) {
+          this.guard = false;
+          world.realm?.felled(world, this, m.body);
+        }
         m.body = null;
         fell ||= !m.called;
         continue;
       }
       left++;
-      if (m.champion) leader = m.body;
+      if (m.champion || m.guard) leader = m.body;
       if (m.body.engaged) busy = true;
     }
     if (fell && this.survivors.length === 0) countGraves(world);
@@ -156,11 +198,14 @@ export class Pack {
   /** The leader calls. Those who are still in the ground come first, then others from somewhere else. */
   private summon(world: World, leader: Enemy): void {
     world.emit({ type: 'call', enemy: leader.id, kind: leader.def.kind, x: leader.x, z: leader.z });
-    const { kinds } = this.spot;
+    const small = (k: Member['kind']): boolean =>
+      ENEMIES[k].cost < CHAMPION.light && ENEMIES[k].role !== 'support';
+    // If only heavy ones live here, the small ones of the layer come. Never a second wall of shields.
+    const light = this.spot.kinds.filter(small);
+    const kinds = light.length > 0 ? light : kindsOf(world.look).filter(small);
     for (let i = this.reserve; i < CHAMPION.help; i++) {
-      const light = kinds.filter((k) => ENEMIES[k].cost < CHAMPION.light && ENEMIES[k].role !== 'support');
       this.members.push({
-        kind: light.length > 0 ? world.encounterRng.pick(light) : leader.def.kind,
+        kind: world.encounterRng.pick(kinds),
         alive: true,
         called: true,
         body: null,
@@ -205,12 +250,14 @@ export class Pack {
 
   private appear(world: World, m: Member, rises?: { x: number; z: number }): void {
     const { x, z, radius, id } = this.spot;
-    const at = rises ?? this.placeAtHome(world, m.champion ? 0.3 : 1);
+    const at = rises ?? this.placeAtHome(world, m.champion || m.guard ? 0.3 : 1);
+    const { cost } = ENEMIES[m.kind];
     m.body = world.spawn(m.kind, at.x, at.z, {
       floor: this.depth,
       home: { pack: id, x, z, radius },
       ...(rises && { rises: true }),
       ...(m.elite && { elite: m.elite }),
+      ...(m.guard && { guard: true, size: ELITE.guard.size(cost), health: ELITE.guard.health(cost) }),
       ...(m.champion && { champion: m.champion }),
     });
   }

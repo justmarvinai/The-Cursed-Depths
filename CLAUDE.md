@@ -35,6 +35,7 @@
 
 - The first picture after a room change redraws the shadows of all lamps at once. Measure the load only after several pictures.
 - A hidden mesh compiles its shader when it first appears, which stutters. `GameView.warmUp` draws everything once while loading, so new effects need no extra work as long as they are in the scene from the start.
+- An empty `BufferGeometry` is not drawn by `warmUp`, so its shader comes too late. Give such a mesh a shape from the start, with exactly the attributes of the real one (three.js prepares another shader with normals than without). The same happened to plants that only one far corner of a level has. The tool has to be tried with a level as the very first one, because later levels profit from the earlier ones. `node tests/tools/shaders.ts <layer>` finds this.
 - The browser empties the drawing buffer at every pause. Draw again before `readPixels` after an `await`.
 - `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops. `await cd.begin()` starts a new game, `await cd.go(x, z)` jumps in the open world, `await cd.visit(room)` opens a practice room, `cd.use()` presses F.
 - After a jump, lamps must let go of their old source first, or they stay dark (`lights.ts`).
@@ -42,7 +43,8 @@
 
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
-- The first download has to stay under 9 MB. `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
+- The first download has to stay under 10 MB (9.3 in version 0.10). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - White effects cannot be seen on snow. Draw wind and cold in blue, and look at every effect in both layers.
 - `npm run build` bakes again, and the dev server then reloads all its pages. Do not build while pictures are taken.
@@ -54,6 +56,8 @@
 - In `?manual` mode the ground is still built in real time. A picture right after a jump can show holes that no player sees. Draw a few pictures with short pauses until `missing` of the `WorldMesh` is empty.
 - Fire that hurts a little adds up to more than all blows together. `hurts.ts` and `boss.ts` show what really costs health.
 - Before a release, ask what a field of an old saved game meant in the version before. `finished` once stood for "behind the last boss there was", and nobody with an old game would have seen the ending.
+- If attentive bots win no more often than careless ones, the bot cannot see or leave something. Compare the hits of each attack between two skills. The bot once ran into the rock behind it, and only a doorway had hidden that for two versions.
+- What a boss has built (walls, graves, fire) must go when the boss falls. Test the way out after the victory, not only the fight.
 - A tool that stops with an error has found an error of the game. `boss.ts` once ended early for the shadow: whoever stood behind the last boss for a second in the last phase crashed the game.
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
 
@@ -90,18 +94,28 @@
 - The hero starts with 106 health, because the first equipment adds some. Tests compare with `maxHealth`.
 - A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
 
+- Names inside a level (`fire-2.4`, `3.7.1-chest0`) are written into saved games. Whoever changes how `content/levels` counts them makes old games forget.
+- A generator has to be tried with many seeds, not with one. A tunnel of 0.82 m passed the check with 0.80, but the hero is 0.84 m wide, and the door of that level could never open. Check with everything solid that stands there: chests, sleepers, closed gates. `tests/tools/levels.ts` digs and draws them, `levelChecks.ts` has the checks for the unit tests.
+- Look at every menu with the longest list it can have (17 fires, 6 bosses, 9 keepsakes), not with the first save.
+- A traveller of one style can be ten times weaker than another only because no weapon of its kind was found. Look at the level of the weapon in the saved hero before changing enemies.
 - Do not run balance tools next to browser tests. Six of them failed only because the machine was busy.
+- A traveller who stands still for minutes has found an error of the game more often than one of the tool: a champion bat asleep on a chest, walls of roots that stayed after the victory, a bat that glided across the whole level. Every one of them kept the door of a level shut. Since 0.10 a lost strong enemy blocks the whole game.
+- When one traveller falls ten times at one place, look at who stands there (`deaths.ts`), not at the numbers of the layer. A leader whose group had only heavy members called three more of them for help.
+- Heroes of `readyAt` (the word `ready` for `boss.ts`) are clearly weaker than those who walked. Good for a first look at a new boss, not for its final numbers.
 - Travellers must cross everything on their own. A helper that carries them over obstacles hides real mistakes, here an enemy that never attacked. If one stands still for minutes, look at what its enemies do.
-- After changes in layer 4 only the files `4-*` in `cursed-heroes` have to go, and so on for the others.
+- After changes in layer 4 the files `4.*` in `cursed-heroes` have to go, and those of all deeper layers.
 
 **Sound facts learned so far:**
 
-- `cd.begin()` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.
+- `cd.begin(hard, seed, layer, level)` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.
 - There are no speakers here. Judge music with `node tests/tools/music.ts`: loudness for every second, share of deep and high tones, and a picture of all tones. Small speakers play nothing below 90 Hz, so the energy must not only lie there.
 - This machine's sound card runs at 44100 Hz, most others at 48000. Browser tests use 48000 (`soundCard` in `helpers.ts`). The buffer of a `ConvolverNode` must have exactly the rate of the context.
 - An `OfflineAudioContext` can play the real music code: call `suspend(t)` for many times and `follow` in each.
 - Pages of the dev server that do not exist return the game itself. Tools that only need modules open an empty page with `page.route`.
 - A test that lets the clock run after `?manual` sets `drawEvery` as well. Otherwise this machine draws without a pause and clicks take longer than 15 seconds.
+- `readPixels` (pictures of items) waits until the graphics card has done everything it was given before. After heavy drawing, `await stage.settled()` first, while a loading screen is up. That is how the first click in the title once stood still for 15 seconds on GitHub.
+- Changing the quality takes 20 seconds without a graphics card, in 0.9 as in 0.10. A click that starts such work needs a longer limit of its own.
+- To compare with an older version, use `git worktree` in the scratchpad and start its preview server from there. Vite allows one per project.
 - The browser tests of the release: rebuild first, or they test the old `dist`.
 
 Add to these lists when you learn something that would cost the next session time.

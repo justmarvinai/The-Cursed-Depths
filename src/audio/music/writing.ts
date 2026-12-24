@@ -173,7 +173,7 @@ export const drip = (chord: Chord, steps: string, gain: number): Note[] =>
         ],
   );
 
-/** The melody of the four seals. It comes back everywhere, and is complete only at the very end. */
+/** The melody of the seals. It comes back everywhere, and is complete only at the very end. */
 export const SEALS =
   'D5:3 A4:1 | Bb4:2 A4:2 | F4:3 G4:1 | D4:4 | Bb4:3 D5:1 | C5:2 Bb4:1 G4:1 | A4:4 | -:4 |' +
   'D5:3 A4:1 | C5:2 A4:2 | Bb4:3 G4:1 | F4:4 | G4:2 Bb4:2 | A4:3 E4:1 | D4:4 | -:4';

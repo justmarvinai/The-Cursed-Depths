@@ -9,8 +9,6 @@ const HEART = { x: -4, z: -8.6 } as const;
 export const burningLake: PlacePlan = {
   id: 'burning-lake',
   depth: 10,
-  x: 150,
-  z: 110,
   mood: { sky: 0xd86c40, ground: 0xe05010, light: 0.5, mist: 1.2 },
   water: 0.3,
   stone: 0xa89890,
@@ -65,4 +63,4 @@ export const burningLake: PlacePlan = {
   gates: [{ id: 'gate-grave-3', x: HEART.x, z: -16.6, turn: 0, boss: 'flameColossus' }],
 };
 
-export const COLOSSUS_EXIT = { x: 150 + HEART.x, z: 110 - 19.4 } as const;
+export const COLOSSUS_EXIT = [HEART.x, -19.4] as const;

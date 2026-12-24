@@ -156,13 +156,13 @@ const mapSeed = (id: string): number =>
   id === RAIL_HUB.id ? 0 : [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
 
 /** The second layer is a world of ice. */
-export const isFrozen = (map: GameMap): boolean => map.layer === 2;
+export const isFrozen = (map: GameMap): boolean => map.look === 2;
 /** The third layer is a world of fire. */
-export const isMolten = (map: GameMap): boolean => map.layer === 3;
+export const isMolten = (map: GameMap): boolean => map.look === 3;
 /** The fourth layer is a world of roots and moss. */
-export const isWild = (map: GameMap): boolean => map.layer === 4;
+export const isWild = (map: GameMap): boolean => map.look === 4;
 /** The fifth layer is a tomb. */
-export const isTomb = (map: GameMap): boolean => map.layer === 5;
+export const isTomb = (map: GameMap): boolean => map.look === 5;
 
 let serial = 0;
 

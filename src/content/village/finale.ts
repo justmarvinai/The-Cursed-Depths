@@ -55,8 +55,8 @@ export interface FinalPart {
   cues: readonly Cue[];
 }
 
-/** Middle of the burial chamber, in the fifth layer. */
-const TOMB = { x: 145, z: 65 } as const;
+/** Middle of the burial chamber, counted from the middle of its place. */
+const TOMB = { x: -5, z: -1 } as const;
 /** Seconds between getting up and the first step. */
 const RISE = 3.1;
 
@@ -118,10 +118,10 @@ const tomb: FinalPart = {
 
 /** The way up out of the deep, in the north-east of the Crystal Vein, from its mouth backwards. */
 const SHAFT: readonly Spot[] = [
-  [147, 104.6],
-  [153, 104],
-  [155.2, 100.4],
-  [156.6, 97.2],
+  [-3, -5.4],
+  [3, -6],
+  [5.2, -9.6],
+  [6.6, -12.8],
 ];
 
 /** Whoever stands this many metres down the shaft when the picture begins. */
@@ -146,19 +146,19 @@ const climb = (who: number): Walk => ({
   pace: 1.7,
   path: [
     ...waiting(who * 1.05),
-    [140.6, 106.4 + (who % 2) * 0.6],
-    [135.4, 112 + (who % 3) * 0.35],
-    [132.6, 114.9],
-    [128, 115],
-    [119, 114.5],
+    [-9.4, -3.6 + (who % 2) * 0.6],
+    [-14.6, 2 + (who % 3) * 0.35],
+    [-17.4, 4.9],
+    [-22, 5],
+    [-31, 4.5],
   ],
 });
 
 const mine: FinalPart = {
-  shots: [{ time: 9.4, from: [140.4, 108.6], to: [134, 112.8], zoom: [1.12, 1.02], tilt: [50, 54] }],
-  calm: { at: 1.3, x: 150, z: 101, speed: 2.7 },
+  shots: [{ time: 9.4, from: [-9.6, -1.4], to: [-16, 2.8], zoom: [1.12, 1.02], tilt: [50, 54] }],
+  calm: { at: 1.3, x: 0, z: -9, speed: 2.7 },
   walks: NINE.map((_, i) => climb(i)),
-  cues: [{ at: 1.3, what: 'dark', x: 146, z: 104 }],
+  cues: [{ at: 1.3, what: 'dark', x: -4, z: -6 }],
 };
 
 /** The mouth of the mine in the village. */
@@ -266,7 +266,20 @@ const village: FinalPart = {
   ],
 };
 
+/** Positions are counted from the middle of the place in which a part is shown. */
 export const FINALE: Readonly<Record<PartId, FinalPart>> = { tomb, mine, village };
+
+/** A part of the end where its place really is. */
+export function partAt(id: PartId, [dx, dz]: Spot): FinalPart {
+  const part = FINALE[id];
+  const move = ([x, z]: Spot): Spot => [x + dx, z + dz];
+  return {
+    shots: part.shots.map((s) => ({ ...s, from: move(s.from), to: move(s.to) })),
+    calm: { ...part.calm, x: part.calm.x + dx, z: part.calm.z + dz },
+    walks: part.walks.map((w) => ({ ...w, path: w.path.map(move) })),
+    cues: part.cues.map((c) => ({ ...c, x: c.x + dx, z: c.z + dz })),
+  };
+}
 
 /** How the hero comes out: seconds of the last part, a share of running, and where they stop. */
 export const RETURN = { at: 46.4, pace: 0.4, from: -11.4, to: -1.2 } as const;

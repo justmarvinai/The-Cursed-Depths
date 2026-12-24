@@ -1,53 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER } from '../../src/content/balance.ts';
 import { ENEMIES } from '../../src/content/enemies.ts';
 import { baseOf } from '../../src/content/items/bases.ts';
 import { TRADER } from '../../src/content/items/loot.ts';
-import type { Spot } from '../../src/content/map.ts';
-import { AMBUSH, CAMP, EXIT_REACH, GOLD, KEEPSAKE, LEVER, PACK } from '../../src/content/realm.ts';
+import { LEVELS } from '../../src/content/levels/numbers.ts';
+import { AMBUSH, GOLD, KEEPSAKE, LAYERS, PACK } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
+import { LONGSWORD } from '../../src/content/weapons.ts';
+import { KEEPSAKE_MODEL } from '../../src/render/scene/keepsakeModels.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { equip, gainXp, raise } from '../../src/sim/items/actions.ts';
 import { barId } from '../../src/sim/realm/ambush.ts';
-import { openOldMine } from '../../src/sim/realm/oldMine.ts';
+import { keepsakesOf, type Level, levelsOf, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 import { press, run } from './helpers.ts';
+import { checkLevels, doors, level } from './levelChecks.ts';
 
-const { map, field } = openOldMine();
-if (!map.realm) throw new Error('the old mine has no realm');
-const data = map.realm;
-const STEP = 0.4;
-const COLS = Math.round(map.bounds[2] / STEP);
-const ROWS = Math.round(map.bounds[3] / STEP);
-
-/** Every spot the player can walk to from here. */
-function reach([sx, sz]: Spot): (spot: Spot, near?: number) => boolean {
-  const seen = new Uint8Array(COLS * ROWS);
-  const start = Math.round(sz / STEP) * COLS + Math.round(sx / STEP);
-  const queue = [start];
-  seen[start] = 1;
-  for (let i = queue.pop(); i !== undefined; i = queue.pop())
-    for (const j of [i - 1, i + 1, i - COLS, i + COLS]) {
-      if (seen[j] || field.distance((j % COLS) * STEP, Math.floor(j / COLS) * STEP) < PLAYER.radius) continue;
-      seen[j] = 1;
-      queue.push(j);
-    }
-  return ([x, z], near = 1) => {
-    for (let r = Math.floor((z - near) / STEP); r <= (z + near) / STEP; r++)
-      for (let c = Math.floor((x - near) / STEP); c <= (x + near) / STEP; c++)
-        if (seen[r * COLS + c] && Math.hypot(c * STEP - x, r * STEP - z) <= near) return true;
-    return false;
-  };
+const first = level(1, 1, 5);
+const { map, field, realm: data } = first;
+/** The level with the powder store: its hall is locked, and somebody has walled up a chamber behind bars. */
+function vaulted(): Level {
+  for (let seed = 1; seed < 40; seed++) {
+    const l = level(1, 3, seed);
+    if (l.realm.gates.some((g) => g.lever)) return l;
+  }
+  throw new Error('no level has a locked chamber');
 }
+const store = vaulted();
 
-const doors = (closed: boolean): void => {
-  for (const d of [...data.gates, ...data.cracks]) field.setClosed(d.id, closed);
-  for (const a of data.ambushes) for (const i of a.bars.keys()) field.setClosed(barId(a.id, i), false);
-};
-
-const open = (seed = 5, change: Partial<RunState> = {}): World =>
-  new World(seed, map, field, { ...newRun(seed, false, 'camp-adit', map.start[0], map.start[1]), ...change });
+const open = (to: Level = first, change: Partial<RunState> = {}, seed = 5): World =>
+  new World(seed, to.map, to.field, { ...newRun(seed, false, to), ...change });
 
 /** Puts the player somewhere and lets the world notice. */
 const goTo = (w: World, x: number, z: number): void => {
@@ -57,97 +39,156 @@ const goTo = (w: World, x: number, z: number): void => {
 
 const types = (events: readonly SimEvent[]): string[] => events.map((e) => e.type);
 
-describe('the old mine', () => {
-  it('uses every id only once', () => {
-    const ids = [
-      ...data.places,
-      ...data.camps,
-      ...data.packs,
-      ...data.chests,
-      ...data.keepsakes,
-      ...data.gates,
-      ...data.cracks,
-      ...data.ambushes,
-    ].map((t) => t.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
+checkLevels(1);
 
-  it('has a name for every place, camp and keepsake', () => {
-    for (const p of data.places) expect(TEXT.places[p.id], p.id).toBeTruthy();
-    for (const c of data.camps) expect(TEXT.camps[c.id], c.id).toBeTruthy();
-    for (const k of data.keepsakes) expect(TEXT.keepsakes[k.id]?.note, k.id).toBeTruthy();
-    expect(data.keepsakes).toHaveLength(9);
-  });
+const modelNames = Object.values(
+  import.meta.glob<{ MODELS: object }>('../../art/models/*.ts', { eager: true }),
+).flatMap((m) => Object.keys(m.MODELS));
 
-  it('lets the player walk to everything that is not behind a door', () => {
-    doors(true);
-    const can = reach(map.start);
-    // The Foreman's hall lies behind the gate with the three seals.
-    for (const p of data.places)
-      expect(can([(p.area[0] + p.area[2]) / 2, (p.area[1] + p.area[3]) / 2], 14), p.id).toBe(
-        p.id !== 'foreman-hall',
-      );
-    for (const c of data.camps) expect(can([c.x, c.z], CAMP.reach - 0.4), c.id).toBe(c.id !== 'camp-foreman');
-    for (const p of data.packs) expect(can([p.x, p.z], 1.5), p.id).toBe(true);
-    for (const a of data.ambushes) expect(can([a.x, a.z], 1.5), a.id).toBe(true);
-    for (const g of data.gates)
-      if (g.lever) expect(can([g.lever[0], g.lever[1]], LEVER.reach - 0.3), g.id).toBe(true);
-  });
-
-  it('really hides what lies behind doors', () => {
-    doors(true);
-    const can = reach(map.start);
-    expect(can(data.exit as Spot, 2)).toBe(false);
-    const hidden = data.chests.filter((c) => !can([c.x, c.z], 1.4));
-    expect(hidden.map((c) => c.id).sort()).toEqual([
-      'chest-adit-secret',
-      'chest-crossing-east',
-      'chest-foreman-door',
-      'chest-powder-corner',
-      'chest-sump-secret',
+describe('all layers together', () => {
+  it('use every name only once, and have words for every place, fire and keepsake', () => {
+    const plans = PLANS.flatMap((l) => l.plans);
+    const ids = plans.flatMap((p) => [
+      p.id,
+      ...[
+        p.camps,
+        p.packs,
+        p.chests,
+        p.keepsakes,
+        p.gates,
+        p.cracks,
+        p.ambushes,
+        p.bosses,
+        p.traders,
+      ].flatMap((list) => (list ?? []).map((t: { id: string }) => t.id)),
     ]);
-  });
-
-  it('opens everything in the end', () => {
-    doors(false);
-    const can = reach(map.start);
-    expect(can(data.exit as Spot, EXIT_REACH)).toBe(true);
-    for (const c of data.chests) expect(can([c.x, c.z], 1.4), c.id).toBe(true);
-    for (const k of data.keepsakes) expect(can([k.x, k.z], KEEPSAKE.reach - 0.3), k.id).toBe(true);
-  });
-
-  it('has shortcuts: every gate and crack connects two sides', () => {
-    for (const id of ['gate-adit', 'gate-crossing', 'crack-crystal']) {
-      doors(true);
-      const door = [...data.gates, ...data.cracks].find((d) => d.id === id);
-      if (!door) throw new Error(id);
-      const a = (door.turn * Math.PI) / 180;
-      const [dx, dz] = [Math.sin(a) * 1.6, Math.cos(a) * 1.6];
-      const can = reach(map.start);
-      expect(can([door.x + dx, door.z + dz], 0.8), `${id} front`).toBe(true);
-      expect(can([door.x - dx, door.z - dz], 0.8), `${id} back`).toBe(true);
-      expect(can([door.x, door.z], 0.2), `${id} itself`).toBe(false);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of plans) {
+      expect(TEXT.places[p.id], p.id).toBeTruthy();
+      for (const k of p.keepsakes ?? []) expect(TEXT.keepsakes[k.id]?.note, k.id).toBeTruthy();
+    }
+    expect(PLANS).toHaveLength(LAYERS);
+    for (const { layer, plans: levels } of PLANS) {
+      // The last layer is nothing but its boss.
+      const last = layer === LAYERS;
+      expect(levels).toHaveLength(last ? 1 : LEVELS);
+      // At the very end there is only one more: what the lamplighter wanted to bring home.
+      expect(keepsakesOf(layer)).toHaveLength(last ? 1 : LEVELS - 1);
+      expect(Boolean(TEXT.miners[layer])).toBe(!last);
+      for (const id of keepsakesOf(layer)) {
+        const model = KEEPSAKE_MODEL[id];
+        expect(modelNames, id).toContain(model);
+        // The models of a layer have to be there when the layer opens.
+        const group = /^(frost|lava|jungle|tomb)/.exec(model)?.[0];
+        expect(group, id).toBe([undefined, 'frost', 'lava', 'jungle', 'tomb', 'tomb'][layer - 1]);
+      }
+      expect(TEXT.layers[layer], `${layer}`).toBeTruthy();
     }
   });
 
-  it('locks its arenas completely', () => {
-    doors(true);
-    for (const a of data.ambushes) {
-      for (const i of a.bars.keys()) field.setClosed(barId(a.id, i), true);
-      expect(reach([a.x, a.z + 1.4])(map.start, 2), a.id).toBe(false);
-      for (const s of a.spawns) expect(field.distance(s[0], s[1]), a.id).toBeGreaterThan(0.5);
-      for (const i of a.bars.keys()) field.setClosed(barId(a.id, i), false);
-      expect(reach([a.x, a.z + 1.4])(map.start, 2), a.id).toBe(true);
-    }
+  it('can be dug for many different games', { timeout: 60_000 }, () => {
+    for (let seed = 40; seed < 46; seed++)
+      for (let layer = 1; layer <= PLANS.length; layer++) {
+        const n = 1 + ((seed * 7 + layer * 3) % levelsOf(layer));
+        expect(openLevel(seed, layer, n).realm.camps.length, `${layer}.${n}.${seed}`).toBeGreaterThan(0);
+      }
   });
 
-  it('leaves no trace when a door opens again', () => {
-    doors(false);
-    const before = field.solid.slice();
-    doors(true);
-    expect(field.solid).not.toEqual(before);
-    doors(false);
-    expect(field.solid).toEqual(before);
+  it('doors leave no trace when they open again', () => {
+    doors(store, false);
+    const before = store.field.solid.slice();
+    doors(store, true);
+    expect(store.field.solid).not.toEqual(before);
+    doors(store, false);
+    expect(store.field.solid).toEqual(before);
+  });
+});
+
+describe('the door to the next level', () => {
+  const beat = (w: World): void => {
+    w.cheats.godMode = true;
+    for (const pack of w.realm?.packs ?? []) {
+      if (!pack.strong) continue;
+      goTo(w, pack.spot.x, pack.spot.z + 1);
+      run(w, 0.4);
+      // The first blow may only break a shield.
+      for (let i = 0; i < 3; i++)
+        for (const m of pack.members)
+          if (m.body && m.alive && (m.guard || m.champion))
+            m.body.takeHit(w, 1e6, false, LONGSWORD.combo[0], 0, 'status');
+      run(w, 0.2);
+      w.dismiss(() => true);
+      pack.members.length = 0;
+    }
+    goTo(w, map.start[0], map.start[1]);
+    run(w, 1);
+  };
+
+  it('asks for the keepsake and for every strong enemy, and says so', () => {
+    const w = open();
+    const { door } = data;
+    if (!door || !w.realm) throw new Error('no door');
+    expect(w.realm.goals).toEqual({ keepsake: false, beaten: 0, foes: 2, ready: false, open: false });
+    goTo(w, door.x, door.z + 1.8);
+    expect(w.realm.near?.use).toBe('door');
+    w.drainEvents();
+    expect(w.realm.wanting).toBe(false);
+    press(w, { interact: true });
+    expect(w.drainEvents()).toContainEqual(
+      expect.objectContaining({ type: 'shut', keepsake: true, foes: 2 }),
+    );
+    // From now on the map shows where all of that is.
+    expect(w.realm.wanting).toBe(true);
+    expect(field.isClosed(door.id)).toBe(true);
+  });
+
+  it('opens when nothing is missing, and whoever walks through it is gone', () => {
+    const w = open();
+    const { door, keepsakes } = data;
+    const { realm } = w;
+    if (!door || !realm) throw new Error('no door');
+    beat(w);
+    expect(realm.goals).toMatchObject({ beaten: 2, foes: 2, ready: false });
+    goTo(w, keepsakes[0].x, keepsakes[0].z);
+    w.drainEvents();
+    press(w, { interact: true });
+    expect(types(w.drainEvents())).toContain('ready');
+    expect(realm.goals.ready).toBe(true);
+    goTo(w, door.x, door.z + 1.8);
+    press(w, { interact: true });
+    expect(types(w.drainEvents())).toContain('door');
+    expect(field.isClosed(door.id)).toBe(false);
+    // The wings need a moment.
+    const events = run(w, 3, { moveZ: -1 });
+    expect(types(events).filter((t) => t === 'descend')).toHaveLength(1);
+  });
+
+  it('remembers who has fallen, through every rest and every saved game', () => {
+    const w = open();
+    beat(w);
+    const saved = w.realm?.snapshot(w);
+    expect(saved?.guards.length).toBe(2);
+    const again = open(first, saved);
+    expect(again.realm?.goals.beaten).toBe(2);
+    goTo(again, data.camps[0].x, data.camps[0].z + 1.7);
+    press(again, { interact: true });
+    expect(again.realm?.goals.beaten).toBe(2);
+    expect(again.realm?.packs.some((p) => p.strong)).toBe(false);
+  });
+
+  it('is bigger than everybody around, and always the same one', () => {
+    const w = open();
+    const pack = w.realm?.packs.find((p) => p.guard);
+    if (!pack) throw new Error('nobody keeps the door');
+    goTo(w, pack.spot.x, pack.spot.z + 1);
+    run(w, 0.3);
+    const leader = pack.members.find((m) => m.guard);
+    expect(leader?.elite).toBeTruthy();
+    expect(leader?.body?.maxHealth).toBeGreaterThan(
+      w.spawn(leader?.kind ?? 'miner', 0, 0, { floor: 1 }).maxHealth * 1.5,
+    );
+    pack.gather(5, 3);
+    expect(pack.members[0]).toMatchObject({ kind: leader?.kind, elite: leader?.elite, guard: true });
   });
 });
 
@@ -184,6 +225,54 @@ describe('enemies of the open world', () => {
     }
   });
 
+  it('a bat that rests on a chest still notices the hero beside it', () => {
+    const w = open();
+    const chest = data.chests[0];
+    w.realm?.forsake();
+    w.dismiss(() => true);
+    w.cheats.godMode = true;
+    goTo(w, chest.x, chest.z + 1.2);
+    const { x, z, radius } = data.packs[0];
+    const bat = w.spawn('bat', chest.x, chest.z, { floor: 1, home: { pack: 'nobody', x, z, radius } });
+    while (bat.state === 'spawn') press(w, {});
+    expect(w.field.distance(bat.x, bat.z)).toBeLessThan(0);
+    run(w, 0.5);
+    expect(bat.engaged).toBe(true);
+  });
+
+  it('bats stay around their home while nobody comes', () => {
+    const w = open();
+    w.realm?.forsake();
+    w.dismiss(() => true);
+    const { x, z, radius } = data.packs[0];
+    const bats = [0, 1, 2, 3].map((i) =>
+      w.spawn('bat', x + i * 0.4, z, { floor: 1, home: { pack: 'nobody', x, z, radius } }),
+    );
+    let most = 0;
+    for (let i = 0; i < 60 * 90; i++) {
+      press(w, {});
+      for (const b of bats) most = Math.max(most, Math.hypot(b.x - x, b.z - z));
+    }
+    expect(most).toBeLessThan(radius + 4);
+  });
+
+  it('digs itself home when it has lost the way back', () => {
+    const w = open();
+    w.cheats.godMode = true;
+    const spot = data.packs[0];
+    goTo(w, spot.x - spot.radius - 13, spot.z);
+    run(w, 0.3);
+    const lost = w.enemies.find((e) => e.home?.pack === spot.id);
+    if (!lost) throw new Error('nobody there');
+    // Far away, without a single step that it remembers.
+    lost.x = w.player.x + 60;
+    lost.enter('return');
+    expect(types(run(w, 0.1))).toContain('burrow');
+    run(w, 3);
+    expect(Math.hypot(lost.x - spot.x, lost.z - spot.z)).toBeLessThan(spot.radius + PACK.astray);
+    expect(lost.engaged).toBe(false);
+  });
+
   it('cannot see through rock', () => {
     const w = open();
     for (let i = 0; i < 60 * 6; i++) press(w, {});
@@ -202,7 +291,7 @@ describe('enemies of the open world', () => {
     expect(pack.survivors).toHaveLength(0);
     const saved = w.realm?.snapshot(w);
     expect(saved?.packs[pack.spot.id]).toEqual([]);
-    const again = new World(5, map, field, saved);
+    const again = open(first, saved);
     run(again, 0.2);
     expect(again.enemies.filter((e) => e.home?.pack === pack.spot.id)).toHaveLength(0);
     goTo(again, data.camps[0].x, data.camps[0].z + 1.7);
@@ -221,8 +310,8 @@ describe('enemies of the open world', () => {
 
 describe('camps', () => {
   it('heal, bring back enemies and become the place to wake up', () => {
-    const w = open();
-    const camp = data.camps[1];
+    const w = open(store);
+    const [, camp] = store.realm.camps;
     goTo(w, camp.x, camp.z + 1.7);
     run(w, 0.5);
     expect(w.realm?.place.id).toBe('powder-store');
@@ -239,18 +328,18 @@ describe('camps', () => {
   });
 
   it('take the player to other burning fires only', () => {
-    const w = open();
-    expect(w.realm?.travel(w, 'camp-sump')).toBe(false);
-    expect(w.realm?.travel(w, 'camp-adit')).toBe(true);
-    const lit = open(5, { camps: ['camp-adit', 'camp-sump'] });
-    expect(lit.realm?.travel(lit, 'camp-sump')).toBe(true);
-    const camp = data.camps.find((c) => c.id === 'camp-sump');
+    const w = open(store);
+    expect(w.realm?.travel(w, 'camp-powder')).toBe(false);
+    expect(w.realm?.travel(w, 'fire-1.3')).toBe(true);
+    const lit = open(store, { camps: ['fire-1.3', 'camp-powder'] });
+    expect(lit.realm?.travel(lit, 'camp-powder')).toBe(true);
+    const camp = store.realm.camps.find((c) => c.id === 'camp-powder');
     expect(Math.hypot(lit.player.x - (camp?.x ?? 0), lit.player.z - (camp?.z ?? 0))).toBeLessThan(3);
-    expect(lit.floor).toBe(7);
+    expect(lit.floor).toBe(3);
   });
 
   it('are where the player wakes after death: poorer, but with everything found', () => {
-    const w = open(5, { gold: 100, chests: ['chest-adit-south'], gates: ['gate-adit'] });
+    const w = open(first, { gold: 100, chests: ['chest-adit-south'], cracks: ['crack-adit'] });
     goTo(w, 90, 66);
     w.player.takeHit(w, 9999, 0, true);
     run(w, 1);
@@ -263,19 +352,19 @@ describe('camps', () => {
     expect(Math.hypot(w.player.x - data.camps[0].x, w.player.z - data.camps[0].z)).toBeLessThan(3);
     const s = w.realm?.snapshot(w);
     expect(s?.chests).toEqual(['chest-adit-south']);
-    expect(s?.gates).toEqual(['gate-adit']);
+    expect(s?.cracks).toEqual(['crack-adit']);
     expect(s?.deaths).toBe(1);
-    expect(field.isClosed('gate-adit')).toBe(false);
+    expect(field.isClosed('crack-adit')).toBe(false);
   });
 
   it('sell a sharper blade and thicker armour', () => {
-    const w = open(5, { gold: 45 });
+    const w = open(first, { gold: 45 });
     const { hit } = w.player.stats;
     expect(w.realm?.buy(w, 'blade')).toBe(true);
     expect(w.realm?.buy(w, 'blade')).toBe(false);
     expect(w.player.gold).toBe(5);
     expect(w.player.stats.hit).toBeGreaterThan(hit);
-    const again = new World(5, map, field, w.realm?.snapshot(w));
+    const again = open(first, w.realm?.snapshot(w));
     expect(again.player.stats.hit).toBe(w.player.stats.hit);
   });
 });
@@ -292,7 +381,7 @@ describe('things to find', () => {
       expect(w.player.gold).toBe(first);
       return first;
     };
-    expect(loot()).toBeGreaterThan(15);
+    expect(loot()).toBeGreaterThanOrEqual(Math.floor(GOLD.chest[0] * GOLD.layer[0]));
     expect(loot()).toBe(loot());
   });
 
@@ -337,15 +426,22 @@ describe('things to find', () => {
     expect(field.isClosed(crack.id)).toBe(false);
   });
 
-  it('levers open their gate for good', () => {
-    const w = open();
-    const gate = data.gates.find((g) => g.id === 'gate-adit');
+  it('levers somewhere else open a treasure chamber for good', () => {
+    const w = open(store);
+    const gate = store.realm.gates.find((g) => g.lever);
     if (!gate?.lever) throw new Error('no lever');
-    expect(field.isClosed(gate.id)).toBe(true);
-    goTo(w, gate.lever[0], gate.lever[1] + 0.8);
+    const [x, z] = gate.lever;
+    expect(store.field.isClosed(gate.id)).toBe(true);
+    // Standing in front of the bars does not help.
+    goTo(w, gate.x, gate.z + 1.4);
+    w.drainEvents();
+    press(w, { interact: true });
+    expect(types(w.drainEvents())).toContain('sealed');
+    expect(Math.hypot(x - gate.x, z - gate.z)).toBeGreaterThan(15);
+    goTo(w, x, z + 0.8);
     expect(w.realm?.near?.use).toBe('lever');
     press(w, { interact: true });
-    expect(field.isClosed(gate.id)).toBe(false);
+    expect(store.field.isClosed(gate.id)).toBe(false);
     expect(w.realm?.snapshot(w).gates).toEqual([gate.id]);
   });
 
@@ -360,14 +456,14 @@ describe('things to find', () => {
 });
 
 describe('locked fights', () => {
-  const spot = data.ambushes[0];
+  const spot = store.realm.ambushes[0];
 
   it('close behind the player, open after the victory and stay won', () => {
-    const w = open();
+    const w = open(store);
     w.cheats.godMode = true;
     goTo(w, spot.x, spot.z);
     expect(types(w.drainEvents())).toContain('ambush');
-    expect(field.isClosed(barId(spot.id, 0))).toBe(true);
+    expect(store.field.isClosed(barId(spot.id, 0))).toBe(true);
     let elites = 0;
     for (let i = 0; i < 60 * 60 && w.realm?.ambushes[0].phase !== 'won'; i++) {
       press(w, {});
@@ -379,63 +475,46 @@ describe('locked fights', () => {
     }
     expect(w.realm?.ambushes[0].phase).toBe('won');
     expect(elites).toBe(1);
-    expect(field.isClosed(barId(spot.id, 0))).toBe(false);
-    expect(w.realm?.sealsLeft).toBe(2);
-    const again = new World(5, map, field, w.realm?.snapshot(w));
+    expect(store.field.isClosed(barId(spot.id, 0))).toBe(false);
+    const again = open(store, w.realm?.snapshot(w));
     goTo(again, spot.x, spot.z);
     run(again, 1);
     expect(again.realm?.ambushes[0].phase).toBe('won');
   });
 
   it('start over after a death', () => {
-    const w = open();
+    const w = open(store);
     goTo(w, spot.x, spot.z);
     run(w, AMBUSH.intro + 1);
     w.player.takeHit(w, 9999, 0, true);
     run(w, 0.5);
     w.realm?.wakeUp(w);
-    expect(field.isClosed(barId(spot.id, 0))).toBe(false);
+    expect(store.field.isClosed(barId(spot.id, 0))).toBe(false);
     expect(w.realm?.ambushes[0].phase).toBe('wait');
     expect(w.enemies).toHaveLength(0);
-  });
-
-  it('hold the last gate until all three seals are broken', () => {
-    const gate = data.gates.find((g) => g.id === 'gate-foreman');
-    if (!gate) throw new Error('no gate');
-    const push = (ambushes: string[]): SimEvent[] => {
-      const w = open(5, { ambushes });
-      goTo(w, gate.x, gate.z + 1.5);
-      w.drainEvents();
-      press(w, { interact: true });
-      return w.drainEvents();
-    };
-    const early = push(['seal-powder']);
-    expect(early.find((e) => e.type === 'sealed')).toMatchObject({ left: 2 });
-    expect(field.isClosed(gate.id)).toBe(true);
-    expect(types(push(['seal-powder', 'seal-fallen', 'seal-shaft']))).toContain('gate');
-    expect(field.isClosed(gate.id)).toBe(false);
   });
 });
 
 describe('saving', () => {
   it('keeps everything through text and back', () => {
-    const w = open(9, { gold: 12, upgrades: { blade: 2, armour: 1 }, keepsakes: ['keep-lamp'] });
-    goTo(w, 90, 20);
+    const w = open(first, { gold: 12, upgrades: { blade: 2, armour: 1 }, keepsakes: ['keep-lamp'] });
+    goTo(w, map.start[0] + 2, map.start[1] + 9);
     run(w, 1);
     const s = w.realm?.snapshot(w);
     const text = JSON.stringify(s);
-    const again = new World(9, map, field, JSON.parse(text) as RunState);
+    const again = open(first, JSON.parse(text) as RunState);
     expect(JSON.stringify(again.realm?.snapshot(again))).toBe(text);
-    expect(again.realm?.fog.at(90, 20)).toBe(true);
-    expect(again.realm?.fog.at(90, 60)).toBe(false);
+    expect(again.realm?.fog.at(map.start[0] + 2, map.start[1] + 9)).toBe(true);
+    expect(again.realm?.fog.at(data.keepsakes[0].x, data.keepsakes[0].z)).toBe(false);
     expect(text.length).toBeLessThan(3000);
   });
 
   it('continues at the last quiet spot, never inside a fight', () => {
-    const w = open();
+    const w = open(store);
     run(w, 1);
     const [x, z] = [w.player.x, w.player.z];
-    goTo(w, data.ambushes[0].x, data.ambushes[0].z);
+    const [fight] = store.realm.ambushes;
+    goTo(w, fight.x, fight.z);
     run(w, 3);
     const s = w.realm?.snapshot(w);
     expect(Math.hypot((s?.x ?? 0) - x, (s?.z ?? 0) - z)).toBeLessThan(0.5);
@@ -443,25 +522,23 @@ describe('saving', () => {
 });
 
 describe('the trader', () => {
-  it('waits near the entrance first, and moves on after some nights', () => {
-    const early = new Set<string>();
-    for (let seed = 1; seed < 20; seed++) {
-      const w = new World(seed, map, field, newRun(seed, false, 'camp-adit', 12, 16));
-      early.add(w.realm?.trader?.spot.id ?? '');
-    }
-    expect([...early].sort()).toEqual(['trader-hub', 'trader-powder']);
-    const w = open();
+  const hub = level(1, 2);
+
+  it('waits behind the door of every second level, with other things after some nights', () => {
+    for (let n = 1; n <= LEVELS; n++) expect(level(1, n).realm.traders.length, `${n}`).toBe(n % 2 ? 0 : 1);
+    const w = open(hub);
     const { trader } = w.realm ?? {};
     if (!trader) throw new Error('no trader');
-    const first = trader.spot.id;
-    expect(field.isClosed(first)).toBe(true);
+    expect(hub.field.isClosed(trader.spot.id)).toBe(true);
+    const goods = trader.goods.map((g) => g.item.id);
+    trader.arrive(w, 1);
+    expect(trader.goods.map((g) => g.item.id)).toEqual(goods);
     trader.arrive(w, TRADER.stays);
-    expect(trader.spot.id).not.toBe(first);
-    expect(field.isClosed(first)).toBe(false);
+    expect(trader.goods.map((g) => g.item.id)).not.toEqual(goods);
   });
 
   it('brings a newer weapon of the kind that the hero carries', () => {
-    const w = open();
+    const w = open(hub);
     const { trader } = w.realm ?? {};
     const hand = w.player.gear.worn.weapon;
     if (!trader || !hand) throw new Error('no trader, or bare hands');
@@ -475,7 +552,7 @@ describe('the trader', () => {
   });
 
   it('sells for gold, takes things back, and pays less than he asks', () => {
-    const w = open();
+    const w = open(hub);
     const { trader } = w.realm ?? {};
     if (!trader) throw new Error('no trader');
     expect(trader.goods).toHaveLength(TRADER.goods);
@@ -491,20 +568,12 @@ describe('the trader', () => {
     expect(w.player.gold).toBeLessThan(price / 3);
     expect(trader.goods.at(-1)?.item.id).toBe(item.id);
   });
-
-  it('can be reached at every place, and nothing stands in his cart', () => {
-    for (const t of data.traders) {
-      for (const other of data.traders) field.setClosed(other.id, false);
-      expect(field.distance(t.x, t.z), t.id).toBeGreaterThan(0.9);
-      expect(field.distance(t.x, t.z + 1.4), t.id).toBeGreaterThan(0.6);
-    }
-  });
 });
 
 describe('finds', () => {
   it('the first chest always holds a weapon', () => {
     for (let seed = 1; seed < 6; seed++) {
-      const w = new World(seed, map, field, newRun(seed, false, 'camp-adit', 12, 16));
+      const w = open(first, {}, seed);
       const chest = data.chests.find((c) => c.id === 'chest-adit-south');
       if (!chest) throw new Error('no chest');
       goTo(w, chest.x + 1, chest.z);
@@ -525,13 +594,13 @@ describe('finds', () => {
     w.loot.drop(w, item, x, z);
     const events = run(w, 1.5);
     expect(events.some((e) => e.type === 'bagFull')).toBe(true);
-    const again = new World(5, map, field, w.realm?.snapshot(w));
+    const again = open(first, w.realm?.snapshot(w));
     expect(again.loot.list.map((f) => f.item.id)).toEqual([item.id]);
     expect(again.loot.nextId).toBeGreaterThan(item.id);
   });
 
   it('levels, equipment and the trader’s goods survive saving', () => {
-    const w = open();
+    const w = open(level(1, 2));
     gainXp(w, 300);
     raise(w, 'agility');
     w.player.gear.add({
@@ -543,7 +612,7 @@ describe('finds', () => {
     });
     equip(w, 77);
     const saved = w.realm?.snapshot(w);
-    const again = new World(5, map, field, structuredClone(saved));
+    const again = open(level(1, 2), structuredClone(saved));
     expect(again.player.growth.charLevel).toBe(w.player.growth.charLevel);
     expect(again.player.weapon.id).toBe('spear');
     expect(again.player.stats.moveSpeed).toBe(w.player.stats.moveSpeed);

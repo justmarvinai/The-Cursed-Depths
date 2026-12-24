@@ -4,8 +4,6 @@ import { across, gateFrame, oval, type PlacePlan, pillar, way } from '../world/p
 const gate: PlacePlan = {
   id: 'green-gate',
   depth: 1,
-  x: 30,
-  z: 110,
   mood: { sky: 0x7fb59a, ground: 0x2c5a40, light: 0.62, mist: 1 },
   water: 1,
   stone: 0xaeb8a4,
@@ -57,8 +55,6 @@ const gate: PlacePlan = {
 const ferns: PlacePlan = {
   id: 'fern-hollow',
   depth: 2,
-  x: 30,
-  z: 66,
   mood: { sky: 0x86bd84, ground: 0x2a5236, light: 0.6, mist: 1.1 },
   water: 0.9,
   stone: 0xa6b49a,
@@ -117,8 +113,6 @@ const ferns: PlacePlan = {
 const ponds: PlacePlan = {
   id: 'mirror-ponds',
   depth: 3,
-  x: 90,
-  z: 66,
   mood: { sky: 0x78b8b4, ground: 0x1f5a5c, light: 0.6, mist: 1.1 },
   water: 0.9,
   stone: 0xa2b4ac,
@@ -193,7 +187,6 @@ const ponds: PlacePlan = {
     { id: 'chest-ponds-nook', x: 25.4, z: 8.4, turn: -70 },
   ],
   keepsakes: [{ id: 'keep-mirror', x: -14.8, z: 5.2 }],
-  gates: [{ id: 'gate-ponds', x: 6, z: -15.5, turn: 0, lever: [9.8, -20.9, -40] }],
   ambushes: [
     {
       id: 'seal-ponds',
@@ -216,7 +209,7 @@ const ponds: PlacePlan = {
       waves: [8, 9, 12],
       kinds: ['thornling', 'rootwalker', 'spittingBloom', 'bladeMantis'],
       elite: true,
-      seal: true,
+      heart: true,
     },
   ],
 };
@@ -225,8 +218,6 @@ const ponds: PlacePlan = {
 const tree: PlacePlan = {
   id: 'hollow-tree',
   depth: 4,
-  x: 90,
-  z: 110,
   mood: { sky: 0xb0b47e, ground: 0x3c5230, light: 0.62, mist: 0.9 },
   water: 0.7,
   stone: 0xb4ac94,
@@ -312,7 +303,6 @@ const tree: PlacePlan = {
     { id: 'chest-tree-secret', x: 25.8, z: 8, turn: -45, rich: true },
   ],
   keepsakes: [{ id: 'keep-spoon', x: 16, z: 2.4 }],
-  gates: [{ id: 'gate-tree', x: -19.6, z: 6.9, turn: 0, lever: [-16.2, -0.7, 0] }],
   cracks: [{ id: 'crack-tree', x: 23.1, z: -0.4, turn: across(1, 6) }],
 };
 
@@ -320,8 +310,6 @@ const tree: PlacePlan = {
 const mushrooms: PlacePlan = {
   id: 'mushroom-halls',
   depth: 5,
-  x: 30,
-  z: 22,
   mood: { sky: 0x8a9ac8, ground: 0x2a4a5c, light: 0.56, mist: 1.4 },
   water: 0.8,
   stone: 0xa4a8b4,
@@ -381,7 +369,15 @@ const mushrooms: PlacePlan = {
       budget: 10,
       kinds: ['bladeMantis', 'spittingBloom', 'rootwalker'],
     },
-    { id: 'caps-nook', x: 14, z: 15, radius: 2.8, budget: 6, kinds: ['bladeMantis'], champion: 'quietOne' },
+    {
+      id: 'caps-nook',
+      x: 14,
+      z: 15,
+      radius: 2.8,
+      budget: 6,
+      kinds: ['bladeMantis', 'thornling'],
+      champion: 'quietOne',
+    },
   ],
   chests: [
     { id: 'chest-caps-nook', x: 20, z: 16.2, turn: -65 },

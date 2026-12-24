@@ -4,6 +4,7 @@ import type { ChampionId } from '../champions.ts';
 import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
 import { ITEM_TEXT } from './items.ts';
+import { KEEPSAKES, MINERS } from './miners.ts';
 
 /** Every word the player can read. */
 export const TEXT = {
@@ -89,6 +90,7 @@ export const TEXT = {
     'house-of-echoes': 'House of Echoes',
     'bottomless-nave': 'The Bottomless Nave',
     'nine-graves': 'The Nine Graves',
+    'last-acre': 'The Last Acre',
     'burial-chamber': 'The Burial Chamber',
   } as Readonly<Record<string, string>>,
   /** By number, from top to bottom. */
@@ -98,6 +100,7 @@ export const TEXT = {
     'The Frost Caverns',
     'The Lava Chambers',
     'The Enchanted Jungle',
+    'The Forgotten Tombs',
     'The Origin of the Curse',
   ] as readonly string[],
   /** What somebody reads on the way down, by the number of the layer they come to. */
@@ -105,9 +108,14 @@ export const TEXT = {
     2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
     3: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
     4: 'The last steps are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
-    5: 'The roots stop where the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is humming.',
+    5: 'The roots stop where the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is digging.',
+    6: 'Below the last grave there are no more names on the walls. The steps are older than whoever made them, and at the bottom somebody hums a song that you have known all your life.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
+  level: (n: number): string => `Level ${n}`,
+  /** The fire behind the door of a level. */
+  threshold: (level: number): string => `Fire of level ${level}`,
+  lastStairs: 'Fire at the Last Stairs',
   camps: {
     'camp-adit': 'Entrance Camp',
     'camp-powder': 'Blasters’ Camp',
@@ -139,193 +147,22 @@ export const TEXT = {
     'camp-names': 'The Reading Room',
     'camp-candles': 'The Lamplighter’s Store',
     'camp-shift': 'Above the Hole',
+    'camp-acre': 'The Last Acre',
     'camp-echoes': 'The Quiet Room',
     'camp-nave': 'The Vestry',
     'camp-last': 'The Last Fire',
   } as Readonly<Record<string, string>>,
-  /** One line about each of those who never came home. Nine in every layer. */
-  keepsakes: {
-    'keep-lamp': {
-      name: 'Dead Lamp',
-      note: '“Odo’s lamp. He gave it to me when he turned back. He was the only one who did.”',
-    },
-    'keep-whistle': {
-      name: 'Tin Whistle',
-      note: '“Three short calls mean: cart coming. Nobody has whistled since spring.”',
-    },
-    'keep-pipe': {
-      name: 'Clay Pipe',
-      note: '“Bertil smoked next to the powder for thirty years. It was not the powder that took him.”',
-    },
-    'keep-boots': {
-      name: 'Small Boots',
-      note: '“Mats was twelve and carried water. We told his mother he was safe down here.”',
-    },
-    'keep-doll': {
-      name: 'Straw Doll',
-      note: '“For Lene, from her father. I will bring it up myself on Sunday.”',
-    },
-    'keep-ring': {
-      name: 'Wedding Ring',
-      note: '“The roof came down on the late shift. We dug for two days. Something was digging towards us.”',
-    },
-    'keep-letter': {
-      name: 'Unsent Letter',
-      note: '“The water is not the worst of it. At night the others stand up and work in their sleep.”',
-    },
-    'keep-pick': {
-      name: 'Broken Pick',
-      note: '“The Foreman says dig, so we dig. He has not eaten in nine days. He has not blinked in four.”',
-    },
-    'keep-hammer': {
-      name: 'Foreman’s Hammer',
-      note: '“We struck the vein and it sang. I should have let it sleep. God forgive me, it is so beautiful.”',
-    },
-    'keep-mitten': {
-      name: 'Red Mitten',
-      note: '“Karin knitted two. Her brother left one at home, so that he would have to come back for it.”',
-    },
-    'keep-cup': {
-      name: 'Tin Cup',
-      note: '“The coffee froze between the pot and the mouth. On the first day we still laughed about it.”',
-    },
-    'keep-skate': {
-      name: 'Bone Skate',
-      note: '“Somebody skated on the lake long before us. The tracks lead out to the middle. None lead back.”',
-    },
-    'keep-diary': {
-      name: 'Lund’s Diary',
-      note: '“Day 40. The light comes from below. I have measured it: it grows brighter when we sleep.”',
-    },
-    'keep-harmonica': {
-      name: 'Harmonica',
-      note: '“He played so that the tunnels would answer. On the fifth night the tunnels played first.”',
-    },
-    'keep-goggles': {
-      name: 'Snow Goggles',
-      note: '“Do not look for the spider. Look for the place where the snow has stopped falling.”',
-    },
-    'keep-tag': {
-      name: 'Brass Tag',
-      note: '“Number 117. All forty tags of the late shift still hang on the board. The clock above it is running.”',
-    },
-    'keep-compass': {
-      name: 'Compass',
-      note: '“It does not point north any more. It points down, and it trembles.”',
-    },
-    'keep-portrait': {
-      name: 'Small Portrait',
-      note: '“She stood at the gate before there was a gate. We asked her for the way, and she wept ice.”',
-    },
-    'keep-rope': {
-      name: 'Burnt Rope',
-      note: '“We let ourselves down from the ice, forty fathoms. The lower half came back up as smoke.”',
-    },
-    'keep-tongs': {
-      name: 'Old Tongs',
-      note: '“These are older than the mine. Older than the village. The handle is worn down by one pair of hands.”',
-    },
-    'keep-flask': {
-      name: 'Dry Flask',
-      note: '“A full one for each at dawn. By noon we listened to every flask, as if one of them might be lying.”',
-    },
-    'keep-apron': {
-      name: 'Leather Apron',
-      note: '“They did not dig here. They poured. Gold, for the most part, and always the same round thing.”',
-    },
-    'keep-coin': {
-      name: 'Melted Coin',
-      note: '“We came for gold. Down here it runs out of the walls, and nobody can pick it up.”',
-    },
-    'keep-collar': {
-      name: 'Dog Collar',
-      note: '“Cinder. We tied her up twice, and twice she came after us. She still turns around when I call.”',
-    },
-    'keep-candle': {
-      name: 'Black Candle',
-      note: '“They pray that the fire stays awake. As long as it is awake, they say, the other one sleeps.”',
-    },
-    'keep-mould': {
-      name: 'Clay Mould',
-      note: '“Four hollows for four seals. There is a fifth one next to them, bigger. It has never been filled.”',
-    },
-    'keep-key': {
-      name: 'Furnace Key',
-      note: '“Old Veit put out one of the ovens, to have a quiet night. The whole mountain held its breath.”',
-    },
-    'keep-seedling': {
-      name: 'Pressed Seedling',
-      note: '“It was not there when I sat down. When I got up, it had my shape.”',
-    },
-    'keep-herbs': {
-      name: 'Bundle of Herbs',
-      note: '“Clear water helps against the green in the blood. Mint does not. I have tried a great deal of mint.”',
-    },
-    'keep-mirror': {
-      name: 'Shard of a Mirror',
-      note: '“In the pond we were all standing next to each other. Up here I was alone.”',
-    },
-    'keep-spoon': {
-      name: 'Carved Spoon',
-      note: '“The people in the tree gave us soup. In the morning there were no people. There was still soup.”',
-    },
-    'keep-pillow': {
-      name: 'Mossy Pillow',
-      note: '“Lie down, it says. Everybody lies down. It is so good at being quiet.”',
-    },
-    'keep-boot': {
-      name: 'Single Boot',
-      note: '“Do not look for the other one. Look at the ground, for as long as you have two feet.”',
-    },
-    'keep-petal': {
-      name: 'Dry Petal',
-      note: '“They only open when nobody watches. Hanna watched for three days. On the fourth she had petals.”',
-    },
-    'keep-oar': {
-      name: 'Broken Oar',
-      note: '“It was a clean lake once. Then somebody down there had a bad dream, and it has not been woken.”',
-    },
-    'keep-shears': {
-      name: 'Garden Shears',
-      note: '“I cut it back every day, so that it stays inside. If you read this, somebody has to go on cutting.”',
-    },
-    'keep-matches': {
-      name: 'Box of Matches',
-      note: '“Nine matches, one for each of us, to see what we had found. We should have looked at the first one longer.”',
-    },
-    'keep-chalk': {
-      name: 'Piece of Chalk',
-      note: '“All our names were on the wall when we came in. Mine as well. The chalk was still wet.”',
-    },
-    'keep-helmet': {
-      name: 'Dented Helmet',
-      note: '“The statues have no faces. On the second night, one of them had mine.”',
-    },
-    'keep-wick': {
-      name: 'Roll of Wick',
-      note: '“I light them, and behind me something puts them out again. It is not angry. It is thorough.”',
-    },
-    'keep-bell': {
-      name: 'Shift Bell',
-      note: '“The bell rang, and we let go of our tools. The tools did not let go.”',
-    },
-    'keep-tally': {
-      name: 'Tally Stick',
-      note: '“I count the skulls to stay awake. Yesterday there were nine too few. Today there are eight too few.”',
-    },
-    'keep-tune': {
-      name: 'Scrap of Music',
-      note: '“It hums the song that I hum for Lene. It hums it backwards. I must not finish it. I must not.”',
-    },
-    'keep-plumb': {
-      name: 'Plumb Line',
-      note: '“Four hundred fathoms, and no floor. Then something took hold of the other end and pulled twice. Politely.”',
-    },
-    'keep-can': {
-      name: 'Water Can',
-      note: '“Mats still brings us water. We do not tell him that we are not thirsty any more.”',
-    },
-  } as Readonly<Record<string, { name: string; note: string }>>,
+  /** Nine in every layer, and together they tell one life. */
+  keepsakes: KEEPSAKES,
+  /** The nine who took the seals, by the number of the layer where they lie. */
+  miners: MINERS,
+  nine: {
+    title: 'The Nine',
+    lead: 'Each of them took one golden seal, and each of them ran as far as they could.',
+    unknown: 'Nobody you know yet',
+    missing: 'Not found yet',
+    found: (n: number, all: number): string => `${n} of ${all} keepsakes`,
+  },
   keepsakeGain: (health: number, found: number, all: number): string =>
     `+${health} health · keepsake ${found} of ${all}`,
   use: {
@@ -338,20 +175,39 @@ export const TEXT = {
     trader: 'Trade',
     seal: 'Take the grave seal',
     exit: 'Climb down',
+    door: 'Open the door',
+    back: 'Go back up',
     talk: 'Talk',
   },
   campLit: 'Fire lit',
   gateOpen: 'A gate has opened',
-  sealBroken: (left: number): string =>
-    left === 0 ? 'The last seal is broken' : left === 1 ? 'One seal left' : `${left} seals left`,
   ambush: 'The way is shut',
   ambushWon: 'The way is open',
-  sealed: (left: number): string =>
+  sealed: 'It does not move. A lever must be somewhere.',
+  /** What the door to the next level still waits for. */
+  doorShut: (keepsake: boolean, foes: number): string => {
+    const strong = foes === 1 ? 'one strong enemy' : `${foes} strong enemies`;
+    const parts = [...(keepsake ? ['the keepsake of this level'] : []), ...(foes > 0 ? [strong] : [])];
+    return `The door stays shut. Still missing: ${parts.join(' and ')}. Your map shows where.`;
+  },
+  doorReady: 'The door to the next level can be opened',
+  strongLeft: (left: number): string =>
     left === 0
-      ? 'It does not move. A lever must be somewhere.'
+      ? 'Nobody strong is left in this level'
       : left === 1
-        ? 'One seal still holds this gate.'
-        : `${left} seals still hold this gate.`,
+        ? 'One strong enemy left'
+        : `${left} strong enemies left`,
+  goals: {
+    title: 'The door asks for',
+    keepsake: 'Keepsake',
+    foes: (n: number, all: number): string => `Strong enemies ${n} / ${all}`,
+    candles: (n: string): string => `Candles ${n}`,
+    ready: 'The door is waiting',
+    open: 'The door is open',
+  },
+  dawn: 'The shadow is gone',
+  dawnSub: 'The candles of this hall will burn forever',
+  lantern: (share: number): string => `Lantern: ${Math.round(share * 100)} %`,
   guarded: 'It does not move. A round hollow in the middle waits for a seal.',
   bosses: {
     foreman: {
@@ -407,6 +263,19 @@ export const TEXT = {
       won: 'The leaves fall',
       wonSub: 'All of the jungle holds its breath, and far below something opens an eye',
     },
+    gravedigger: {
+      name: 'The Gravedigger',
+      phase: ['Night shift', 'Lights Out'],
+      line: [
+        '“Six feet. For you I will make it seven.”',
+        '“Get up, all of you. He wants company.”',
+        '“Nobody needs a candle down there. I never did.”',
+      ],
+      open: 'He has fallen into his own grave. Strike now!',
+      pillar: 'He is too heavy to jump over his own graves. Lead him into one.',
+      won: 'Laid to rest',
+      wonSub: 'He climbs into the last hole by himself, and it is exactly his size',
+    },
     unquietOne: {
       name: 'The Unquiet One',
       phase: ['Echoes', 'Lights Out'],
@@ -438,37 +307,45 @@ export const TEXT = {
   ritual: {
     set: [
       'The last seal lies.',
-      'The third seal lies. It asks who will be there when it sleeps.',
-      'The second seal lies. The shadows get up more slowly.',
-      'The first seal lies. Something very old begins to yawn.',
+      'One place is empty. It asks who will be there when it sleeps.',
+      'Two places are empty. The shadows get up more slowly.',
+      'Three places are empty. It has stopped humming.',
+      'The seal lies. Something very old begins to yawn.',
     ],
     broken: 'The sign has gone out. Stand on it again, and do not get hit.',
   },
+  sealGain: (n: number, all: number, gain: string): string => `Grave seal ${n} of ${all} · ${gain}`,
   graveSeals: {
     foreman: {
       name: 'First Grave Seal',
-      note: '“Four of these kept something asleep. We pried them out one by one, because they were gold.”',
-      gain: 'Grave seal 1 of 4 · the gate behind him opens',
+      note: '“These kept something asleep. We pried them out one by one, because they were gold.”',
+      gain: 'the gate behind him opens',
     },
     warden: {
       name: 'Second Grave Seal',
       note: '“She was told to guard it until somebody came to relieve her. That was four hundred winters ago.”',
-      gain: 'Grave seal 2 of 4 · the gate behind her opens',
+      gain: 'the gate behind her opens',
     },
     flameColossus: {
       name: 'Third Grave Seal',
       note: '“They did not build it to keep us out. They built it to keep the other one warm. It only sleeps when it is warm.”',
-      gain: 'Grave seal 3 of 4 · a way leads over the cold lake',
+      gain: 'a way leads over the cold lake',
     },
     ancientRoot: {
       name: 'Fourth Grave Seal',
       note: '“The tree grew around it so that nobody would find it. A tree has a lot of time, and only one idea.”',
-      gain: 'Grave seal 4 of 4 · the roots let go of the last door',
+      gain: 'the roots let go of the door below',
+    },
+    gravedigger: {
+      name: 'Fifth Grave Seal',
+      note: '“I buried it together with the man who stole it. Every night somebody digs it up again. Now I know who.”',
+      gain: 'the gate behind him opens',
     },
   } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
     chest: 'Locked. Something is watching it.',
     camp: 'Not while you are hunted.',
+    door: 'Not while you are hunted.',
   },
   crack: 'Loose stones. A heavy blow might break them.',
   gold: (n: number): string => `${n} gold`,
@@ -486,6 +363,9 @@ export const TEXT = {
     travel: 'Travel to another fire',
     alone: 'No other fire is burning yet.',
     here: 'You are here',
+    step: (step: number, most: number): string => `${step} of ${most}`,
+    higher: 'One layer up',
+    lower: 'One layer down',
     leave: 'Stand up',
   },
   map: {
@@ -496,17 +376,19 @@ export const TEXT = {
     chest: 'Chest',
     gate: 'Closed gate',
     crack: 'Loose stones',
-    seal: 'Seal',
     boss: 'Someone strong',
-    champion: 'Champion',
+    strong: 'Strong enemy',
+    candle: 'Cold candle',
+    flame: 'Burning candle',
     keepsake: 'Keepsake',
+    door: 'Door down',
+    back: 'Door up',
     exit: 'Way down',
     trader: 'Trader',
     you: 'You',
-    seals: (left: number): string => (left === 0 ? 'All seals broken' : `Seals left: ${left}`),
     keepsakes: (n: number, all: number): string => `Keepsakes ${n} / ${all}`,
     chests: (n: number, all: number): string => `Chests ${n} / ${all}`,
-    champions: (n: number, all: number): string => `Champions ${n} / ${all}`,
+    strongOnes: (n: number, all: number): string => `Strong enemies ${n} / ${all}`,
   },
   records: {
     title: 'Records',
@@ -516,12 +398,12 @@ export const TEXT = {
     slain: 'Slain',
     deaths: 'Deaths',
     charLevel: 'Highest level',
-    unbeaten: 'Nobody has come back to tell.',
     wins: 'Victories',
     fight: 'Shortest fight',
     time: 'Fastest journey',
     fewest: 'Fewest deaths',
     oneLife: 'Beaten with one life',
+    bosses: 'Those who hold the seals',
     wave: 'Deepest wave',
     kills: 'Most slain',
     longest: 'Longest stand',
@@ -600,6 +482,7 @@ export const TEXT = {
     graveSinger: 'Grave Singer',
     ancientRoot: 'The Ancient Root',
     rootNode: 'Root of the Ancient',
+    gravedigger: 'The Gravedigger',
     unquietOne: 'The Unquiet One',
     bossEcho: 'An Echo',
   } satisfies Record<EnemyKind, string>,
@@ -647,17 +530,15 @@ export const TEXT = {
     sickle: { name: 'Sickle', title: 'Reaper of the High Garden' },
     hollowKing: { name: 'The Hollow King', title: 'A Crown Grew on Him' },
     leftHand: { name: 'The Left Hand', title: 'Still Looking for the Right One' },
-    bertil: { name: 'Bertil', title: 'The Pipe Never Went Out' },
+    gunnar: { name: 'Gunnar', title: 'His Watch Was Never Relieved' },
     hushed: { name: 'The Hushed', title: 'It Borrows Your Footsteps' },
     lapidary: { name: 'The Lapidary', title: 'He Cuts Whatever Shines' },
     doorkeeper: { name: 'The Doorkeeper', title: 'Nine Got Past Him. Once' },
     firstVoice: { name: 'The First Voice', title: 'All the Others Repeat Her' },
     nobody: { name: 'Nobody', title: 'Look Behind You' },
-    sexton: { name: 'The Sexton', title: 'He Has Already Dug Yours' },
+    sexton: { name: 'The Sexton', title: 'He Rings for the Last One' },
   } satisfies Record<ChampionId, { name: string; title: string }>,
   championBeaten: (name: string): string => `${name} is no more`,
-  championsLeft: (left: number): string =>
-    left === 0 ? 'The last champion of these depths' : `Champions left: ${left}`,
   blocked: 'Blocked',
   warded: 'Warded',
   plates: (left: number): string => (left > 0 ? 'Armour cracked' : 'Armour broken'),

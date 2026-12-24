@@ -10,11 +10,14 @@ import { idleInput } from '../../src/sim/core/input.ts';
 import { Foreman } from '../../src/sim/entities/foreman.ts';
 import { rollItem } from '../../src/sim/items/roll.ts';
 import type { BossFight } from '../../src/sim/realm/bossFight.ts';
-import { openOldMine } from '../../src/sim/realm/oldMine.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const { map, field } = openOldMine();
+const den = openLevel(3, 1, 10);
+const { map, field } = den;
+/** The middle of his hall. */
+const [X, Z] = [den.middle[0] - 3, den.middle[1] - 6];
 const HIT = { weight: 'light', poise: 0, knockback: 0, guardBreak: false } as const;
 
 interface Hall {
@@ -26,7 +29,7 @@ interface Hall {
 }
 
 function hall(seed = 3, run: Partial<RunState> = {}): Hall {
-  const w = new World(seed, map, field, { ...newRun(seed, false, 'camp-foreman', 189, 119), ...run });
+  const w = new World(seed, map, field, { ...newRun(seed, false, den), ...run });
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   w.cheats.godMode = true;
@@ -60,16 +63,16 @@ const wound = (w: World, b: Foreman, share: number): void => {
 describe('the Cursed Foreman', () => {
   it('works on until somebody walks in, then the bars close and he turns around', () => {
     const { w, fight, steps } = hall();
-    w.player.place(207, 112);
+    w.player.place(X, Z + 8);
     steps(1);
     expect(fight.phase).toBe('wait');
     expect(fight.body?.state).toBe('idle');
     expect(fight.body?.targetable).toBe(false);
-    w.player.place(207, 104.5);
+    w.player.place(X, Z + 0.5);
     const seen = steps(0.2);
     expect(seen).toContainEqual(expect.objectContaining({ type: 'boss', event: 'start' }));
     expect(fight.record.tries).toBe(1);
-    expect(field.distance(207, 113.9)).toBeLessThan(0.5);
+    expect(field.distance(X, Z + 9.9)).toBeLessThan(0.5);
     expect(w.realm?.threatened(w)).toBe(true);
     steps(BOSS.intro);
     expect(fight.phase).toBe('fight');
@@ -144,21 +147,21 @@ describe('the Cursed Foreman', () => {
     let leaps = 0;
     for (let i = 0; i < 24; i++) {
       // Always nine metres away.
-      w.player.place(b.x > 207 ? b.x - 9 : b.x + 9, 109);
+      w.player.place(b.x > X ? b.x - 9 : b.x + 9, Z + 5);
       if (doing(steps(0.5), 'strike', 'bossLeap')) leaps++;
     }
     expect(leaps).toBeGreaterThan(0);
 
-    w.player.place(207, 108);
-    b.x = b.px = 207;
-    b.z = b.pz = 100;
+    w.player.place(X, Z + 4);
+    b.x = b.px = X;
+    b.z = b.pz = Z - 4;
     force(b, MOVES.leap);
     let goal = { x: 0, z: 0 };
     for (let i = 0; i < 60 * 3; i++) {
       const seen = steps(STEP);
       if (doing(seen, 'strike', 'bossLeap')) {
         goal = { ...b.goal };
-        w.player.place(207, 112.8);
+        w.player.place(X, Z + 8.8);
       }
       if (types(seen).includes('land')) break;
     }
@@ -185,9 +188,9 @@ describe('the Cursed Foreman', () => {
     const { w, steps, begin } = hall();
     const b = begin();
     w.cheats.godMode = false;
-    b.x = b.px = 207;
-    b.z = b.pz = 100;
-    w.player.place(207, 101.9);
+    b.x = b.px = X;
+    b.z = b.pz = Z - 4;
+    w.player.place(X, Z - 2.1);
     force(b, MOVES.shove);
     // The first string of blows can begin with something else.
     const seen: SimEvent[] = [];
@@ -218,20 +221,20 @@ describe('the Cursed Foreman', () => {
   it('throws dynamite that can be knocked back at him', () => {
     const { w, steps, begin } = hall();
     const b = begin();
-    b.x = b.px = 207;
-    b.z = b.pz = 100;
-    w.player.place(207, 106);
+    b.x = b.px = X;
+    b.z = b.pz = Z - 4;
+    w.player.place(X, Z + 2);
     force(b, MOVES.hurl);
     const seen = steps(2);
     expect(seen.filter((e) => e.type === 'bombThrown').length).toBe(BOSS.bundles.count[0]);
     w.bombs.clear();
-    w.bombs.throwAt(w, 207, 105.4, 207, 105.4);
+    w.bombs.throwAt(w, X, Z + 1.4, X, Z + 1.4);
     const [bomb] = w.bombs.list;
     steps(DYNAMITE.flight + 0.05);
     const before = b.health;
-    b.x = b.px = 207;
-    b.z = b.pz = 101;
-    expect(w.bombs.strike(w, 207, 106, Math.PI, 2.5, -1, 1)).toBe(true);
+    b.x = b.px = X;
+    b.z = b.pz = Z - 3;
+    expect(w.bombs.strike(w, X, Z + 2, Math.PI, 2.5, -1, 1)).toBe(true);
     expect(bomb.returned).not.toBeNull();
     steps(0.6);
     expect(b.health).toBeLessThan(before);
@@ -257,7 +260,7 @@ describe('the Cursed Foreman', () => {
     wound(w, b, BOSS.phases[1] - 0.01);
     const seen: SimEvent[] = [];
     for (let i = 0; i < 24; i++) {
-      w.player.place(b.x > 207 ? 197 : 217, 104);
+      w.player.place(b.x > X ? X - 10 : X + 10, Z);
       seen.push(...steps(0.5));
     }
     expect(doing(seen, 'windup', 'chargeAgain')).toBe(true);
@@ -295,7 +298,7 @@ describe('the Cursed Foreman', () => {
 
   it('keeps his carts in the tunnels until he rings', () => {
     const { w, steps } = hall();
-    w.player.place(207, 112);
+    w.player.place(X, Z + 8);
     expect(types(steps(20))).not.toContain('cartWarn');
     expect(w.hazards.tracks.filter((t) => t.called)).toHaveLength(3);
   });
@@ -304,12 +307,12 @@ describe('the Cursed Foreman', () => {
     const { w, steps, begin } = hall();
     const b = begin();
     b.cooldown = 99;
-    const lane = w.hazards.tracks.findIndex((t) => t.called && Math.abs(t.rail.points[0].z - 104) < 0.1);
+    const lane = w.hazards.tracks.findIndex((t) => t.called && Math.abs(t.rail.points[0].z - Z) < 0.1);
     expect(w.hazards.callCart(w, lane, 1)).toBe(true);
     expect(w.hazards.callCart(w, lane, 1)).toBe(false);
-    b.x = b.px = 207;
-    b.z = b.pz = 104;
-    w.player.place(207, 106);
+    b.x = b.px = X;
+    b.z = b.pz = Z;
+    w.player.place(X, Z + 2);
     b.cooldown = 99;
     const before = b.health;
     const seen = steps(CART.warn + 1.6);
@@ -371,12 +374,10 @@ describe('the Cursed Foreman', () => {
     for (const l of w.loot.list) expect(['rare', 'epic', 'legendary']).toContain(l.item.rarity);
     expect(w.loot.list.some((l) => l.item.unique === 'foremans-maul')).toBe(true);
     steps(BOSS.outro + 0.5);
-    expect(field.distance(207, 113.9)).toBeGreaterThan(0.5);
+    expect(field.distance(X, Z + 9.9)).toBeGreaterThan(0.5);
     expect(fight.sealLies).toBe(true);
-    const wanted = w.realm?.sealsLeft;
-    expect(wanted).toBeDefined();
     // Without the seal the last gate stays shut.
-    w.player.place(207, 96.3);
+    w.player.place(X, Z - 7.7);
     expect(steps(0.4, { interact: true })).toContainEqual(
       expect.objectContaining({ type: 'sealed', boss: 'foreman' }),
     );
@@ -384,7 +385,7 @@ describe('the Cursed Foreman', () => {
     w.loot.list.length = 0;
     expect(types(steps(0.4, { interact: true }))).toContain('graveSeal');
     expect(fight.record.taken).toBe(true);
-    w.player.place(207, 96.3);
+    w.player.place(X, Z - 7.7);
     steps(0.4, { interact: true });
     expect(gate?.done).toBe(true);
     expect(w.player.gold).toBeGreaterThanOrEqual(gold);
@@ -431,7 +432,7 @@ describe('the Cursed Foreman', () => {
     expect(saved.bosses.foreman).toMatchObject({ tries: 1, won: true, taken: false });
     const next = hall(3, saved);
     expect(next.fight.phase).toBe('won');
-    next.w.player.place(207, 104.5);
+    next.w.player.place(X, Z + 0.5);
     next.steps(1);
     expect(next.fight.body).toBeNull();
     expect(next.fight.sealLies).toBe(true);

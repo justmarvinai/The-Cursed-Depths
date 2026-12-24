@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Saver } from '../../src/app/saver.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
 import { eraseRun, loadRun, saveRun } from '../../src/save/run.ts';
-import { deepestLayer, PLANS } from '../../src/sim/realm/layers.ts';
-import { openOldMine } from '../../src/sim/realm/oldMine.ts';
-import { newRun } from '../../src/sim/realm/state.ts';
+import { deepest, keepsakesOf, levelsOf, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
+import { settled } from '../../src/sim/realm/realm.ts';
+import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 import { run } from './helpers.ts';
 
-const { map, field } = openOldMine();
+/** The third level has two fires, so there is something to choose. */
+const home = openLevel(9, 1, 3);
+const { map, field } = home;
 const box = new Map<string, string>();
 const storage: SaveStorage = {
   read: (k) => box.get(k) ?? null,
@@ -19,9 +21,13 @@ const storage: SaveStorage = {
     box.delete(k);
   },
 };
-const start = (hard = false): World =>
-  new World(9, map, field, newRun(9, hard, 'camp-adit', map.start[0], map.start[1]));
-const state = (gold: number) => ({ ...newRun(3, false, 'camp-adit', 12, 16), gold });
+const start = (hard = false): World => new World(9, map, field, newRun(9, hard, home));
+const state = (gold: number) => ({ ...newRun(3, false, openLevel(3, 1, 1)), gold });
+/** Opens a saved game the way the game does: in the level where it was left. */
+const enter = (saved: RunState): World => {
+  const to = openLevel(saved.seed, saved.layer, saved.level);
+  return new World(saved.seed, to.map, to.field, settled(saved, to));
+};
 beforeEach(() => box.clear());
 
 describe('saved games', () => {
@@ -34,7 +40,7 @@ describe('saved games', () => {
     const { realm } = world;
     if (!realm) throw new Error('no realm');
     realm.chests[0].done = true;
-    realm.camps[2].done = true;
+    realm.camps[1].done = true;
     world.player.gold = 77;
     run(world, 3, {});
     saveRun(storage, realm.snapshot(world));
@@ -98,7 +104,7 @@ describe('the saver', () => {
     if (!realm) throw new Error('no realm');
     const saver = new Saver(storage);
     player.gold = 100;
-    player.place(90, 20);
+    player.place(home.realm.camps[1].x, home.realm.camps[1].z + 1);
     player.health = 0;
     player.state = 'dead';
     saver.now(world);
@@ -129,7 +135,7 @@ describe('older and strange saves', () => {
     expect(saved.gold).toBe(40);
     expect(saved.charLevel).toBeGreaterThan(2);
     expect(saved.points).toBe(saved.charLevel - 1);
-    const world = new World(3, map, field, saved);
+    const world = enter(saved);
     expect(world.player.gear.worn.weapon?.base).toBe('longsword');
     expect(world.player.growth.charLevel).toBe(saved.charLevel);
   });
@@ -137,53 +143,74 @@ describe('older and strange saves', () => {
   it('a game from version 0.5 goes on, and everybody who was dead is back', () => {
     const { champions, layer, fogs, ...old } = state(25);
     store(3, { ...old, fog: 'AAAA', packs: { 'hub-floor': [] }, chests: ['chest-hub-yard'] });
-    const saved = loadRun(storage);
-    expect(saved).toMatchObject({ gold: 25, packs: {}, champions: [], chests: ['chest-hub-yard'] });
     // Until then there was only one layer.
-    expect(saved).toMatchObject({ layer: 1, fogs: { 'old-mine': 'AAAA' } });
+    expect(loadRun(storage)).toMatchObject({ gold: 25, layer: 1, level: 1, packs: {}, champions: [] });
   });
 
   it('a game from version 0.8 goes on, and its ending is still to come', () => {
     // Whoever had gone down behind the Ancient Root was told that this was all for now.
-    const { grace, ...old } = state(25);
+    const { grace, bosses, ...old } = state(25);
     store(4, { ...old, layer: 4, finished: true });
     expect(loadRun(storage)).toMatchObject({ gold: 25, layer: 4, grace: true, finished: false });
+  });
+
+  it('a game from version 0.9 goes on in the new levels, with everything the hero has learned and found', () => {
+    const { level, guards, ...old } = state(310);
+    const won = { tries: 2, won: true, time: 90, paid: true, taken: true };
+    store(5, {
+      ...{ ...old, charLevel: 17, points: 2, deaths: 4, layer: 3, x: 171, z: 88, camp: 'camp-toll' },
+      bosses: { foreman: won, warden: won },
+      camps: ['camp-adit', 'camp-foreman', 'camp-landing', 'camp-toll'],
+      keepsakes: [...keepsakesOf(1), ...keepsakesOf(2).slice(0, 4), ...keepsakesOf(3).slice(0, 2)],
+      chests: ['chest-hub-yard'],
+      packs: { 'hub-floor': [1] },
+      fogs: { 'old-mine': 'AAAA', 'lava-chambers': 'AAAA' },
+    });
+    const saved = loadRun(storage);
+    if (!saved) throw new Error('nothing loaded');
+    expect(saved).toMatchObject({ gold: 310, charLevel: 17, points: 2, deaths: 4, layer: 3, level: 1 });
+    expect(saved).toMatchObject({ chests: [], packs: {}, fogs: {}, guards: [] });
+    // The layers above are done. In this one everything waits to be found again.
+    expect(saved.bosses).toMatchObject({ foreman: won, warden: won });
+    expect(saved.keepsakes).toEqual([...keepsakesOf(1), ...keepsakesOf(2).slice(0, 4)]);
+    expect(saved.camps).toEqual(['camp-adit', 'camp-foreman', 'camp-landing']);
+    // They stand at the first fire of the layer, and nobody is in trouble there.
+    const world = enter(saved);
+    const [camp] = openLevel(saved.seed, 3, 1).realm.camps;
+    expect(world.realm?.camp).toBe(camp.id);
+    expect(Math.hypot(world.player.x - camp.x, world.player.z - camp.z)).toBeLessThan(6);
+    run(world, 2);
+    expect(world.player.health).toBe(world.player.maxHealth);
+  });
+
+  it('a game from version 0.9 whose boss is beaten goes on below it', () => {
+    const { level, guards, ...old } = state(5);
+    const won = { tries: 1, won: true, time: 90, paid: true, taken: false };
+    store(5, { ...old, layer: 2, bosses: { foreman: won, warden: won } });
+    expect(loadRun(storage)).toMatchObject({ layer: 3, level: 1 });
+    store(5, { ...old, layer: 1 });
+    expect(loadRun(storage)).toMatchObject({ layer: 1, level: 1 });
   });
 
   it('knows how deep a game has been, so all models from there are loaded', () => {
     // The names of the maps once counted as numbers, and every game below the mine crashed when it was opened.
     for (const { id, layer } of PLANS) {
-      saveRun(storage, { ...state(1), layer, fogs: { 'old-mine': 'AAAA', [id]: 'AAAA' } });
+      const level = Math.min(4, levelsOf(layer));
+      saveRun(storage, { ...state(1), layer, fogs: { 'old-mine-1': 'AAAA', [`${id}-${level}`]: 'AAAA' } });
       const saved = loadRun(storage);
       if (!saved) throw new Error('nothing loaded');
-      expect(deepestLayer(saved)).toBe(layer);
+      expect(deepest(saved)).toEqual({ layer, level });
       // Back at the top, with pieces from below in the bag.
-      expect(deepestLayer({ ...saved, layer: 1 })).toBe(layer);
+      expect(deepest({ ...saved, layer: 1 })).toEqual({ layer, level });
     }
-    expect(deepestLayer({ layer: 1, fogs: {} })).toBe(1);
-    expect(deepestLayer({ layer: 2, fogs: {} })).toBe(2);
+    expect(deepest({ layer: 1, level: 1, fogs: {} })).toEqual({ layer: 1, level: 1 });
+    expect(deepest({ layer: 2, level: 6, fogs: {} })).toEqual({ layer: 2, level: 6 });
   });
 
-  it('a game from version 0.4 keeps its map, although the mine has become wider', () => {
-    // Every tenth square of the old map was known: 60 columns, 44 rows.
-    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-    const old = Array.from({ length: 60 * 44 }, (_, i) => i % 10 === 0);
-    let fog = '';
-    for (let i = 0; i < old.length; i += 6)
-      fog += LETTERS[old.slice(i, i + 6).reduce((v, on, b) => v + (on ? 1 << b : 0), 0)];
+  it('a game from version 0.4 goes on, and its story has begun long ago', () => {
     const { bosses, entered, ...rest } = state(12);
-    store(2, { ...rest, fog, finished: true });
-    const saved = loadRun(storage);
-    if (!saved) throw new Error('nothing loaded');
-    // Their story has begun long ago, and the way down has moved.
-    expect(saved).toMatchObject({ entered: true, finished: false, bosses: {} });
-    const { realm } = new World(3, map, field, saved);
-    if (!realm) throw new Error('no realm');
-    let same = 0;
-    for (let r = 0; r < 44; r++)
-      for (let c = 0; c < 60; c++) if (realm.fog.seen[r * 80 + c] === 1 && old[r * 60 + c]) same++;
-    expect(same).toBe(old.filter(Boolean).length);
-    expect(realm.fog.at(210, 110)).toBe(false);
+    store(2, { ...rest, fog: 'AAAA', finished: true });
+    expect(loadRun(storage)).toMatchObject({ gold: 12, entered: true, finished: false, bosses: {} });
   });
 
   it('impossible equipment is thrown away or cut', () => {

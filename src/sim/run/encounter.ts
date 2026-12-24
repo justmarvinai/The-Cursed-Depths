@@ -1,5 +1,6 @@
 import { ELITE, ELITE_MODIFIERS, type EliteModifier } from '../../content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../../content/enemies.ts';
+import { HORDE } from '../../content/realm.ts';
 import type { Rng } from '../../shared/rng.ts';
 
 export interface Group {
@@ -15,8 +16,10 @@ export interface EncounterOrder {
   /** Must be part of it, for example a kind the player meets for the first time. */
   lead?: EnemyKind;
   elite?: boolean;
-  /** Hordes may have more of the same kind. 1 is normal. */
+  /** Hordes may have more of the same kind. 1 is normal. Heavy ones never become more. */
   crowd?: number;
+  /** Somebody of this kind is there already and leads them. */
+  leader?: EnemyKind;
 }
 
 export const groupCost = (g: Group): number => {
@@ -32,7 +35,9 @@ export function planEncounter(rng: Rng, order: EncounterOrder): Group[] {
   const groups: Group[] = [];
   const count = new Map<EnemyKind, number>();
   const has = (k: EnemyKind): number => count.get(k) ?? 0;
-  const most = (k: EnemyKind): number => Math.round(ENEMIES[k].most * (order.crowd ?? 1));
+  const most = (k: EnemyKind): number =>
+    ENEMIES[k].cost >= HORDE.heavy ? ENEMIES[k].most : Math.round(ENEMIES[k].most * (order.crowd ?? 1));
+  if (order.leader) count.set(order.leader, 1);
   let left = order.budget;
   const add = (kind: EnemyKind, elite?: EliteModifier): void => {
     const g: Group = { kind, count: elite ? 1 : ENEMIES[kind].packSize, ...(elite ? { elite } : {}) };

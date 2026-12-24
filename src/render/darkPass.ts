@@ -1,13 +1,11 @@
 import { ShaderPass } from 'postprocessing';
 import * as THREE from 'three';
-import { CANDLE, DARK } from '../content/tomb.ts';
+import { DARK, LANTERN, SHADOW } from '../content/tomb.ts';
 import { damp } from '../shared/math.ts';
 import type { World } from '../sim/world.ts';
 
 /** How many clouds and candles the shader can look at. Both lists hold only what is near the hero. */
-const MOST = { clouds: 4, candles: 9 } as const;
-/** Metres that the hero's own light reaches in the dark. */
-const LANTERN = 4.4;
+const MOST = { clouds: 4, halls: 4, candles: 10 } as const;
 const NEAR = 30;
 
 const fragment = /* glsl */ `
@@ -15,6 +13,7 @@ varying vec2 vUv;
 uniform sampler2D inputBuffer; uniform highp sampler2D uDepth;
 uniform mat4 uBack; uniform float uOn; uniform float uTime; uniform vec2 uHero;
 uniform vec4 uNight; uniform float uNightOn; uniform vec4 uCalm;
+uniform float uReach; uniform float uStarve; uniform vec4 uHalls[${MOST.halls}]; uniform float uTaken[${MOST.halls}];
 uniform vec4 uClouds[${MOST.clouds}]; uniform vec4 uCandles[${MOST.candles}];
 float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -43,12 +42,16 @@ void main(){
       vec4 k=uClouds[i];
       dark=max(dark,k.w*smoothstep(-.35,${DARK.edge.toFixed(2)},k.z-distance(p.xz,k.xy)+(smoke-.5)*2.2));
     }
+    for(int i=0;i<${MOST.halls};i++){
+      vec2 rim=min(p.xz-uHalls[i].xy,uHalls[i].zw-p.xz);
+      dark=max(dark,uTaken[i]*smoothstep(-.6,${SHADOW.edge.toFixed(2)},min(rim.x,rim.y)+(smoke-.5)*3.6));
+    }
     vec2 inner=min(p.xz-uNight.xy,uNight.zw-p.xz);
     /* Walls are part of the room, so the night goes a little further than the floor. */
     dark=max(dark,uNightOn*smoothstep(-5.5,-3.5,min(inner.x,inner.y)));
     if(dark>.002){
       float away=distance(p.xz,uHero)+(smoke-.5)*.7;
-      float light=1.-smoothstep(${(LANTERN * 0.45).toFixed(2)},${LANTERN.toFixed(2)},away);
+      float light=(1.-smoothstep(uReach*.45,uReach,away))*(1.-uStarve*.45);
       for(int i=0;i<${MOST.candles};i++){
         vec4 k=uCandles[i];
         light=max(light,k.w*(1.-smoothstep(k.z*.62,k.z*1.12,distance(p.xz,k.xy)+(smoke-.5)*.9)));
@@ -64,7 +67,10 @@ void main(){
       vec3 gone=c.rgb*vec3(.026,.022,.03)+vec3(.0012,.0007,.0021)*(.4+smoke);
       c.rgb=mix(c.rgb,mix(gone,c.rgb,keep),k*uOn);
       /* The line where the light ends has a hem of violet. */
-      c.rgb+=vec3(.020,.007,.055)*k*(1.-k)*4.*(.4+smoke)*uOn;
+      c.rgb+=vec3(.020,.007,.055)*k*(1.-k)*4.*(.4+smoke)*(1.+uStarve*5.)*uOn;
+      /* Without oil, fingers of darkness reach for whoever stands there. */
+      float claw=pow(n(vec2(atan(p.x-uHero.x,p.z-uHero.y)*5.,away*1.1-uTime*1.6)),2.)*smoothstep(3.4,1.2,away)*smoothstep(.35,1.,away);
+      c.rgb=mix(c.rgb,vec3(.012,.004,.03),claw*uStarve*.85*(1.-keep)); c.rgb+=vec3(.16,.04,.42)*claw*uStarve*.35;
     }
   }
   gl_FragColor=c;
@@ -79,6 +85,12 @@ export class DarkPass extends ShaderPass {
   private readonly u: Record<string, THREE.IUniform>;
   private readonly back = new THREE.Matrix4();
   private night = 0;
+  private reach = 4.4;
+  /** The light that somebody carries: how bright it is, where it was seen last, and how far it reaches. */
+  private lamp = 0;
+  private readonly carrier = new THREE.Vector3();
+  /** How far the shadow has let go of each hall. */
+  private readonly taken = new Map<string, number>();
 
   constructor() {
     const vectors = (count: number): THREE.Vector4[] =>
@@ -93,6 +105,10 @@ export class DarkPass extends ShaderPass {
       uNight: { value: new THREE.Vector4() },
       uNightOn: { value: 0 },
       uCalm: { value: new THREE.Vector4() },
+      uReach: { value: 4.4 },
+      uStarve: { value: 0 },
+      uHalls: { value: vectors(MOST.halls) },
+      uTaken: { value: Array.from({ length: MOST.halls }, () => 0) },
       uClouds: { value: vectors(MOST.clouds) },
       uCandles: { value: vectors(MOST.candles) },
     };
@@ -141,16 +157,50 @@ export class DarkPass extends ShaderPass {
     let n = 0;
     for (const c of gloom.clouds)
       if (n < clouds.length && near(c, c.radius)) clouds[n++].set(c.x, c.z, c.radius, 1);
-    const any = n > 0 || this.night > 0.004;
+    const halls = u.uHalls.value as THREE.Vector4[];
+    const taken = u.uTaken.value as number[];
+    let h = 0;
+    for (const hall of gloom.halls) {
+      const before = this.taken.get(hall.id) ?? (hall.free === null ? 1 : 0);
+      const goal = hall.free === null ? 1 : 0;
+      const now = before + (goal - before) * damp(1.1, dt);
+      this.taken.set(hall.id, now);
+      const [x0, z0, x1, z1] = hall.area;
+      const away = Math.max(x0 - x, x - x1, z0 - z, z - z1);
+      if (h >= halls.length || now < 0.01 || away > NEAR) continue;
+      halls[h].set(x0, z0, x1, z1);
+      taken[h++] = now;
+    }
+    const any = n > 0 || h > 0 || this.night > 0.004;
+    for (; h < halls.length; h++) taken[h] = 0;
     for (; n < clouds.length; n++) clouds[n].w = 0;
     u.uOn.value = any ? 1 : 0;
     if (!any) return;
     const candles = u.uCandles.value as THREE.Vector4[];
     let lit = 0;
+    // The light that somebody carries: only as strong as its flame.
+    this.lamp += ((gloom.carried ? 1 : 0) - this.lamp) * damp(gloom.carried ? 7 : 16, dt);
+    if (gloom.carried) this.carrier.set(gloom.carried.x, gloom.carried.z, gloom.carried.radius);
+    if (this.lamp > 0.02) {
+      const { x: lx, y: lz, z: reach } = this.carrier;
+      candles[lit++].set(
+        lx,
+        lz,
+        reach * (0.55 + this.lamp * 0.45) * (1 + Math.sin(time * 11) * 0.02),
+        this.lamp,
+      );
+    }
     for (const c of gloom.candles)
       if (c.lit && lit < candles.length && near(c, 0))
-        candles[lit++].set(c.x, c.z, CANDLE.radius * (1 + Math.sin(time * 9 + c.id * 2.1) * 0.018), 1);
+        candles[lit++].set(c.x, c.z, c.radius * (1 + Math.sin(time * 9 + c.id * 2.1) * 0.018), 1);
     for (; lit < candles.length; lit++) candles[lit].w = 0;
+    this.reach += (gloom.reach - this.reach) * damp(5, dt);
+    // The last oil flickers.
+    const low = Math.max(0, 1 - gloom.oil / LANTERN.low);
+    const flicker = gloom.oil > 0 ? Math.sin(time * 23) * Math.sin(time * 7.3) * low * 0.16 : 0;
+    u.uReach.value = this.reach * (1 + flicker);
+    const starve = u.uStarve.value as number;
+    u.uStarve.value = starve + ((gloom.oil === 0 && gloom.inShadow ? 1 : 0) - starve) * damp(4, dt);
     u.uNightOn.value = this.night;
     u.uTime.value = time;
     (u.uHero.value as THREE.Vector2).set(x, z);
@@ -160,6 +210,8 @@ export class DarkPass extends ShaderPass {
   /** The night is over at once, for example after a jump. */
   forget(): void {
     this.night = 0;
+    this.lamp = 0;
+    this.taken.clear();
     this.u.uOn.value = 0;
   }
 }

@@ -6,6 +6,7 @@ import { type BaseId, type Item, RARITIES } from '../content/items/types.ts';
 import { UNIQUES } from '../content/items/uniques.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
+import { GravediggerActor } from '../render/characters/gravediggerActor.ts';
 import { HeroActor } from '../render/characters/heroActor.ts';
 import { UnquietActor, type UnquietShape } from '../render/characters/unquietActor.ts';
 import { WardenActor } from '../render/characters/wardenActor.ts';
@@ -16,6 +17,33 @@ import { groundHeight } from '../render/scene/ground.ts';
 import { CORPSE_TIME } from '../sim/entities/enemy.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
+
+/** Does a weapon strike with its face, or with its back? Its face looks along x, its length along y. */
+class Face {
+  private readonly now = new THREE.Vector3();
+  private readonly old = new THREE.Vector3();
+  private readonly side = new THREE.Vector3();
+  private known = false;
+  private sum = 0;
+  private weight = 0;
+
+  add(m: THREE.Matrix4, reach: number, hero: { x: number; z: number }, strikes: boolean): void {
+    this.now.set(0, reach * 0.85, 0).applyMatrix4(m);
+    this.now.x -= hero.x;
+    this.now.z -= hero.z;
+    if (this.known && strikes) {
+      this.sum += this.side.setFromMatrixColumn(m, 0).dot(this.old.negate().add(this.now));
+      this.weight += this.old.length();
+    }
+    this.old.copy(this.now);
+    this.known = true;
+  }
+
+  /** 1 is the face, -1 is the back, 0 is the flat side. */
+  get value(): string {
+    return this.weight > 0.05 ? (this.sum / this.weight).toFixed(2) : '-';
+  }
+}
 
 const SHAPES: readonly UnquietShape[] = ['body', 'aloft', 'dark'];
 
@@ -63,6 +91,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   const speed = Number(params.get('speed') ?? 5);
   const heading = (Number(params.get('heading') ?? 0) * Math.PI) / 180;
   const cells = Number(params.get('cells') ?? 8);
+  // Where the lower row looks from: `yaw=0` is the face, `yaw=180` the back.
+  const side = (Number(params.get('yaw') ?? -63) * Math.PI) / 180;
   const world = new World(1, RAIL_HUB, new RoomField(RAIL_HUB));
   const dt = 1 / 60;
   const player = world.player;
@@ -73,6 +103,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   let x = 0;
   let z = 0;
   let trail: THREE.Object3D | null = null;
+  let faces: { right: Face; left: Face } | null = null;
 
   if (kind === 'hero') {
     const actor = new HeroActor(library, detail);
@@ -114,6 +145,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     );
     line.frustumCulled = false;
     const points: number[] = [];
+    const strikes = { right: new Face(), left: new Face() };
+    faces = strikes;
     if (attack) {
       trail = line;
       scene.add(line);
@@ -141,6 +174,12 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
         for (const s of actor.dual ? [actor.trail[k], actor.offTrail[k]] : [actor.trail[k]])
           points.push(...s.base.toArray(), ...s.tip.toArray());
       line.geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+      if (attack && time >= attack.windup * 0.8 && time < attack.windup + attack.active) {
+        const { weapon, offhand } = actor.wardrobe;
+        const reach = weapon.geometry.boundingBox?.max.y ?? 1;
+        strikes.right.add(weapon.matrix, reach, player, time >= attack.windup);
+        strikes.left.add(offhand.matrix, reach, player, actor.dual && time >= attack.windup);
+      }
       x = player.x;
       z = player.z;
     };
@@ -203,7 +242,10 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
           e.state = 'recover';
           e.t = time - attack.windup - attack.active;
         }
-      } else if (clip === 'broken') e.state = 'stagger';
+      } else if (clip === 'broken' || clip === 'buried') {
+        e.state = 'stagger';
+        if (actor instanceof GravediggerActor) actor.below = clip === 'buried';
+      }
       // A thornling that pretends to be a bush.
       else if (clip === 'hide') e.state = 'idle';
       else if (
@@ -250,7 +292,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     floor.position.set(0, groundHeight(x, z), 0);
     const mid = kind === 'rat' ? 0.25 : 0.95;
     [1.08, 0.12].forEach((tilt, row) => {
-      const yaw = row === 0 ? 0 : -1.1;
+      const yaw = row === 0 ? 0 : side;
       camera.position.set(
         x + Math.sin(yaw) * Math.cos(tilt) * far,
         mid + Math.sin(tilt) * far,
@@ -265,5 +307,5 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     });
     done++;
   }
-  document.title = 'ready';
+  document.title = faces ? `ready, face ${faces.right.value} ${faces.left.value}` : 'ready';
 }

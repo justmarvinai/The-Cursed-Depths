@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
 import { readyFor } from '../app/readyHero.ts';
+import { campName } from '../app/story.ts';
 import { ELITE_MODIFIERS, type EliteModifier } from '../content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
 import { ELEMENTS } from '../content/hazards.ts';
@@ -13,6 +14,7 @@ import { TEXT } from '../content/text/en.ts';
 import { Rng } from '../shared/rng.ts';
 import { gainXp } from '../sim/items/actions.ts';
 import { makeUnique, rollItem } from '../sim/items/roll.ts';
+import { levelsOf } from '../sim/realm/layers.ts';
 import css from './dev.module.css';
 import { useUi } from './store.ts';
 
@@ -68,21 +70,24 @@ export function DevMenu({ game }: { game: Game }) {
   const spots: [string, string][] = realm
     ? [
         ...realm.bosses.map((b): [string, string] => [b.spot.id, `Boss: ${TEXT.enemy[b.spot.kind]}`]),
-        ...realm.camps.map((c): [string, string] => [c.spot.id, TEXT.camps[c.spot.id]]),
+        ...realm.camps.map((c): [string, string] => [c.spot.id, campName(c.spot.id)]),
         ...realm.gates.map((g): [string, string] => [g.spot.id, g.spot.id]),
         ...realm.ambushes.map((a): [string, string] => [a.spot.id, a.spot.id]),
-        ...realm.data.places.map((p): [string, string] => [p.id, TEXT.places[p.id]]),
+        ...realm.packs
+          .filter((p) => p.strong)
+          .map((p): [string, string] => [p.spot.id, `Strong: ${p.spot.id}`]),
+        ...realm.keepsakes.map((k): [string, string] => [k.spot.id, `Keepsake: ${k.spot.id}`]),
+        ...(realm.door ? [[realm.door.spot.id, 'Door'] as [string, string]] : []),
       ]
     : [];
   const goTo = (id: string): void => {
     if (!realm) return;
-    const all = [...realm.camps, ...realm.gates, ...realm.ambushes].map((t) => t.spot);
+    const all = [
+      ...[...realm.camps, ...realm.gates, ...realm.ambushes, ...realm.packs, ...realm.keepsakes],
+      ...(realm.door ? [realm.door] : []),
+    ].map((t) => t.spot);
     const boss = realm.bosses.find((b) => b.spot.id === id)?.spot.bars[0];
-    const place = realm.data.places.find((p) => p.id === id);
-    const at =
-      all.find((t) => t.id === id) ??
-      (boss && { x: boss[0], z: boss[1] }) ??
-      (place && { x: (place.area[0] + place.area[2]) / 2, z: (place.area[1] + place.area[3]) / 2 });
+    const at = all.find((t) => t.id === id) ?? (boss && { x: boss[0], z: boss[1] });
     if (at) game.teleport(at.x, at.z + 3);
   };
   return (
@@ -166,8 +171,17 @@ export function DevMenu({ game }: { game: Game }) {
             {Array.from({ length: LAYERS }, (_, i) =>
               button(
                 `${i + 1}. ${TEXT.layers[i + 1]}`,
-                cheat(() => game.visitLayer(i + 1)),
+                cheat(() => game.visitLevel(i + 1, realm.level)),
                 world.layer === i + 1,
+              ),
+            )}
+          </div>
+          <div className={css.row}>
+            {Array.from({ length: levelsOf(world.layer) }, (_, i) =>
+              button(
+                `Level ${i + 1}`,
+                cheat(() => game.visitLevel(world.layer, i + 1)),
+                realm.level === i + 1,
               ),
             )}
           </div>
@@ -191,7 +205,7 @@ export function DevMenu({ game }: { game: Game }) {
             {button(
               'Break seals',
               cheat(() => {
-                for (const a of realm.ambushes) if (a.spot.seal) a.phase = 'won';
+                for (const a of realm.ambushes) if (a.spot.heart) a.phase = 'won';
               }),
             )}
           </div>

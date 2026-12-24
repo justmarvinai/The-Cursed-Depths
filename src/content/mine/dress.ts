@@ -4,7 +4,7 @@ import type { GameMap, Realm } from '../map.ts';
 import { support } from '../rooms/parts.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
 import { clearings, DEG, type Ring, Spread, survey } from '../world/furnish.ts';
-import type { PlacePlan } from '../world/plan.ts';
+import type { CellPlan } from '../world/plan.ts';
 
 /**
  * Furnishes the caves between the handmade spots: timber, lamps, stacks of goods, rocks, crystals
@@ -13,7 +13,7 @@ import type { PlacePlan } from '../world/plan.ts';
 export function dress(
   map: GameMap,
   realm: Realm,
-  plans: readonly PlacePlan[],
+  plans: readonly CellPlan[],
   field: RoomField,
 ): { props: PropPlacement[]; lights: RoomLight[] } {
   const props: PropPlacement[] = [];
@@ -45,7 +45,7 @@ export function dress(
   const frames = new Spread();
 
   for (const plan of plans) {
-    const rng = new Rng(4200 + plan.depth, 21);
+    const rng = new Rng(4200 + plan.seed, 21);
     const { style } = plan;
     const { feet, floor, foot } = survey(plan, field, rng);
 

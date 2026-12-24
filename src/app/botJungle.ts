@@ -34,16 +34,36 @@ export function jungleDangers(sees: Sees, w: World, out: Danger[]): void {
     if (e.attack?.kind === 'grasp' && e.state === 'windup' && e.t > e.windup * e.attack.trackUntil)
       if (sees(`jg${e.id}${Math.round(w.time - e.t)}`))
         out.push([e.goal.x, e.goal.z, GRASP.radius + 0.1, e.windup - e.t]);
-  const root = rootOf(w);
-  if (!root) return;
-  for (const c of root.clubs) {
-    if (c.mode !== 'aim' && c.mode !== 'fall') continue;
-    const a = root.attack;
-    if (a?.kind !== 'rootFall' || !sees(`jf${c.id}${Math.round((w.time - root.t) * 2)}`)) continue;
-    const settled = root.state === 'attack' || root.t > root.windup * a.trackUntil;
-    // As long as it follows there is no use in running far.
-    out.push([c.x, c.z, settled ? a.reach : 0.6, root.state === 'attack' ? 0.05 : root.windup - root.t]);
-  }
+}
+
+/** Out from under a falling root, to where there is room. Whoever runs into the rock is caught. */
+function leaveRoots(sees: Sees, w: World, root: AncientRoot, input: PlayerInput): boolean {
+  const a = root.attack;
+  if (a?.kind !== 'rootFall') return false;
+  const c = root.clubs.find((q) => q.mode === 'aim' || q.mode === 'fall');
+  if (!c || !sees(`jf${c.id}${Math.round((w.time - root.t) * 2)}`)) return false;
+  const p = w.player;
+  // As long as it follows there is no use in running far.
+  const settled = root.state === 'attack' || root.t > root.windup * a.trackUntil;
+  const safe = settled ? a.reach + 0.5 : 1.1;
+  if (Math.hypot(p.x - c.x, p.z - c.z) > safe) return false;
+  let best = 1e9;
+  for (let r = 0.8; r <= 4; r += 0.8)
+    for (let i = 0; i < 16; i++) {
+      const angle = (i * Math.PI) / 8;
+      const [x, z] = [p.x + dirX(angle) * r, p.z + dirZ(angle) * r];
+      if (Math.hypot(x - c.x, z - c.z) < safe || !w.field.lineClear(p.x, p.z, x, z, PLAYER.radius)) continue;
+      if (root.clubs.some((q) => q.mode === 'lies' && Math.hypot(x - q.x, z - q.z) < 1.4)) continue;
+      // Not into a corner: the next one comes soon.
+      const price = r + (w.field.distance(x, z) < 1.5 ? 1.5 : 0) + (w.wild.foul(w, x, z) ? 1.5 : 0);
+      if (price >= best) continue;
+      best = price;
+      input.moveX = dirX(angle);
+      input.moveZ = dirZ(angle);
+    }
+  const left = root.state === 'attack' ? 0.05 : root.windup - root.t;
+  input.dash = settled && left < 0.3 && p.dashCooldown <= 0;
+  return best < 1e9;
 }
 
 /** Walks to this point. True when there. */
@@ -92,6 +112,7 @@ export function jungleStep(sees: Sees, w: World, input: PlayerInput, ready: bool
   }
   if (leaveSpears(sees, w, input)) return true;
   const root = rootOf(w);
+  if (root && leaveRoots(sees, w, root, input)) return true;
   if (root && duckArm(sees, w, root, input)) return true;
   if (root && stayDry(w, root, input)) return true;
   // Clear water, when the blood is green.

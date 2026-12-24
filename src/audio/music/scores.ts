@@ -1,6 +1,6 @@
 import { COLOSSUS, LAVA } from './fireScores.ts';
 import { ANCIENT, JUNGLE } from './jungleScores.ts';
-import { DAWN, FOUR_SEALS, TOMB, UNQUIET } from './tombScores.ts';
+import { DAWN, GRAVEDIGGER, RITUAL, TOMB, UNQUIET } from './tombScores.ts';
 import { beat, chords, dice, drip, hold, type Note, note, run, SEALS, type Track, tune } from './writing.ts';
 
 export type TrackName =
@@ -14,6 +14,7 @@ export type TrackName =
   | 'jungle'
   | 'ancient'
   | 'tomb'
+  | 'gravedigger'
   | 'unquiet'
   | 'seals'
   | 'dawn';
@@ -146,7 +147,7 @@ const FOREMAN: Track = {
 const ICE = chords(
   'Do Do Do Do Bo Bo Do Do Go Go Am Am Bo Bo Do Do ' + 'Do Do F F Bo Bo Am Am Go Go Do Do Eb Eb Am Am',
 );
-/** The melody of the four seals, frozen: every note waits until the one before has faded. */
+/** The melody of the seals, frozen: every note waits until the one before has faded. */
 const THAW = tune(
   '-:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 |' +
     'D5:4 | A4:4 | Bb4:2 A4:2 | F4:4 | -:4 | -:4 | -:4 | -:4 |' +
@@ -263,7 +264,8 @@ export const TRACKS: Readonly<Record<TrackName, Track>> = {
   jungle: JUNGLE,
   ancient: ANCIENT,
   tomb: TOMB,
+  gravedigger: GRAVEDIGGER,
   unquiet: UNQUIET,
-  seals: FOUR_SEALS,
+  seals: RITUAL,
   dawn: DAWN,
 };

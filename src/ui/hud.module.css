@@ -313,6 +313,51 @@
 .used {
   filter: brightness(1.35);
 }
+.lantern {
+  width: 2.75rem;
+  height: 4.3rem;
+  margin: 0 0 0.1rem 0.6rem;
+  overflow: visible;
+  transition: opacity 0.6s 1.2s;
+}
+/* A full lantern is nothing to think about. */
+.lantern[data-full="true"] {
+  opacity: 0.72;
+}
+.iron {
+  fill: #6b5a4d;
+  stroke: #17100c;
+  stroke-width: 0.8;
+}
+.ironwork {
+  fill: none;
+  stroke: #8c7866;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.glass {
+  fill: rgb(14 9 18 / 85%);
+}
+.oil {
+  fill: #d98a2b;
+  opacity: 0.9;
+}
+.wickfire {
+  fill: #ffd27a;
+  filter: drop-shadow(0 0 0.4rem #ff9a2e);
+  transform-origin: 14px 31px;
+}
+.lantern[data-low="true"] {
+  animation: gutter 0.5s steps(2, jump-none) infinite alternate;
+}
+.lantern[data-low="true"] .iron {
+  fill: #6a4aa8;
+}
+@keyframes gutter {
+  to {
+    opacity: 0.55;
+  }
+}
 .candle {
   width: 1.75rem;
   height: 2.9rem;

@@ -3,7 +3,7 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
 import { clearings, DEG, type Foot, type Ring, Spread, survey } from '../world/furnish.ts';
-import type { PlacePlan } from '../world/plan.ts';
+import type { CellPlan } from '../world/plan.ts';
 
 /**
  * Furnishes the tomb: cold fires that nobody has lit, coffins and skulls along the walls, people of stone who
@@ -13,7 +13,7 @@ import type { PlacePlan } from '../world/plan.ts';
 export function dress(
   map: GameMap,
   realm: Realm,
-  plans: readonly PlacePlan[],
+  plans: readonly CellPlan[],
   field: RoomField,
 ): { props: PropPlacement[]; lights: RoomLight[] } {
   const props: PropPlacement[] = [];
@@ -52,7 +52,7 @@ export function dress(
   );
 
   for (const plan of plans) {
-    const rng = new Rng(15_800 + plan.depth, 29);
+    const rng = new Rng(15_800 + plan.seed, 29);
     const { style } = plan;
     const { feet, floor, foot } = survey(plan, field, rng);
     const wall = (f: { nx: number; nz: number }): number => Math.atan2(f.nx, f.nz) * DEG;

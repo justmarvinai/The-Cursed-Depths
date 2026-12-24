@@ -105,7 +105,7 @@ export class HeatView {
     const { heat } = world;
     this.time += dt;
     if (heat !== this.shown) this.place(world);
-    this.group.visible = world.map.layer === 3;
+    this.group.visible = world.map.look === 3;
     if (!this.group.visible) return;
     this.updateJets(world);
     this.updateGeysers(world);
