@@ -12,6 +12,8 @@ export const LEVEL = {
   strong: (level: number): number => (level < 2 ? 2 : level < 4 ? 3 : level < 7 ? 4 : 5),
   /** What a group in a cave costs. */
   budget: (level: number): number => 3.4 + 0.75 * level,
+  /** Share of that for the company of a strong one. The strong one itself comes on top. */
+  escort: 0.7,
   /** Groups in one cave, and in a handmade place that visits this level. */
   packs: 2,
   guests: 2,

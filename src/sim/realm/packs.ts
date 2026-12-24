@@ -1,6 +1,7 @@
 import { CHAMPION, CHAMPIONS, type ChampionId } from '../../content/champions.ts';
 import { ELITE, ELITE_MODIFIERS } from '../../content/elites.ts';
 import { ENEMIES } from '../../content/enemies.ts';
+import { LEVEL } from '../../content/levels/numbers.ts';
 import type { PackSpot } from '../../content/map.ts';
 import { HORDE, PACK } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
@@ -63,7 +64,7 @@ export class Pack {
     this.awake = false;
     const crowd = HORDE.crowd(this.depth);
     this.members = planEncounter(rng, {
-      budget: budget * crowd,
+      budget: budget * crowd * (this.spot.guard ? LEVEL.escort : 1),
       kinds,
       elite: elite ?? false,
       crowd,
@@ -85,13 +86,24 @@ export class Pack {
     if (this.spot.guard) this.members.unshift(this.leader(seed));
   }
 
-  /** The strongest of their kinds, bigger than any elite. It is the same one after every rest. */
+  /** One of the stronger ones, bigger than any elite. It is the same one after every rest. */
   private leader(seed: number): Member {
     const rng = new Rng(hash(`${seed}/${this.spot.id}/guard`), 11);
-    const able = this.spot.kinds.filter((k) => !ENEMIES[k].plain && ENEMIES[k].role !== 'support');
-    const kind = [...(able.length > 0 ? able : this.spot.kinds)].sort(
-      (a, b) => ENEMIES[b].cost - ENEMIES[a].cost,
-    )[0];
+    const able = this.spot.kinds.filter(
+      (k) => !ENEMIES[k].plain && ENEMIES[k].role !== 'support' && ENEMIES[k].cost >= ELITE.guard.from,
+    );
+    // The heavier, the likelier. But not always the same golem in front of every door.
+    const kinds = able.length > 0 ? able : this.spot.kinds;
+    let at = rng.range(
+      0,
+      kinds.reduce((sum, k) => sum + ENEMIES[k].cost, 0),
+    );
+    let kind = kinds[0];
+    for (const k of kinds) {
+      kind = k;
+      at -= ENEMIES[k].cost;
+      if (at <= 0) break;
+    }
     const fitting = ELITE_MODIFIERS.filter(
       (m) => !(ENEMIES[kind].flying && m === 'cursedGround') && !(kind === 'powder' && m === 'vampiric'),
     );
@@ -146,6 +158,17 @@ export class Pack {
         }
         m.body = null;
         fell ||= !m.called;
+        continue;
+      }
+      // Lost on the way back: it digs itself in there, and climbs out at home as soon as somebody comes.
+      const { body } = m;
+      if (
+        body.state === 'idle' &&
+        Math.hypot(body.x - x, body.z - z) > radius + PACK.astray &&
+        Math.hypot(body.x - p.x, body.z - p.z) > PACK.unseen
+      ) {
+        world.dismiss((e) => e === body);
+        m.body = null;
         continue;
       }
       left++;
@@ -233,12 +256,13 @@ export class Pack {
   private appear(world: World, m: Member, rises?: { x: number; z: number }): void {
     const { x, z, radius, id } = this.spot;
     const at = rises ?? this.placeAtHome(world, m.champion || m.guard ? 0.3 : 1);
+    const { cost } = ENEMIES[m.kind];
     m.body = world.spawn(m.kind, at.x, at.z, {
       floor: this.depth,
       home: { pack: id, x, z, radius },
       ...(rises && { rises: true }),
       ...(m.elite && { elite: m.elite }),
-      ...(m.guard && { guard: true, ...ELITE.guard }),
+      ...(m.guard && { guard: true, size: ELITE.guard.size(cost), health: ELITE.guard.health(cost) }),
       ...(m.champion && { champion: m.champion }),
     });
   }

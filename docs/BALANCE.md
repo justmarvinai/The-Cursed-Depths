@@ -4,51 +4,70 @@ Start values and formulas. All of them live in `src/content`, never scattered th
 
 ## Difficulty
 
-The GDD gives a factor `f` for each of ten floors and asks for a rising base per layer. In the open world, a place has a depth from 1 to 10 instead of a floor: the entrance is 1, the last place before the boss is 9, the boss himself is 10. All places with their depth are in [CONTENT.md](CONTENT.md).
+The GDD gives a factor `f` for each of ten floors and asks for a rising base per layer. Since 0.10 this is exactly what the game has: each layer has ten levels, and level n uses the factor of floor n. The tenth is the boss.
 
-| Floor |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |
+| Level |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |
 | ----- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
 | `f`   | 1.0 | 1.2 | 1.4 | 1.6 | 1.8 | 2.0 | 2.2 | 2.4 | 2.7 | 3.2 |
 
-**Problem:** using `f` directly on health and damage would make floor 10 enemies more than three times as strong as floor 1 enemies, then drop back at the next layer. **Solution:** `f` mainly controls _how many and which_ enemies appear. At first health and damage rose only gently. Since 0.6 they rise clearly, because players with a few good pieces walked through everything **[feedback after 0.5]**. Every layer begins a little below the end of the one before, so the first steps in a new world feel lighter, and rises beyond it.
+**Problem:** using `f` directly on health and damage would make level 10 enemies more than three times as strong as level 1 enemies, then drop back at the next layer. **Solution:** `f` mainly controls _how many and which_ enemies appear, and each layer has its own base and rise. Every layer begins a little below the end of the one before, so the first steps in a new world feel lighter, and rises beyond it.
 
 ```
-health(layer, floor)  = base * (1 + rise * (f - 1))       STRENGTH in content/balance.ts
-damage(layer, floor)  = base * (1 + rise * (f - 1))
-budget                = written at each pack, 3 at the entrance to 15 in the Crystal Vein,
-                        times 1.4 + 0.07 * depth in the open, 1.15 + 0.035 * depth in special fights
-
+health(layer, level)  = base * (1 + rise * (f - 1))       STRENGTH in content/balance.ts
+damage(layer, level)  = base * (1 + rise * (f - 1))
+budget of a group     = 3.4 + 0.75 * level                LEVEL in content/levels/numbers.ts
+                        times 1.4 + 0.07 * level in the open, 1.15 + 0.035 * level in special fights
+                        times 0.7 around a strong one
 ```
 
-| Layer | Health: base, rise | from depth 1 to 10 | Damage: base, rise | from depth 1 to 10 |
+| Layer | Health: base, rise | from level 1 to 10 | Damage: base, rise | from level 1 to 10 |
 | ----: | ------------------ | ------------------ | ------------------ | ------------------ |
 |     1 | 1.00, 1.25         | 1.00 to 3.75       | 1.15, 1.60         | 1.15 to 5.20       |
-|     2 | 2.70, 0.92         | 2.70 to 8.16       | 3.70, 0.46         | 3.70 to 7.44       |
-|     3 | 7.40, 0.42         | 7.40 to 14.24      | 6.10, 0.22         | 6.10 to 9.05       |
-|     4 | 13.60, 0.30        | 13.60 to 22.58     | 8.60, 0.17         | 8.60 to 11.82      |
-|     5 | 23.50, 0.27        | 23.50 to 37.46     | 12.60, 0.17        | 12.60 to 17.31     |
+|     2 | 3.30, 0.67         | 3.30 to 8.16       | 4.50, 0.30         | 4.50 to 7.47       |
+|     3 | 8.20, 0.34         | 8.20 to 14.33      | 6.90, 0.142        | 6.90 to 9.06       |
+|     4 | 14.50, 0.255       | 14.50 to 22.63     | 9.30, 0.124        | 9.30 to 11.84      |
+|     5 | 24.50, 0.24        | 24.50 to 37.44     | 13.20, 0.142       | 13.20 to 17.32     |
+|     6 | 37.50, 0.25        | boss only          | 17.30, 0.15        | boss only          |
 
-All numbers were measured with heroes who really walked through everything before.
+The ends are the same as in 0.9, so the bosses did not change. The beginnings are higher, because a hero now walks through ten levels before each boss and arrives stronger.
 
-Packs with an elite spend the budget on one elite (normal cost times 3) plus an escort. In a special fight at most 11 enemies are active at once, the rest arrives in later waves.
+Groups with an elite spend the budget on one elite (normal cost times 3) plus an escort. In a special fight at most 11 enemies are active at once, the rest arrives in later waves.
+
+## Levels
+
+| Thing                    | Value                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Caves                    | 5 in levels 1 and 2, then 6. The handmade places are among them                                          |
+| Strong ones per level    | 2 in level 1, 3 in levels 2 and 3, 4 in levels 4 to 6, 5 from level 7 on. Champions count                |
+| A strong one             | An elite with 1.45 to 2.8 times the health of an elite and 1.12 to 1.32 times its size. Light kinds gain more |
+| Their kind               | By chance, the heavier the likelier, but never a rat, a frostling or somebody who only helps others      |
+| Groups                   | 2 in each cave, 2 in a handmade place that visits the level                                              |
+| Trader                   | At the beginning of every second level                                                                   |
+| Time (automatic players) | 2 to 4 minutes for level 1 of a layer, 6 to 12 for level 9, about 50 for a layer without its boss        |
+
+A traveller knows every way and never looks around, so a person needs clearly longer.
 
 ## Player power
 
 ```
-item base value = base * (1 + 0.075 * (itemLevel - 1))      itemLevel = depth, 1 to 50
+item base value = base * (1 + 0.075 * (itemLevel - 1))      itemLevel = depth, 10 * (layer - 1) + level
 XP to next level = round(30 * charLevel ^ 1.28)
-XP per kill      = 3 * cost * layerXP * (1 + 0.05 * (depth - 1)), elites 3 times   layerXP = [1, 1.5, 2.1, 2.8, 3.6]
-XP for finding   = new place 12, keepsake 15, secret chamber 15, seal 60
+XP per kill      = 0.9 * cost * layerXP * (1 + 0.05 * (depth - 1))      layerXP = [1, 1.8, 2.2, 2.7, 3.2, 3.6]
+                   elites 3 times, champions 14 times
+XP for finding   = new place 12, keepsake 15, secret chamber 15, seal 60, boss 450
 armour reduction = armour / (armour + 60 + 14 * depth)
 total reduction  = capped at 60 %
 critical hit     = 160 % damage
 affix value      = from + (to - from) * ((itemLevel - 1) / 49) ^ 0.6, +-15 %, times 1.08 / 1.18 / 1.25 from Rare on
-price            = 22 / 48 / 115 / 270 / 560 by rarity, +7 % per item level. Selling 25 %, breaking down 10 %
+price            = 22 / 48 / 115 / 270 / 560 by rarity, +12 % per item level. Selling 25 %, breaking down 10 %
+step at a fire   = 40 * step ^ 1.25, five steps in each layer: 40 gold for the first, 300 for the fifth, 2240 for number 25
 ```
 
-## Check of the curve
+Enemies give less than half of the experience of 0.9, because there are about four times as many of them.
 
-The first version of this chapter was a calculation for all five layers. It is gone, because the real numbers come from travellers who play the game code (see "The Old Mine" below). In layer 1, health rises from 1 to 3.75 times and damage from 1.15 to 5.2 times between depth 1 and depth 10. The hero grows on the way as well, through levels, equipment and the upgrades at the camps.
+| At the end of layer        |    1 |    2 |    3 |    4 |    5 |
+| -------------------------- | ---: | ---: | ---: | ---: | ---: |
+| Level of the hero, planned |   11 |   18 | 23.5 | 28.5 |   33 |
 
 ## Targets
 

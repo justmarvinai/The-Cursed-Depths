@@ -121,7 +121,9 @@ export class Traveller {
     for (const a of realm.ambushes) if (a.phase !== 'won') add('fight', a.spot.id, a.spot.x, a.spot.z);
     for (const p of realm.packs) {
       if (!p.strong) continue;
-      const at = p.members.find((m) => m.guard || m.champion)?.body ?? p.spot;
+      // Some of them bathe in lava. They come out as soon as somebody stands at their home.
+      const body = p.members.find((m) => m.guard || m.champion)?.body;
+      const at = body && this.room(body.x, body.z) > NARROW ? body : p.spot;
       add('strong', p.spot.id, at.x, at.z);
     }
     for (const { spot, record, seal } of realm.bosses) {
@@ -368,7 +370,8 @@ export class Traveller {
     for (let k = 0; k < 14; k++) {
       const [x, z] = [(at % cols) * CELL, Math.floor(at / cols) * CELL];
       const now = wet(x, z);
-      if (now && !streams && k > 2) return false;
+      // Too far away for a dash. But who stands still in front of it may be right on a shore that is hard to walk.
+      if (now && !streams && k > (this.stuck > 1 ? 5 : 2)) return false;
       streams ||= now;
       if (streams && !now) {
         const d = Math.hypot(x - p.x, z - p.z) || 1;

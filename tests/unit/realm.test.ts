@@ -240,6 +240,28 @@ describe('enemies of the open world', () => {
     expect(bat.engaged).toBe(true);
   });
 
+  it('a leader who has lost the way home climbs out there again', () => {
+    const w = open();
+    w.cheats.godMode = true;
+    const spot = data.packs[0];
+    goTo(w, spot.x - spot.radius - 13, spot.z);
+    run(w, 0.3);
+    const pack = w.realm?.packs[0];
+    const m = pack?.members.find((o) => o.body);
+    if (!pack || !m?.body) throw new Error('nobody there');
+    for (const o of pack.members) if (o !== m) Object.assign(o, { alive: false });
+    w.dismiss((e) => e.home?.pack === spot.id && e !== m.body);
+    for (const o of pack.members) if (o !== m) o.body = null;
+    m.body.x = w.player.x + 60;
+    run(w, 0.1);
+    expect(m.body).toBeNull();
+    expect(m.alive).toBe(true);
+    goTo(w, spot.x, spot.z);
+    run(w, 5);
+    const back = w.enemies.find((e) => e.home?.pack === spot.id);
+    expect(back && Math.hypot(back.x - spot.x, back.z - spot.z)).toBeLessThan(12);
+  });
+
   it('cannot see through rock', () => {
     const w = open();
     for (let i = 0; i < 60 * 6; i++) press(w, {});
