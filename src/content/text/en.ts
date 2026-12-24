@@ -80,6 +80,16 @@ export const TEXT = {
     'green-mire': 'The Green Mire',
     'thorn-court': 'The Court of Thorns',
     heartwood: 'The Heartwood',
+    'broken-door': 'The Broken Door',
+    'hall-of-names': 'Hall of Names',
+    'first-watch': 'The First Watch',
+    'candle-gallery': 'The Candle Gallery',
+    'hanging-shift': 'The Hanging Shift',
+    ossuary: 'The Ossuary',
+    'house-of-echoes': 'House of Echoes',
+    'bottomless-nave': 'The Bottomless Nave',
+    'nine-graves': 'The Nine Graves',
+    'burial-chamber': 'The Burial Chamber',
   } as Readonly<Record<string, string>>,
   /** By number, from top to bottom. */
   layers: [
@@ -88,12 +98,14 @@ export const TEXT = {
     'The Frost Caverns',
     'The Lava Chambers',
     'The Enchanted Jungle',
+    'The Origin of the Curse',
   ] as readonly string[],
   /** What somebody reads on the way down, by the number of the layer they come to. */
   descent: {
     2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
     3: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
     4: 'The last steps are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
+    5: 'The roots stop where the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is humming.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
   camps: {
@@ -123,6 +135,13 @@ export const TEXT = {
     'camp-mire': 'The Dry Bank',
     'camp-thorns': 'The Gardener’s Corner',
     'camp-heart': 'Last Clearing',
+    'camp-door': 'Nine Cold Lamps',
+    'camp-names': 'The Reading Room',
+    'camp-candles': 'The Lamplighter’s Store',
+    'camp-shift': 'Above the Hole',
+    'camp-echoes': 'The Quiet Room',
+    'camp-nave': 'The Vestry',
+    'camp-last': 'The Last Fire',
   } as Readonly<Record<string, string>>,
   /** One line about each of those who never came home. Nine in every layer. */
   keepsakes: {
@@ -270,6 +289,42 @@ export const TEXT = {
       name: 'Garden Shears',
       note: '“I cut it back every day, so that it stays inside. If you read this, somebody has to go on cutting.”',
     },
+    'keep-matches': {
+      name: 'Box of Matches',
+      note: '“Nine matches, one for each of us, to see what we had found. We should have looked at the first one longer.”',
+    },
+    'keep-chalk': {
+      name: 'Piece of Chalk',
+      note: '“All our names were on the wall when we came in. Mine as well. The chalk was still wet.”',
+    },
+    'keep-helmet': {
+      name: 'Dented Helmet',
+      note: '“The statues have no faces. On the second night, one of them had mine.”',
+    },
+    'keep-wick': {
+      name: 'Roll of Wick',
+      note: '“I light them, and behind me something puts them out again. It is not angry. It is thorough.”',
+    },
+    'keep-bell': {
+      name: 'Shift Bell',
+      note: '“The bell rang, and we let go of our tools. The tools did not let go.”',
+    },
+    'keep-tally': {
+      name: 'Tally Stick',
+      note: '“I count the skulls to stay awake. Yesterday there were nine too few. Today there are eight too few.”',
+    },
+    'keep-tune': {
+      name: 'Scrap of Music',
+      note: '“It hums the song that I hum for Lene. It hums it backwards. I must not finish it. I must not.”',
+    },
+    'keep-plumb': {
+      name: 'Plumb Line',
+      note: '“Four hundred fathoms, and no floor. Then something took hold of the other end and pulled twice. Politely.”',
+    },
+    'keep-can': {
+      name: 'Water Can',
+      note: '“Mats still brings us water. We do not tell him that we are not thirsty any more.”',
+    },
   } as Readonly<Record<string, { name: string; note: string }>>,
   keepsakeGain: (health: number, found: number, all: number): string =>
     `+${health} health · keepsake ${found} of ${all}`,
@@ -351,6 +406,19 @@ export const TEXT = {
       pillar: 'The heart is closed. Cut the three nodes that feed it.',
       won: 'The leaves fall',
       wonSub: 'All of the jungle holds its breath, and far below something opens an eye',
+    },
+    unquietOne: {
+      name: 'The Unquiet One',
+      phase: ['Echoes', 'Lights Out'],
+      line: [
+        '“Sunday, I said. I come up on Sunday.”',
+        '“He was tired. They are all so tired. Come back, all of you. Once more.”',
+        '“He lit every one of these for me. I never asked him to.”',
+      ],
+      open: 'It has lost its hold. Strike now!',
+      pillar: 'An echo has broken. It cannot hold all of them together.',
+      won: 'Quiet',
+      wonSub: 'For the first time in four hundred winters',
     },
   } as Readonly<
     Record<
@@ -532,6 +600,8 @@ export const TEXT = {
     graveSinger: 'Grave Singer',
     ancientRoot: 'The Ancient Root',
     rootNode: 'Root of the Ancient',
+    unquietOne: 'The Unquiet One',
+    bossEcho: 'An Echo',
   } satisfies Record<EnemyKind, string>,
   elite: {
     enraged: 'Enraged',

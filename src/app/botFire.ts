@@ -19,7 +19,8 @@ const safe = (w: World, x: number, z: number): boolean =>
   w.field.distance(x, z) > 0.3 &&
   !w.heat.molten(w, x, z) &&
   !w.heat.tide.marked(x, z) &&
-  !w.wild.foul(w, x, z);
+  !w.wild.foul(w, x, z) &&
+  w.field.chasmDistance(x, z) < -0.2;
 
 export function fireDangers(sees: Sees, w: World, out: Danger[]): void {
   const { heat } = w;
@@ -189,7 +190,7 @@ export const wantsHeavy = (e: unknown): boolean =>
 
 /** The last word on every step: nobody walks into lava or poison on purpose. */
 export function keepDry(w: World, input: PlayerInput): void {
-  if (!w.field.lava && !w.field.bog && !w.wild.mire) return;
+  if (!w.field.lava && !w.field.bog && !w.wild.mire && !w.field.chasm) return;
   const p = w.player;
   if (!safe(w, p.x, p.z) && !input.dash) {
     // Out of it, the shortest way.

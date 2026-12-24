@@ -5,6 +5,7 @@ import type { Element } from '../../content/hazards.ts';
 import type { Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
+import type { EchoJob } from '../../content/unquietOne.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import type { SpearShape } from '../combat/spears.ts';
 
@@ -354,8 +355,8 @@ export type SimEvent =
   /** Somebody with roots goes down to come up somewhere else. */
   | { type: 'burrow'; enemy: number; kind: EnemyKind; x: number; z: number }
   /** The ground breaks open, and then roots come out of it. */
-  | { type: 'spears'; spears: number; shape: SpearShape; duration: number }
-  | { type: 'spearsUp'; spears: number; shape: SpearShape; x: number; z: number }
+  | { type: 'spears'; spears: number; shape: SpearShape; duration: number; dark: boolean }
+  | { type: 'spearsUp'; spears: number; shape: SpearShape; x: number; z: number; dark: boolean }
   /** A wall of roots grows, loses a piece, or falls apart. */
   | {
       type: 'fence';
@@ -460,6 +461,30 @@ export type SimEvent =
   | { type: 'shockEnd'; shock: number; x: number; z: number; big: boolean }
   | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
   | { type: 'pillarWorn'; pillar: number; x: number; z: number }
+  /** The spirit leaves the body it has borrowed. */
+  | { type: 'husk'; x: number; z: number; facing: number }
+  /** Somebody who has already lost comes back for one blow: about to strike, and standing there afterwards. */
+  | {
+      type: 'echo';
+      echo: number;
+      job: EchoJob;
+      x: number;
+      z: number;
+      phase: 'aim' | 'land';
+      duration: number;
+    }
+  | { type: 'echoGone'; x: number; z: number; job: EchoJob; left: number }
+  /** The seals around the tomb: it begins, somebody touches a place, a blow has undone it, a seal is set. */
+  | {
+      type: 'ritual';
+      x: number;
+      z: number;
+      phase: 'begin' | 'touch' | 'broken' | 'set';
+      seat: number;
+      left: number;
+    }
+  /** The curse is over. */
+  | { type: 'peace' }
   | { type: 'graveSeal'; boss: string; x: number; z: number }
   // The open world
   | { type: 'notice'; enemy: number; kind: EnemyKind; x: number; z: number; first: boolean }

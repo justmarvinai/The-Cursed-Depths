@@ -231,8 +231,8 @@ export class RealmEffects {
           this.fx.motes(k.spot.x, 0.4, k.spot.z, 2, 0.3, 0.6, PALE, 1.6, 0.035);
       for (const c of coins)
         if (near(c.x, c.z) && Math.random() < 0.6) this.glint(c.x + r(-0.1, 0.1), 0.14, c.z);
-      const [ex, ez] = realm.data.exit;
-      if (near(ex, ez)) this.fx.motes(ex, 0.1, ez, 5, 1.2, 1.1, CURSE, 1.8, 0.05);
+      const { exit } = realm.data;
+      if (exit && near(exit[0], exit[1])) this.fx.motes(exit[0], 0.1, exit[1], 5, 1.2, 1.1, CURSE, 1.8, 0.05);
     }
   }
 

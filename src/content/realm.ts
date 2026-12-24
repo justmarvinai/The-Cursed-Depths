@@ -21,7 +21,7 @@ export const PACK = {
 } as const;
 
 /** How many layers can be played so far. */
-export const LAYERS = 4;
+export const LAYERS = 5;
 
 /** How crowded the depths are. */
 export const HORDE = {
@@ -79,11 +79,12 @@ const PRICES = [
   ...[420, 560, 720, 900, 1100],
   ...[1300, 1550, 1800, 2100, 2400],
   ...[2800, 3200, 3600, 4100, 4600],
+  ...[5200, 5800, 6500, 7300, 8200],
 ] as const;
 /** What gold buys at a camp: prices of the steps, and what each step gives. Every layer adds five. */
 export const UPGRADES = {
-  blade: { price: PRICES, step: [0.06, 0.06, 0.06, 0.06] },
-  armour: { price: PRICES, step: [0.05, 0.025, 0.02, 0.015] },
+  blade: { price: PRICES, step: [0.06, 0.06, 0.06, 0.06, 0.06] },
+  armour: { price: PRICES, step: [0.05, 0.025, 0.02, 0.015, 0.012] },
 } as const;
 export type Upgrade = keyof typeof UPGRADES;
 export const STEPS = 5;

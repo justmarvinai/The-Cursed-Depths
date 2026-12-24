@@ -50,12 +50,19 @@ const ANCIENT: readonly Cue[] = [
   { track: 'ancient', levels: { first: 0.95, second: 1 }, fade: 1 },
   { track: 'ancient', levels: { first: 1, second: 0.95, third: 1.2 }, fade: 1 },
 ];
+/** The last layer belongs to the seals. */
+const UNQUIET: readonly Cue[] = [
+  { track: 'title', levels: { bed: 0.9 }, fade: 1 },
+  { track: 'title', levels: { bed: 0.7, melody: 1 }, fade: 1 },
+  { track: 'title', levels: { choir: 1.1 }, fade: 1.6 },
+];
 /** What plays in each phase of a boss. */
 export const BOSS: Readonly<Record<BossKind, readonly Cue[]>> = {
   foreman: FOREMAN,
   frostWarden: WARDEN,
   flameColossus: COLOSSUS,
   ancientRoot: ANCIENT,
+  unquietOne: UNQUIET,
 };
 const SILENCE: Cue = { track: null, levels: {}, fade: 1.4 };
 

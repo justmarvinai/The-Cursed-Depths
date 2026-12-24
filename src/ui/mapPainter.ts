@@ -260,7 +260,7 @@ export class MapPainter {
     for (const p of realm.packs) if (p.champion) put('champion', p.spot.x, p.spot.z);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
-    put('exit', this.data.exit[0], this.data.exit[1]);
+    if (this.data.exit) put('exit', this.data.exit[0], this.data.exit[1]);
     for (const c of realm.camps) put(c.done ? 'camp' : 'coldCamp', c.spot.x, c.spot.z);
     return out;
   }

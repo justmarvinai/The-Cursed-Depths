@@ -203,7 +203,67 @@ export const JUNGLE_ROUTE = [
   'gate-grave-4',
   'exit',
 ] as const;
-export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE, LAVA_ROUTE, JUNGLE_ROUTE];
+/** The way through the tomb. Chests on islands in the void are left out: a traveller never jumps. */
+export const ORIGIN_ROUTE = [
+  'crack-door',
+  'chest-door-secret',
+  'camp-door',
+  'keep-matches',
+  'chest-door-chapel',
+  'chest-names-west',
+  'camp-names',
+  'chest-names-nook',
+  'keep-chalk',
+  'camp-names',
+  'seal-watch',
+  'chest-watch-seal',
+  'keep-helmet',
+  'chest-watch-nook',
+  'camp-candles',
+  'keep-wick',
+  'chest-gallery-nook',
+  'crack-gallery',
+  'chest-gallery-secret',
+  'gate-gallery',
+  'camp-candles',
+  'camp-shift',
+  'keep-bell',
+  'chest-shift-north',
+  'camp-shift',
+  'seal-bones',
+  'chest-bones-seal',
+  'chest-bones-nook',
+  'keep-tally',
+  'gate-bones',
+  'crack-bones',
+  'chest-bones-secret',
+  'camp-echoes',
+  'chest-echoes-mine',
+  'chest-echoes-green',
+  'keep-tune',
+  'camp-echoes',
+  'camp-nave',
+  'chest-nave-apse',
+  'keep-plumb',
+  'crack-nave',
+  'chest-nave-secret',
+  'camp-nave',
+  'seal-graves',
+  'chest-graves-seal',
+  'chest-graves-nook',
+  'keep-can',
+  'camp-nave',
+  'gate-chamber',
+  'camp-last',
+  'boss-unquietOne',
+] as const;
+export const ROUTES: readonly (readonly string[])[] = [
+  ROUTE,
+  FROST_ROUTE,
+  LAVA_ROUTE,
+  JUNGLE_ROUTE,
+  ORIGIN_ROUTE,
+];
 
 /** The same hero, one layer deeper. */
 export function deeper(world: World): World {
@@ -253,7 +313,8 @@ export class Traveller {
   private spot(id: string): { x: number; z: number } {
     const { realm } = this.world;
     if (!realm) throw new Error('no realm');
-    if (id === 'exit') return { x: realm.data.exit[0], z: realm.data.exit[1] + 2.6 };
+    const { exit } = realm.data;
+    if (id === 'exit' && exit) return { x: exit[0], z: exit[1] + 2.6 };
     const boss = realm.bosses.find(
       (b) => id.endsWith(b.spot.id) && !id.startsWith('gate') && !id.startsWith('camp'),
     );
@@ -265,7 +326,9 @@ export class Traveller {
     if (gate)
       return gate.lever
         ? { x: gate.lever[0], z: gate.lever[1] }
-        : { x: gate.x, z: gate.z + (id === 'gate-heart' ? -1.6 : 1.6) };
+        : gate.turn === 90
+          ? { x: gate.x + 1.6, z: gate.z }
+          : { x: gate.x, z: gate.z + (id === 'gate-heart' ? -1.6 : 1.6) };
     const all = [...realm.camps, ...realm.chests, ...realm.keepsakes, ...realm.cracks, ...realm.ambushes];
     const found = all.find((t) => t.spot.id === id)?.spot;
     if (!found) throw new Error(`unknown goal ${id}`);
@@ -296,9 +359,12 @@ export class Traveller {
   /** Does something here wait for feet? */
   private bites(x: number, z: number): boolean {
     const { vines, snappers, puffs } = this.world.wild;
+    const { rifts, wells } = this.world.gloom;
     const close = (list: readonly { x: number; z: number }[], r: number): boolean =>
       list.some((t) => Math.abs(t.x - x) < r && Math.hypot(t.x - x, t.z - z) < r);
-    return close(vines, 1.3) || close(snappers, 1.5) || close(puffs, 1.9);
+    return (
+      close(vines, 1.3) || close(snappers, 1.5) || close(puffs, 1.9) || close(rifts, 2) || close(wells, 2.6)
+    );
   }
 
   /** How far every square is from the goal. */

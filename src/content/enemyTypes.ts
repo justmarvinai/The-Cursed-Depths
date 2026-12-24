@@ -8,9 +8,17 @@ export type LavaKind = 'magmaTick' | 'salamander' | 'fireDemon' | 'ashHound' | '
 export type JungleKind =
   'thornling' | 'rootwalker' | 'spittingBloom' | 'bladeMantis' | 'hornedBeetle' | 'sporeMother';
 export type TombKind = 'graveHand' | 'delver' | 'shade' | 'shardCaster' | 'tombGuardian' | 'graveSinger';
-export type BossKind = 'foreman' | 'frostWarden' | 'flameColossus' | 'ancientRoot';
+export type BossKind = 'foreman' | 'frostWarden' | 'flameColossus' | 'ancientRoot' | 'unquietOne';
 export type EnemyKind =
-  MineKind | FrostKind | LavaKind | JungleKind | TombKind | BossKind | 'colossusHand' | 'rootNode';
+  | MineKind
+  | FrostKind
+  | LavaKind
+  | JungleKind
+  | TombKind
+  | BossKind
+  | 'colossusHand'
+  | 'rootNode'
+  | 'bossEcho';
 export type EnemyRole = 'swarm' | 'melee' | 'assassin' | 'ranged' | 'defender' | 'support' | 'boss';
 
 export interface EnemyAttack {
@@ -93,7 +101,12 @@ export interface EnemyAttack {
     /** Fires crystals, one after the other. */
     | 'shards'
     /** Two friends share every wound from now on. */
-    | 'bond';
+    | 'bond'
+    /** Calls back somebody who has already lost, makes the ground pull, sets free what looks for a body, tears the floor. */
+    | 'echo'
+    | 'bend'
+    | 'wisps'
+    | 'tear';
   windup: number;
   active: number;
   recovery: number;

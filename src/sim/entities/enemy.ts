@@ -263,6 +263,11 @@ export class Enemy {
     return this.state === 'attack' && this.attack?.kind === 'stalk';
   }
 
+  /** Nobody can bump into it. */
+  get bodiless(): boolean {
+    return this.sunken;
+  }
+
   /** Crystals that still circle around it. They grow back while it rests. */
   get shards(): number {
     if (this.attack?.kind !== 'shards') return SHARDS.count;
@@ -487,6 +492,8 @@ export class Enemy {
   }
 
   private knock(angle: number, speed: number): void {
+    // No blow in the world moves something with roots.
+    if (this.def.rooted) return;
     this.knockX = dirX(angle) * speed;
     this.knockZ = dirZ(angle) * speed;
     this.slammed = false;

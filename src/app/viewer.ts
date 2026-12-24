@@ -23,6 +23,7 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   await library.need(2);
   await library.need(3);
   await library.need(4);
+  await library.need(5);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1a1719);
@@ -128,6 +129,7 @@ export async function startRoomViewer(params: URLSearchParams): Promise<void> {
   await library.need(2);
   await library.need(3);
   await library.need(4);
+  await library.need(5);
   const quality = QUALITY[(params.get('quality') ?? 'high') as keyof typeof QUALITY];
   const stage = new Stage(document.getElementById('game') as HTMLCanvasElement, library, quality);
   const room = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;

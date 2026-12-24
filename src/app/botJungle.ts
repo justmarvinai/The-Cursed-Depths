@@ -47,7 +47,7 @@ export function jungleDangers(sees: Sees, w: World, out: Danger[]): void {
 }
 
 /** Walks to this point. True when there. */
-function go(w: World, input: PlayerInput, x: number, z: number, near = 0.25): boolean {
+export function go(w: World, input: PlayerInput, x: number, z: number, near = 0.25): boolean {
   const p = w.player;
   const d = Math.hypot(x - p.x, z - p.z);
   if (d < near) return true;
@@ -57,7 +57,7 @@ function go(w: World, input: PlayerInput, x: number, z: number, near = 0.25): bo
 }
 
 /** The shortest way out of all spears that are about to come. */
-function leaveSpears(sees: Sees, w: World, input: PlayerInput): boolean {
+export function leaveSpears(sees: Sees, w: World, input: PlayerInput): boolean {
   const p = w.player;
   const list = w.spears.list.filter((s) => sees(`jl${s.id}`));
   const hit = list.filter((s) => inSpears(s.shape, p.x, p.z, PLAYER.radius * 0.5));
@@ -68,7 +68,8 @@ function leaveSpears(sees: Sees, w: World, input: PlayerInput): boolean {
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI) / 8;
       const [x, z] = [p.x + dirX(a) * r, p.z + dirZ(a) * r];
-      if (w.field.distance(x, z) < 0.35 || w.wild.foul(w, x, z)) continue;
+      if (w.field.distance(x, z) < 0.35 || w.wild.foul(w, x, z) || w.field.chasmDistance(x, z) > -0.2)
+        continue;
       if (hit.some((s) => inSpears(s.shape, x, z, PLAYER.radius * 0.6))) continue;
       const price = r + (list.some((s) => inSpears(s.shape, x, z, 0.2)) ? 0.4 : 0);
       if (price >= best) continue;
@@ -161,7 +162,9 @@ function cutThrough(w: World, root: AncientRoot, input: PlayerInput, ready: bool
   if (best === 99) return false;
   const wall = root.fences.find((f) => {
     const off = angleDelta(mine, (f.turn * Math.PI) / 180);
-    return f.half > 0 && f.id % 2 === 1 && Math.sign(off) === Math.sign(to) && Math.abs(off) < Math.abs(to);
+    if (f.half <= 0 || f.id % 2 !== 1) return false;
+    // Somebody who leans against a wall is not past it yet.
+    return Math.abs(off) < 0.2 || (Math.sign(off) === Math.sign(to) && Math.abs(off) < Math.abs(to));
   });
   if (wall?.state !== 'up') return false;
   // In front of its outer half, on this side.

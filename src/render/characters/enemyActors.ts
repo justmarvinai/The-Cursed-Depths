@@ -63,6 +63,8 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   tombGuardian: { middle: 1.6, top: 2.75, size: 1.5 },
   graveSinger: { middle: 1.4, top: 2.3, size: 1 },
   ancientRoot: { middle: 2.2, top: 4.6, size: 3.2 },
+  unquietOne: { middle: 1.05, top: 2.1, size: 1.2 },
+  bossEcho: { middle: 1.4, top: 2.9, size: 1.9 },
   rootNode: { middle: 0.8, top: 1.4, size: 1.2 },
 };
 

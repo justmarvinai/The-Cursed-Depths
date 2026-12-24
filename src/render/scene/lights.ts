@@ -13,6 +13,7 @@ const ICE = new THREE.Color(0.3, 0.68, 1);
 const LAVA = new THREE.Color(1, 0.3, 0.06);
 const GLOW = new THREE.Color(0.2, 1, 0.74);
 const BLOOM = new THREE.Color(1, 0.24, 0.6);
+const SOUL = new THREE.Color(0.46, 0.42, 1);
 
 export type LightKind = RoomLight['kind'];
 
@@ -65,6 +66,7 @@ const POWER: Record<LightKind, { alone: number; far: number; withSpot: number; n
   lava: { alone: 26, far: 16, withSpot: 12, near: 8 },
   glow: { alone: 24, far: 13, withSpot: 12, near: 7.5 },
   bloom: { alone: 18, far: 9.5, withSpot: 9, near: 6.5 },
+  soul: { alone: 22, far: 12, withSpot: 11, near: 7.5 },
 };
 
 const COLOR: Record<LightKind, THREE.Color> = {
@@ -75,6 +77,7 @@ const COLOR: Record<LightKind, THREE.Color> = {
   lava: LAVA,
   glow: GLOW,
   bloom: BLOOM,
+  soul: SOUL,
 };
 /** How far it shines into dust and mist. */
 const REACH: Record<LightKind, number> = {
@@ -85,6 +88,7 @@ const REACH: Record<LightKind, number> = {
   lava: 6,
   glow: 6,
   bloom: 5,
+  soul: 6,
 };
 
 const FADE_TIME = 0.45;

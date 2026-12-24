@@ -12,7 +12,8 @@ export interface LayerPlan {
   bounds: GameMap['bounds'];
   plans: readonly PlacePlan[];
   start: Spot;
-  exit: Spot;
+  /** The way further down. The last layer has none. */
+  exit: Spot | null;
   dress: (
     map: GameMap,
     realm: Realm,
@@ -187,6 +188,7 @@ function compose({ id, layer, bounds, plans, start, exit }: LayerPlan): { map: G
         ...(b.lake && {
           lake: [b.lake[0] + p.x, b.lake[1] + p.z, b.lake[2] + p.x, b.lake[3] + p.z] as const,
         }),
+        ...(b.seats && { seats: spots(b.seats, p.x, p.z) }),
         ...(b.trophy && { trophy: [b.trophy[0] + p.x, b.trophy[1] + p.z] as const }),
       })),
     ),
@@ -235,7 +237,7 @@ function fixtures(realm: Realm, field: RoomField): PropPlacement[] {
   for (const { lever } of realm.gates)
     if (lever) out.push({ kind: 'leverBase', x: lever[0], z: lever[1], turn: lever[2] });
   for (const a of realm.ambushes) if (a.seal) out.push({ kind: 'sealStone', x: a.x, z: a.z });
-  out.push({ kind: 'deepShaft', x: realm.exit[0], z: realm.exit[1] });
+  if (realm.exit) out.push({ kind: 'deepShaft', x: realm.exit[0], z: realm.exit[1] });
   return out;
 }
 

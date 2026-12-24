@@ -198,7 +198,7 @@ const tour = (page: Page, layer: number) =>
     await press(boss.seal.x, boss.seal.z + 1);
     const gate = realm.gates.find((g) => g.spot.id.startsWith('gate-grave'));
     if (gate) await press(gate.spot.x, gate.spot.z + 1.6);
-    const [ex, ez] = realm.data.exit;
+    const [ex, ez] = realm.data.exit ?? [0, 0];
     await cd.go(ex, ez + 1.5);
     const squares = cd.game.view.stage.world?.covers(ex, ez + 1.5);
     cd.use();

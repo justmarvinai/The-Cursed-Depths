@@ -109,7 +109,7 @@ describe('the enchanted jungle', () => {
     for (const t of data.traders) expect(can([t.x, t.z], 2), t.id).toBe(true);
     for (const g of data.gates)
       if (g.lever) expect(can([g.lever[0], g.lever[1]], LEVER.reach - 0.3), g.id).toBe(true);
-    expect(can(data.exit, 2)).toBe(false);
+    expect(can(data.exit as Spot, 2)).toBe(false);
     // Only a dash or a heavy blow leads to these.
     const hidden = data.chests.filter((c) => !can([c.x, c.z], 1.4)).map((c) => c.id);
     expect(hidden.sort()).toEqual(
@@ -142,7 +142,7 @@ describe('the enchanted jungle', () => {
     for (const c of data.chests) expect(all([c.x, c.z], 1.4), c.id).toBe(true);
     for (const k of data.keepsakes) expect(all([k.x, k.z], KEEPSAKE.reach - 0.3), k.id).toBe(true);
     for (const c of data.camps) expect(all([c.x, c.z], CAMP.reach - 0.4), c.id).toBe(true);
-    expect(reach(map.start)(data.exit, EXIT_REACH)).toBe(true);
+    expect(reach(map.start)(data.exit as Spot, EXIT_REACH)).toBe(true);
   });
 
   it('locks its arenas completely, also for those who wade', () => {
@@ -164,7 +164,7 @@ describe('the enchanted jungle', () => {
     field.setClosed('gate-heart', false);
     const [root] = data.bosses;
     expect(reach([root.x, root.z + 6])(map.start, 2)).toBe(true);
-    expect(reach([root.x, root.z + 6])(data.exit, 2)).toBe(false);
+    expect(reach([root.x, root.z + 6])(data.exit as Spot, 2)).toBe(false);
     // Nothing stands in the clearing but the tree. Moss lies flat.
     for (const p of map.props) {
       const far = Math.hypot(p.x - root.x, p.z - root.z);

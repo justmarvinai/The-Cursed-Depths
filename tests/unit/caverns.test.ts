@@ -94,7 +94,7 @@ describe('the frost caverns', () => {
     for (const t of data.traders) expect(can([t.x, t.z], 2), t.id).toBe(true);
     for (const g of data.gates)
       if (g.lever) expect(can([g.lever[0], g.lever[1]], LEVER.reach - 0.3), g.id).toBe(true);
-    expect(can(data.exit, 2)).toBe(false);
+    expect(can(data.exit as Spot, 2)).toBe(false);
     const hidden = data.chests.filter((c) => !can([c.x, c.z], 1.4)).map((c) => c.id);
     expect(hidden.sort()).toEqual(['chest-expedition-secret', 'chest-landing-secret', 'chest-quarry-secret']);
   });
@@ -102,7 +102,7 @@ describe('the frost caverns', () => {
   it('opens everything in the end', () => {
     doors(false);
     const can = reach(map.start);
-    expect(can(data.exit, EXIT_REACH)).toBe(true);
+    expect(can(data.exit as Spot, EXIT_REACH)).toBe(true);
     for (const c of data.chests) expect(can([c.x, c.z], 1.4), c.id).toBe(true);
     for (const k of data.keepsakes) expect(can([k.x, k.z], KEEPSAKE.reach - 0.3), k.id).toBe(true);
     for (const c of data.camps) expect(can([c.x, c.z], CAMP.reach - 0.4), c.id).toBe(true);

@@ -419,25 +419,28 @@ export class World {
     }
     for (let i = 0; i < this.enemies.length; i++) {
       const a = this.enemies[i];
-      if (a.state === 'dead' || a.state === 'spawn') continue;
+      if (a.state === 'dead' || a.state === 'spawn' || a.bodiless) continue;
       const flies = a.def.flying ?? false;
       if (!flies) this.hazards.blockBodies(a, a.radius);
       const leaping =
         a.state === 'attack' && (a.def.role === 'swarm' || flies || a.attack?.kind === 'pounce');
       for (let j = i + 1; j < this.enemies.length; j++) {
         const b = this.enemies[j];
-        if (b.state === 'dead' || b.state === 'spawn' || leaping) continue;
+        if (b.state === 'dead' || b.state === 'spawn' || leaping || b.bodiless) continue;
         if (flies !== (b.def.flying ?? false)) continue;
         const dx = b.x - a.x;
         const dz = b.z - a.z;
         const d = Math.hypot(dx, dz);
         const min = a.radius + b.radius;
         if (d >= min || d < 1e-5) continue;
-        const share = b.mass / (a.mass + b.mass);
+        if (a.def.rooted && b.def.rooted) continue;
+        // Whatever has roots stays where it grows, no matter how many push.
+        const share = a.def.rooted ? 0 : b.def.rooted ? 1 : b.mass / (a.mass + b.mass);
         const push = (min - d) / d;
         const [ea, eb] = [edge && !a.def.wades && !a.thrown, edge && !b.def.wades && !b.thrown];
-        this.field.move(a, -dx * push * share, -dz * push * share, a.radius, flies, ea);
-        this.field.move(b, dx * push * (1 - share), dz * push * (1 - share), b.radius, flies, eb);
+        if (!a.def.rooted) this.field.move(a, -dx * push * share, -dz * push * share, a.radius, flies, ea);
+        if (!b.def.rooted)
+          this.field.move(b, dx * push * (1 - share), dz * push * (1 - share), b.radius, flies, eb);
       }
       if (p.state === 'dash' || p.state === 'dead' || p.state === 'fall' || leaping || flies) continue;
       const dx = p.x - a.x;
@@ -445,9 +448,10 @@ export class World {
       const d = Math.hypot(dx, dz);
       const min = a.radius + PLAYER.radius;
       if (d >= min || d < 1e-5) continue;
-      const share = a.mass / (a.mass + 1.4);
+      const share = a.def.rooted ? 1 : a.mass / (a.mass + 1.4);
       const push = (min - d) / d;
       this.field.move(p, dx * push * share, dz * push * share, PLAYER.radius, false, p.careful(this));
+      if (a.def.rooted) continue;
       const ea = edge && !a.def.wades && !a.thrown;
       this.field.move(a, -dx * push * (1 - share), -dz * push * (1 - share), a.radius, false, ea);
     }

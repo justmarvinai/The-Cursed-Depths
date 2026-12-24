@@ -74,6 +74,8 @@ export class Player {
   /** Remaining time without taking damage, from a dash or after a hit. */
   invulnerable = 0;
   mercy = 0;
+  /** Blows that have got through so far. */
+  wounds = 0;
   freeze = 0;
   readonly chill = new Chill();
   readonly blaze = new Blaze();
@@ -847,6 +849,7 @@ export class Player {
     const dealt = Math.max(1, Math.round(load));
     if (!world.cheats.godMode) this.health = Math.max(0, this.health - dealt);
     const killed = this.health <= 0;
+    this.wounds++;
     this.mercy = PLAYER.mercyTime;
     this.freeze = HIT_STOP.playerHurt;
     const push = this.steadfast ? 0 : heavy ? 7 : 4;

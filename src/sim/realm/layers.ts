@@ -3,13 +3,20 @@ import { LAVA_CHAMBERS } from '../../content/chambers/lavaChambers.ts';
 import { ENCHANTED_JUNGLE } from '../../content/jungle/enchantedJungle.ts';
 import type { GameMap, Realm } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
+import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
 import { buildLayer, type LayerPlan } from '../../content/world/compose.ts';
 import { RoomField } from '../room/field.ts';
 import { addBarriers } from './realm.ts';
 import type { RunState } from './state.ts';
 
 /** From top to bottom. */
-export const PLANS: readonly LayerPlan[] = [OLD_MINE, FROST_CAVERNS, LAVA_CHAMBERS, ENCHANTED_JUNGLE];
+export const PLANS: readonly LayerPlan[] = [
+  OLD_MINE,
+  FROST_CAVERNS,
+  LAVA_CHAMBERS,
+  ENCHANTED_JUNGLE,
+  ORIGIN_OF_THE_CURSE,
+];
 
 /** One layer, ready to play: map, collision and doors. */
 export interface Layer {

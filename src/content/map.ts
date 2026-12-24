@@ -127,6 +127,8 @@ export interface BossSpot extends Marked {
   snow?: readonly [number, number, number, number];
   /** Lava that turns to stone when it is over: left, top, right and bottom edge. */
   lake?: readonly [number, number, number, number];
+  /** Four empty places around a tomb. */
+  seats?: readonly Spot[];
   /** Where the treasure falls, if not where the body lies. */
   trophy?: Spot;
 }
@@ -144,7 +146,8 @@ export interface Realm {
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];
   /** The way down to the next layer. */
-  exit: Spot;
+  /** The way further down. The last layer has none. */
+  exit: Spot | null;
 }
 
 export type VillagerId = 'odo' | 'karin' | 'lene';

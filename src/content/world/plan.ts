@@ -38,6 +38,10 @@ export interface Style {
   caps?: number;
   ferns?: number;
   held?: number;
+  /** Metres between two groups of coffins, between two skulls in the walls, and between two people of stone. */
+  coffins?: number;
+  skulls?: number;
+  mourners?: number;
 }
 
 /** One place of the world. All positions count from its centre. */

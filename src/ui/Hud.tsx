@@ -246,6 +246,7 @@ const TURNS: Readonly<Record<string, readonly number[]>> = {
   warden: BOSS_PLANS.frostWarden.phases,
   flameColossus: BOSS_PLANS.flameColossus.phases,
   ancientRoot: BOSS_PLANS.ancientRoot.phases,
+  unquietOne: BOSS_PLANS.unquietOne.phases,
 };
 
 /** The life of a boss, at the top of the screen. The marks show where he changes. */

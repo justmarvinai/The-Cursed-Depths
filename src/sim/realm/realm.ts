@@ -23,7 +23,6 @@ import {
   GOLD,
   GRAVE_SEAL,
   KEEPSAKE,
-  LAYERS,
   LEVER,
   PACK,
   STEPS,
@@ -427,7 +426,8 @@ export class Realm {
       if (b.sealLies) offer('seal', b.spot.id, b.seal.x, b.seal.z, GRAVE_SEAL.reach);
     const cart = this.trader?.spot;
     if (cart) offer('trader', cart.id, cart.x, cart.z, TRADER.reach);
-    offer('exit', 'exit', this.data.exit[0], this.data.exit[1], EXIT_REACH);
+    const { exit } = this.data;
+    if (exit) offer('exit', 'exit', exit[0], exit[1], EXIT_REACH);
     return best;
   }
 
@@ -456,12 +456,18 @@ export class Realm {
         this.bosses.find((b) => b.spot.id === id)?.take(world);
         break;
       case 'exit':
-        if (world.layer >= LAYERS) this.finished = true;
         world.emit({ type: 'descend' });
         break;
       default:
         break;
     }
+  }
+
+  /** The curse is over. It ends only once. */
+  finish(world: World): void {
+    if (this.finished) return;
+    this.finished = true;
+    world.emit({ type: 'peace' });
   }
 
   private atCamp(world: World, { id, x, z }: Target): void {
