@@ -51,7 +51,10 @@ export class UnquietOne extends Boss<Special> {
   };
   protected readonly again = UNQUIET.again;
   protected readonly cry = MOVES.cry;
-  protected readonly crowdedMove = MOVES.cut;
+  /** Whoever stays behind it: the body turns around, the darkness reaches everywhere at once. */
+  protected get crowdedMove(): EnemyAttack {
+    return this.phase === 0 ? MOVES.cut : MOVES.reap;
+  }
   /** Middle of the chamber. */
   readonly tomb: { x: number; z: number };
   readonly echoes: Echo[] = [];
@@ -231,7 +234,8 @@ export class UnquietOne extends Boss<Special> {
       case MOVES.cut:
       case MOVES.echo:
       case MOVES.claw: {
-        const [, ...others] = rng.pick(UNQUIET_STRINGS[phase].filter((s) => s[0] === a));
+        const strings = UNQUIET_STRINGS[phase].filter((s) => s[0] === a);
+        const [, ...others] = strings.length > 0 ? rng.pick(strings) : [a];
         series.push(...others);
         break;
       }

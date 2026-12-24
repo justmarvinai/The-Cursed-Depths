@@ -2,18 +2,19 @@
 
 ## Automatic checks
 
-| Kind        | Tool       | What it covers                                                                               |
-| ----------- | ---------- | -------------------------------------------------------------------------------------------- |
-| Rules       | Vitest     | damage, combo timing, dash, status effects, loot odds, XP, inventory, saves and migrations   |
-| World       | Vitest     | every chest, camp and gate reachable, seals closed, no pack inside rock, packs and fog       |
-| Content     | Vitest     | every enemy, item, place and text is complete, with no missing text                          |
-| Boundaries  | Vitest     | `sim` imports no rendering code                                                              |
-| Journey     | Vitest     | automatic travellers of several styles play the mine from the first fire to the shaft        |
-| Boss        | Vitest     | phases, pillars, carts, starting again after a death, reward, saving in every state          |
-| Village     | Vitest     | everybody can be reached, talks, boards, collapse, lessons, records and old formats          |
-| Sound       | Vitest     | every sound and instrument is clean, every note fits its bar, music follows the game         |
-| Browser     | Playwright | opening, village, camp, map, boss, records, death, bag, trader, closing, practice, no errors |
-| Screenshots | Playwright | every place, enemy, boss and screen is rendered and looked at                                |
+| Kind        | Tool       | What it covers                                                                                       |
+| ----------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| Rules       | Vitest     | damage, combo timing, dash, status effects, loot odds, XP, inventory, saves and migrations           |
+| World       | Vitest     | every chest, camp and gate reachable, seals closed, no pack inside rock, packs and fog               |
+| Content     | Vitest     | every enemy, item, place and text is complete, with no missing text                                  |
+| Boundaries  | Vitest     | `sim` imports no rendering code                                                                      |
+| Journey     | Vitest     | automatic travellers of several styles play the mine from the first fire to the shaft                |
+| Boss        | Vitest     | phases, pillars, carts, starting again after a death, reward, saving in every state                  |
+| Village     | Vitest     | everybody can be reached, talks, boards, collapse, lessons, records and old formats                  |
+| Ending      | Vitest     | time to read every line, ways of the nine souls, sunrise, skipping, words afterwards                 |
+| Sound       | Vitest     | every sound and instrument is clean, every note fits its bar, music follows the game                 |
+| Browser     | Playwright | opening, ending, village, camp, map, boss, records, death, bag, trader, closing, practice, no errors |
+| Screenshots | Playwright | every place, enemy, boss and screen is rendered and looked at                                        |
 
 CI runs on every push. A milestone is not finished while anything is red.
 
@@ -21,7 +22,7 @@ CI runs on every push. A milestone is not finished while anything is red.
 
 Seven measurements are separate commands:
 
-- `node tests/tools/balance.ts 0.55 3 lancer`: health, gold and deaths at every goal for a player of that skill, seed and style (`styles.ts`). With `short` after the style it prints one line. A `2`, `3` or `4` after that plays the Frost Caverns, the Lava Chambers or the Enchanted Jungle, with a hero who really walked through everything before (`heroes.ts` keeps these heroes)
+- `node tests/tools/balance.ts 0.55 3 lancer`: health, gold and deaths at every goal for a player of that skill, seed and style (`styles.ts`). With `short` after the style it prints one line. A number from `2` to `5` after that plays the Frost Caverns, the Lava Chambers, the Enchanted Jungle or the Origin of the Curse, with a hero who really walked through everything before (`heroes.ts` keeps these heroes)
 - `node tests/tools/weapons.ts`: how far a bot gets with each of the seven weapon classes
 - `node tests/tools/deaths.ts lancer 2 0.6 3`: who kills a traveller, and where. The last number is the layer
 - `node tests/tools/hurts.ts lancer 2 0.6 3`: what costs a traveller their health, in the same way
@@ -35,7 +36,7 @@ Keep the suites fast: independent groups run in parallel, and quick checks finis
 
 ## Developer menu
 
-Available in test builds, removed from the 1.0 release. Opens with `F1` in the game. It has: the opening, the village, **go to any layer, equipment for this place** (a level, pieces and camp upgrades as somebody would have who played up to here, `app/readyHero.ts`), go to any place, to the boss or to the trader, show the whole map, gold, levels, drop any piece in any rarity, break all seals, all enemies, elites with any modifier, weapon elements, god mode, one-hit kills, healing, endless potions, slow motion, hitboxes, frame rate and seed. In practice also wave, room and seed. A game with cheats does not count for the records.
+Available in test builds, removed from the 1.0 release. Opens with `F1` in the game. It has: the opening, the ending, the village, **go to any layer, equipment for this place** (a level, pieces and camp upgrades as somebody would have who played up to here, `app/readyHero.ts`), go to any place, to the boss or to the trader, show the whole map, gold, levels, drop any piece in any rarity, break all seals, all enemies, elites with any modifier, weapon elements, god mode, one-hit kills, healing, endless potions, slow motion, hitboxes, frame rate and seed. In practice also wave, room and seed. A game with cheats does not count for the records.
 
 ## Playtest after each milestone
 

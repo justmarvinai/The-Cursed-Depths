@@ -4,6 +4,45 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
+Milestone 9 "Origin of the Curse". The fifth and last layer, the last boss and the ending. The game can be played from start to finish.
+
+### Added
+
+**The Origin of the Curse**
+
+- A fifth open world below the jungle: the tomb where everything began. Ten places with seven fires, twenty chests, nine keepsakes, three seals, two shortcuts, secret chambers, two traders and a map of its own
+- Darkness that wanders through the halls. In it you see only as far as your lantern reaches, but warnings on the ground always stay visible
+- Grave candles: a blow lights them. Darkness stays away from their light, and the dead are weaker in it
+- The void: a blow or a dash can carry you over the edge. You wake on firm ground with a little less health. It works the same way for enemies
+- Dread: a shadow on you that makes the next heavy blow worse, until light takes it away
+- Six enemies: Grave Hand, Possessed Delver, Shade, Shard Caster, Tomb Guardian and Grave Singer, each with its own answer
+- Enemies from all four layers above come back, taken by the curse. When they fall, a wisp leaves them and follows you
+- Eight champions of the tomb, and new dangers: cracks that open under your feet and gravity wells that pull everybody in
+- The Unquiet One, the last boss: first in a borrowed body that fights like you, then without one, calling echoes of the four bosses you have beaten, and at last as the darkness itself
+- It cannot be killed. In the end you put it to rest yourself, with the four seals you have won
+- Six unique pieces, among them the Hollow Mantle, whose dash carries you through enemies and over the void, the Gravebound Gauntlets that let the dead fight for you, and the Gravedigger's Pick that grows with your work
+- The equipment has a fifth look: from item level 41 on, armour is pale like old bone, with burial cloth, candle wax and small bones, and has new names
+- Music for the tomb, for the Unquiet One, for the four seals and for the morning, played by three new instruments, almost 110 new sounds, and surroundings for the tomb, the void and the last morning
+
+**The ending**
+
+- What happens when the last seal lies in its place, in the tomb, in the mine and in Ashfold. It takes about a minute and a half and can be skipped
+- The names of those who made the game, and a page with the numbers of your journey
+- Afterwards you can go down again and look for everything you have not found yet
+- The nine keepsakes of the last layer tell the story of the nine miners to its end, and the villagers have new words after it
+
+### Changed
+
+- The developer menu has a button for the ending
+- The pages after the first four bosses no longer say that the way ends there
+
+### Fixed
+
+- The Ancient Root can no longer be pushed away. Strong blows moved the whole tree through its clearing
+- In the opening scene Lene stands at her grave again. Villagers far away from the hero were not drawn
+
 ## [0.8.0] - 2026-12-24
 
 Milestone 8 "Enchanted Jungle". The fourth of five layers is complete.

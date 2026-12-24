@@ -26,7 +26,7 @@
 - When meshing distance fields, skip empty blocks. Displaced shapes need a larger safety margin or holes appear.
 - Materials changed with `onBeforeCompile` need `customProgramCacheKey`, or variants share one shader.
 
-- One invalid pixel (NaN) turns the whole screen black, because bloom spreads it. Never normalise a vector that can be zero and never take `pow` of a negative number in a shader. `cleanPixels` in `post.ts` is the safety net, not an excuse.
+- One invalid pixel (NaN) turns the whole screen black, because bloom spreads it. Never normalise a vector that can be zero and never take `pow` of a negative number in a shader. `DarkPass` in `darkPass.ts` is the safety net, not an excuse.
 - Two sets of triangles can share one index buffer: `castSimpleShadow` draws only the simple set into shadow maps. This cut the load to a quarter.
 - `MeshoptEncoder.reorderMesh` reports 0 for vertices that no triangle uses. Skip them.
 - `n8ao` ships no types. Ours are in `src/`.
@@ -53,6 +53,7 @@
 - Look at every single attack of a new enemy as a picture. The slam of the lava golem had no mark on the ground, and no test noticed.
 - In `?manual` mode the ground is still built in real time. A picture right after a jump can show holes that no player sees. Draw a few pictures with short pauses until `missing` of the `WorldMesh` is empty.
 - Fire that hurts a little adds up to more than all blows together. `hurts.ts` and `boss.ts` show what really costs health.
+- A tool that stops with an error has found an error of the game. `boss.ts` once ended early for the shadow: whoever stood behind the last boss for a second in the last phase crashed the game.
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
 
 - The names of models are unique over all files in `art/models`. Parts that touch when modelled but move apart later need a `piece` of their own, or they are welded together.
@@ -60,6 +61,11 @@
 - `fight.body` of a boss stays after the victory. Ask for `phase`, not for the body.
 - A lane on the ground gets `until`, then it is measured again while the enemy turns (`freeWay` in `groundMarks.ts`).
 - Dark plants become black holes on the screen. A glow of 0.1 in their own colour is enough.
+- The dev server reloads its pages after every change of a source file. A film that runs then breaks. Wait two seconds, and delete the old picture first: a failed film leaves it lying there.
+- A strong blow moves everybody without `rooted`. The Ancient Root wandered through its clearing for one version, and no test noticed.
+- In scenes the hero is somewhere else. Everything that is only drawn or heard near the hero (villagers, sounds) must get the place of the camera.
+- A scene that has ended still holds the picture. Whoever leaves it needs a passage, and `stepScene` must not fight against its darkness. The buttons after the ending did nothing for that reason.
+- Several three.js figures that glow through each other look like fog. Draw their depth first (`veil` in `procession.ts`).
 
 **Interface facts learned so far:**
 

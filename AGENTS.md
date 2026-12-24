@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 to 7 are merged. Milestone 8 (0.8, Enchanted Jungle) is finished and waits for the owner's test.** Milestone 9 starts only after the approval. Update this section when that changes.
+**Milestones 1 to 8 are merged. Milestone 9 (0.9, Origin of the Curse, the ending) is finished and waits for the owner's test.** Milestone 10 (1.0) starts only after the approval. Update this section when that changes.
 
 ## What we are building
 
@@ -38,7 +38,7 @@ npm run test:browser # Playwright against dist, so build first
 npm run shots        # screenshots of models and the room
 node tests/shots/sheet.ts out.png  # all ornaments of the interface
 node tests/tools/balance.ts 0.55 3 lancer # plays the whole mine: skill 0 to 1, seed, style
-node tests/tools/balance.ts 0.6 1 sword long 3 # the same in another layer, here the Lava Chambers, 4 = the jungle
+node tests/tools/balance.ts 0.6 1 sword long 3 # the same in another layer, here the Lava Chambers, 4 = the jungle, 5 = the tomb
 node tests/tools/deaths.ts lancer 2 0.6 3 # who kills a traveller, and where, last argument = layer
 node tests/tools/hurts.ts lancer 2 0.6 3 # what costs a traveller their health
 node tests/tools/weapons.ts        # compares the seven weapon classes
@@ -49,7 +49,7 @@ npm run format       # fix formatting
 npm run build        # production build, same as Vercel
 ```
 
-Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`, `?anim=hero&level=11&uniques=pale-gloves` for equipment from the ice, `level=21` from the fire, `level=31` from the jungle. `?room=mine-cart-crossing` shows another room. In the game, F1 opens the developer menu.
+Workshop pages of the dev server: `?view=hero`, `?room=1`, `?anim=miner&clip=overhead`, `?anim=hero&level=11&uniques=pale-gloves` for equipment from the ice, `level=21` from the fire, `level=31` from the jungle, `level=41` from the tomb. `?room=mine-cart-crossing` shows another room. In the game, F1 opens the developer menu.
 
 Pictures of the real game at an exact moment. A bot plays, `cd` is the test access from `src/app/testApi.ts`:
 

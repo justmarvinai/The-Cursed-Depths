@@ -243,6 +243,25 @@ describe('the Unquiet One', () => {
     expect(light).toBeGreaterThan(dark * 3);
   });
 
+  it.each([0, 2])('answers somebody who stays close behind it, in phase %i', (phase) => {
+    const c = chamber();
+    const b = c.begin();
+    if (phase > 0) wound(c, b, 0.3);
+    expect(b.phase).toBe(phase);
+    const inside = b as unknown as Inside & { near: number };
+    for (let i = 0; i < 20 && b.state !== 'approach'; i++) c.steps(0.25);
+    rest(b);
+    c.stand(0, 7);
+    b.x = b.tomb.x;
+    b.z = b.tomb.z + 8.6;
+    b.facing = 0;
+    inside.near = UNQUIET.crowded.time + 0.1;
+    inside.cooldown = 0;
+    c.steps(1);
+    const answers: EnemyAttack[] = phase === 0 ? [MOVES.cut, MOVES.dodge] : [MOVES.reap, MOVES.snuff];
+    expect(answers).toContain(b.attack);
+  });
+
   it('jumps onto a burning candle and puts it out', () => {
     const c = chamber();
     const b = c.begin();

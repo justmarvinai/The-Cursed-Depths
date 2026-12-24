@@ -133,7 +133,8 @@ export class FrostWarden extends Boss<Special> {
     switch (a) {
       case MOVES.thrust:
       case MOVES.sweep: {
-        const [first, ...others] = rng.pick(WARDEN_STRINGS[phase].filter((s) => s[0] === a));
+        const strings = WARDEN_STRINGS[phase].filter((s) => s[0] === a);
+        const [first, ...others] = strings.length > 0 ? rng.pick(strings) : [a];
         series.push(...others);
         a = first;
         break;

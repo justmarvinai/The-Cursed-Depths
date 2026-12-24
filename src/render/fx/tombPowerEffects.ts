@@ -13,6 +13,7 @@ import { GLOOM } from './tombEffects.ts';
 
 /** The curse in the hands of the hero is paler and bluer than the one that hunts them. */
 const HOLLOW: Rgb = [0.9, 0.8, 3.4];
+const EDGE: Rgb = [0.75, 0.62, 2.6];
 const CANDLE: Rgb = [4.4, 2.5, 0.8];
 
 /** What the unique pieces of the tomb do. */
@@ -40,18 +41,16 @@ export class TombPowerEffects {
     const { marks, lights, camera } = fx;
     switch (e.type) {
       case 'secondBlade': {
-        const side = e.angle + (Math.random() < 0.5 ? 1.25 : -1.25);
-        for (let i = -4; i <= 4; i++) {
-          const d = i * 0.19;
-          fx.flare(
-            e.x + dirX(side) * d,
-            1.1 + i * 0.06,
-            e.z + dirZ(side) * d,
-            0.34 - Math.abs(i) * 0.05,
-            HOLLOW,
-            0.16,
-            0.9,
-          );
+        // A thin crescent: darkness with a pale edge, from one shoulder to the hip.
+        const tilt = Math.random() < 0.5 ? 0.42 : -0.42;
+        for (let i = -9; i <= 9; i++) {
+          const a = e.angle + i * 0.12;
+          const thin = 1 - Math.abs(i) / 11;
+          const x = e.x + dirX(a) * 1.05 - dirX(e.angle) * 0.7;
+          const z = e.z + dirZ(a) * 1.05 - dirZ(e.angle) * 0.7;
+          const y = 1.25 + i * 0.09 * tilt;
+          fx.dust(x - dirX(a) * 0.12, y, z - dirZ(a) * 0.12, 1, 0.02, 0.2, 0.2 * thin, GLOOM, 0.95, 0.3);
+          fx.flare(x, y, z, 0.05 + 0.1 * thin, EDGE, 0.22, 0.9);
         }
         fx.sparks(e.x, 1.1, e.z, e.angle, 1.1, 9, 7, HOLLOW);
         fx.dust(e.x, 1, e.z, 4, 0.25, 1.4, 0.28, GLOOM, 0.7, 0.5);

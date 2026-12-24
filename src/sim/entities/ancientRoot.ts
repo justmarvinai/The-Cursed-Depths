@@ -192,7 +192,8 @@ export class AncientRoot extends Boss<Special> {
     switch (a) {
       case MOVES.fall:
       case MOVES.lines: {
-        const [, ...others] = rng.pick(ROOT_STRINGS[phase].filter((s) => s[0] === a));
+        const strings = ROOT_STRINGS[phase].filter((s) => s[0] === a);
+        const [, ...others] = strings.length > 0 ? rng.pick(strings) : [a];
         series.push(...others);
         break;
       }
