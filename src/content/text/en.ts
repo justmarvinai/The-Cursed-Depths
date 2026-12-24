@@ -666,6 +666,10 @@ export const TEXT = {
   noPotion: 'No potion',
   kills: (kills: number): string => (kills === 1 ? '1 slain' : `${kills} slain`),
   health: 'Health',
+  grace: (burns: boolean): string =>
+    burns
+      ? 'The flame still burns. It will take one deadly blow'
+      : 'The flame has gone out until the next fire',
   potions: (n: number): string => (n === 1 ? '1 potion' : `${n} potions`),
   paused: 'Paused',
   resume: 'Continue',

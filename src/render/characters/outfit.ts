@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { baseOf } from '../../content/items/bases.ts';
-import { BURNT, FROSTED, GROWN, makeOf } from '../../content/items/look.ts';
+import { BURIED, BURNT, FROSTED, GROWN, makeOf } from '../../content/items/look.ts';
 import { FAMILIES, type Item, type Rarity, type WornSlot } from '../../content/items/types.ts';
 import { UNIQUES } from '../../content/items/uniques.ts';
 import { isPair, WEAPON_CLASSES } from '../../content/weapons.ts';
@@ -33,11 +33,12 @@ const PARTS: readonly Part[] = ['helmet', 'chest', 'gloves', 'trousers', 'boots'
 /** Is there one of these for each hand? */
 export const inBothHands = (item: Pick<Item, 'base'>): boolean => isPair(baseOf(item.base).weapon);
 
-/** What the craftsmen of a deeper layer add to every piece, whatever family it is from: fur and ice, horns and basalt, leaves and mushrooms. */
+/** What the craftsmen of a deeper layer add to every piece, whatever family it is from: fur and ice, horns and basalt, leaves and mushrooms, bones and candles. */
 const TRIMS: Readonly<Record<number, string>> = {
   [FROSTED]: 'frostTrim',
   [BURNT]: 'lavaTrim',
   [GROWN]: 'jungleTrim',
+  [BURIED]: 'tombTrim',
 };
 export const trimOf = (
   library: ModelLibrary,
@@ -54,6 +55,7 @@ export const showMake = (u: SculptUniforms, make: number): void => {
   u.uRime.value = make === FROSTED ? 1 : 0;
   u.uCinder.value = make === BURNT ? 1 : 0;
   u.uVerdant.value = make === GROWN ? 1 : 0;
+  u.uBuried.value = make === BURIED ? 1 : 0;
 };
 
 /** Everything the hero can put on. All pieces exist from the start and share one skeleton. */
@@ -93,6 +95,7 @@ export class Wardrobe {
         uRime: { value: 0 },
         uCinder: { value: 0 },
         uVerdant: { value: 0 },
+        uBuried: { value: 0 },
       });
       parts[part] = new Map(FAMILIES.map((f) => [`${f}-${part}`, this.wear(`${f}-${part}`, look)]));
       looks[part] = look;
@@ -108,6 +111,7 @@ export class Wardrobe {
       uRime: { value: 0 },
       uCinder: { value: 0 },
       uVerdant: { value: 0 },
+      uBuried: { value: 0 },
     };
     this.blade = createSculptMaterial(detail, 0.35, u);
     for (const name of WEAPON_CLASSES) {

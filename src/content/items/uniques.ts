@@ -48,6 +48,17 @@ export const UNIQUES: readonly UniqueDef[] = [
   { id: 'gardeners-ring', base: 'ring', layer: 4, fixed: [{ stat: 'potion', value: 0.2 }] },
   { id: 'spore-heart', base: 'charm', layer: 4, fixed: [{ stat: 'poison', value: 0.12 }] },
   { id: 'thunderhorn', base: 'twinhammers', layer: 4, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
+  { id: 'shadow-blade', base: 'shortsword', layer: 5, fixed: [{ stat: 'shadow', value: 0.12 }] },
+  { id: 'hollow-mantle', base: 'leather-chest', layer: 5, fixed: [{ stat: 'dashCooldown', value: 0.1 }] },
+  { id: 'echo-ring', base: 'ring', layer: 5, fixed: [{ stat: 'attackSpeed', value: 0.06 }] },
+  {
+    id: 'gravebound-gauntlets',
+    base: 'plate-gloves',
+    layer: 5,
+    fixed: [{ stat: 'finisherDamage', value: 0.15 }],
+  },
+  { id: 'lanternbearers-grace', base: 'charm', layer: 5, fixed: [{ stat: 'health', value: 25 }] },
+  { id: 'gravediggers-pick', base: 'hammer', layer: 5, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
 ];
 export const uniqueOf = (id: UniqueId): UniqueDef => {
   const u = UNIQUES.find((q) => q.id === id);
@@ -130,4 +141,30 @@ export const POWERS = {
   spores: { every: 5, damage: 0.12, cloud: { radius: 2.7, lasts: 3.4 } },
   /** The end of a whirl. Metres, share of a normal hit, and how much it shakes. */
   thunder: { radius: 3.3, damage: 1.6, poise: 60 },
+  /** A second blade below the first one. Damage is a share of a normal hit. */
+  shadowBlade: { chance: 0.2, damage: 0.8 },
+  /**
+   * Metres of a teleport, and how many more it may take to find ground on the other side. Whoever stands in its way
+   * takes a share of a normal hit and is marked.
+   */
+  hollow: { distance: 3.4, more: 1.8, reach: 0.75, damage: 0.5 },
+  /** One blow in so many falls a second time: after how many seconds, and how hard. */
+  echo: { every: 5, wait: 0.34, damage: 0.8, whirl: 3 },
+  /** The dead who fight for the hero: how many, for how long, how fast, and how hard they strike. */
+  gravebound: {
+    most: 3,
+    lasts: 6,
+    rise: 0.45,
+    sink: 0.5,
+    sees: 9,
+    speed: 5.6,
+    reach: 1.15,
+    windup: 0.3,
+    time: 0.8,
+    damage: 0.4,
+  },
+  /** Metres around the hero, seconds that everybody there needs, seconds in which the world holds its breath, and seconds of mercy. */
+  grace: { radius: 4.5, dazed: 1.6, slow: 1.1, mercy: 1.8 },
+  /** Extra damage for every group beaten, and how many of them count. */
+  pick: { each: 0.012, most: 50 },
 } as const;

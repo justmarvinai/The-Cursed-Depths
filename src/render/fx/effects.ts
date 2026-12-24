@@ -31,6 +31,7 @@ import { PowerEffects } from './powerEffects.ts';
 import { RealmEffects } from './realmEffects.ts';
 import { SwordTrail } from './swordTrail.ts';
 import { BONE, TombEffects, VOID_LIGHT } from './tombEffects.ts';
+import { TombPowerEffects } from './tombPowerEffects.ts';
 
 /** What an enemy is made of decides how it appears, bleeds and falls apart. */
 interface Tint {
@@ -79,6 +80,7 @@ export class Effects {
   private readonly loot: LootEffects;
   private readonly powers: PowerEffects;
   private readonly gales: GaleBlades;
+  private readonly graves: TombPowerEffects;
   readonly boss: BossEffects;
   readonly frost: FrostEffects;
   readonly lava: LavaEffects;
@@ -92,6 +94,7 @@ export class Effects {
   private readonly enemyTrails = [new SwordTrail(), new SwordTrail(), new SwordTrail()];
   private readonly trailOwners = [-1, -1, -1];
   private readonly ghosts: Ghosts;
+  private readonly hero: HeroActor;
   private freshSwing = false;
   private ghostTimer = 0;
   private steps = 0;
@@ -104,6 +107,7 @@ export class Effects {
     camera: CameraRig,
     amount: number,
     bossView: BossView,
+    hero: HeroActor,
   ) {
     this.fx = new Emitter(library, material, crystal, lights, camera, amount);
     this.hazards = new HazardEffects(this.fx);
@@ -118,6 +122,8 @@ export class Effects {
     this.boss = new BossEffects(this.fx, bossView, this.frost, this.lava, this.jungle, this.tomb);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
+    this.graves = new TombPowerEffects(this.fx, this.ghosts, library);
+    this.hero = hero;
     this.group.add(
       this.fx.group,
       this.trail.mesh,
@@ -131,6 +137,7 @@ export class Effects {
       this.jungle.ground.mesh,
       this.powers.spikes,
       this.gales.group,
+      this.graves.group,
       this.boss.warden.beam.group,
       this.boss.colossus.group,
       this.boss.ancient.group,
@@ -149,6 +156,7 @@ export class Effects {
     this.tomb.clear();
     this.powers.clear();
     this.gales.clear();
+    this.graves.clear();
     this.blades.clear();
     this.trail.clear();
     this.offTrail.clear();
@@ -290,6 +298,7 @@ export class Effects {
         break;
       default:
         if (
+          this.graves.handle(e, this.hero) ||
           this.tomb.handle(e, world) ||
           this.lava.handle(e, world) ||
           this.frost.handle(e, world) ||
@@ -645,7 +654,7 @@ export class Effects {
       const at = kind === 'pounce' || kind === 'grasp' ? e.goal : e;
       this.fx.marks.follow(e.id, at.x, at.z, e.facing, world.field);
     }
-    if (world.player.state === 'dash') {
+    if (world.player.state === 'dash' && !world.player.stats.powers.has('hollow-mantle')) {
       this.ghostTimer -= dt;
       if (this.ghostTimer <= 0) {
         this.ghosts.leave(hero);
@@ -658,6 +667,7 @@ export class Effects {
     this.loot.update(world, dt);
     this.powers.update(dt);
     this.gales.update(world, alpha, dt);
+    this.graves.update(world, hero, alpha, dt);
     this.blades.update(world, hero, alpha, dt);
     hero.emptyHands = this.blades.any;
     this.bubbles.update(world, alpha, dt);

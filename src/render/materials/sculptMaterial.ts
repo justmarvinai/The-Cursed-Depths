@@ -31,6 +31,8 @@ export interface SculptUniforms {
   uCinder: THREE.IUniform<number>;
   /** 1: made in the Enchanted Jungle. */
   uVerdant: THREE.IUniform<number>;
+  /** 1: taken from a grave at the Origin of the Curse. */
+  uBuried: THREE.IUniform<number>;
   /** 0 to 1: moved by the curse. Pale and dark, with violet veins. */
   uCurse: THREE.IUniform<number>;
   /** 0 to 1: not a body, only the memory of one. */
@@ -49,7 +51,7 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uGhost; uniform vec3 uSpyhole; uniform float uRime; uniform float uCinder; uniform float uVerdant; uniform float uCurse; uniform float uSpectre;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uGhost; uniform vec3 uSpyhole; uniform float uRime; uniform float uCinder; uniform float uVerdant; uniform float uBuried; uniform float uCurse; uniform float uSpectre;
 float gVein; float gRime; float gHot; float gGreen;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
@@ -111,6 +113,7 @@ export function createSculptMaterial(
     uRime: { value: 0 },
     uCinder: { value: 0 },
     uVerdant: { value: 0 },
+    uBuried: { value: 0 },
     uCurse: { value: 0 },
     uSpectre: { value: 0 },
   };
@@ -198,6 +201,16 @@ export function createSculptMaterial(
             float metal=smoothstep(.3,.7,vSurf.g);
             base=mix(base,mix(soft,hard,metal),uVerdant*.92);
             gGreen*=metal;
+          }
+          if(uBuried>0.){
+            /* Black silver, bright where it has been touched. Leather and cloth are as pale as dust, and dust lies in every fold. */
+            float lum=dot(base,vec3(.35,.5,.15)), warm=smoothstep(.02,.22,base.r-base.b);
+            float n=texture2D(uDetail,vDet.xy*1.1+vDet.z*.8).r*.6+texture2D(uDetail,vDet.zy*2.3+vDet.x*.6).b*.4;
+            float dust=smoothstep(.4,.64,n+(1.-vTint.a)*.4-lum*.12);
+            vec3 soft=mix(vec3(.17,.145,.2),vec3(.37,.34,.36),smoothstep(.38,.62,n))*(.24+lum*2.6);
+            vec3 hard=mix(vec3(.12,.105,.16),vec3(.5,.42,.3),warm*.8)*(.25+lum*1.9);
+            hard=mix(hard,vec3(.36,.33,.36)*(.3+lum),dust*.5);
+            base=mix(base,mix(soft,hard,smoothstep(.3,.7,vSurf.g)),uBuried*.94);
           }
           gVein=0.;
           if(uCurse>0.){

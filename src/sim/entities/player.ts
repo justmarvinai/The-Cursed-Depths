@@ -10,6 +10,7 @@ import { angleDelta, angleOf, clamp, dirX, dirZ, TAU, turnTowards } from '../../
 import { chargeUp, force, growSlag, leaveAsh, openGround } from '../combat/firePowers.ts';
 import { hitEnemy } from '../combat/playerHit.ts';
 import { brush, footing, sendIce, stepPowers, warm } from '../combat/powers.ts';
+import { blink, countStroke, graceHolds, type Shadow, stepShadow } from '../combat/tombPowers.ts';
 import { burstSpores, fade, prick, thunder } from '../combat/wildPowers.ts';
 import type { Scorch } from '../core/events.ts';
 import type { PlayerInput } from '../core/input.ts';
@@ -106,6 +107,11 @@ export class Player {
   /** Seconds until spores can burst out again, and enemies since the last flower. */
   sporesIn = 0;
   harvest = 0;
+  /** Blows since the shadow has repeated one, and the one that it is about to repeat. */
+  strokes = 0;
+  shadow: Shadow | null = null;
+  /** The small flame still burns that takes one deadly blow. */
+  grace = true;
   slag = 0;
   charge = 0;
   private readonly brushed = new Set<number>();
@@ -118,8 +124,8 @@ export class Player {
   private bufferedHeavy = 0;
   private bufferedDash = 0;
   private bufferedPotion = 0;
-  private dashX = 0;
-  private dashZ = 1;
+  dashX = 0;
+  dashZ = 1;
   private lungeLeft = 0;
   private knockX = 0;
   private knockZ = 0;
@@ -192,8 +198,10 @@ export class Player {
     this.freeze = this.mercy = this.invulnerable = this.dashCooldown = this.heavyCooldown = 0;
     this.rage = this.gust = this.guardianIn = this.heartIn = this.plateIn = 0;
     this.smelt = this.slag = this.charge = 0;
-    this.hidden = this.quiet = this.sporesIn = 0;
+    this.hidden = this.quiet = this.sporesIn = this.strokes = 0;
     this.unseen = false;
+    this.shadow = null;
+    this.grace = true;
     this.chill.clear();
     this.blaze.clear();
     this.venom.clear();
@@ -258,6 +266,7 @@ export class Player {
     if (this.rageTime <= 0) this.rage = 0;
     this.smelt = Math.max(0, this.smelt - dt);
     this.sporesIn = Math.max(0, this.sporesIn - dt);
+    stepShadow(world, this, dt);
     fade(world, this, dt);
     growSlag(world, this, dt);
     stepPowers(world, this, dt);
@@ -592,6 +601,7 @@ export class Player {
         z: this.z,
         facing: this.facing,
       });
+      countStroke(world, this, a);
       // Slow weapons cut deeper. Whatever they hit, the roots are always in the way.
       this.hold.cut(world, Math.max(0.6, (this.weapon.baseDamage * (a.whirl ? 1 : a.damage)) / 10));
       if (a.throws) world.blows.throwBlades(world, a, this.x, this.z, this.facing);
@@ -742,7 +752,9 @@ export class Player {
     const len = Math.hypot(input.moveX, input.moveZ);
     this.dashX = len > 0.1 ? input.moveX / len : dirX(this.facing);
     this.dashZ = len > 0.1 ? input.moveZ / len : dirZ(this.facing);
-    world.emit({ type: 'dash', x: this.x, z: this.z, angle: angleOf(this.dashX, this.dashZ) });
+    const hollow = this.stats.powers.has('hollow-mantle');
+    world.emit({ type: 'dash', x: this.x, z: this.z, angle: angleOf(this.dashX, this.dashZ), hollow });
+    if (hollow) blink(world, this);
   }
 
   private stepDash(world: World, dt: number): void {
@@ -751,7 +763,8 @@ export class Player {
       const p = clamp(t / DASH.duration, 0, 1);
       return DASH.distance * (1 - (1 - p) ** 1.5);
     };
-    const d = curve(this.t) - curve(this.t - dt);
+    // A teleport is over before it has begun. What is left of the time, nobody can touch the hero.
+    const d = this.stats.powers.has('hollow-mantle') ? 0 : curve(this.t) - curve(this.t - dt);
     world.field.move(this, this.dashX * d, this.dashZ * d, PLAYER.radius);
     if (this.stats.powers.has('silkwalkers')) brush(world, this, this.brushed);
     if (this.stats.powers.has('ashwalkers')) this.ash = leaveAsh(world, this, this.ash + d);
@@ -800,7 +813,7 @@ export class Player {
     if (this.state === 'dead' || world.cheats.godMode) return;
     const share = reductionOf(this.stats, world.depth, this.health / this.maxHealth, 'fire');
     const dealt = Math.max(1, Math.round(amount * enemyDamageScale(world.layer, world.floor) * (1 - share)));
-    this.health = Math.max(0, this.health - dealt);
+    this.health = dealt >= this.health && graceHolds(world, this) ? 1 : Math.max(0, this.health - dealt);
     const { x, z, facing } = this;
     if (this.health > 0) {
       world.emit({ type: 'scorch', x, z, amount: dealt, from });
@@ -847,10 +860,11 @@ export class Player {
       }
     }
     const dealt = Math.max(1, Math.round(load));
-    if (!world.cheats.godMode) this.health = Math.max(0, this.health - dealt);
+    const saved = !world.cheats.godMode && dealt >= this.health && graceHolds(world, this);
+    if (!world.cheats.godMode) this.health = saved ? 1 : Math.max(0, this.health - dealt);
     const killed = this.health <= 0;
     this.wounds++;
-    this.mercy = PLAYER.mercyTime;
+    this.mercy = saved ? POWERS.grace.mercy : PLAYER.mercyTime;
     this.freeze = HIT_STOP.playerHurt;
     const push = this.steadfast ? 0 : heavy ? 7 : 4;
     this.knockX = dirX(angle) * push;

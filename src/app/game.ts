@@ -1211,6 +1211,7 @@ export class Game {
       maxHealth: p.maxHealth,
       venom: Math.ceil((p.venom.pending / p.maxHealth) * 100) / 100,
       dread: Math.ceil(p.dread.left),
+      grace: p.stats.powers.has('lanternbearers-grace') ? p.grace : null,
       dash: ready(p.dashCooldown, p.stats.dashCooldown),
       heavy: ready(p.heavyCooldown, p.weapon.heavyCooldown),
       potions: p.potions,

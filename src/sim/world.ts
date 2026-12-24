@@ -11,6 +11,7 @@ import { RAIL_HUB } from '../content/rooms.ts';
 import { Rng } from '../shared/rng.ts';
 import { Director } from './ai/director.ts';
 import { FlowField } from './ai/flow.ts';
+import { Allies } from './combat/allies.ts';
 import { Blows } from './combat/blows.ts';
 import { Bombs } from './combat/bombs.ts';
 import { diesCold } from './combat/powers.ts';
@@ -77,6 +78,7 @@ export class World {
   cold: Cold;
   heat: Heat;
   wild: Wild;
+  readonly allies = new Allies();
   gloom: Gloom;
   /** The open world. Practice rooms have none. */
   readonly realm: Realm | null;
@@ -148,6 +150,7 @@ export class World {
     this.shocks.clear();
     this.shots.clear();
     this.spears.clear();
+    this.allies.clear();
     this.player.place(map.start[0], map.start[1]);
     this.waves.arrive();
   }
@@ -221,6 +224,7 @@ export class World {
       });
     this.leaveAshes(e);
     this.garden(e);
+    this.allies.call(this, e);
     this.realm?.onKill(this, e);
     const { stats } = this.player;
     if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
@@ -359,6 +363,7 @@ export class World {
     this.wild.step(this, pace);
     this.gloom.step(this, pace);
     this.spears.step(this, pace);
+    this.allies.step(this, STEP);
     this.stepPickups();
     this.loot.step(this, STEP);
     for (let i = this.enemies.length - 1; i >= 0; i--) {

@@ -51,6 +51,8 @@ export interface Hud {
   venom: number;
   /** Seconds that a shadow stays on the hero, rounded up. The next heavy blow hurts more. */
   dread: number;
+  /** The flame of the Lanternbearer's Grace: does it still burn? Null if nobody wears it. */
+  grace: boolean | null;
   /** 0 just used, 1 ready. */
   dash: number;
   /** The same for the heavy attack. */
@@ -146,6 +148,7 @@ export const useUi = create<UiState>()((set, get) => ({
     maxHealth: 100,
     venom: 0,
     dread: 0,
+    grace: null,
     dash: 1,
     heavy: 1,
     potions: 1,

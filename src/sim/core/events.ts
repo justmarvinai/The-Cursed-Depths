@@ -21,7 +21,7 @@ export type SimEvent =
   // The player
   | { type: 'swing'; attack: string; weight: AttackWeight; x: number; z: number; facing: number }
   | { type: 'heavyWindup'; x: number; z: number; duration: number }
-  | { type: 'dash'; x: number; z: number; angle: number }
+  | { type: 'dash'; x: number; z: number; angle: number; hollow: boolean }
   | { type: 'dodge'; x: number; z: number }
   | {
       type: 'playerHurt';
@@ -380,6 +380,20 @@ export type SimEvent =
   | { type: 'faded'; x: number; z: number }
   | { type: 'thorns'; x: number; z: number; angle: number }
   | { type: 'thunder'; x: number; z: number; radius: number }
+  | { type: 'secondBlade'; enemy: number; x: number; z: number; angle: number }
+  | { type: 'heroBlink'; x: number; z: number; tx: number; tz: number }
+  | {
+      type: 'shadowBlow';
+      phase: 'stand' | 'strike';
+      x: number;
+      z: number;
+      facing: number;
+      attack: string;
+      duration: number;
+    }
+  | { type: 'ally'; x: number; z: number; phase: 'rise' | 'strike' | 'sink' }
+  | { type: 'grace'; x: number; z: number; radius: number }
+  | { type: 'pickGrows'; x: number; z: number; packs: number }
   | { type: 'flower'; flower: number; x: number; z: number; phase: 'grow' | 'taken' | 'gone' }
   /** A beetle falls on its back. */
   | { type: 'tipped'; enemy: number; x: number; z: number; angle: number; duration: number }

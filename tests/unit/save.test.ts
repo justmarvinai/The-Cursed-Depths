@@ -143,6 +143,12 @@ describe('older and strange saves', () => {
     expect(saved).toMatchObject({ layer: 1, fogs: { 'old-mine': 'AAAA' } });
   });
 
+  it('a game from version 0.8 goes on, and every small flame burns', () => {
+    const { grace, ...old } = state(25);
+    store(4, old);
+    expect(loadRun(storage)).toMatchObject({ gold: 25, grace: true });
+  });
+
   it('knows how deep a game has been, so all models from there are loaded', () => {
     // The names of the maps once counted as numbers, and every game below the mine crashed when it was opened.
     for (const { id, layer } of PLANS) {

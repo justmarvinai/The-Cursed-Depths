@@ -153,6 +153,7 @@ export class GameView {
       this.camera,
       particles,
       this.boss,
+      this.hero,
     );
     stage.scene.add(this.effects.group);
     this.portraits = new Portraits(stage.renderer, library, detail, stage.scene.environment, this.icons);

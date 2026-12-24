@@ -15,7 +15,7 @@ import { uniqueOf } from '../content/items/uniques.ts';
 import { TEXT } from '../content/text/en.ts';
 import { WEAPONS } from '../content/weapons.ts';
 import { statsWith } from '../sim/items/actions.ts';
-import { armourOf, bonusesOf, hitOf, strengthOf, toughnessOf } from '../sim/items/stats.ts';
+import { armourOf, bonusesOf, gravesGain, hitOf, strengthOf, toughnessOf } from '../sim/items/stats.ts';
 import type { World } from '../sim/world.ts';
 import css from './item.module.css';
 import { bonusWords, nameOf } from './itemText.ts';
@@ -162,6 +162,11 @@ function Card({ item, title, children }: { item: Item; title?: string; children?
       {unique && item.unique && (
         <>
           <p className={css.power}>{TEXT.item.unique[item.unique].effect}</p>
+          {item.unique === 'gravediggers-pick' && (
+            <p className={css.style}>
+              {TEXT.item.graves(item.packs ?? 0, `+${((gravesGain(item) - 1) * 100).toFixed(1)}%`)}
+            </p>
+          )}
           {!title && <p className={css.story}>{TEXT.item.unique[item.unique].story}</p>}
         </>
       )}

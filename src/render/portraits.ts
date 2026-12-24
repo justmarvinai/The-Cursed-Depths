@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BASES } from '../content/items/bases.ts';
-import { BURNT, FROSTED, GROWN, makeOf } from '../content/items/look.ts';
+import { BURIED, BURNT, FROSTED, GROWN, makeOf } from '../content/items/look.ts';
 import type { Item } from '../content/items/types.ts';
 import { UNIQUES } from '../content/items/uniques.ts';
 import { lerpAngle } from '../shared/math.ts';
@@ -209,7 +209,7 @@ export class Portraits {
     for (const { id, base } of UNIQUES)
       if (library.has(id)) all.push({ ...drawnOf(library, { base }), name: id });
     // As soon as the models of that layer are here
-    for (const make of [FROSTED, BURNT, GROWN])
+    for (const make of [FROSTED, BURNT, GROWN, BURIED])
       if (trimOf(library, { base: 'plate-chest', level: make * 10 }))
         for (const { id } of BASES.values()) all.push(drawnOf(library, { base: id, level: make * 10 }));
     this.names = all;

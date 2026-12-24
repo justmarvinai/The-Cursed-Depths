@@ -209,6 +209,7 @@ export class Realm {
     this.trader?.arrive(world, run.night);
     player.health = run.health > 0 ? Math.min(run.health, player.maxHealth) : player.maxHealth;
     player.potions = run.health > 0 ? run.potions : POTION.most;
+    player.grace = run.grace || run.health <= 0;
     world.time = run.time;
     world.kills = run.kills;
   }
@@ -273,6 +274,7 @@ export class Realm {
       camp: this.camp,
       health: Math.max(1, Math.round(player.health)),
       potions: player.potions,
+      grace: player.grace,
       gold: player.gold,
       upgrades: { ...this.upgrades },
       time: Math.round(world.time),
@@ -504,6 +506,7 @@ export class Realm {
   private rest(world: World): void {
     const p = world.player;
     p.health = p.maxHealth;
+    p.grace = true;
     p.potions = Math.max(p.potions, POTION.most);
     this.night++;
     world.dismiss(() => true);
@@ -526,6 +529,7 @@ export class Realm {
     if (!camp || this.threatened(world)) return false;
     const at = this.standAt(camp.spot, world);
     world.dismiss(() => true);
+    world.allies.clear();
     for (const pack of this.packs) pack.awake = false;
     world.player.place(at.x, at.z);
     this.camp = id;
@@ -571,6 +575,7 @@ export class Realm {
     world.bombs.clear();
     world.blows.clear();
     world.hazards.clear();
+    world.allies.clear();
     this.abandon(world);
     p.revive();
     p.place(at.x, at.z);

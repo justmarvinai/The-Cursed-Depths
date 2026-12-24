@@ -21,6 +21,8 @@ export interface RunState {
   camp: string;
   health: number;
   potions: number;
+  /** The flame of the Lanternbearer's Grace has not been used since the last fire. */
+  grace: boolean;
   gold: number;
   upgrades: Record<Upgrade, number>;
   time: number;
@@ -71,6 +73,7 @@ export const newRun = (seed: number, hard: boolean, camp: string, x: number, z: 
   camp,
   health: 0,
   potions: 0,
+  grace: true,
   gold: 0,
   upgrades: { blade: 0, armour: 0 },
   time: 0,

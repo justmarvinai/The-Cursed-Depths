@@ -2,7 +2,7 @@ import { AFFIXES } from '../content/items/affixes.ts';
 import { BASES } from '../content/items/bases.ts';
 import { BAG, LOOT, TRADER } from '../content/items/loot.ts';
 import { type Bonus, type Item, RARITIES, slotOf, WORN_SLOTS } from '../content/items/types.ts';
-import { UNIQUES } from '../content/items/uniques.ts';
+import { POWERS, UNIQUES } from '../content/items/uniques.ts';
 import { ATTRIBUTES, LEVEL } from '../content/progress.ts';
 import { type Attributes, noAttributes, nothingWorn, type Worn } from '../sim/items/stats.ts';
 import type { RunState } from '../sim/realm/state.ts';
@@ -33,6 +33,8 @@ export function cleanItem(raw: unknown): Item | null {
     level: Math.round(num(raw.level, 1, 1, 60)),
     affixes: affixes.slice(0, 4),
     ...(unique && { unique: unique.id }),
+    ...(typeof raw.packs === 'number' &&
+      unique?.id === 'gravediggers-pick' && { packs: Math.floor(num(raw.packs, 0, 0, POWERS.pick.most)) }),
     ...(raw.fresh === true && { fresh: true }),
   };
 }
