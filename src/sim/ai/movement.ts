@@ -131,6 +131,7 @@ export function steer(world: World, e: Enemy, dx: number, dz: number, dist: numb
       want.z += (oz / od) * push;
     }
   }
+  if (!e.def.flying) world.gloom.shun(e.x, e.z, want);
   const l = Math.hypot(want.x, want.z);
   if (l > 1) {
     want.x /= l;

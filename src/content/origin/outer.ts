@@ -1,4 +1,4 @@
-import { across, box, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
+import { across, box, bridge, oval, type PlacePlan, pillar, way } from '../world/plan.ts';
 
 /** Columns that carry a hall: two rows along its length. */
 export const columns = (xs: readonly number[], zs: readonly number[], r = 1): ReturnType<typeof pillar>[] =>
@@ -320,12 +320,13 @@ const shift: PlacePlan = {
     way(2.1, [-6, -13], [-6, -16]),
     box(-6, -18, 6.4, 2.8),
   ],
-  // Stones that are left standing in it lead to the middle, one dash at a time.
+  // A narrow way leads to the middle and out again on the other side. In the east one stone is missing.
   chasm: [
     oval(-2, -1, 12, 7.6),
-    pillar(-2, -1, 3.4, 2.6),
-    pillar(-9.2, -0.6, 2.2, 1.9),
-    pillar(5.4, 0.4, 2.1, 1.9),
+    pillar(-2, -1, 3.6, 2.9),
+    bridge(1, [-16, -0.4], [-11.6, 0.6], [-8, -1.6], [-3, -1]),
+    bridge(1, [-1, -1], [3.2, 0.2]),
+    bridge(1, [5.8, 0.4], [9, -0.8], [12, -0.6]),
   ],
   candles: [
     [-18.4, 3.4],

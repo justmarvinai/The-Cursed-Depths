@@ -958,6 +958,9 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.push(0.35, 0.3);
       break;
 
+    case 'brink':
+      out.play('brink', { x: e.x });
+      break;
     case 'heroFalls':
       out.play('heroPlunges', { x: e.x });
       out.push(0.85, 0.9);

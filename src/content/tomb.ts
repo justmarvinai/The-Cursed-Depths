@@ -3,12 +3,14 @@ import type { ShotShape } from './frost.ts';
 /** Numbers of the void, of darkness and light, the rules that make the fifth layer different. Damage is before layer scaling. */
 
 /**
- * Ground that is not there. Nobody walks over its edge, but a blow or a dash can carry them over it.
+ * Ground that is not there. Whoever walks on at its edge falls, and a blow or a dash carries people over it.
  * The hero wakes on the last firm ground with less health, never dead.
  */
 export const VOID = {
   /** Whoever is thrown faster than this, in m/s, does not stop at the edge. */
   thrown: 1.4,
+  /** Seconds the hero hesitates at the edge before the next step goes into nothing. */
+  brink: 0.2,
   /** Metres beyond the edge that still carry. */
   rim: 0.1,
   /** Seconds until the hero is back, and the share of all health it costs. */
@@ -46,6 +48,9 @@ export const WELL = {
   /** Metres in a second near its middle, and at its rim. */
   hero: [4.1, 1.6],
   others: [6, 2.4],
+  /** Who lives here knows these places: they keep this far away, and hold on to the ground. Whoever is thrown does not. */
+  shy: 1.4,
+  braced: 0.1,
   burst: 1.85,
   player: 22,
   enemy: 58,

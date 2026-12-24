@@ -399,6 +399,8 @@ export type SimEvent =
   /** A beetle falls on its back. */
   | { type: 'tipped'; enemy: number; x: number; z: number; angle: number; duration: number }
   // The void, darkness and light
+  /** One more step, and there is no ground. */
+  | { type: 'brink'; x: number; z: number; angle: number }
   /** The hero falls into the void, and is back on firm ground. */
   | { type: 'heroFalls'; x: number; z: number }
   | { type: 'heroReturns'; x: number; z: number }

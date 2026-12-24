@@ -214,6 +214,11 @@ export class TombEffects {
     const { marks, lights, camera } = fx;
     switch (e.type) {
       // ---- The void
+      case 'brink': {
+        const [x, z] = [e.x + dirX(e.angle) * 0.4, e.z + dirZ(e.angle) * 0.4];
+        fx.dust(x, 0.04, z, 5, 0.35, 0.7, 0.2, BONE, 0.45, 0.6);
+        break;
+      }
       case 'heroFalls':
         fx.dust(e.x, 0.05, e.z, 10, 0.5, 1.4, 0.3, BONE, 0.5, 0.8);
         fx.motes(e.x, -0.6, e.z, 26, 0.6, 1.6, VOID_LIGHT, 1, 0.06);

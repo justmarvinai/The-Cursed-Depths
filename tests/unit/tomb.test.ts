@@ -76,16 +76,35 @@ const LIGHT = { weight: 'light', poise: 0, knockback: 0, guardBreak: false } as 
 const HEAVY = { weight: 'heavy', poise: 40, knockback: 14, guardBreak: true } as const;
 
 describe('the void', () => {
-  it('stops everybody who only walks', () => {
+  it('takes whoever walks straight into it, after a moment at the edge', () => {
     const w = crypt(-8, -5);
-    run(w, 1.5, { moveZ: -1 });
-    expect(w.player.state).toBe('free');
-    expect(field.chasmDistance(w.player.x, w.player.z)).toBeLessThan(0);
+    const events = run(w, 1.5, { moveZ: -1 });
+    const [edge] = of(events, 'brink');
+    expect(edge).toBeDefined();
+    expect(field.chasmDistance(edge.x, edge.z)).toBeLessThan(0);
+    expect(of(events, 'heroFalls')).toHaveLength(1);
+    // A step too far that is taken back at once does no harm.
+    const v = crypt(-8, -6);
+    let near = 0;
+    for (let i = 0; i < 90; i++) {
+      const at = field.chasmDistance(v.player.x, v.player.z);
+      near = Math.max(near, at + 1);
+      expect(of(run(v, 1 / 60, { moveZ: at > -0.45 ? 1 : -1 }), 'heroFalls')).toHaveLength(0);
+    }
+    expect(near).toBeGreaterThan(0.5);
+  });
+
+  it('lets everybody walk along its edge', () => {
+    const w = crypt(-14, -6.3);
+    const events = run(w, 2, { moveX: 1, moveZ: -0.3 });
+    expect(of(events, 'heroFalls')).toHaveLength(0);
+    expect(w.player.x).toBeGreaterThan(-8);
   });
 
   it('can be crossed with one dash', () => {
     const w = crypt(-8, -5);
-    run(w, 1, { moveZ: -1 });
+    for (let i = 0; i < 90 && field.chasmDistance(w.player.x, w.player.z) < -0.45; i++)
+      run(w, 1 / 60, { moveZ: -1 });
     press(w, { dash: true, moveZ: -1 });
     run(w, DASH.duration + 0.2, { moveZ: -1 });
     expect(w.player.state).toBe('free');
@@ -132,7 +151,7 @@ describe('the void', () => {
     expect(of(events, 'heroFalls')).toHaveLength(field.chasmDistance(-14, -8) > 0 ? 1 : 0);
     const v = crypt(-8, -6);
     sturdy(v);
-    run(v, 0.5, { moveZ: -1 });
+    run(v, 0.1, { moveZ: -1 });
     v.player.takeHit(v, 5, Math.PI, true);
     expect(of(run(v, 1), 'heroFalls')).toHaveLength(1);
   });
@@ -183,11 +202,12 @@ describe('traps of the tomb', () => {
     expect(quick.player.health).toBe(5000);
   });
 
-  it('a well pulls everybody in and bursts, and whoever runs gets away', () => {
+  it('a well pulls the hero in and bursts, and whoever runs gets away', () => {
     const w = crypt(14, 4.4);
     sturdy(w);
-    const e = still(put(w, 'delver', 17, 7));
-    const far = Math.hypot(e.x - 14, e.z - 8);
+    // Somebody who has been thrown right into the middle.
+    const e = still(put(w, 'delver', 15, 8.6));
+    const far = Math.hypot(w.player.x - 14, w.player.z - 8);
     w.gloom.wells[0].t = 0.01;
     const events = run(w, WELL.warn + WELL.pull + 0.1);
     expect(of(events, 'well').map((s) => s.phase)).toEqual(['warn', 'pull', 'burst']);
@@ -199,6 +219,32 @@ describe('traps of the tomb', () => {
     v.gloom.wells[0].t = 0.01;
     run(v, WELL.warn + WELL.pull + 0.1, { moveZ: -1 });
     expect(v.player.health).toBe(5000);
+  });
+
+  it('nobody who lives here walks into a well, or dies in it before the fight', () => {
+    const w = crypt(-2, 8);
+    sturdy(w);
+    const { maxHealth } = put(w, 'delver', 20, 8);
+    // From the other side, straight through its middle, would be the shortest way.
+    let near = 99;
+    const [e] = w.enemies;
+    for (let i = 0; i < 60 * 14; i++) {
+      run(w, 1 / 60);
+      const well = w.gloom.wells[0];
+      if (well.state === 'pull') near = Math.min(near, Math.hypot(e.x - well.x, e.z - well.z));
+      if (w.player.health < 5000) break;
+    }
+    expect(near).toBeGreaterThan(WELL.burst + 1);
+    expect(e.health).toBe(maxHealth);
+    expect(e.x).toBeLessThan(10);
+    // Whoever is thrown into it has no hold.
+    const v = crypt(4, 8);
+    const f = still(put(v, 'delver', 9.6, 8));
+    v.gloom.wells[0].state = 'pull';
+    v.gloom.wells[0].t = WELL.pull;
+    f.takeHit(v, 1, false, HEAVY, Math.PI / 2, 'player');
+    run(v, WELL.pull + 0.1);
+    expect(Math.hypot(f.x - 14, f.z - 8)).toBeLessThan(4.4);
   });
 
   it('darkness wanders, and only the hero inside it is in the dark', () => {

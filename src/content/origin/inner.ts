@@ -1,4 +1,4 @@
-import { across, box, oval, type PlacePlan, way } from '../world/plan.ts';
+import { across, box, bridge, oval, type PlacePlan, way } from '../world/plan.ts';
 import { columns } from './outer.ts';
 
 /** They ran out of coffins long before they ran out of dead. */
@@ -279,8 +279,10 @@ const nave: PlacePlan = {
     box(8.2, -5.2, 6.2, 5.2),
     box(-8.2, 6.3, 6.2, 2.2),
     box(8.2, 6.3, 6.2, 2.2),
-    // Two dashes from the bridge
-    { kind: 'pillar', x: -6.6, z: -5.4, w: 1.9, d: 1.7 },
+    // What is left of the floor on the left side
+    { kind: 'pillar', x: -7.4, z: -5.4, w: 2.4, d: 2.1 },
+    bridge(1, [-7.4, -5.4], [-4.6, -4.4], [0, -4.6]),
+    bridge(0.95, [-7.4, -5.4], [-10.2, -7.6], [-11.4, -12]),
   ],
   candles: [
     [-16.6, -12.6],
@@ -349,7 +351,7 @@ const nave: PlacePlan = {
   ],
   chests: [
     { id: 'chest-nave-apse', x: 0, z: -17.6, turn: 0, rich: true },
-    { id: 'chest-nave-island', x: -6.6, z: -5.8, turn: 0 },
+    { id: 'chest-nave-island', x: -7.6, z: -5.9, turn: 0 },
     { id: 'chest-nave-secret', x: 14.6, z: 18.4, turn: -70, rich: true },
   ],
   keepsakes: [{ id: 'keep-plumb', x: 26, z: 6.4 }],

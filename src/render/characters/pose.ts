@@ -37,6 +37,7 @@ const KEYS = [
   /** Direction of a second weapon in the left hand. */
   'offA',
   'offE',
+  'offRoll',
   /** Where the feet want to stand. */
   'footRX',
   'footRZ',

@@ -382,8 +382,26 @@ export class Gloom {
     for (const e of world.enemies) {
       if (!e.targetable || e.def.role === 'boss') continue;
       const [dx, dz] = drag(e.x, e.z, WELL.others);
-      const light = clamp(1.7 / (0.8 + e.mass), 0.3, 1);
+      const braced = w.once || e.thrown ? 1 : WELL.braced;
+      const light = clamp(1.7 / (0.8 + e.mass), 0.3, 1) * braced;
       if (dx || dz) world.field.move(e, dx * light, dz * light, e.radius, e.def.flying);
+    }
+  }
+
+  /** The people of the tomb walk around these places, so nobody dies in them before the fight. */
+  shun(x: number, z: number, want: { x: number; z: number }): void {
+    const room = WELL.radius + WELL.shy;
+    for (const w of this.wells) {
+      const [dx, dz] = [x - w.x, z - w.z];
+      const d = Math.hypot(dx, dz);
+      if (w.once || d > room || d < 1e-3) continue;
+      const [ox, oz] = [dx / d, dz / d];
+      // Only what leads towards the middle is taken away, so everybody still finds a way around it.
+      const inward = -(want.x * ox + want.z * oz);
+      const calm = w.state === 'rest' ? 0.35 : 1;
+      const push = Math.max(0, inward) + (1 - d / room) * 1.2;
+      want.x += ox * push * calm;
+      want.z += oz * push * calm;
     }
   }
 
@@ -402,7 +420,7 @@ export class Gloom {
     for (let i = 0; i < count; i++) {
       const e = world.enemies[i];
       const far = Math.hypot(e.x - w.x, e.z - w.z);
-      if (!e.targetable || far > WELL.burst + e.radius * 0.5) continue;
+      if (!e.targetable || e.state === 'idle' || far > WELL.burst + e.radius * 0.5) continue;
       const angle = far > 0.05 ? angleOf(e.x - w.x, e.z - w.z) : e.facing;
       e.takeHit(world, amount, false, hazardHit(WELL.knockback), angle, 'hazard', 'shadow');
     }

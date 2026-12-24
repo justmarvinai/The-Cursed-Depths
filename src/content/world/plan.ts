@@ -132,6 +132,9 @@ export const box = (x: number, z: number, w: number, d: number, turn = 0): Carve
 });
 export const way = (half: number, ...points: readonly Spot[]): Carve => ({ kind: 'path', half, points });
 
+/** A narrow way through the void, over lava or through the bog. */
+export const bridge = (half: number, ...points: readonly Spot[]): Carve => ({ kind: 'bridge', half, points });
+
 /** Timber around a real gate that faces the camera. */
 export const gateFrame = (x: number, z: number): PropPlacement[] => [
   { kind: 'post', x: x - 2.05, z },

@@ -120,14 +120,7 @@ describe('the origin of the curse', () => {
     // Only a dash or a heavy blow leads to these.
     const hidden = data.chests.filter((c) => !can([c.x, c.z], 1.4)).map((c) => c.id);
     expect(hidden.sort()).toEqual(
-      [
-        'chest-bones-secret',
-        'chest-door-secret',
-        'chest-gallery-secret',
-        'chest-nave-island',
-        'chest-nave-secret',
-        'chest-shift-island',
-      ].sort(),
+      ['chest-bones-secret', 'chest-door-secret', 'chest-gallery-secret', 'chest-nave-secret'].sort(),
     );
   });
 

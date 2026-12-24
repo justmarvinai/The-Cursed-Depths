@@ -151,7 +151,7 @@ export const HERO_STYLE: HumanStyle = {
         handH: 1.06,
         bladeA: 110,
         bladeE: 4,
-        bladeRoll: 8,
+        bladeRoll: 172,
         leftA: 110,
         leftR: 0.34,
         leftH: 1.02,
@@ -630,7 +630,8 @@ function sweep(base: Pose, o: Sweep): Clip {
       handR: o.arm * 0.84,
       handH: (o.high + o.mid) / 2,
       bladeE: o.up * 0.8,
-      bladeRoll: o.roll,
+      // The edge goes first, on the way back as well.
+      bladeRoll: dir > 0 ? o.roll : 180 - o.roll,
       grip: o.grip,
       leftA: -o.from * 0.4,
       leftR: 0.36,
@@ -965,7 +966,17 @@ const SHORT = variant({
     // Off the ground, and down onto the enemy with the point first
     shortHeavy: all(
       [
-        { at: 0, hipY: -0.12, chestPitch: 14, handA: -60, handR: 0.36, handH: 1.14, bladeA: -10, bladeE: 30 },
+        {
+          at: 0,
+          hipY: -0.12,
+          chestPitch: 14,
+          handA: -60,
+          handR: 0.36,
+          handH: 1.14,
+          bladeA: -10,
+          bladeE: 30,
+          bladeRoll: -80,
+        },
         {
           at: 0.6,
           hipY: -0.3,
@@ -1330,11 +1341,13 @@ const PAIR = variant({
           handH: 1.2,
           bladeA: -40,
           bladeE: 20,
+          bladeRoll: 180,
           leftA: 60,
           leftR: 0.42,
           leftH: 1.2,
           offA: 40,
           offE: 20,
+          offRoll: 180,
         },
         {
           at: 0.75,
@@ -1513,7 +1526,8 @@ const PAIR = variant({
 });
 
 /** Over the head and down until the ground answers. `jump` lifts the whole hero off the floor. */
-const slamKeys = (jump: number, drawn: number): Key[] => [
+/** `roll`: 88 lets the back of the blade fall, -88 its front. Both edges of a sword are the same, a hammer has a face. */
+const slamKeys = (jump: number, drawn: number, roll = 88): Key[] => [
   {
     at: 0,
     hipYaw: -12,
@@ -1523,7 +1537,7 @@ const slamKeys = (jump: number, drawn: number): Key[] => [
     handH: 1.2,
     bladeA: -40,
     bladeE: 86,
-    bladeRoll: 88,
+    bladeRoll: roll,
   },
   {
     at: drawn * 0.55,
@@ -1602,7 +1616,7 @@ const slamKeys = (jump: number, drawn: number): Key[] => [
     footRZ: -0.2,
   },
 ];
-const slam = (stance: Pose, jump: number, drawn: number): Clip => all(slamKeys(jump, drawn), stance);
+const slam = (stance: Pose, jump: number, drawn: number): Clip => all(slamKeys(jump, drawn, -88), stance);
 
 const MAUL = variant({
   gripLength: 0.3,
@@ -1617,7 +1631,7 @@ const MAUL = variant({
     handH: 1.1,
     bladeA: -140,
     bladeE: 58,
-    bladeRoll: 86,
+    bladeRoll: -94,
     grip: 1,
     footRX: -0.21,
     footLX: 0.2,
@@ -1659,6 +1673,7 @@ const mirrored = (keys: readonly Key[], apart = 0): Key[] =>
     ...(k.handH !== undefined && { leftH: k.handH }),
     ...(k.bladeA !== undefined && { offA: -k.bladeA }),
     ...(k.bladeE !== undefined && { offE: k.bladeE }),
+    ...(k.bladeRoll !== undefined && { offRoll: k.bladeRoll }),
   }));
 
 /** A heavy blow with one hand: `k` is 1 for the right and -1 for the left. The other hammer waits at the shoulder. */
@@ -1673,7 +1688,15 @@ const batter = (stance: Pose, k: number): Clip => {
     : { handA: -58, handR: 0.36, handH: 1.12, bladeA: -34, bladeE: 56 };
   return all(
     [
-      { at: 0, hipYaw: -22 * k, chestYaw: -28 * k, ...waits, ...armed(-78, 0.38, 1.3, -92, 40) },
+      {
+        at: 0,
+        hipYaw: -22 * k,
+        chestYaw: -28 * k,
+        bladeRoll: -45,
+        offRoll: -45,
+        ...waits,
+        ...armed(-78, 0.38, 1.3, -92, 40),
+      },
       {
         at: 0.72,
         hipY: -0.09,
@@ -1736,7 +1759,8 @@ const TWINS = variant({
     handH: 1.04,
     bladeA: -26,
     bladeE: 50,
-    bladeRoll: 90,
+    bladeRoll: -45,
+    offRoll: -45,
     leftA: 50,
     leftR: 0.4,
     leftH: 1.08,
@@ -1817,17 +1841,22 @@ const TWINS = variant({
       ]),
       stance,
     ),
-    twin4: all(
-      mirrored(
-        slamKeys(0.2, 0.74).map((k) => ({ ...k, bladeRoll: 90 })),
-        15,
-      ),
-      stance,
-    ),
+    twin4: all(mirrored(slamKeys(0.2, 0.74, -88), 15), stance),
     // From 1 to 2 is one full turn. It is played again and again while the rules turn the hero.
+    // The hero turns to the left, so the left hammer flies backwards.
     twinWhirl: all(
       mirrored([
-        { at: 0, hipYaw: -10, chestYaw: -10, handA: -66, handR: 0.42, handH: 1.14, bladeA: -80, bladeE: 24 },
+        {
+          at: 0,
+          hipYaw: -10,
+          chestYaw: -10,
+          handA: -66,
+          handR: 0.42,
+          handH: 1.14,
+          bladeA: -80,
+          bladeE: 24,
+          bladeRoll: 0,
+        },
         {
           at: 0.6,
           hipY: -0.24,
@@ -1897,7 +1926,7 @@ const TWINS = variant({
           footLZ: 0.17,
           footRZ: -0.18,
         },
-      ]),
+      ]).map((k) => ({ ...k, offRoll: 180 })),
       stance,
     ),
   }),

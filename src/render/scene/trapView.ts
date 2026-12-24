@@ -130,7 +130,7 @@ export class TrapView {
         fragmentShader: /* glsl */ `
           varying vec2 vUv; uniform float uT; uniform float uPower; uniform float uDir; uniform float uTime;
           void main(){
-            float e=1.-abs(vUv.x); float a=fract((vUv.y*uDir-abs(vUv.x)*.4)*.75-uTime*2.4);
+            float e=1.-abs(vUv.x); float a=fract((vUv.y*uDir+abs(vUv.x)*.4)*.75-uTime*2.4);
             float arrow=smoothstep(.45,.6,a)*smoothstep(1.,.85,a)*smoothstep(0.,.2,e);
             float blink=.75+.25*sin(uTime*(8.+uT*16.));
             gl_FragColor=vec4(vec3(1.,.042,.006)*(.1+smoothstep(.09,.0,e)*.9+arrow*.5)*blink*uPower,1.);

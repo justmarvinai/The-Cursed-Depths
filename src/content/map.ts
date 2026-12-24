@@ -14,6 +14,8 @@ export type Carve =
   | { kind: 'path'; points: readonly Spot[]; half: number }
   /** Rock that stays inside a cave. */
   | { kind: 'pillar'; x: number; z: number; w: number; d: number; turn?: number }
+  /** Firm ground that leads through a danger. `half` is half of its width. */
+  | { kind: 'bridge'; points: readonly Spot[]; half: number }
   /** A handmade room. Openings at its edges go on for `reach` metres. */
   | { kind: 'room'; x: number; z: number; map: readonly string[]; reach: number };
 

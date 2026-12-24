@@ -35,7 +35,9 @@ const rings = (list: RoomTraps['rockfall'], dx: number, dz: number): (readonly [
   (list ?? []).map(([x, z, r]) => [x + dx, z + dz, r] as const);
 
 const carve = (c: Carve, dx: number, dz: number): Carve =>
-  c.kind === 'path' ? { ...c, points: spots(c.points, dx, dz) } : { ...c, x: c.x + dx, z: c.z + dz };
+  c.kind === 'path' || c.kind === 'bridge'
+    ? { ...c, points: spots(c.points, dx, dz) }
+    : { ...c, x: c.x + dx, z: c.z + dz };
 
 /** How far a spot is from the middle of a way, compared to its width. Below 1 it stands in the way. */
 function inWay(ways: readonly Carve[], x: number, z: number): boolean {

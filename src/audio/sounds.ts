@@ -168,6 +168,18 @@ export const SOUNDS = {
     echo: 0.45,
     make: (r) => pluck(ring(0.8, 2100 + r() * 120, STEEL, 0.8, r, 0.7), 0.001, 0.8),
   },
+  /** Loose stones fall over an edge, and nobody hears them land. */
+  brink: {
+    variants: 3,
+    gain: 0.4,
+    echo: 0.7,
+    make: (r) => {
+      const out = silence(0.9);
+      mix(out, rubble(r, 0.3, 9, 900, 4200), 0.9);
+      mix(out, rubble(r, 0.35, 5, 420, 1800), 0.35, 0.34);
+      return out;
+    },
+  },
   crumble: {
     variants: 4,
     gain: 0.62,

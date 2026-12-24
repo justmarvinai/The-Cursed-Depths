@@ -302,8 +302,13 @@ export class HumanSolver {
     if (Math.abs(dir.dot(blade)) > 0.97) dir.y -= 0.35;
     basis(hand, blade, dir).multiply(this.restHandL);
     this.offBase.copy(this.fistL).applyQuaternion(hand).add(at);
-    // The bent edge looks away from the body.
-    basis(qa, blade, tmp.set(-Math.cos(a), 0, Math.sin(a)));
+    // The bent edge looks away from the body, and `offRoll` lifts it.
+    const roll = p[P.offRoll] * RAD;
+    tmp.set(-Math.cos(a), 0, Math.sin(a)).multiplyScalar(Math.cos(roll));
+    ax.set(-Math.sin(a) * Math.sin(e), Math.cos(e), -Math.cos(a) * Math.sin(e)).multiplyScalar(
+      Math.sin(roll),
+    );
+    basis(qa, blade, tmp.add(ax));
     this.offWeapon.compose(this.offBase, qa, this.one);
   }
 
