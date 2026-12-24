@@ -67,7 +67,7 @@ const spikePlace: PlacePlan = {
     { id: 'chest-spike-south', x: 17.6, z: 13, turn: -80 },
     { id: 'chest-spike-west', x: -24.2, z: -2.6, turn: 45 },
   ],
-  keepsakes: [{ id: 'keep-boots', x: -13.6, z: 3.8 }],
+  keepsakes: [{ id: 'keep-portrait', x: -13.6, z: 3.8 }],
 };
 
 /** The carts still run, and nobody steers them. All ways of the mine meet here. */
@@ -162,7 +162,7 @@ const crossingPlace: PlacePlan = {
     { id: 'chest-crossing-east', x: 23.6, z: 15.2, turn: -70, rich: true },
     { id: 'chest-crossing-west', x: -21, z: 14, turn: 60 },
   ],
-  keepsakes: [{ id: 'keep-doll', x: -10.2, z: 16.2 }],
+  keepsakes: [{ id: 'keep-book', x: -10.2, z: 16.2 }],
   cracks: [{ id: 'crack-crossing', x: 16.2, z: 12.2, turn: across(4, 4) }],
 };
 

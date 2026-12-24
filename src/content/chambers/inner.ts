@@ -323,7 +323,7 @@ const slagWorks: PlacePlan = {
     { id: 'chest-slag-east', x: 25.4, z: -13, turn: -40, rich: true },
     { id: 'chest-slag-south', x: 15, z: 15.4, turn: 60 },
   ],
-  keepsakes: [{ id: 'keep-key', x: 24.6, z: 10.4 }],
+  keepsakes: [{ id: 'keep-fuse', x: 24.6, z: 10.4 }],
   ambushes: [
     {
       id: 'seal-slag',

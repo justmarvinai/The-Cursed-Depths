@@ -8,6 +8,7 @@ import type { World } from '../../sim/world.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
 import { groundHeight } from './ground.ts';
+import { KEEPSAKE_MODEL } from './keepsakeModels.ts';
 import type { WorldLights } from './lights.ts';
 
 const RAD = Math.PI / 180;
@@ -19,37 +20,6 @@ const HINGE = { chest: { y: 0.44, z: -0.32 }, strongbox: { y: 0.44, z: -0.36 } }
 /** Height of the fire basket and of the crystal above its stone. */
 export const FIRE_HEIGHT = 0.62;
 export const HEART_HEIGHT = 1.38;
-
-/** What lies on the stones that remember the lost miners. */
-const KEEPSAKE_MODEL: Readonly<Record<string, string>> = {
-  'keep-lamp': 'keepLamp',
-  'keep-whistle': 'keepWhistle',
-  'keep-pipe': 'keepPipe',
-  'keep-boots': 'keepBoots',
-  'keep-doll': 'keepDoll',
-  'keep-ring': 'keepRing',
-  'keep-letter': 'keepLetter',
-  'keep-pick': 'keepPick',
-  'keep-hammer': 'keepHammer',
-  'keep-mitten': 'frostKeepMitten',
-  'keep-cup': 'frostKeepCup',
-  'keep-skate': 'frostKeepSkate',
-  'keep-diary': 'frostKeepDiary',
-  'keep-harmonica': 'frostKeepHarmonica',
-  'keep-goggles': 'frostKeepGoggles',
-  'keep-tag': 'frostKeepTag',
-  'keep-compass': 'frostKeepCompass',
-  'keep-portrait': 'frostKeepPortrait',
-  'keep-rope': 'lavaKeepRope',
-  'keep-tongs': 'lavaKeepTongs',
-  'keep-flask': 'lavaKeepFlask',
-  'keep-apron': 'lavaKeepApron',
-  'keep-coin': 'lavaKeepCoin',
-  'keep-collar': 'lavaKeepCollar',
-  'keep-candle': 'lavaKeepCandle',
-  'keep-mould': 'lavaKeepMould',
-  'keep-key': 'lavaKeepKey',
-};
 
 /** Where the wings of a door hang, how far they swing, and where its crystals and its light are. */
 const WINGS = { x: 1.74, swing: 1.95 } as const;
@@ -158,7 +128,7 @@ export class RealmView {
       };
     });
     this.memories = realm.keepsakes.map(({ spot }) =>
-      this.add(KEEPSAKE_MODEL[spot.id] ?? 'keepLamp', spot.x, 0.34, spot.z, 12),
+      this.add(KEEPSAKE_MODEL[spot.id], spot.x, 0.34, spot.z, 12),
     );
     this.bars = realm.ambushes.map(({ spot }) =>
       spot.bars.map(([x, z, turn]) => ({ mesh: this.add('bars', x, 0, z, turn), open: 1 })),

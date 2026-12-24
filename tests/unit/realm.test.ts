@@ -6,6 +6,7 @@ import { LEVELS } from '../../src/content/levels/numbers.ts';
 import { AMBUSH, GOLD, KEEPSAKE, LAYERS, PACK } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
+import { KEEPSAKE_MODEL } from '../../src/render/scene/keepsakeModels.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { equip, gainXp, raise } from '../../src/sim/items/actions.ts';
 import { barId } from '../../src/sim/realm/ambush.ts';
@@ -40,6 +41,10 @@ const types = (events: readonly SimEvent[]): string[] => events.map((e) => e.typ
 
 checkLevels(1);
 
+const modelNames = Object.values(
+  import.meta.glob<{ MODELS: object }>('../../art/models/*.ts', { eager: true }),
+).flatMap((m) => Object.keys(m.MODELS));
+
 describe('all layers together', () => {
   it('use every name only once, and have words for every place, fire and keepsake', () => {
     const plans = PLANS.flatMap((l) => l.plans);
@@ -67,7 +72,16 @@ describe('all layers together', () => {
       // The last layer is nothing but its boss.
       const last = layer === LAYERS;
       expect(levels).toHaveLength(last ? 1 : LEVELS);
-      expect(keepsakesOf(layer)).toHaveLength(last ? 0 : LEVELS - 1);
+      // At the very end there is only one more: what the lamplighter wanted to bring home.
+      expect(keepsakesOf(layer)).toHaveLength(last ? 1 : LEVELS - 1);
+      expect(Boolean(TEXT.miners[layer])).toBe(!last);
+      for (const id of keepsakesOf(layer)) {
+        const model = KEEPSAKE_MODEL[id];
+        expect(modelNames, id).toContain(model);
+        // The models of a layer have to be there when the layer opens.
+        const group = /^(frost|lava|jungle|tomb)/.exec(model)?.[0];
+        expect(group, id).toBe([undefined, 'frost', 'lava', 'jungle', 'tomb', 'tomb'][layer - 1]);
+      }
       expect(TEXT.layers[layer], `${layer}`).toBeTruthy();
     }
   });

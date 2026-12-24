@@ -183,7 +183,7 @@ const watch: PlacePlan = {
       kinds: ['delver', 'shardCaster', 'graveHand'],
     },
     { id: 'watch-south', x: 13, z: 15.6, radius: 2.4, budget: 8, kinds: ['shardCaster', 'graveHand'] },
-    { id: 'watch-nook', x: -23, z: 0.6, radius: 2.6, budget: 6, kinds: ['delver'], champion: 'bertil' },
+    { id: 'watch-nook', x: -23, z: 0.6, radius: 2.6, budget: 6, kinds: ['delver'], champion: 'gunnar' },
   ],
   chests: [
     { id: 'chest-watch-seal', x: 1, z: -8.4, turn: 0, rich: true, ambush: 'seal-watch' },

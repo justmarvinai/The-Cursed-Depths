@@ -209,7 +209,7 @@ const powderPlace: PlacePlan = {
     { id: 'chest-powder-seal', x: 17.5, z: 7.6, rich: true, ambush: 'seal-powder' },
     { id: 'chest-powder-corner', x: 22.8, z: -12.4, turn: -30 },
   ],
-  keepsakes: [{ id: 'keep-pipe', x: -4.6, z: -11.4 }],
+  keepsakes: [{ id: 'keep-watch', x: -4.6, z: -11.4 }],
   cracks: [{ id: 'crack-powder', x: 14.2, z: -9.6, turn: across(5, -2.5) }],
   ambushes: [
     {

@@ -4,6 +4,7 @@ import type { ChampionId } from '../champions.ts';
 import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
 import { ITEM_TEXT } from './items.ts';
+import { KEEPSAKES, MINERS } from './miners.ts';
 
 /** Every word the player can read. */
 export const TEXT = {
@@ -149,189 +150,17 @@ export const TEXT = {
     'camp-nave': 'The Vestry',
     'camp-last': 'The Last Fire',
   } as Readonly<Record<string, string>>,
-  /** One line about each of those who never came home. Nine in every layer. */
-  keepsakes: {
-    'keep-lamp': {
-      name: 'Dead Lamp',
-      note: '“Odo’s lamp. He gave it to me when he turned back. He was the only one who did.”',
-    },
-    'keep-whistle': {
-      name: 'Tin Whistle',
-      note: '“Three short calls mean: cart coming. Nobody has whistled since spring.”',
-    },
-    'keep-pipe': {
-      name: 'Clay Pipe',
-      note: '“Bertil smoked next to the powder for thirty years. It was not the powder that took him.”',
-    },
-    'keep-boots': {
-      name: 'Small Boots',
-      note: '“Mats was twelve and carried water. We told his mother he was safe down here.”',
-    },
-    'keep-doll': {
-      name: 'Straw Doll',
-      note: '“For Lene, from her father. I will bring it up myself on Sunday.”',
-    },
-    'keep-ring': {
-      name: 'Wedding Ring',
-      note: '“The roof came down on the late shift. We dug for two days. Something was digging towards us.”',
-    },
-    'keep-letter': {
-      name: 'Unsent Letter',
-      note: '“The water is not the worst of it. At night the others stand up and work in their sleep.”',
-    },
-    'keep-pick': {
-      name: 'Broken Pick',
-      note: '“The Foreman says dig, so we dig. He has not eaten in nine days. He has not blinked in four.”',
-    },
-    'keep-hammer': {
-      name: 'Foreman’s Hammer',
-      note: '“We struck the vein and it sang. I should have let it sleep. God forgive me, it is so beautiful.”',
-    },
-    'keep-mitten': {
-      name: 'Red Mitten',
-      note: '“Karin knitted two. Her brother left one at home, so that he would have to come back for it.”',
-    },
-    'keep-cup': {
-      name: 'Tin Cup',
-      note: '“The coffee froze between the pot and the mouth. On the first day we still laughed about it.”',
-    },
-    'keep-skate': {
-      name: 'Bone Skate',
-      note: '“Somebody skated on the lake long before us. The tracks lead out to the middle. None lead back.”',
-    },
-    'keep-diary': {
-      name: 'Lund’s Diary',
-      note: '“Day 40. The light comes from below. I have measured it: it grows brighter when we sleep.”',
-    },
-    'keep-harmonica': {
-      name: 'Harmonica',
-      note: '“He played so that the tunnels would answer. On the fifth night the tunnels played first.”',
-    },
-    'keep-goggles': {
-      name: 'Snow Goggles',
-      note: '“Do not look for the spider. Look for the place where the snow has stopped falling.”',
-    },
-    'keep-tag': {
-      name: 'Brass Tag',
-      note: '“Number 117. All forty tags of the late shift still hang on the board. The clock above it is running.”',
-    },
-    'keep-compass': {
-      name: 'Compass',
-      note: '“It does not point north any more. It points down, and it trembles.”',
-    },
-    'keep-portrait': {
-      name: 'Small Portrait',
-      note: '“She stood at the gate before there was a gate. We asked her for the way, and she wept ice.”',
-    },
-    'keep-rope': {
-      name: 'Burnt Rope',
-      note: '“We let ourselves down from the ice, forty fathoms. The lower half came back up as smoke.”',
-    },
-    'keep-tongs': {
-      name: 'Old Tongs',
-      note: '“These are older than the mine. Older than the village. The handle is worn down by one pair of hands.”',
-    },
-    'keep-flask': {
-      name: 'Dry Flask',
-      note: '“A full one for each at dawn. By noon we listened to every flask, as if one of them might be lying.”',
-    },
-    'keep-apron': {
-      name: 'Leather Apron',
-      note: '“They did not dig here. They poured. Gold, for the most part, and always the same round thing.”',
-    },
-    'keep-coin': {
-      name: 'Melted Coin',
-      note: '“We came for gold. Down here it runs out of the walls, and nobody can pick it up.”',
-    },
-    'keep-collar': {
-      name: 'Dog Collar',
-      note: '“Cinder. We tied her up twice, and twice she came after us. She still turns around when I call.”',
-    },
-    'keep-candle': {
-      name: 'Black Candle',
-      note: '“They pray that the fire stays awake. As long as it is awake, they say, the other one sleeps.”',
-    },
-    'keep-mould': {
-      name: 'Clay Mould',
-      note: '“Hollows for the seals. There is another one next to them, bigger. It has never been filled.”',
-    },
-    'keep-key': {
-      name: 'Furnace Key',
-      note: '“Old Veit put out one of the ovens, to have a quiet night. The whole mountain held its breath.”',
-    },
-    'keep-seedling': {
-      name: 'Pressed Seedling',
-      note: '“It was not there when I sat down. When I got up, it had my shape.”',
-    },
-    'keep-herbs': {
-      name: 'Bundle of Herbs',
-      note: '“Clear water helps against the green in the blood. Mint does not. I have tried a great deal of mint.”',
-    },
-    'keep-mirror': {
-      name: 'Shard of a Mirror',
-      note: '“In the pond we were all standing next to each other. Up here I was alone.”',
-    },
-    'keep-spoon': {
-      name: 'Carved Spoon',
-      note: '“The people in the tree gave us soup. In the morning there were no people. There was still soup.”',
-    },
-    'keep-pillow': {
-      name: 'Mossy Pillow',
-      note: '“Lie down, it says. Everybody lies down. It is so good at being quiet.”',
-    },
-    'keep-boot': {
-      name: 'Single Boot',
-      note: '“Do not look for the other one. Look at the ground, for as long as you have two feet.”',
-    },
-    'keep-petal': {
-      name: 'Dry Petal',
-      note: '“They only open when nobody watches. Hanna watched for three days. On the fourth she had petals.”',
-    },
-    'keep-oar': {
-      name: 'Broken Oar',
-      note: '“It was a clean lake once. Then somebody down there had a bad dream, and it has not been woken.”',
-    },
-    'keep-shears': {
-      name: 'Garden Shears',
-      note: '“I cut it back every day, so that it stays inside. If you read this, somebody has to go on cutting.”',
-    },
-    'keep-matches': {
-      name: 'Box of Matches',
-      note: '“Nine matches, one for each of us, to see what we had found. We should have looked at the first one longer.”',
-    },
-    'keep-chalk': {
-      name: 'Piece of Chalk',
-      note: '“All our names were on the wall when we came in. Mine as well. The chalk was still wet.”',
-    },
-    'keep-helmet': {
-      name: 'Dented Helmet',
-      note: '“The statues have no faces. On the second night, one of them had mine.”',
-    },
-    'keep-wick': {
-      name: 'Roll of Wick',
-      note: '“I light them, and behind me something puts them out again. It is not angry. It is thorough.”',
-    },
-    'keep-bell': {
-      name: 'Shift Bell',
-      note: '“The bell rang, and we let go of our tools. The tools did not let go.”',
-    },
-    'keep-tally': {
-      name: 'Tally Stick',
-      note: '“I count the skulls to stay awake. Yesterday there were nine too few. Today there are eight too few.”',
-    },
-    'keep-tune': {
-      name: 'Scrap of Music',
-      note: '“It hums the song that I hum for Lene. It hums it backwards. I must not finish it. I must not.”',
-    },
-    'keep-plumb': {
-      name: 'Plumb Line',
-      note: '“Four hundred fathoms, and no floor. Then something took hold of the other end and pulled twice. Politely.”',
-    },
-    'keep-can': {
-      name: 'Water Can',
-      note: '“Mats still brings us water. We do not tell him that we are not thirsty any more.”',
-    },
-  } as Readonly<Record<string, { name: string; note: string }>>,
+  /** Nine in every layer, and together they tell one life. */
+  keepsakes: KEEPSAKES,
+  /** The nine who took the seals, by the number of the layer where they lie. */
+  miners: MINERS,
+  nine: {
+    title: 'The Nine',
+    lead: 'Each of them took one golden seal, and each of them ran as far as they could.',
+    unknown: 'Nobody you know yet',
+    missing: 'Not found yet',
+    found: (n: number, all: number): string => `${n} of ${all} keepsakes`,
+  },
   keepsakeGain: (health: number, found: number, all: number): string =>
     `+${health} health · keepsake ${found} of ${all}`,
   use: {
@@ -696,13 +525,13 @@ export const TEXT = {
     sickle: { name: 'Sickle', title: 'Reaper of the High Garden' },
     hollowKing: { name: 'The Hollow King', title: 'A Crown Grew on Him' },
     leftHand: { name: 'The Left Hand', title: 'Still Looking for the Right One' },
-    bertil: { name: 'Bertil', title: 'The Pipe Never Went Out' },
+    gunnar: { name: 'Gunnar', title: 'His Watch Was Never Relieved' },
     hushed: { name: 'The Hushed', title: 'It Borrows Your Footsteps' },
     lapidary: { name: 'The Lapidary', title: 'He Cuts Whatever Shines' },
     doorkeeper: { name: 'The Doorkeeper', title: 'Nine Got Past Him. Once' },
     firstVoice: { name: 'The First Voice', title: 'All the Others Repeat Her' },
     nobody: { name: 'Nobody', title: 'Look Behind You' },
-    sexton: { name: 'The Sexton', title: 'He Has Already Dug Yours' },
+    sexton: { name: 'The Sexton', title: 'He Rings for the Last One' },
   } satisfies Record<ChampionId, { name: string; title: string }>,
   championBeaten: (name: string): string => `${name} is no more`,
   blocked: 'Blocked',

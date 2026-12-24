@@ -35,13 +35,6 @@ const done = (name: string, s: Sculptor, lo: V, hi: V, cell: number, vertices: n
 const woodX = vary(M.wood, { grain: 'x' });
 const oldX = vary(M.oldWood, { grain: 'x' });
 const oldZ = vary(M.oldWood, { grain: 'z' });
-const straw = material('#a58a4a', {
-  rough: 0.98,
-  detail: 'cloth',
-  edge: hex('#d8c07c'),
-  crease: 0.85,
-  vary: 0.5,
-});
 const tin = vary(M.steel, { color: hex('#8b8f8e'), wear: 0.8, crease: 0.9 });
 const wax = material('#cdbd97', { rough: 0.55, glow: 0.12, wear: 0.2, crease: 0.4, vary: 0.2 });
 const grain =
@@ -734,67 +727,153 @@ const keepWhistle = keep(
   [0.27, 0.13, 0.22],
 );
 
-const keepPipe = keep(
-  'keepPipe',
-  0.0075,
+/** A watch that is always six minutes fast. */
+const keepWatch = keep(
+  'keepWatch',
+  0.0068,
   (s) => {
-    const clay = s.layer(material('#cfc3ac', { rough: 0.75, edge: hex('#efe6d3'), crease: 0.8, vary: 0.25 }));
-    clay
-      .add(capsule([-0.15, 0.06, 0], [-0.14, 0.17, 0.0], 0.06, 0.068), undefined, 0.02)
-      .add(capsule([-0.12, 0.045, 0], [0.24, 0.035, 0.06], 0.024, 0.014), undefined, 0.03)
-      .cut(capsule([-0.138, 0.17, 0], [-0.135, 0.3, 0], 0.048));
-    s.layer(M.black).add(cylinder([-0.14, 0.17, 0], 0.045, 0.012, 0.004));
-  },
-  [0.27, 0.13, 0.14],
-);
-
-const keepBoots = keep(
-  'keepBoots',
-  0.009,
-  (s) => {
-    const leather = s.layer(M.leather, { relief: rough(12, 0.012), reliefMax: 0.012 });
-    const sole = s.layer(M.darkLeather);
-    for (const [x, turn, lean] of [
-      [-0.12, 0.15, 0.06],
-      [0.12, -0.3, -0.1],
-    ]) {
-      const at = (p: Shape): Shape => place(p, [x, 0, 0], [0, turn, lean]);
-      leather
-        .add(at(capsule([0, 0.08, -0.04], [0, 0.29, -0.06], 0.07, 0.078)), undefined, 0.03)
-        .add(at(ellipsoid([0, 0.075, 0.07], [0.068, 0.062, 0.13])), undefined, 0.05)
-        .cut(at(capsule([0, 0.28, -0.06], [0, 0.5, -0.07], 0.06)));
-      sole.add(at(box([0, 0.012, 0.03], [0.07, 0.016, 0.165], 0.014)), undefined, 0.01);
-      sole.add(at(cylinder([0, 0.27, -0.06], 0.04, 0.02, 0.01)), undefined, 0);
-    }
-  },
-  [0.28, 0.21, 0.26],
-);
-
-const keepDoll = keep(
-  'keepDoll',
-  0.0085,
-  (s) => {
-    s.layer(straw, { relief: (x, y, z) => sin(atan2(x, z) * 16 + y * 5) * 0.009, reliefMax: 0.01 })
-      .add(sphere([0, 0.4, 0], 0.068))
-      .add(capsule([0, 0.33, 0], [0, 0.17, 0], 0.045, 0.07), undefined, 0.02)
+    const at = (p: Shape): Shape => place(p, [-0.03, 0.07, 0], [0.3, 0.2, 0]);
+    s.layer(vary(M.gold, { wear: 0.8 }))
       .add(
-        shape(
-          (x, y, z) => max((hypot(x, z) - 0.05 - (0.2 - y) * 0.42) * 0.85, y - 0.2, -y),
-          [0, 0.1, 0],
-          0.18,
+        at(subtract(cylinder([0, 0, 0], 0.135, 0.032, 0.02), cylinder([0, 0.03, 0], 0.112, 0.02, 0.004))),
+        undefined,
+        0,
+      )
+      .add(at(place(torus([0, 0, 0], 0.03, 0.009), [0, 0, -0.17], [0, 0, 0])), undefined, 0)
+      .add(
+        at(place(cylinder([0, 0, 0], 0.018, 0.018, 0.006), [0, 0, -0.14], [PI / 2, 0, 0])),
+        undefined,
+        0.004,
+      );
+    s.layer(
+      material('#e6dcc0', { rough: 0.4, glow: 0.12, edge: hex('#fffbe8'), crease: 0.3, vary: 0.1 }),
+    ).add(at(cylinder([0, 0.008, 0], 0.113, 0.006, 0.002)), undefined, 0);
+    const ink = s.layer(M.black);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * PI * 2;
+      const r = i % 3 ? 0.094 : 0.088;
+      ink.add(
+        at(
+          capsule(
+            [sin(a) * r, 0.016, cos(a) * r],
+            [sin(a) * 0.1, 0.016, cos(a) * 0.1],
+            i % 3 ? 0.004 : 0.0062,
+          ),
         ),
         undefined,
-        0.03,
-      )
-      .add(capsule([-0.15, 0.24, 0.02], [0.15, 0.28, 0.01], 0.026), undefined, 0.02);
-    const band = s.layer(M.redCloth);
-    band.add(torus([0, 0.33, 0], 0.046, 0.014)).add(torus([0, 0.19, 0], 0.066, 0.016));
-    s.layer(M.black)
-      .add(sphere([-0.024, 0.41, 0.064], 0.011))
-      .add(sphere([0.026, 0.41, 0.064], 0.011));
+        0,
+      );
+    }
+    ink
+      .add(at(capsule([0, 0.018, 0], [0.05, 0.018, -0.03], 0.0065)), undefined, 0)
+      .add(at(capsule([0, 0.018, 0], [0.02, 0.018, 0.08], 0.005)), undefined, 0);
+    const chain = s.layer(M.brass);
+    for (let i = 0; i < 9; i++) {
+      const a = -1.9 + i * 0.32;
+      chain.add(
+        place(
+          torus([0, 0, 0], 0.016, 0.0055),
+          [cos(a) * 0.21, 0.017, sin(a) * 0.19],
+          [i % 2 ? 0.2 : PI / 2.4, -a, 0],
+        ),
+        undefined,
+        0,
+      );
+    }
   },
-  [0.2, 0.26, 0.17],
+  [0.26, 0.1, 0.25],
 );
+
+/** Ten names in the morning, ten in the evening. */
+const keepBook = keep(
+  'keepBook',
+  0.0072,
+  (s) => {
+    const paper = material('#cdbf9b', { rough: 0.95, edge: hex('#f0e6ca'), crease: 0.7, vary: 0.25 });
+    s.layer(M.darkLeather, { relief: rough(16, 0.006), reliefMax: 0.006 }).add(
+      place(box([0, 0, 0], [0.25, 0.014, 0.18], 0.012), [0, 0.022, 0], [0, 0.15, 0]),
+      undefined,
+      0,
+    );
+    const page = (k: number): Shape =>
+      place(
+        shape(
+          (x, y, z) => {
+            const h = 0.035 + 0.016 * Math.sin(min(1, max(0, x / 0.23)) * PI * 0.8 + 0.5);
+            return max(abs(y - h / 2) - h / 2, abs(x - 0.115) - 0.115, abs(z) - 0.16) * 0.85;
+          },
+          [0.115, 0.02, 0],
+          0.22,
+        ),
+        [0, 0.03, 0],
+        [0, 0.15 + (k < 0 ? PI : 0), 0],
+      );
+    s.layer(paper).add(page(1), undefined, 0).add(page(-1), undefined, 0);
+    const ink = s.layer(M.black);
+    for (const k of [-1, 1])
+      for (let i = 0; i < 8; i++) {
+        // On the last page there is only one word, again and again.
+        const long = k < 0 ? 0.07 + ((i * 37) % 5) * 0.012 : 0.03;
+        const z = -0.12 + i * 0.034;
+        const x = k * 0.12;
+        for (let w = 0; w < (k < 0 ? 1 : 2); w++) {
+          const at = x + (k < 0 ? 0 : (w - 0.5) * 0.09);
+          ink.add(
+            place(capsule([at - long, 0.0805, z], [at + long, 0.0805, z], 0.0052), [0, 0, 0], [0, 0.15, 0]),
+            undefined,
+            0,
+          );
+        }
+      }
+    s.layer(M.redCloth).add(
+      place(box([0.012, 0.086, 0.09], [0.012, 0.004, 0.13], 0.003), [0, 0, 0], [0, 0.15, 0]),
+      undefined,
+      0,
+    );
+  },
+  [0.3, 0.07, 0.25],
+);
+
+/** Maren had it made, so that he would not forget what he goes home for. */
+function keepPortrait(): Sculpt {
+  const s = new Sculptor();
+  const at = [0, 0.14, 0] as const;
+  const turn = [-0.55, 0.15, 0.06] as const;
+  const oval = (rx: number, ry: number, d: number): Shape => ellipsoid([0, 0, 0], [rx, ry, d]);
+  s.layer(M.gold)
+    .add(
+      place(
+        subtract(
+          intersect(oval(0.13, 0.165, 0.2), box([0, 0, 0], [0.2, 0.2, 0.016], 0.006)),
+          oval(0.103, 0.138, 0.3),
+        ),
+        at,
+        turn,
+      ),
+      undefined,
+      0,
+    )
+    .add(place(torus([0, 0, 0], 0.02, 0.007), [0.01, 0.29, -0.09], [PI / 2 - 0.5, 0, 0]), undefined, 0);
+  s.layer(material('#28303c', { rough: 0.5 })).add(
+    place(intersect(oval(0.11, 0.145, 0.2), box([0, 0, -0.006], [0.2, 0.2, 0.006], 0.002)), at, turn),
+    undefined,
+    0,
+  );
+  const pale = material('#a9bccb', { rough: 0.5, edge: hex('#e8f2f8') });
+  s.layer(pale)
+    .add(
+      place(intersect(ellipsoid([0, 0.03, 0], [0.036, 0.05, 0.012]), halfSpace([0, 0, -1], 0)), at, turn),
+      undefined,
+      0.01,
+    )
+    .add(place(ellipsoid([0, -0.075, 0], [0.075, 0.05, 0.01]), at, turn), undefined, 0.02);
+  s.layer(material('#d7e3ea', { rough: 0.8 }))
+    .add(place(capsule([-0.04, 0.05, 0.002], [-0.05, -0.05, 0.002], 0.014, 0.012), at, turn), undefined, 0.01)
+    .add(place(capsule([0.04, 0.05, 0.002], [0.05, -0.05, 0.002], 0.014, 0.012), at, turn), undefined, 0.01)
+    .add(place(capsule([-0.03, 0.078, 0.002], [0.03, 0.078, 0.002], 0.016), at, turn), undefined, 0.01);
+  s.layer(M.darkSteel).add(box([0, 0.02, -0.08], [0.07, 0.02, 0.05], 0.01), undefined, 0.01);
+  return done('keepPortrait', s, [-0.2, -0.03, -0.2], [0.2, 0.34, 0.2], 0.0065, 1500);
+}
 
 const keepRing = keep(
   'keepRing',
@@ -974,9 +1053,9 @@ export const MODELS = {
   cairn,
   keepLamp,
   keepWhistle,
-  keepPipe,
-  keepBoots,
-  keepDoll,
+  keepWatch,
+  keepPortrait,
+  keepBook,
   keepRing,
   keepLetter,
   keepPick,

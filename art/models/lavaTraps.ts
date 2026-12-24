@@ -2,6 +2,7 @@ import { fbm } from '../../src/shared/noise.ts';
 import {
   box,
   capsule,
+  cylinder,
   ellipsoid,
   halfSpace,
   intersect,
@@ -11,7 +12,8 @@ import {
   subtract,
   torus,
 } from '../../src/shared/sdf.ts';
-import { M, vary } from '../lib/materials.ts';
+import { hex } from '../lib/color.ts';
+import { M, material, vary } from '../lib/materials.ts';
 import { type Sculpt, Sculptor } from '../lib/sculpt.ts';
 import { boulder } from '../parts/frost.ts';
 import { ASH, BASALT, COPPER, CRUST, column, cracks, HOT, MELT, SCALED_IRON, under } from '../parts/lava.ts';
@@ -149,19 +151,15 @@ function lavaKeepRope(): Sculpt {
   return small('lavaKeepRope', s, 0.28, 0.17);
 }
 
-function lavaKeepTongs(): Sculpt {
+function lavaKeepPipe(): Sculpt {
   const s = new Sculptor();
-  const iron = s.layer(SCALED_IRON);
-  for (const k of [-1, 1])
-    iron
-      .add(capsule([k * 0.06, 0.05, 0.27], [k * 0.02, 0.05, -0.06], 0.012, 0.016), undefined, 0.01)
-      .add(capsule([k * 0.02, 0.05, -0.06], [-k * 0.06, 0.05, -0.16], 0.016, 0.015), undefined, 0.01)
-      .add(capsule([-k * 0.06, 0.05, -0.16], [-k * 0.012, 0.05, -0.26], 0.015, 0.012), undefined, 0.01);
-  iron.add(ellipsoid([0, 0.055, -0.08], [0.026, 0.024, 0.026]), undefined, 0.01);
-  s.layer(M.darkLeather)
-    .add(capsule([0.06, 0.05, 0.27], [0.044, 0.05, 0.14], 0.017), undefined, 0)
-    .add(capsule([-0.06, 0.05, 0.27], [-0.044, 0.05, 0.14], 0.017), undefined, 0);
-  return small('lavaKeepTongs', s, 0.32, 0.12, 0.006);
+  const clay = s.layer(material('#cfc3ac', { rough: 0.75, edge: hex('#efe6d3'), crease: 0.8, vary: 0.25 }));
+  clay
+    .add(capsule([-0.15, 0.06, 0], [-0.14, 0.17, 0.0], 0.06, 0.068), undefined, 0.02)
+    .add(capsule([-0.12, 0.045, 0], [0.24, 0.035, 0.06], 0.024, 0.014), undefined, 0.03)
+    .cut(capsule([-0.138, 0.17, 0], [-0.135, 0.3, 0], 0.048));
+  s.layer(M.black).add(cylinder([-0.14, 0.17, 0], 0.045, 0.012, 0.004));
+  return small('lavaKeepPipe', s, 0.27, 0.27, 0.0075);
 }
 
 function lavaKeepFlask(): Sculpt {
@@ -288,19 +286,38 @@ function lavaKeepMould(): Sculpt {
   return small('lavaKeepMould', s, 0.28, 0.16);
 }
 
-function lavaKeepKey(): Sculpt {
+/** The last of it. A long fuse is for people who have somewhere to go. */
+function lavaKeepFuse(): Sculpt {
   const s = new Sculptor();
-  const iron = s.layer(SCALED_IRON);
-  iron
-    .add(capsule([-0.09, 0.05, 0], [0.24, 0.05, 0.02], 0.017), undefined, 0)
-    .add(place(torus([0, 0, 0], 0.066, 0.017), [-0.16, 0.05, 0]), undefined, 0.01)
-    .add(box([0.17, 0.05, 0.065], [0.016, 0.014, 0.05], 0.005), undefined, 0.005)
-    .add(box([0.225, 0.05, 0.075], [0.016, 0.014, 0.06], 0.005), undefined, 0.005);
-  s.layer(COPPER)
-    .add(ellipsoid([-0.075, 0.05, 0], [0.026, 0.03, 0.03]), undefined, 0.005)
-    .add(place(ellipsoid([0, 0, 0], [0.03, 0.006, 0.05]), [-0.21, 0.03, 0.1], [0.3, 0.4, 0]), undefined, 0);
-  s.layer(M.darkLeather).add(capsule([-0.2, 0.05, 0.03], [-0.21, 0.035, 0.07], 0.007), undefined, 0.01);
-  return small('lavaKeepKey', s, 0.3, 0.12, 0.006);
+  const cord = s.layer(vary(M.sackcloth, { color: hex('#8c6f4a') }), {
+    relief: (x, y, z) => sin(Math.atan2(x, z) * 52 + y * 110) * 0.003,
+    reliefMax: 0.004,
+  });
+  for (let i = 0; i < 4; i++)
+    cord.add(
+      place(
+        torus([0, 0, 0], 0.075 + (i % 2) * 0.012, 0.0135),
+        [-0.1, 0.02 + i * 0.022, 0.02],
+        [0.05, i, 0.04],
+      ),
+      undefined,
+      0,
+    );
+  cord
+    .add(capsule([-0.03, 0.08, 0.06], [0.05, 0.05, 0.12], 0.0125), undefined, 0.01)
+    .add(capsule([0.05, 0.05, 0.12], [0.14, 0.03, 0.08], 0.0125), undefined, 0.01);
+  s.layer(CRUST).add(capsule([0.14, 0.03, 0.08], [0.2, 0.024, 0.01], 0.013, 0.009), undefined, 0.004);
+  s.layer(HOT).add(sphere([0.205, 0.024, 0.0], 0.017), undefined, 0.004);
+  // Three sticks that were not needed any more.
+  const stick = s.layer(material('#a8412c', { rough: 0.85, edge: hex('#e6a184'), crease: 0.7 }));
+  for (const [x, y, z] of [
+    [0.07, 0.03, -0.13],
+    [0.07, 0.03, -0.065],
+    [0.07, 0.083, -0.098],
+  ])
+    stick.add(place(cylinder([0, 0, 0], 0.031, 0.1, 0.006), [x, y, z], [0, 0.1, PI / 2]), undefined, 0);
+  s.layer(M.sackcloth).add(box([0.07, 0.055, -0.098], [0.014, 0.062, 0.072], 0.028), undefined, 0);
+  return small('lavaKeepFuse', s, 0.27, 0.2);
 }
 
 export const MODELS: Record<string, () => Sculpt> = {
@@ -309,12 +326,12 @@ export const MODELS: Record<string, () => Sculpt> = {
   lavaSlab,
   lavaLump,
   lavaKeepRope,
-  lavaKeepTongs,
+  lavaKeepPipe,
   lavaKeepFlask,
   lavaKeepApron,
   lavaKeepCoin,
   lavaKeepCollar,
   lavaKeepCandle,
   lavaKeepMould,
-  lavaKeepKey,
+  lavaKeepFuse,
 };

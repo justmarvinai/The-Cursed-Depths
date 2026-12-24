@@ -133,7 +133,7 @@ interface UiState {
   emptyPotion: number;
   /** Grows when a heavy attack was asked for before it was ready. */
   tooEarly: number;
-  found: { id: string; count: number; all: number } | null;
+  found: { id: string; layer: number; count: number; all: number } | null;
   /** Counts up when a menu has changed something in the world: bought, put on, learned. */
   changes: number;
   /** The last pieces that were picked up, the newest at the end. */

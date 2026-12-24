@@ -241,7 +241,7 @@ const echoes: PlacePlan = {
     { id: 'chest-echoes-mine', x: -23.2, z: -17.4, turn: 45 },
     { id: 'chest-echoes-green', x: -12.4, z: 16.6, turn: 180 },
   ],
-  keepsakes: [{ id: 'keep-tune', x: 24.2, z: -17 }],
+  keepsakes: [{ id: 'keep-abacus', x: 24.2, z: -17 }],
 };
 
 /** A church for something that did not want to be prayed to. Half of the floor has left. */
@@ -439,7 +439,7 @@ const graves: PlacePlan = {
     { id: 'chest-graves-seal', x: 13.4, z: -6.6, turn: -70, rich: true, ambush: 'seal-graves' },
     { id: 'chest-graves-nook', x: 26.2, z: -8.4, turn: -45 },
   ],
-  keepsakes: [{ id: 'keep-can', x: -4.4, z: 16.2 }],
+  keepsakes: [{ id: 'keep-rule', x: -4.4, z: 16.2 }],
   ambushes: [
     {
       id: 'seal-graves',

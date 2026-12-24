@@ -105,7 +105,7 @@ const organ: PlacePlan = {
     { id: 'chest-organ-north', x: -15, z: -15.4, turn: 50 },
     { id: 'chest-organ-low', x: -9.6, z: 12.6, turn: 70 },
   ],
-  keepsakes: [{ id: 'keep-tongs', x: 13.4, z: 14.6 }],
+  keepsakes: [{ id: 'keep-pipe', x: 13.4, z: 14.6 }],
 };
 
 /** It carries whole trees of flame past, without a sound. The first seal is kept on its northern bank. */

@@ -39,6 +39,8 @@ export const burialChamber: PlacePlan = {
     { kind: 'signpost', x: 17.4, z: 4.4, turn: -8 },
   ],
   camps: [{ id: 'camp-last', x: 20.8, z: -0.6 }],
+  // Whoever waits behind the bars has carried it for a long time.
+  keepsakes: [{ id: 'keep-doll', x: 23.8, z: 3.2 }],
   bosses: [
     {
       id: 'unquietOne',

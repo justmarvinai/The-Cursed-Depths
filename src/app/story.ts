@@ -82,7 +82,7 @@ export function tell(e: SimEvent, world: World): Consequence {
     case 'keepsake': {
       const all = keepsakesOf(realm.layer);
       const count = realm.found.filter((k) => all.includes(k)).length;
-      useUi.getState().set({ found: { id: e.keepsake, count, all: all.length } });
+      useUi.getState().set({ found: { id: e.keepsake, layer: realm.layer, count, all: all.length } });
       return 'found';
     }
     case 'dawn':
@@ -125,7 +125,9 @@ export function tell(e: SimEvent, world: World): Consequence {
       else if (e.phase === 'broken') hint(TEXT.ritual.broken);
       return null;
     case 'graveSeal':
-      useUi.getState().set({ found: { id: e.boss, count: world.layer, all: SEAL_COUNT } });
+      useUi
+        .getState()
+        .set({ found: { id: e.boss, layer: world.layer, count: world.layer, all: SEAL_COUNT } });
       return 'found';
     case 'descend':
     case 'ascend':

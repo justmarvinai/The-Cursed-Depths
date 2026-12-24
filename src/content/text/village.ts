@@ -11,8 +11,8 @@ export type Fame = 'first' | 'again' | 'won' | 'over';
 export const VILLAGE_TEXT = {
   opening: [
     'Ashfold lived from the mine, and for a hundred years the mine was good to Ashfold.',
-    'Then nine miners dug too deep. They broke into a tomb and took the golden seals inside it.',
-    'None of them came home. But every night, somebody down there is still working.',
+    'Then ten miners dug too deep. They broke into a tomb, and nine of them took a golden seal each.',
+    'They ran for the surface. Every one of them fell in another depth. And every night, somebody down there is still working.',
     'The mine was nailed shut. Tonight, somebody has come to open it.',
   ],
   skip: 'Skip',
@@ -27,13 +27,14 @@ export const VILLAGE_TEXT = {
     odo: [
       'I hoped somebody would come. I also hoped nobody would.',
       'We were ten. Behind the vein there was a door, and behind the door a tomb with a ring of golden seals. I said: leave them.',
-      'The others pried them out. I turned back. I am the only one who did.',
-      'Those seals kept something asleep. Bring all of them back to the tomb, and it will sleep again.',
+      'Nine seals, nine pairs of hands. I turned back. I am the only one who did.',
+      'I heard them run. One after the other they went quiet, each of them in another depth. What killed them has their seal now.',
+      'Those seals kept something asleep. Bring them back to where they belong, and it will sleep again.',
       'I nailed the boards on myself. Good oak. Strike them hard.',
     ],
     karin: [
       'Nine graves and nobody in them. We buried their helmets, so that there is a place to go to.',
-      'The smallest one is for Mats. He was twelve. He carried their water.',
+      'The smallest one is for Mats. He was twelve. He carried their water, and he was always cold.',
       'If you find his boots down there, do not leave them lying in the dark.',
     ],
     lene: [

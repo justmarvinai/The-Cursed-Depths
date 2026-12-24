@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
 import { CampPanel } from './CampPanel.tsx';
@@ -8,6 +8,7 @@ import { HeroScreen } from './HeroScreen.tsx';
 import { Hud } from './Hud.tsx';
 import { MapScreen } from './MapScreen.tsx';
 import { useMenuKeys } from './menuKeys.ts';
+import { Nine } from './Nine.tsx';
 import { Embers, Panel, Twig } from './Ornaments.tsx';
 import { Scene } from './Scene.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
@@ -60,6 +61,15 @@ function Passage() {
 }
 
 function Pause({ game }: { game: Game }) {
+  const [reads, read] = useState(false);
+  return reads ? (
+    <Nine game={game} back={() => read(false)} />
+  ) : (
+    <PauseMenu game={game} read={() => read(true)} />
+  );
+}
+
+function PauseMenu({ game, read }: { game: Game; read: () => void }) {
   const set = useUi((s) => s.set);
   const practice = useUi((s) => s.hud.place === '');
   const ref = useMenuKeys<HTMLElement>();
@@ -71,6 +81,11 @@ function Pause({ game }: { game: Game }) {
           <button type="button" className={css.button} onClick={() => game.resume()}>
             {TEXT.resume}
           </button>
+          {!practice && (
+            <button type="button" className={css.button} onClick={read}>
+              {TEXT.nine.title}
+            </button>
+          )}
           <button type="button" className={css.button} onClick={() => set({ settingsOpen: true })}>
             {TEXT.settings}
           </button>

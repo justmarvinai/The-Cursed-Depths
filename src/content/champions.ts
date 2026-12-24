@@ -39,7 +39,7 @@ export type ChampionId =
   | 'hollowKing'
   // The Origin of the Curse
   | 'leftHand'
-  | 'bertil'
+  | 'gunnar'
   | 'hushed'
   | 'lapidary'
   | 'doorkeeper'
@@ -156,7 +156,7 @@ export const CHAMPIONS: Readonly<Record<ChampionId, ChampionDef>> = {
     damage: 1.3,
   },
   leftHand: { kind: 'graveHand', modifiers: ['swift', 'commander'], size: 2.4, health: 34, damage: 1.5 },
-  bertil: { kind: 'delver', modifiers: ['volatile', 'enraged'], size: 1.35, health: 11, damage: 1.25 },
+  gunnar: { kind: 'delver', modifiers: ['volatile', 'enraged'], size: 1.35, health: 11, damage: 1.25 },
   hushed: { kind: 'shade', modifiers: ['swift', 'shielded'], size: 1.35, health: 16, damage: 1.25 },
   lapidary: {
     kind: 'shardCaster',

@@ -352,7 +352,7 @@ const blueQuarry: PlacePlan = {
     { id: 'chest-quarry-secret', x: -21, z: 14.6, turn: 55, rich: true },
     { id: 'chest-quarry-south', x: 9.6, z: 8.6, turn: 180 },
   ],
-  keepsakes: [{ id: 'keep-portrait', x: 16.6, z: 14.4 }],
+  keepsakes: [{ id: 'keep-boots', x: 16.6, z: 14.4 }],
   cracks: [{ id: 'crack-quarry', x: -12.4, z: 9, turn: across(-5, 4) }],
 };
 
