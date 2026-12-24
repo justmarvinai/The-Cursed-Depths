@@ -225,6 +225,21 @@ describe('enemies of the open world', () => {
     }
   });
 
+  it('a bat that rests on a chest still notices the hero beside it', () => {
+    const w = open();
+    const chest = data.chests[0];
+    w.realm?.forsake();
+    w.dismiss(() => true);
+    w.cheats.godMode = true;
+    goTo(w, chest.x, chest.z + 1.2);
+    const { x, z, radius } = data.packs[0];
+    const bat = w.spawn('bat', chest.x, chest.z, { floor: 1, home: { pack: 'nobody', x, z, radius } });
+    while (bat.state === 'spawn') press(w, {});
+    expect(w.field.distance(bat.x, bat.z)).toBeLessThan(0);
+    run(w, 0.5);
+    expect(bat.engaged).toBe(true);
+  });
+
   it('cannot see through rock', () => {
     const w = open();
     for (let i = 0; i < 60 * 6; i++) press(w, {});

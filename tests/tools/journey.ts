@@ -480,7 +480,9 @@ export class Traveller {
         world.step(this.bot.play(world));
         // Nothing happens for a while: the enemy is behind a wall. Walk on for some seconds.
         const now = world.enemies.map((e) => Math.round(e.health)).join() + Math.round(world.player.health);
-        bored = now === last ? bored + STEP : 0;
+        // In a locked fight there is nowhere else to go. Whoever walks back never catches an archer.
+        const locked = realm.ambushes.some((a) => a.phase === 'fight');
+        bored = now === last && !locked ? bored + STEP : 0;
         last = now;
       } else if (this.nearest()) this.collect(this.nearest() as Fallen);
       else {

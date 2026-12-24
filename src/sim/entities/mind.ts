@@ -7,6 +7,8 @@ import type { Enemy } from './enemy.ts';
 
 /** Walks that end before a crumb is reached would leave it standing. Close enough counts. */
 const NEAR = 0.6;
+/** Metres at which walls and crates no longer hide anybody. */
+const BESIDE = 1.7;
 
 /**
  * What an enemy of the open world does while it is not fighting: stroll around its home, notice the player,
@@ -55,7 +57,9 @@ export class Mind {
       this.goalX = home.x + Math.sin(a) * r;
       this.goalZ = home.z + Math.cos(a) * r;
       this.pause = aiRng.range(1.2, 5);
-      if (!world.field.lineClear(e.x, e.z, this.goalX, this.goalZ, e.radius)) return;
+      // Whoever has come to rest on a chest or a crate flies off again.
+      const above = world.field.distance(e.x, e.z) < 0;
+      if (!above && !world.field.lineClear(e.x, e.z, this.goalX, this.goalZ, e.radius)) return;
       this.walking = true;
       this.stuck = 0;
     }
@@ -95,7 +99,8 @@ export class Mind {
     // Somebody who has faded is only seen from close by.
     const dim = 1 - (1 - POWERS.whisper.sight) * p.hidden;
     if (d > dim * (e.def.hides ? BUSH.sight : ahead ? PACK.sight : PACK.behind)) return false;
-    if (!world.field.lineClear(e.x, e.z, p.x, p.z, 0.08)) return false;
+    // A bat may rest on a chest, and from there no line is clear. But nobody overlooks a hero this close.
+    if (d > BESIDE && !world.field.lineClear(e.x, e.z, p.x, p.z, 0.08)) return false;
     this.wake(world, e);
     return true;
   }
