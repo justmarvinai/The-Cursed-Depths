@@ -22,8 +22,11 @@ export class Debris {
   private readonly matrix = new THREE.Matrix4();
   private readonly turn = new THREE.Quaternion();
   private readonly size = new THREE.Vector3();
+  /** Leaves fall slowly and are carried by the air. */
+  private readonly light: boolean;
 
-  constructor(geometry: THREE.BufferGeometry, material: THREE.Material) {
+  constructor(geometry: THREE.BufferGeometry, material: THREE.Material, light = false) {
+    this.light = light;
     this.mesh = new THREE.InstancedMesh(geometry, material, CAPACITY);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
@@ -83,7 +86,11 @@ export class Debris {
       }
       any = true;
       c.life -= dt;
-      c.velocity.y -= 16 * dt;
+      c.velocity.y -= (this.light ? 6 : 16) * dt;
+      if (this.light) {
+        c.velocity.multiplyScalar(Math.max(0, 1 - 2.6 * dt));
+        c.velocity.x += Math.sin(c.angle * 0.5) * 3 * dt;
+      }
       c.position.addScaledVector(c.velocity, dt);
       if (field.wallDistance(c.position.x, c.position.z) < 0.05) {
         c.position.addScaledVector(c.velocity, -dt);

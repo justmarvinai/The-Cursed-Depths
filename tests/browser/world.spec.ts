@@ -66,6 +66,7 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
 for (const { layer, name } of [
   { layer: 2, name: 'Frost Caverns' },
   { layer: 3, name: 'Lava Chambers' },
+  { layer: 4, name: 'Enchanted Jungle' },
 ])
   test(`a saved game in the ${name} goes on after the page was closed`, async ({ page }) => {
     // Written down beforehand, so the page opens in the depths and nowhere else.
@@ -286,6 +287,24 @@ test('through the Lava Chambers and past the Flame Colossus: no errors, never a 
 }) => {
   const problems = await open(page, '?manual');
   const result = await tour(page, 3);
+  expect(result).toMatchObject({
+    places: 10,
+    cold: 0,
+    boss: 'won',
+    gate: true,
+    screen: 'passage',
+    squares: true,
+  });
+  expect(result.fallen).toBe(3);
+  expect(result.darkest).toBeGreaterThan(10);
+  expect(problems).toEqual([]);
+});
+
+test('through the Enchanted Jungle and past the Ancient Root: no errors, never a black picture', async ({
+  page,
+}) => {
+  const problems = await open(page, '?manual');
+  const result = await tour(page, 4);
   expect(result).toMatchObject({
     places: 10,
     cold: 0,

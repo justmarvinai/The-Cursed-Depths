@@ -19,6 +19,7 @@ export class Atmosphere {
   private readonly center: THREE.IUniform<THREE.Vector2> = { value: new THREE.Vector2() };
   private readonly density: THREE.IUniform<number> = { value: 1 };
   private readonly heat: THREE.IUniform<number> = { value: 0 };
+  private readonly spores: THREE.IUniform<number> = { value: 0 };
   private readonly mists: THREE.Mesh[] = [];
   private goal = 1;
 
@@ -32,6 +33,7 @@ export class Atmosphere {
       uCenter: this.center,
       uDensity: this.density,
       uHeat: this.heat,
+      uSpores: this.spores,
       uLamp: { value: this.positions },
       uLampColor: { value: this.colors },
     };
@@ -52,7 +54,7 @@ export class Atmosphere {
       new THREE.ShaderMaterial({
         uniforms: { ...shared, uHeight: { value: 1080 } },
         vertexShader: /* glsl */ `
-          attribute vec4 aSeed; varying vec3 vColor; uniform vec2 uCenter; uniform float uTime; uniform float uHeight; uniform float uHeat; ${lit}
+          attribute vec4 aSeed; varying vec3 vColor; uniform vec2 uCenter; uniform float uTime; uniform float uHeight; uniform float uHeat; uniform float uSpores; ${lit}
           void main(){
             float t=uTime*(.35+aSeed.w*.5);
             vec3 p=vec3(aSeed.x*28.-14.,aSeed.y*4.2,aSeed.z*18.-9.);
@@ -60,14 +62,18 @@ export class Atmosphere {
             p.x+=t*.12;
             /* In a world of fire most specks are ash that falls, and some are embers that rise. */
             float ember=uHeat*step(.8,aSeed.w);
+            /* In the jungle some of them are alive: small lights that wander and go out for a moment. */
+            float fly=uSpores*step(.86,aSeed.w);
+            p.xz+=fly*vec2(sin(uTime*(.5+aSeed.x)+aSeed.z*30.),cos(uTime*(.4+aSeed.z)+aSeed.x*30.))*.8;
             p.y=mix(p.y,mod(aSeed.y*4.4+(ember>.5?1.:-.42)*t,4.4),uHeat);
             /* The same few specks surround the camera wherever it goes. */
             p.x=mod(p.x-uCenter.x+14.,28.)-14.+uCenter.x; p.z=mod(p.z-uCenter.y+9.,18.)-9.+uCenter.y;
             float twinkle=.55+.45*sin(uTime*(1.+aSeed.x*2.)+aSeed.z*40.);
             vColor=(lampLight(p)*1.5+vec3(.012,.016,.026))*mix(twinkle,.8,uHeat*.6)*(.4+aSeed.w);
             vColor=mix(vColor,vec3(2.6,.62,.07)*twinkle*smoothstep(4.3,2.6,p.y)*smoothstep(0.,.5,p.y),ember);
+            vColor=mix(vColor,(aSeed.x>.8?vec3(1.7,.42,1.05):vec3(.34,1.5,.72))*pow(.5+.5*sin(uTime*(.7+aSeed.y)+aSeed.x*60.),3.)*1.3,fly);
             vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
-            gl_PointSize=(.022+aSeed.w*.035)*(1.+uHeat*.45*(1.-ember))*projectionMatrix[1][1]*uHeight*.5/-mv.z;
+            gl_PointSize=(.022+aSeed.w*.035)*(1.+uHeat*.45*(1.-ember)+uSpores*.35)*projectionMatrix[1][1]*uHeight*.5/-mv.z;
           }`,
         fragmentShader:
           'varying vec3 vColor; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.1,d); gl_FragColor=vec4(vColor*a,1.); }',
@@ -136,6 +142,11 @@ export class Atmosphere {
   /** Dust turns into ash and embers. */
   setHeat(hot: boolean): void {
     this.heat.value = hot ? 1 : 0;
+  }
+
+  /** Some of the dust begins to glow and to wander. */
+  setSpores(alive: boolean): void {
+    this.spores.value = alive ? 1 : 0;
   }
 
   /** 1 is normal, more is thicker. */

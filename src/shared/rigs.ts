@@ -347,6 +347,110 @@ export const PRIEST: HumanProportions = {
   foot: [0.12, 0.1, -0.02],
 };
 
+// ---- The Enchanted Jungle
+
+/** A tree on two legs. Its arms reach the ground. */
+export const WALKER: HumanProportions = {
+  hips: [0, 1.02, 0],
+  spine: [0, 1.17, 0.01],
+  chest: [0, 1.4, 0.03],
+  head: [0, 1.6, 0.17],
+  arm: [0.32, 1.56, 0.01],
+  elbow: [0.56, 1.12, -0.02],
+  hand: [0.7, 0.64, 0.08],
+  leg: [0.17, 0.98, 0],
+  knee: [0.22, 0.54, 0.05],
+  foot: [0.24, 0.1, -0.03],
+};
+
+/** An old woman below the head of a mushroom. */
+export const MOTHER: HumanProportions = {
+  hips: [0, 0.86, 0],
+  spine: [0, 0.98, 0],
+  chest: [0, 1.17, 0.01],
+  head: [0, 1.42, 0.05],
+  arm: [0.17, 1.33, 0],
+  elbow: [0.33, 1.08, -0.01],
+  hand: [0.45, 0.84, 0.06],
+  leg: [0.09, 0.83, 0],
+  knee: [0.1, 0.46, 0.02],
+  foot: [0.11, 0.09, -0.02],
+};
+
+/** Joints of everything in the jungle that is neither a beast nor a man, in the order of their bones. */
+export const THORNLING: Readonly<Record<string, V3>> = {
+  body: [0, 0.27, 0],
+  lid: [0, 0.36, -0.16],
+  crown: [0, 0.52, -0.06],
+  legFR: [-0.15, 0.24, 0.13],
+  shinFR: [-0.3, 0.3, 0.24],
+  legFL: [0.15, 0.24, 0.13],
+  shinFL: [0.3, 0.3, 0.24],
+  legBR: [-0.16, 0.24, -0.13],
+  shinBR: [-0.31, 0.3, -0.24],
+  legBL: [0.16, 0.24, -0.13],
+  shinBL: [0.31, 0.3, -0.24],
+};
+export const SPITTER: Readonly<Record<string, V3>> = {
+  foot: [0, 0, 0],
+  stem1: [0, 0.1, 0],
+  stem2: [0, 0.42, -0.1],
+  stem3: [0, 0.76, -0.1],
+  head: [0, 1.04, 0.02],
+  jaw: [0, 1.0, 0.1],
+  petal0: [0, 1.17, 0.1],
+  petal1: [0.115, 1.1, 0.11],
+  petal2: [0.1, 0.98, 0.12],
+  petal3: [0, 0.92, 0.12],
+  petal4: [-0.1, 0.98, 0.12],
+  petal5: [-0.115, 1.1, 0.11],
+};
+export const MANTIS: Readonly<Record<string, V3>> = {
+  hips: [0, 0.66, -0.06],
+  belly: [0, 0.68, -0.2],
+  tail: [0, 0.7, -0.52],
+  chest: [0, 0.72, 0.04],
+  head: [0, 1.24, 0.2],
+  armR: [-0.1, 1.1, 0.2],
+  foreR: [-0.27, 0.86, 0.36],
+  bladeR: [-0.22, 1.2, 0.56],
+  armL: [0.1, 1.1, 0.2],
+  foreL: [0.27, 0.86, 0.36],
+  bladeL: [0.22, 1.2, 0.56],
+  wingR: [-0.06, 0.8, -0.08],
+  wingL: [0.06, 0.8, -0.08],
+  legFR: [-0.09, 0.64, 0.05],
+  shinFR: [-0.42, 0.86, 0.3],
+  legFL: [0.09, 0.64, 0.05],
+  shinFL: [0.42, 0.86, 0.3],
+  legBR: [-0.09, 0.64, -0.12],
+  shinBR: [-0.42, 0.88, -0.36],
+  legBL: [0.09, 0.64, -0.12],
+  shinBL: [0.42, 0.88, -0.36],
+};
+export const BEETLE: Readonly<Record<string, V3>> = {
+  body: [0, 0.46, -0.1],
+  head: [0, 0.44, 0.46],
+  caseR: [-0.04, 0.78, 0.2],
+  caseL: [0.04, 0.78, 0.2],
+  legFR: [-0.34, 0.34, 0.34],
+  shinFR: [-0.62, 0.38, 0.52],
+  legFL: [0.34, 0.34, 0.34],
+  shinFL: [0.62, 0.38, 0.52],
+  legMR: [-0.4, 0.34, 0],
+  shinMR: [-0.74, 0.38, 0],
+  legML: [0.4, 0.34, 0],
+  shinML: [0.74, 0.38, 0],
+  legBR: [-0.36, 0.34, -0.34],
+  shinBR: [-0.66, 0.38, -0.56],
+  legBL: [0.36, 0.34, -0.34],
+  shinBL: [0.66, 0.38, -0.56],
+};
+const chainRig = (name: string, joints: Readonly<Record<string, V3>>): Rig => ({
+  name,
+  bones: Object.entries(joints).map(([bone, at]) => ({ name: bone, at })),
+});
+
 /** Animals on four legs. Every leg has two parts, `foot` is where the second one ends. */
 export interface BeastProportions {
   hips: V3;
@@ -507,6 +611,59 @@ function giantArmRig(): Rig {
   return { name: 'lavaColossusArm', bones };
 }
 
+/** The tree in the middle of the jungle. Its upper half turns, and its crown opens around the heart. */
+export const ANCIENT_TREE = {
+  /** Where the upper half sits on the stump, the hinge of the jaw, the left antler, and the heart. */
+  trunk: [0, 1.15, 0],
+  jaw: [0, 1.62, 1.02],
+  antler: [0.95, 2.45, -0.1],
+  heart: [0, 2.92, 0],
+  /** Bark around the heart, modelled closed: how many plates, height and distance of their hinges. */
+  shutters: 6,
+  shutterHigh: 2.62,
+  shutterOut: 0.98,
+  /** Petals around the heart, modelled wide open. */
+  petals: 8,
+  petalHigh: 2.82,
+  petalOut: 0.5,
+} as const;
+/** Roots that it uses like arms: joints along the z axis, from its body to the end. */
+export const ANCIENT_ARM = { joints: 13, gap: 0.8 } as const;
+
+function ancientRig(): Rig {
+  const t = ANCIENT_TREE;
+  const around = (n: number, i: number, r: number, y: number): V3 => {
+    const a = (i / n) * Math.PI * 2;
+    return [Math.sin(a) * r, y, Math.cos(a) * r];
+  };
+  return {
+    name: 'jungleAncient',
+    bones: [
+      { name: 'trunk', at: t.trunk },
+      { name: 'jaw', at: t.jaw },
+      { name: 'antlerL', at: t.antler },
+      { name: 'antlerR', at: flip(t.antler) },
+      { name: 'heart', at: t.heart },
+      ...Array.from({ length: t.shutters }, (_, i) => ({
+        name: `shutter${i}`,
+        at: around(t.shutters, i, t.shutterOut, t.shutterHigh),
+      })),
+      ...Array.from({ length: t.petals }, (_, i) => ({
+        name: `petal${i}`,
+        at: around(t.petals, i, t.petalOut, t.petalHigh),
+      })),
+    ],
+  };
+}
+
+const ancientArmRig = (): Rig => ({
+  name: 'jungleAncientArm',
+  bones: Array.from({ length: ANCIENT_ARM.joints }, (_, i) => ({
+    name: `j${i}`,
+    at: [0, 0, i * ANCIENT_ARM.gap] as V3,
+  })),
+});
+
 export const RIGS = {
   hero: humanRig('hero', HERO),
   miner: humanRig('miner', MINER),
@@ -531,6 +688,14 @@ export const RIGS = {
   lavaPriest: humanRig('lavaPriest', PRIEST),
   lavaColossus: giantRig(),
   lavaColossusArm: giantArmRig(),
+  jungleRootwalker: humanRig('jungleRootwalker', WALKER),
+  jungleMother: humanRig('jungleMother', MOTHER),
+  jungleThornling: chainRig('jungleThornling', THORNLING),
+  jungleSpitter: chainRig('jungleSpitter', SPITTER),
+  jungleMantis: chainRig('jungleMantis', MANTIS),
+  jungleBeetle: chainRig('jungleBeetle', BEETLE),
+  jungleAncient: ancientRig(),
+  jungleAncientArm: ancientArmRig(),
   trader: humanRig('trader', TRADER),
   odo: humanRig('odo', ODO),
   karin: humanRig('karin', KARIN),

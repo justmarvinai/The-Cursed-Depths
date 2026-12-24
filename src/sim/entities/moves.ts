@@ -9,6 +9,7 @@ import { TICK } from '../combat/hitSource.ts';
 import type { World } from '../world.ts';
 import { pickEmber, strikeEmber } from './embers.ts';
 import type { Enemy } from './enemy.ts';
+import { pickThorn, strikeThorn } from './thorns.ts';
 
 /** Somebody nearby who is worth protecting: the most expensive one that has no ice yet. */
 function friendInNeed(world: World, e: Enemy): Enemy | null {
@@ -25,6 +26,8 @@ function friendInNeed(world: World, e: Enemy): Enemy | null {
 export function pickAttack(world: World, e: Enemy, dist: number): EnemyAttack | null {
   const ember = pickEmber(world, e, dist);
   if (ember !== undefined) return ember;
+  const thorn = pickThorn(world, e, dist);
+  if (thorn !== undefined) return thorn;
   const list = e.def.attacks;
   switch (e.def.kind) {
     case 'frostWraith': {
@@ -145,6 +148,7 @@ export function strikeNow(world: World, e: Enemy, a: EnemyAttack): void {
       break;
     default:
       strikeEmber(world, e, a);
+      strikeThorn(world, e, a);
   }
 }
 

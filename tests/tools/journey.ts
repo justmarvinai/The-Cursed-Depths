@@ -151,7 +151,59 @@ export const LAVA_ROUTE = [
   'gate-grave-3',
   'exit',
 ] as const;
-export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE, LAVA_ROUTE];
+/** The way through the Enchanted Jungle. Chests behind green water are left out: a traveller never jumps. */
+export const JUNGLE_ROUTE = [
+  'chest-gate-west',
+  'keep-seedling',
+  'camp-gate',
+  'chest-ferns-north',
+  'keep-herbs',
+  'camp-tree',
+  'keep-spoon',
+  'chest-tree-nook',
+  'gate-tree',
+  'crack-tree',
+  'chest-tree-secret',
+  'camp-tree',
+  'keep-mirror',
+  'chest-ponds-nook',
+  'seal-ponds',
+  'chest-ponds-seal',
+  // The lever of the gate is on its other side, and the long way round leads past this fire.
+  'camp-caps',
+  'gate-ponds',
+  'camp-caps',
+  'keep-pillow',
+  'chest-caps-north',
+  'chest-caps-nook',
+  'camp-caps',
+  'keep-boot',
+  'chest-snares-nook',
+  'seal-snares',
+  'chest-snares-seal',
+  'camp-gardens',
+  'keep-petal',
+  'chest-gardens-east',
+  'chest-gardens-nook',
+  'crack-gardens',
+  'chest-gardens-secret',
+  'camp-mire',
+  'chest-mire-east',
+  'camp-thorns',
+  'keep-shears',
+  'chest-thorns-south',
+  'chest-thorns-nook',
+  'seal-thorns',
+  'chest-thorns-seal',
+  'camp-thorns',
+  'gate-heart',
+  'camp-heart',
+  'boss-ancientRoot',
+  'grave-ancientRoot',
+  'gate-grave-4',
+  'exit',
+] as const;
+export const ROUTES: readonly (readonly string[])[] = [ROUTE, FROST_ROUTE, LAVA_ROUTE, JUNGLE_ROUTE];
 
 /** The same hero, one layer deeper. */
 export function deeper(world: World): World {
@@ -210,7 +262,10 @@ export class Traveller {
       return id.startsWith('grave') ? boss.seal : { x: (x0 + x1) / 2, z: z1 - 1.5 };
     }
     const gate = realm.data.gates.find((g) => g.id === id);
-    if (gate) return gate.lever ? { x: gate.lever[0], z: gate.lever[1] } : { x: gate.x, z: gate.z + 1.6 };
+    if (gate)
+      return gate.lever
+        ? { x: gate.lever[0], z: gate.lever[1] }
+        : { x: gate.x, z: gate.z + (id === 'gate-heart' ? -1.6 : 1.6) };
     const all = [...realm.camps, ...realm.chests, ...realm.keepsakes, ...realm.cracks, ...realm.ambushes];
     const found = all.find((t) => t.spot.id === id)?.spot;
     if (!found) throw new Error(`unknown goal ${id}`);
@@ -232,9 +287,24 @@ export class Traveller {
     );
   }
 
+  /** Metres to everything that a traveller does not touch: rock, lava and poison water. */
+  private room(x: number, z: number): number {
+    const { field } = this.world;
+    return Math.min(field.dry(x, z), -field.bogDistance(x, z));
+  }
+
+  /** Does something here wait for feet? */
+  private bites(x: number, z: number): boolean {
+    const { vines, snappers, puffs } = this.world.wild;
+    const close = (list: readonly { x: number; z: number }[], r: number): boolean =>
+      list.some((t) => Math.abs(t.x - x) < r && Math.hypot(t.x - x, t.z - z) < r);
+    return close(vines, 1.3) || close(snappers, 1.5) || close(puffs, 1.9);
+  }
+
   /** How far every square is from the goal. */
   private chart(x: number, z: number): void {
-    const { far, cols, rows, world } = this;
+    const { far, cols, rows } = this;
+    const { field } = this.world;
     this.goalX = x;
     this.goalZ = z;
     far.fill(1e9);
@@ -242,20 +312,23 @@ export class Traveller {
     // Goals may be solid, so the walk ends next to them.
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++)
-        if (
-          Math.hypot(c * CELL - x, r * CELL - z) < 1.7 &&
-          world.field.dry(c * CELL, r * CELL) > CLEAR * 0.7
-        ) {
+        if (Math.hypot(c * CELL - x, r * CELL - z) < 1.7 && this.room(c * CELL, r * CELL) > CLEAR * 0.7) {
           far[r * cols + c] = 0;
           queue.push(r * cols + c);
         }
-    // First the wide ways. Narrow gaps lead out to them, never into them.
-    for (const room of [CLEAR, NARROW])
+    // First the wide ways, around plants that bite. Narrow gaps lead out to them, never into them.
+    // What is left then lies behind a stream of poison, and only a dash leads there.
+    for (const [room, careful, wet] of [
+      [CLEAR, true, false],
+      [NARROW, false, false],
+      [NARROW, false, true],
+    ] as const)
       for (let i = 0; i < queue.length; i++) {
         const q = queue[i];
         for (const j of [q - 1, q + 1, q - cols, q + cols]) {
           if (j < 0 || j >= far.length || far[j] < 1e9) continue;
-          if (world.field.dry((j % cols) * CELL, Math.floor(j / cols) * CELL) < room) continue;
+          const [x, z] = [(j % cols) * CELL, Math.floor(j / cols) * CELL];
+          if ((wet ? field.dry(x, z) : this.room(x, z)) < room || (careful && this.bites(x, z))) continue;
           far[j] = far[q] + 1;
           queue.push(j);
         }
@@ -322,8 +395,36 @@ export class Traveller {
       [input.moveX, input.moveZ] = [input.moveZ * side, -input.moveX * side];
       if (this.stuck > 2.4) this.stuck = 0;
     }
-    keepDry(world, input);
+    if (!this.leap(here, input)) keepDry(world, input);
     world.step(input);
+  }
+
+  /** The way leads through poison: run up to the shore, wait for the dash, and over it. */
+  private leap(here: number, input: PlayerInput): boolean {
+    const { far, cols } = this;
+    const { field, player: p } = this.world;
+    const wet = (x: number, z: number): boolean => field.bogDistance(x, z) > -0.2;
+    let [at, streams] = [here, wet(p.x, p.z)];
+    for (let k = 0; k < 14; k++) {
+      const [x, z] = [(at % cols) * CELL, Math.floor(at / cols) * CELL];
+      const now = wet(x, z);
+      if (now && !streams && k > 2) return false;
+      streams ||= now;
+      if (streams && !now) {
+        const d = Math.hypot(x - p.x, z - p.z) || 1;
+        input.moveX = (x - p.x) / d;
+        input.moveZ = (z - p.z) / d;
+        input.aimX = x;
+        input.aimZ = z;
+        input.dash = p.dashCooldown <= 0;
+        if (!input.dash && !wet(p.x, p.z)) input.moveX = input.moveZ = 0;
+        return true;
+      }
+      const next = [at - 1, at + 1, at - cols, at + cols].find((j) => far[j] < far[at]);
+      if (next === undefined) return false;
+      at = next;
+    }
+    return false;
   }
 
   /** Somewhere behind a stream, after a fight for example. Back over it with a dash. */
@@ -341,7 +442,12 @@ export class Traveller {
       input.moveX = x / (d || 1);
       input.moveZ = z / (d || 1);
     }
-    // Travellers do not know how to use floating stones. Somebody carries them back from an island.
+    // Locked in between two waves: wait for the next one.
+    if (best > 4.5 && world.realm?.ambushes.some((a) => a.phase === 'intro' || a.phase === 'fight')) {
+      world.step(idleInput());
+      return;
+    }
+    // Travellers do not know how to use floating stones. Somebody carries them back from an island of lava.
     if (best > 20) throw new Error(`no way from ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
     if (best > 4.5) p.place(p.x + input.moveX * best, p.z + input.moveZ * best);
     input.aimX = p.x + input.moveX;
@@ -359,7 +465,7 @@ export class Traveller {
       (e) =>
         e.engaged &&
         (e.def.role === 'boss'
-          ? e.def.kind !== 'colossusHand' && e.state !== 'alert'
+          ? !/colossusHand|rootNode/.test(e.def.kind) && e.state !== 'alert'
           : Math.hypot(e.x - p.x, e.z - p.z) < 8.5),
     );
   }
@@ -409,7 +515,10 @@ export class Traveller {
     const at = this.spot(id);
     this.breaking = id.startsWith('crack');
     this.chart(at.x, at.z);
-    let closed = realm.gates.map((g) => g.done).join();
+    // Gates open, and bars close during a special fight.
+    const doors = (): string =>
+      [...realm.gates.map((g) => g.done), ...realm.ambushes.map((a) => a.phase)].join();
+    let closed = doors();
     let down = 0;
     let bored = 0;
     let last = '';
@@ -444,7 +553,7 @@ export class Traveller {
       this.style?.look(world);
       this.onStep(world);
       if (world.drainEvents().some((e) => e.type === 'descend')) this.down = true;
-      const now = realm.gates.map((g) => g.done).join();
+      const now = doors();
       if (now !== closed) {
         closed = now;
         this.chart(at.x, at.z);

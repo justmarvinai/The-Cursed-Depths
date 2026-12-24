@@ -63,6 +63,19 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   exit: ['#3c1a66', '#b777ff'],
 };
 
+type Rgb = readonly [number, number, number];
+/** What covers the ground, as colours on paper and in the corner. The same colours as in the world. */
+const COVERS: readonly {
+  at: (field: RoomField, x: number, z: number) => number;
+  paper: Rgb;
+  dark: Rgb;
+}[] = [
+  { at: (f, x, z) => f.iceDistance(x, z), paper: [168, 190, 196], dark: [150, 196, 226] },
+  { at: (f, x, z) => f.lavaDistance(x, z), paper: [201, 92, 48], dark: [255, 112, 40] },
+  { at: (f, x, z) => f.bogDistance(x, z), paper: [132, 140, 58], dark: [158, 184, 44] },
+  { at: (f, x, z) => f.pondDistance(x, z), paper: [104, 146, 148], dark: [84, 176, 190] },
+];
+
 /** Draws the mine like an old map: ink on paper for the map screen, light on dark for the corner. */
 export class MapPainter {
   readonly width: number;
@@ -116,19 +129,35 @@ export class MapPainter {
         if (d > 0) {
           const edge = Math.max(0, 1 - d / 1.7) ** 2;
           const light = 1 - edge * 0.32;
-          const [r, g, b] = [
+          let [r, g, b] = [
             (211 + fibre * 0.6) * light,
             (188 + fibre * 0.6) * light,
             (145 + fibre * 0.5) * light,
           ];
+          let [dr, dg, db, glow] = [168, 148, 122, 0];
+          for (const { at, paper: c, dark: q } of COVERS) {
+            const wet = at(field, x, z);
+            if (wet < -0.3) continue;
+            // A clear shore, and short waves in rows
+            const wave = Math.sin(
+              py * 1.05 + Math.sin(px * 0.42 + Math.floor((py * 1.05) / 6.283) * 1.9) * 0.9,
+            );
+            const share = wet < 0.12 ? 0.95 : 0.5 + (wave > 0.72 ? 0.32 : 0);
+            const shade = (wet < 0.12 ? 0.62 : 1) * (1 + fibre * 0.004);
+            r += (c[0] * shade - r) * share;
+            g += (c[1] * shade - g) * share;
+            b += (c[2] * shade - b) * share;
+            [dr, dg, db] = q;
+            glow = wet < 0.12 ? 90 : 44;
+          }
           ink[i] = r + (46 - r) * line;
           ink[i + 1] = g + (28 - g) * line;
           ink[i + 2] = b + (18 - b) * line;
           ink[i + 3] = 255;
-          dark[i] = 168 + line * 70;
-          dark[i + 1] = 148 + line * 66;
-          dark[i + 2] = 122 + line * 56;
-          dark[i + 3] = 74 + edge * 40 + line * 150;
+          dark[i] = dr + (238 - dr) * line;
+          dark[i + 1] = dg + (214 - dg) * line;
+          dark[i + 2] = db + (178 - db) * line;
+          dark[i + 3] = Math.min(255, 74 + glow + edge * 40 + line * 150);
         } else {
           // Short strokes outside the walls, the way maps of caves are drawn.
           const far = Math.max(0, 1 + d / 2.1);

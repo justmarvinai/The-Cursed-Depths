@@ -3,11 +3,14 @@ import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
 import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import { AncientRoot } from '../sim/entities/ancientRoot.ts';
 import { Colossus } from '../sim/entities/colossus.ts';
 import { FrostWarden } from '../sim/entities/warden.ts';
+import type { BossFight } from '../sim/realm/bossFight.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
-import { CameraRig } from './cameraRig.ts';
+import { CameraRig, WIDE } from './cameraRig.ts';
+import { AncientActor } from './characters/ancientActor.ts';
 import { ColossusActor } from './characters/colossusActor.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
@@ -15,10 +18,11 @@ import { GolemActor, HunterActor, WraithActor } from './characters/frostEnemy.ts
 import { HeroActor } from './characters/heroActor.ts';
 import { DrillerActor, ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { RatActor } from './characters/ratActor.ts';
+import { RootPartActor } from './characters/rootPartActor.ts';
 import { WardenActor } from './characters/wardenActor.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
-import { createSculptMaterial } from './materials/sculptMaterial.ts';
+import { createSculptMaterial, SPYHOLE } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { Portraits } from './portraits.ts';
 import type { Quality } from './quality.ts';
@@ -31,6 +35,7 @@ import { RealmView } from './scene/realmView.ts';
 import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
+import { behind, WITHERS, WildView } from './scene/wildView.ts';
 import { isFrozen, type WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
@@ -157,6 +162,11 @@ export class GameView {
           Array.from({ length: poolSize(kind) }, () => this.createActor(kind)),
         );
     if (isFrozen(map)) this.effects.frost.build(this.stage.library, this.stage.detail);
+    if (map.layer === 4 && !this.effects.jungle.view) {
+      const view = new WildView(this.stage.library, this.stage.detail);
+      this.effects.jungle.view = view;
+      this.stage.scene.add(view.group);
+    }
     this.learn();
     this.boss.freeze(isFrozen(map));
     this.effects.fx.enter(map.layer ?? 1);
@@ -339,7 +349,15 @@ export class GameView {
         cursed.color.setHex(0xff7a30);
         cursed.position.set(actor.cores[1].x, Math.max(1.6, actor.cores[1].y * 0.7), actor.cores[1].z + 2.4);
         cursed.intensity = actor.glow;
-      } else if (actor instanceof WardenActor) {
+      } else if (actor instanceof AncientActor && e instanceof AncientRoot) {
+        this.effects.boss.ancient.follow(e, actor, dt);
+        actor.material.u.uGhost.value = behind(p, e.x, e.z);
+        cursed.color.setHex(0xff4a90);
+        cursed.position.set(actor.heart.x, actor.heart.y + 1.3, actor.heart.z + 0.7);
+        cursed.intensity = actor.glow;
+      } else if (actor instanceof RootPartActor)
+        actor.material.u.uGhost.value = behind(p, actor.hole.x, actor.hole.z);
+      else if (actor instanceof WardenActor) {
         const { warden } = this.effects.boss;
         warden.follow(world, e, actor, alpha, dt);
         cursed.color.setHex(0x68bcff);
@@ -373,22 +391,36 @@ export class GameView {
     this.camera.drawn =
       world.realm?.bosses.find((b) => b.phase === 'intro')?.spot ?? world.prologue?.speaker ?? null;
     const fight = world.realm?.bosses.find((b) => b.active);
-    const hall = fight?.spot.lake ? fight.spot.hall : null;
+    // The camera stays until the last of a large boss is gone.
+    this.camera.stand = this.hallOf(
+      fight ?? world.realm?.bosses.find((b) => b.phase === 'won' && (b.body?.t ?? 9) < WITHERS),
+    );
     // A giant is seen as a whole from the first moment. For everybody else the camera leans over.
-    this.camera.stand = hall ? { x: (hall[0] + hall[2]) / 2, z: (hall[1] + hall[3]) / 2 - 4.3 } : null;
-    if (hall) this.camera.drawn = null;
-    this.camera.foe = !hall && fight && fight.phase !== 'intro' ? fight.body : null;
+    if (this.camera.stand) this.camera.drawn = null;
+    this.camera.foe = !this.camera.stand && fight && fight.phase !== 'intro' ? fight.body : null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
+    this.stage.spy(SPYHOLE.value, x, z);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;
     this.stage.post.set('uHurt', this.hurt * this.flashScale);
     this.stage.post.set('uLow', share < 0.35 ? (0.35 - share) / 0.35 : 0);
     this.cold += (p.chill.value - this.cold) * Math.min(1, dt * (p.chill.frozen > 0 ? 14 : 6));
     this.stage.post.set('uFrost', this.cold);
+    this.hero.material.u.uVeil.value = p.hidden * 0.72;
     this.hero.material.u.uFrost.value = this.cold * (p.chill.frozen > 0 ? 0.95 : 0.6);
     this.stage.post.set('uFade', this.fade);
     this.slow += ((world.slow > 0 ? 1 : 0) - this.slow) * Math.min(1, dt * 9);
     this.stage.post.set('uSlow', this.slow);
+  }
+
+  private hallOf(fight: BossFight | undefined): CameraRig['stand'] {
+    if (!fight) return null;
+    const { spot } = fight;
+    if (spot.lake) {
+      const [x0, z0, x1, z1] = spot.hall;
+      return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, view: WIDE.giant };
+    }
+    return spot.kind === 'ancientRoot' ? { x: spot.x, z: spot.z, view: WIDE.middle } : null;
   }
 
   /** Every place has its own light and air. They change slowly while walking. */

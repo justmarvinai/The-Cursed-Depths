@@ -19,11 +19,22 @@ export interface SculptUniforms {
   uFrost: THREE.IUniform<number>;
   /** 0 to 1: snow lies on everything that faces up. */
   uSnow: THREE.IUniform<number>;
+  /** 0 to 1: moss grows on everything that faces up. */
+  uMoss: THREE.IUniform<number>;
+  /** 0 to 1: hard to see. At 1 only a shimmer is left. */
+  uVeil: THREE.IUniform<number>;
+  /** 0 to 1: something large that may stand in front of the hero. It is see-through around them, see `SPYHOLE`. */
+  uGhost: THREE.IUniform<number>;
   /** 1: made in the Frost Caverns. */
   uRime: THREE.IUniform<number>;
   /** 1: made in the Lava Chambers. */
   uCinder: THREE.IUniform<number>;
+  /** 1: made in the Enchanted Jungle. */
+  uVerdant: THREE.IUniform<number>;
 }
+
+/** Where the hero is in the picture, for everything that must not hide them: x, y and radius in pixels. */
+export const SPYHOLE: THREE.IUniform<THREE.Vector3> = { value: new THREE.Vector3(0, 0, 1) };
 
 export type SculptMaterial = THREE.MeshStandardMaterial & { u: SculptUniforms };
 
@@ -34,8 +45,8 @@ varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vTint; varying vec4 vSurf; varying vec3 vDet;
 uniform sampler2D uDetail; uniform float uFlash; uniform float uDissolve; uniform float uRim; uniform float uCharge; uniform float uGlow;
-uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uRime; uniform float uCinder;
-float gRime; float gHot;
+uniform vec3 uChargeColor; uniform vec3 uTint; uniform vec3 uAura; uniform float uFrost; uniform float uSnow; uniform float uMoss; uniform float uVeil; uniform float uGhost; uniform vec3 uSpyhole; uniform float uRime; uniform float uCinder; uniform float uVerdant;
+float gRime; float gHot; float gGreen;
 float gDetail; float gKeep; vec2 gSlope;
 vec4 kindMask(float k){ return k<.5?vec4(1,0,0,0):k<1.5?vec4(0,1,0,0):k<2.5?vec4(0,0,1,0):k<3.5?vec4(0,0,0,1):k<4.5?vec4(.18,0,0,.22):k<5.5?vec4(0,.2,.3,0):vec4(0); }
 vec3 gBlend;
@@ -90,14 +101,23 @@ export function createSculptMaterial(
     uAura: { value: new THREE.Color(0, 0, 0) },
     uFrost: { value: 0 },
     uSnow: { value: 0 },
+    uMoss: { value: 0 },
+    uVeil: { value: 0 },
+    uGhost: { value: 0 },
     uRime: { value: 0 },
     uCinder: { value: 0 },
+    uVerdant: { value: 0 },
   };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }) as SculptMaterial;
   m.u = u;
   m.customProgramCacheKey = () => (wind ? 'leaves' : 'sculpt');
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { uDetail: { value: detail } }, wind ? { uTime: wind } : {});
+    Object.assign(
+      s.uniforms,
+      u,
+      { uDetail: { value: detail }, uSpyhole: SPYHOLE },
+      wind ? { uTime: wind } : {},
+    );
     s.vertexShader =
       VERTEX_HEAD +
       (wind ? 'uniform float uTime;\n' : '') +
@@ -161,6 +181,18 @@ export function createSculptMaterial(
             gHot=clamp((smoothstep(.022,.004,off)*.75+smoothstep(.065,.0,off)*.18)*here+smoothstep(.45,.12,vTint.a)*.1,0.,1.)*uCinder;
             base*=1.-smoothstep(.07,.01,off)*here*.7*uCinder;
           }
+          gGreen=0.;
+          if(uVerdant>0.){
+            /* Old bronze: warm where hands have rubbed it, green in every corner. Leather and cloth turn to bark and leaves. */
+            float lum=dot(base,vec3(.35,.5,.15)), warm=smoothstep(.02,.22,base.r-base.b);
+            float n=texture2D(uDetail,vDet.xy*1.3+vDet.z*.9).r*.55+texture2D(uDetail,vDet.zy*2.9+vDet.x*.7).b*.45;
+            vec3 soft=mix(vec3(.105,.075,.035),vec3(.05,.095,.035),smoothstep(.4,.62,n))*(.35+lum*4.4);
+            gGreen=smoothstep(.36,.62,n+(1.-vTint.a)*.42-lum*.16)*uVerdant;
+            vec3 hard=mix(mix(vec3(.44,.26,.1),vec3(.62,.44,.14),warm)*(.22+lum*1.5),vec3(.07,.27,.2)*(.4+lum*1.25),gGreen);
+            float metal=smoothstep(.3,.7,vSurf.g);
+            base=mix(base,mix(soft,hard,metal),uVerdant*.92);
+            gGreen*=metal;
+          }
           diffuseColor.rgb=base*mix(.55,1.45,clamp(gDetail,0.,1.))*mix(1.,vTint.a,.6);
           gKeep=1.;
           if(uDissolve>0.){
@@ -173,7 +205,7 @@ export function createSculptMaterial(
           '#include <roughnessmap_fragment>',
           'float roughnessFactor=clamp(vSurf.r+(.5-gDetail)*.3,.06,1.);',
         )
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.g;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vSurf.g*(1.-gGreen*.75);')
         .replace(
           '#include <normal_fragment_maps>',
           /* glsl */ `
@@ -182,6 +214,13 @@ export function createSculptMaterial(
             float up=inverseTransformDirection(normal,viewMatrix).y;
             float lies=clamp(gRime*.5+smoothstep(.62,1.05,up+(gDetail-.5)*.7)*.6*uRime,0.,1.)*vTint.a;
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.46,.58),lies*.7); roughnessFactor=mix(roughnessFactor,.8,lies*.8); metalnessFactor*=1.-lies*.7;
+          }
+          if(uMoss>0.){
+            float n=texture2D(uDetail,vDet.xz*.7+vDet.y*.31).r*.6+texture2D(uDetail,vDet.xy*1.9+vDet.z*.6).b*.4;
+            float lies=smoothstep(.52,.86,inverseTransformDirection(normal,viewMatrix).y*.72+(n-.5)*1.5)*uMoss*vTint.a;
+            /* Moss does not grow on what glows, and not on gold. */
+            lies*=(1.-smoothstep(.004,.02,vSurf.b))*(1.-smoothstep(.35,.6,vSurf.g));
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.018,.045,.014),vec3(.07,.12,.03),gDetail*.6+n*.5),lies*.88); roughnessFactor=mix(roughnessFactor,.97,lies); metalnessFactor*=1.-lies;
           }
           if(uSnow>0.){
             float lies=smoothstep(.56,.84,inverseTransformDirection(normal,viewMatrix).y+(gDetail-.5)*.45)*uSnow*vTint.a;
@@ -199,6 +238,16 @@ export function createSculptMaterial(
             float soft=kind>.5&&kind<1.5?.35:1.;
             totalEmissiveRadiance+=vec3(.34,.46,.8)*f*uRim*soft*(.35+.65*smoothstep(-.2,.7,normal.y));
             totalEmissiveRadiance+=uChargeColor*uCharge*(.018+f*1.15);
+            if(uGhost>0.){
+              float near=smoothstep(1.,.5,length(gl_FragCoord.xy-uSpyhole.xy)/uSpyhole.z);
+              if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<near*uGhost*.86) discard;
+            }
+            if(uVeil>0.){
+              /* Fewer and fewer pixels, and the outline goes last. */
+              float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+              if(grain>1.-uVeil*(1.02-f*.42)) discard;
+              totalEmissiveRadiance+=vec3(.1,.5,.42)*uVeil*f*1.6;
+            }
             totalEmissiveRadiance+=uAura*(.03+f*1.5)+vec3(.25,.5,.8)*uFrost*(.04+f*.7);
           }
           if(uDissolve>0.) totalEmissiveRadiance+=vec3(2.2,.7,5.)*smoothstep(.13,.0,gKeep);`,

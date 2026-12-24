@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 6 are done. Milestone 7 is finished and waits for your test: three of five layers are complete. Milestone 8 starts after your approval.**
+**Status: milestones 1 to 7 are done. Milestone 8 is finished and waits for your test: four of five layers are complete. Milestone 9 starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -12,8 +12,8 @@ Each milestone ends with a playable version, a pull request and a stop. The next
 |     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | done          |
 |     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | done          |
 |     6 | Frost Caverns       | 0.6     | Layer 2 complete, hordes and champions in layer 1 | done          |
-|     7 | Lava Chambers       | 0.7     | Layer 3 complete, twin hammers                    | ready to test |
-|     8 | Enchanted Jungle    | 0.8     | Layer 4 complete                                  | planned       |
+|     7 | Lava Chambers       | 0.7     | Layer 3 complete, twin hammers                    | done          |
+|     8 | Enchanted Jungle    | 0.8     | Layer 4 complete                                  | ready to test |
 |     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending: all content in       | planned       |
 |    10 | Release             | 1.0     | Balance, polish, performance, launch              | planned       |
 | later | Windows version     | -       | Electron. Not part of this plan                   | after 1.0     |

@@ -34,6 +34,10 @@ export interface Style {
   /** Metres between two people of ash, and between two ovens or moulds of the old smelters. */
   kneelers?: number;
   works?: number;
+  /** Metres between two giant mushrooms, between two ferns, and between two people held by roots. */
+  caps?: number;
+  ferns?: number;
+  held?: number;
 }
 
 /** One place of the world. All positions count from its centre. */
@@ -67,6 +71,14 @@ export interface PlacePlan {
   jets?: readonly (readonly [number, number, number, number])[];
   geysers?: readonly Spot[];
   slabs?: readonly Spot[];
+  /** Poison water and clear water. Pillars are islands and bridges in it. */
+  bog?: readonly Carve[];
+  ponds?: readonly Carve[];
+  /** Vines that wait for a foot, plants with teeth, mushrooms full of spores, and flowers full of clear water. */
+  vines?: readonly Spot[];
+  snappers?: readonly Spot[];
+  puffs?: readonly Spot[];
+  dewcups?: readonly Spot[];
   camps?: readonly CampSpot[];
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];

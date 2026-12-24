@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import { ENEMIES, type EnemyKind } from '../../content/enemies.ts';
 import type { ModelLibrary } from '../models/library.ts';
+import { AncientActor } from './ancientActor.ts';
 import { BatActor } from './batActor.ts';
 import { BeastActor } from './beastActor.ts';
 import { ColossusActor } from './colossusActor.ts';
@@ -14,8 +15,10 @@ import {
   LanternBearerActor,
   PowderManActor,
 } from './humanEnemy.ts';
+import { CritterActor, RootwalkerActor, SporeMotherActor } from './jungleEnemy.ts';
 import { DemonActor, LavaGolemActor, PriestActor } from './lavaEnemy.ts';
 import { RatActor } from './ratActor.ts';
+import { RootPartActor } from './rootPartActor.ts';
 import { SpiderActor } from './spiderActor.ts';
 import { WardenActor } from './wardenActor.ts';
 
@@ -47,10 +50,31 @@ export const BODY: Record<EnemyKind, { middle: number; top: number; size: number
   frostWarden: { middle: 1.7, top: 2.9, size: 1.7 },
   flameColossus: { middle: 2.6, top: 6.5, size: 3.6 },
   colossusHand: { middle: 0.9, top: 1.7, size: 1.6 },
+  thornling: { middle: 0.55, top: 0.95, size: 0.65 },
+  rootwalker: { middle: 1.35, top: 2.3, size: 1.2 },
+  spittingBloom: { middle: 1.1, top: 1.7, size: 1 },
+  bladeMantis: { middle: 1.2, top: 2, size: 1.05 },
+  hornedBeetle: { middle: 0.8, top: 1.4, size: 1.35 },
+  sporeMother: { middle: 1.3, top: 2.2, size: 1.2 },
+  ancientRoot: { middle: 2.2, top: 4.6, size: 3.2 },
+  rootNode: { middle: 0.8, top: 1.4, size: 1.2 },
 };
 
 export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail: THREE.Texture): EnemyActor {
   switch (kind) {
+    case 'thornling':
+    case 'spittingBloom':
+    case 'bladeMantis':
+    case 'hornedBeetle':
+      return new CritterActor(kind, library, detail);
+    case 'rootwalker':
+      return new RootwalkerActor(library, detail);
+    case 'sporeMother':
+      return new SporeMotherActor(library, detail);
+    case 'ancientRoot':
+      return new AncientActor(library, detail);
+    case 'rootNode':
+      return new RootPartActor(library, detail);
     case 'rat':
     case 'fuseRat':
       return new RatActor(library, detail, kind);
@@ -96,4 +120,10 @@ export function createEnemyActor(kind: EnemyKind, library: ModelLibrary, detail:
 
 /** Bodies prepared at the start. The dead need theirs for a moment longer, so there are a few more. */
 export const poolSize = (kind: EnemyKind): number =>
-  kind === 'colossusHand' ? 2 : ENEMIES[kind].role === 'boss' ? 1 : ENEMIES[kind].most + 3;
+  kind === 'colossusHand'
+    ? 2
+    : kind === 'rootNode'
+      ? 5
+      : ENEMIES[kind].role === 'boss'
+        ? 1
+        : ENEMIES[kind].most + 3;

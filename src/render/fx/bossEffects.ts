@@ -4,10 +4,12 @@ import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
 import type { BossView } from '../scene/bossView.ts';
+import { AncientEffects } from './ancientEffects.ts';
 import { ColossusEffects } from './colossusEffects.ts';
 import { CURSE, DANGER, DUST, type Emitter, FIRE, ICE, PALE, type Rgb, r, STEEL } from './emitter.ts';
 import type { FrostEffects } from './frostEffects.ts';
 import { MARK } from './groundMarks.ts';
+import type { JungleEffects } from './jungleEffects.ts';
 import type { LavaEffects } from './lavaEffects.ts';
 import { WardenEffects } from './wardenEffects.ts';
 
@@ -18,6 +20,7 @@ type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 export class BossEffects {
   readonly warden: WardenEffects;
   readonly colossus: ColossusEffects;
+  readonly ancient: AncientEffects;
   private readonly fx: Emitter;
   private readonly view: BossView;
   /** How far each line of breaking ground has been drawn. */
@@ -32,11 +35,12 @@ export class BossEffects {
   private fallen = false;
   private shaken = 0;
 
-  constructor(fx: Emitter, view: BossView, frost: FrostEffects, lava: LavaEffects) {
+  constructor(fx: Emitter, view: BossView, frost: FrostEffects, lava: LavaEffects, jungle: JungleEffects) {
     this.fx = fx;
     this.view = view;
     this.warden = new WardenEffects(fx, view, frost);
     this.colossus = new ColossusEffects(fx, view, lava);
+    this.ancient = new AncientEffects(fx, jungle);
   }
 
   /** What stone and steel throw up here. */
@@ -50,6 +54,7 @@ export class BossEffects {
     this.view.clear();
     this.warden.clear();
     this.colossus.clear();
+    this.ancient.clear();
     this.fallen = false;
   }
 
@@ -57,6 +62,10 @@ export class BossEffects {
   windup(e: EventOf<'windup'>, world: World): void {
     if (e.kind === 'flameColossus') {
       this.colossus.windup(e, world);
+      return;
+    }
+    if (e.kind === 'ancientRoot') {
+      this.ancient.windup(e, world);
       return;
     }
     if (e.kind === 'frostWarden') {
@@ -101,6 +110,10 @@ export class BossEffects {
   strike(e: EventOf<'strike'>, world: World): void {
     if (e.kind === 'flameColossus') {
       this.colossus.strike(e, world);
+      return;
+    }
+    if (e.kind === 'ancientRoot') {
+      this.ancient.strike(e, world);
       return;
     }
     if (e.kind === 'frostWarden') {
@@ -242,6 +255,13 @@ export class BossEffects {
         camera.hit(0.05);
         this.shaken = 1.6;
         break;
+      case 'club':
+      case 'heart':
+      case 'nodeGone':
+      case 'swamp':
+      case 'shotEnd':
+        this.ancient.handle(e, world);
+        break;
       case 'hand':
       case 'tide':
       case 'fireWall':
@@ -262,6 +282,7 @@ export class BossEffects {
         lights.flash(e.x, 1.6, e.z, 0xd0a0ff, 44, 1.2);
         break;
       case 'boss':
+        this.ancient.handle(e, world);
         if (e.event === 'start') {
           const spot = world.realm?.bosses.find((b) => b.spot.id === e.boss)?.spot;
           for (const [x, z] of spot?.bars ?? []) {
@@ -317,6 +338,7 @@ export class BossEffects {
     this.runRings(world);
     this.warden.storm(world, dt);
     this.colossus.update(world, dt);
+    this.ancient.update(world, dt);
     this.shaken = Math.max(0, this.shaken - dt);
     if (this.shaken > 0) fx.camera.shake(dt * 1.6);
 

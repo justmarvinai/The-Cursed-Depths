@@ -4,6 +4,7 @@ import type { EnemyKind } from '../content/enemies.ts';
 import { TICK_BOMB } from '../content/fire.ts';
 import { WARD } from '../content/frost.ts';
 import { BLAST, POTION } from '../content/hazards.ts';
+import { POWERS } from '../content/items/uniques.ts';
 import type { GameMap } from '../content/map.ts';
 import { XP } from '../content/progress.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
@@ -15,6 +16,7 @@ import { Bombs } from './combat/bombs.ts';
 import { diesCold } from './combat/powers.ts';
 import { Shocks } from './combat/shocks.ts';
 import { Shots } from './combat/shots.ts';
+import { SpearField } from './combat/spears.ts';
 import type { SimEvent } from './core/events.ts';
 import type { PlayerInput } from './core/input.ts';
 import { Enemy, type SpawnOptions } from './entities/enemy.ts';
@@ -27,6 +29,7 @@ import { Cold } from './room/cold.ts';
 import { RoomField } from './room/field.ts';
 import { Hazards } from './room/hazards.ts';
 import { Heat } from './room/heat.ts';
+import { Wild } from './room/wild.ts';
 import { WaveDirector } from './run/waves.ts';
 import { Prologue } from './village/prologue.ts';
 
@@ -53,6 +56,7 @@ export class World {
   readonly blows = new Blows();
   readonly shocks = new Shocks();
   readonly shots = new Shots();
+  readonly spears = new SpearField();
   readonly loot = new Loot();
   readonly director = new Director();
   readonly waves = new WaveDirector();
@@ -70,6 +74,7 @@ export class World {
   hazards: Hazards;
   cold: Cold;
   heat: Heat;
+  wild: Wild;
   /** The open world. Practice rooms have none. */
   readonly realm: Realm | null;
   /** The village before the mine. */
@@ -96,6 +101,7 @@ export class World {
     this.hazards = new Hazards(map);
     this.cold = new Cold(map);
     this.heat = new Heat(map);
+    this.wild = new Wild(map);
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
@@ -127,6 +133,7 @@ export class World {
     this.hazards = new Hazards(map);
     this.cold = new Cold(map);
     this.heat = new Heat(map);
+    this.wild = new Wild(map);
     this.enemies.length = 0;
     this.pickups.length = 0;
     // Forgotten finds come along, as far as the bag has room.
@@ -135,6 +142,7 @@ export class World {
     this.blows.clear();
     this.shocks.clear();
     this.shots.clear();
+    this.spears.clear();
     this.player.place(map.start[0], map.start[1]);
     this.waves.arrive();
   }
@@ -204,6 +212,7 @@ export class World {
         duration: TICK_BOMB.wait,
       });
     this.leaveAshes(e);
+    this.garden(e);
     this.realm?.onKill(this, e);
     const { stats } = this.player;
     if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
@@ -212,6 +221,19 @@ export class World {
     if (e.def.role === 'boss' || e.raised) return;
     if (this.realm) this.reward(e);
     if (this.lootRng.chance(e.elite ? DROPS.elite : DROPS.normal)) this.dropPotion(e.x, e.z);
+  }
+
+  /** What the pieces of the jungle make of somebody who falls. */
+  private garden(e: Enemy): void {
+    const p = this.player;
+    const { powers } = p.stats;
+    if (p.state === 'dead') return;
+    if (powers.has('mooncap-hood') && e.status.poison > 0) p.heal(this, p.maxHealth * POWERS.mooncap.heal);
+    if (!powers.has('gardeners-ring') || e.raised) return;
+    p.harvest++;
+    if (p.harvest < POWERS.garden.every && !e.elite) return;
+    p.harvest = 0;
+    this.wild.bloom(this, e.x, e.z);
   }
 
   /** Where a cinder priest is near, nobody is gone for good at once. */
@@ -325,6 +347,8 @@ export class World {
     this.shots.step(this, pace);
     this.cold.step(this, pace);
     this.heat.step(this, pace);
+    this.wild.step(this, pace);
+    this.spears.step(this, pace);
     this.stepPickups();
     this.loot.step(this, STEP);
     for (let i = this.enemies.length - 1; i >= 0; i--) {

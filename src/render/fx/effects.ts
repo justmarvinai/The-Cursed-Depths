@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { isBoss } from '../../content/bosses.ts';
-import { ENEMIES, type EnemyKind } from '../../content/enemies.ts';
+import { ENEMIES, type EnemyKind, isWild } from '../../content/enemies.ts';
 import { CRACK_LINE } from '../../content/hazards.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
+import { AncientRoot } from '../../sim/entities/ancientRoot.ts';
 import type { World } from '../../sim/world.ts';
 import type { CameraRig } from '../cameraRig.ts';
 import { BODY } from '../characters/enemyActors.ts';
@@ -23,6 +24,7 @@ import { GaleBlades } from './galeBlades.ts';
 import { Ghosts } from './ghosts.ts';
 import { MARK } from './groundMarks.ts';
 import { HazardEffects } from './hazardEffects.ts';
+import { JungleEffects, SAP } from './jungleEffects.ts';
 import { CINDER, LavaEffects } from './lavaEffects.ts';
 import { LootEffects } from './lootEffects.ts';
 import { PowerEffects } from './powerEffects.ts';
@@ -38,7 +40,7 @@ interface Tint {
   ash: number;
   light: number;
 }
-const TINTS: Record<'cursed' | 'cold' | 'hot', Tint> = {
+const TINTS: Record<'cursed' | 'cold' | 'hot' | 'wild', Tint> = {
   cursed: {
     circle: 0x8a34ff,
     spawn: 0x7a2cff,
@@ -49,10 +51,11 @@ const TINTS: Record<'cursed' | 'cold' | 'hot', Tint> = {
   },
   cold: { circle: 0x5a7cff, spawn: 0x4a90ff, blood: ICE, burst: 0x3a80ff, ash: 0x4c6470, light: 0x5aa8ff },
   hot: { circle: 0x9a3cff, spawn: 0xff6a24, blood: FIRE, burst: 0xff6a1c, ash: 0x2a2422, light: 0xff7a30 },
+  wild: { circle: 0x8a34ff, spawn: 0x7ac040, blood: SAP, burst: 0x6c9a18, ash: 0x1c2010, light: 0xb0e060 },
 };
 const tintOf = (kind: EnemyKind): Tint => {
   const { cold, hot } = ENEMIES[kind];
-  return hot ? TINTS.hot : cold ? TINTS.cold : TINTS.cursed;
+  return hot ? TINTS.hot : cold ? TINTS.cold : isWild(kind) ? TINTS.wild : TINTS.cursed;
 };
 
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
@@ -69,6 +72,7 @@ export class Effects {
   readonly boss: BossEffects;
   readonly frost: FrostEffects;
   readonly lava: LavaEffects;
+  readonly jungle: JungleEffects;
   readonly beams = new Beams();
   readonly blades: FlyingBlades;
   private readonly bubbles = new Bubbles();
@@ -96,9 +100,10 @@ export class Effects {
     this.loot = new LootEffects(this.fx, this.beams);
     this.frost = new FrostEffects(this.fx);
     this.lava = new LavaEffects(this.fx);
+    this.jungle = new JungleEffects(this.fx);
     this.powers = new PowerEffects(this.fx, this.frost);
     this.gales = new GaleBlades(this.fx);
-    this.boss = new BossEffects(this.fx, bossView, this.frost, this.lava);
+    this.boss = new BossEffects(this.fx, bossView, this.frost, this.lava, this.jungle);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
     this.group.add(
@@ -111,10 +116,12 @@ export class Effects {
       this.blades.group,
       this.frost.group,
       this.lava.group,
+      this.jungle.ground.mesh,
       this.powers.spikes,
       this.gales.group,
       this.boss.warden.beam.group,
       this.boss.colossus.group,
+      this.boss.ancient.group,
     );
     for (const t of this.enemyTrails) this.group.add(t.mesh);
   }
@@ -126,6 +133,7 @@ export class Effects {
     this.loot.clear();
     this.frost.clear();
     this.lava.clear();
+    this.jungle.clear();
     this.powers.clear();
     this.gales.clear();
     this.blades.clear();
@@ -268,7 +276,7 @@ export class Effects {
         this.gales.end(e.blade, e.x, e.z, e.angle);
         break;
       default:
-        if (this.lava.handle(e, world) || this.frost.handle(e, world)) break;
+        if (this.lava.handle(e, world) || this.frost.handle(e, world) || this.jungle.handle(e)) break;
         this.loot.handle(e, world);
         this.powers.handle(e);
         this.hazards.handle(e);
@@ -361,6 +369,7 @@ export class Effects {
       5.5,
       small ? 0.7 : big,
     );
+    if (isWild(e.kind)) this.jungle.leaves(e.x, middle, e.z, (small ? 6 : 14) * big, 4.4);
     fx.motes(e.x, small ? 0.2 : 0.6, e.z, (small ? 12 : 26) * big, small ? 0.3 : 0.5, 2, CURSE, 1.3, 0.06);
     fx.sparks(e.x, middle, e.z, e.angle, 1.5, (small ? 10 : 22) * big, 8, tint.blood);
     if (hot) {
@@ -393,7 +402,10 @@ export class Effects {
     if (!enemy || !attack) return;
     const boss = isBoss(e.kind);
     if (boss) this.boss.windup(e, world);
-    const painted = this.frost.windup(e, enemy, world) || this.lava.windup(e, enemy, world);
+    const painted =
+      this.frost.windup(e, enemy, world) ||
+      this.lava.windup(e, enemy, world) ||
+      this.jungle.windup(e, enemy, world);
     const reach = attack.reach * enemy.size;
     if (painted) {
       // The floor already says it.
@@ -423,6 +435,7 @@ export class Effects {
       fx.marks.add(MARK.sector, e.x, e.z, reach + attack.lunge, e.duration, DANGER, {
         angle: enemy.facing,
         arc: attack.arc,
+        inner: attack.hollow ? (attack.hollow * enemy.size) / (reach + attack.lunge) : 0,
         owner: e.enemy,
         power: 1.15,
       });
@@ -448,6 +461,13 @@ export class Effects {
       return;
     }
     if (this.frost.strike(e) || this.lava.strike(e)) return;
+    if (
+      this.jungle.strike(
+        e,
+        world.enemies.find((n) => n.id === e.enemy),
+      )
+    )
+      return;
     switch (e.attack) {
       case 'overhead': {
         const [x, z] = ahead(1.75);
@@ -595,9 +615,11 @@ export class Effects {
 
   update(world: World, hero: HeroActor, traps: TrapView, alpha: number, dt: number): void {
     for (const e of world.enemies) {
-      if (e.state !== 'windup') continue;
-      const at = e.attack?.kind === 'pounce' ? e.goal : e;
-      this.fx.marks.follow(e.id, at.x, at.z, e.facing);
+      // The Ancient Root strikes where its arms are, not where it looks.
+      if (e.state !== 'windup' || e instanceof AncientRoot) continue;
+      const kind = e.attack?.kind;
+      const at = kind === 'pounce' || kind === 'grasp' ? e.goal : e;
+      this.fx.marks.follow(e.id, at.x, at.z, e.facing, world.field);
     }
     if (world.player.state === 'dash') {
       this.ghostTimer -= dt;
@@ -617,6 +639,7 @@ export class Effects {
     this.bubbles.update(world, alpha, dt);
     this.frost.update(world, alpha, dt, this.fx.frozen);
     this.lava.update(world, alpha, dt, this.fx.molten);
+    this.jungle.update(world, alpha, dt, this.fx.green);
     this.lava.flames.end();
     this.fx.update(dt, world.field);
     this.trail.update(dt);

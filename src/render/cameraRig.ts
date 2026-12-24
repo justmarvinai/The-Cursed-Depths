@@ -2,8 +2,22 @@ import { clamp, damp, dirX, dirZ, lerp } from '../shared/math.ts';
 import { noise3 } from '../shared/noise.ts';
 import { type Stage, TILT } from './stage.ts';
 
-/** The view of a giant: further away, flatter, and it hardly moves. */
-const WIDE = { zoom: 0.68, tilt: (44 * Math.PI) / 180, follows: 0.3 } as const;
+/** How the camera steps back for the hall of a large boss. */
+interface Wide {
+  zoom: number;
+  /** How steep it looks down, in radians. */
+  tilt: number;
+  /** Share of the hero's way that it follows. */
+  follows: number;
+  /** Metres that its middle lies further up in the picture. */
+  up: number;
+}
+export const WIDE = {
+  /** A giant at the upper edge: seen from below, and the camera hardly moves. */
+  giant: { zoom: 0.68, tilt: (44 * Math.PI) / 180, follows: 0.3, up: 4.3 },
+  /** Something in the middle that the hero runs around: everything around it has to be seen. */
+  middle: { zoom: 0.7, tilt: (60 * Math.PI) / 180, follows: 0.46, up: 1.5 },
+} as const satisfies Record<string, Wide>;
 
 /** Follows the hero, looks a little ahead to where the player aims, and shakes with every impact. */
 export class CameraRig {
@@ -19,9 +33,9 @@ export class CameraRig {
   /** A boss in the middle of a fight. The camera keeps it in the picture. */
   foe: { x: number; z: number } | null = null;
   /** The middle of a hall whose boss is so large that the camera steps back and looks up at it. */
-  stand: { x: number; z: number } | null = null;
+  stand: { x: number; z: number; view: Wide } | null = null;
   private wide = 0;
-  private lastStand = { x: 0, z: 0 };
+  private lastStand: { x: number; z: number; view: Wide } = { x: 0, z: 0, view: WIDE.giant };
   private lean = 0;
   private lastFoe = { x: 0, z: 0 };
   private pull = 0;
@@ -88,10 +102,11 @@ export class CameraRig {
     let gz = this.focus?.z ?? this.clampZ(z * share + clamp(aimZ - z, -5, 5) * ahead);
     this.wide += ((this.stand ? 1 : 0) - this.wide) * damp(1.5, dt);
     if (this.stand) this.lastStand = this.stand;
+    const { x: mx, view } = this.lastStand;
     if (this.wide > 0.001) {
-      const { x: mx, z: mz } = this.lastStand;
-      gx += (mx + (x - mx) * WIDE.follows - gx) * this.wide;
-      gz += (mz + (z - mz) * WIDE.follows - gz) * this.wide;
+      const mz = this.lastStand.z - view.up;
+      gx += (mx + (x - mx) * view.follows - gx) * this.wide;
+      gz += (mz + (z - mz) * view.follows - gz) * this.wide;
     }
     const k = damp(5.5, dt);
     this.x += (gx - this.x) * k;
@@ -106,11 +121,11 @@ export class CameraRig {
     stage.aim(
       this.x + this.kickX * this.shakeScale,
       this.z + this.kickZ * this.shakeScale,
-      this.zoom * (1 + this.punch * this.shakeScale + this.pull * 0.22) * lerp(1, WIDE.zoom, this.wide),
+      this.zoom * (1 + this.punch * this.shakeScale + this.pull * 0.22) * lerp(1, view.zoom, this.wide),
       noise3(t, 0, 3) * 0.75 * s,
       noise3(0, t, 9) * 0.6 * s,
       noise3(7, 2, t) * 0.03 * s,
-      lerp(this.tilt, WIDE.tilt, this.wide),
+      lerp(this.tilt, view.tilt, this.wide),
     );
   }
 }

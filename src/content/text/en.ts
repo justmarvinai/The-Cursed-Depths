@@ -70,13 +70,30 @@ export const TEXT = {
     'broken-causeway': 'The Broken Causeway',
     'slag-works': 'The Slag Works',
     'burning-lake': 'The Burning Lake',
+    'green-gate': 'The Green Gate',
+    'fern-hollow': 'Fern Hollow',
+    'mirror-ponds': 'The Mirror Ponds',
+    'hollow-tree': 'The Hollow Tree',
+    'mushroom-halls': 'The Mushroom Halls',
+    'snare-garden': 'The Snare Garden',
+    'hanging-gardens': 'The Hanging Gardens',
+    'green-mire': 'The Green Mire',
+    'thorn-court': 'The Court of Thorns',
+    heartwood: 'The Heartwood',
   } as Readonly<Record<string, string>>,
   /** By number, from top to bottom. */
-  layers: ['', 'The Old Mine', 'The Frost Caverns', 'The Lava Chambers'] as readonly string[],
+  layers: [
+    '',
+    'The Old Mine',
+    'The Frost Caverns',
+    'The Lava Chambers',
+    'The Enchanted Jungle',
+  ] as readonly string[],
   /** What somebody reads on the way down, by the number of the layer they come to. */
   descent: {
     2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
     3: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
+    4: 'The last steps are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
   camps: {
@@ -99,6 +116,13 @@ export const TEXT = {
     'camp-toll': 'The Toll Collector’s Fire',
     'camp-slag': 'The Quenching Room',
     'camp-hearth': 'Last Shade',
+    'camp-gate': 'Under the First Leaves',
+    'camp-tree': 'In the Shade of the Stump',
+    'camp-caps': 'The Soft Beds',
+    'camp-gardens': 'Below the Blossoms',
+    'camp-mire': 'The Dry Bank',
+    'camp-thorns': 'The Gardener’s Corner',
+    'camp-heart': 'Last Clearing',
   } as Readonly<Record<string, string>>,
   /** One line about each of those who never came home. Nine in every layer. */
   keepsakes: {
@@ -210,6 +234,42 @@ export const TEXT = {
       name: 'Furnace Key',
       note: '“Old Veit put out one of the ovens, to have a quiet night. The whole mountain held its breath.”',
     },
+    'keep-seedling': {
+      name: 'Pressed Seedling',
+      note: '“It was not there when I sat down. When I got up, it had my shape.”',
+    },
+    'keep-herbs': {
+      name: 'Bundle of Herbs',
+      note: '“Clear water helps against the green in the blood. Mint does not. I have tried a great deal of mint.”',
+    },
+    'keep-mirror': {
+      name: 'Shard of a Mirror',
+      note: '“In the pond we were all standing next to each other. Up here I was alone.”',
+    },
+    'keep-spoon': {
+      name: 'Carved Spoon',
+      note: '“The people in the tree gave us soup. In the morning there were no people. There was still soup.”',
+    },
+    'keep-pillow': {
+      name: 'Mossy Pillow',
+      note: '“Lie down, it says. Everybody lies down. It is so good at being quiet.”',
+    },
+    'keep-boot': {
+      name: 'Single Boot',
+      note: '“Do not look for the other one. Look at the ground, for as long as you have two feet.”',
+    },
+    'keep-petal': {
+      name: 'Dry Petal',
+      note: '“They only open when nobody watches. Hanna watched for three days. On the fourth she had petals.”',
+    },
+    'keep-oar': {
+      name: 'Broken Oar',
+      note: '“It was a clean lake once. Then somebody down there had a bad dream, and it has not been woken.”',
+    },
+    'keep-shears': {
+      name: 'Garden Shears',
+      note: '“I cut it back every day, so that it stays inside. If you read this, somebody has to go on cutting.”',
+    },
   } as Readonly<Record<string, { name: string; note: string }>>,
   keepsakeGain: (health: number, found: number, all: number): string =>
     `+${health} health · keepsake ${found} of ${all}`,
@@ -279,6 +339,19 @@ export const TEXT = {
       won: 'The fire goes out',
       wonSub: 'The lake turns to stone. Far below, something stops snoring',
     },
+    ancientRoot: {
+      name: 'The Ancient Root',
+      phase: ['Growth', 'Bloom'],
+      line: [
+        '“Hush. It is dreaming. All of this is what it dreams.”',
+        '“You cut so well. Then grow here with the others.”',
+        '“Look. I have not blossomed since the first of you lit a lamp.”',
+      ],
+      open: 'Its heart lies open. Strike now!',
+      pillar: 'The heart is closed. Cut the three nodes that feed it.',
+      won: 'The leaves fall',
+      wonSub: 'All of the jungle holds its breath, and far below something opens an eye',
+    },
   } as Readonly<
     Record<
       string,
@@ -308,6 +381,11 @@ export const TEXT = {
       name: 'Third Grave Seal',
       note: '“They did not build it to keep us out. They built it to keep the other one warm. It only sleeps when it is warm.”',
       gain: 'Grave seal 3 of 4 · a way leads over the cold lake',
+    },
+    ancientRoot: {
+      name: 'Fourth Grave Seal',
+      note: '“The tree grew around it so that nobody would find it. A tree has a lot of time, and only one idea.”',
+      gain: 'Grave seal 4 of 4 · the roots let go of the last door',
     },
   } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
@@ -355,11 +433,11 @@ export const TEXT = {
   ending: {
     title: 'The Way Down',
     lines: [
-      'Behind you the lake turns black and cold. For the first time in years the forge below the mountain is silent.',
-      'Damp air climbs out of the shaft. It smells of earth and rotting leaves, so far below any sun. Something green is growing up the last steps. One seal is still missing.',
+      'Behind you the leaves come down, all of them at once, without a sound. You hold the fourth seal, and you think of the fifth mould, the one that nobody ever filled.',
+      'The roots have let go of the last door. The stairs behind it are older than the mine, older than the mountain. Nothing grows on them. Somewhere below, something breathes in, and it does not breathe out again.',
     ],
-    explore: 'Stay in the chambers',
-    more: 'The Enchanted Jungle opens in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
+    explore: 'Stay in the jungle',
+    more: 'The last layer opens in the next version. Your saved game will go on from here, so look around: everything you left behind is still there.',
     charLevel: 'Level',
   },
   records: {
@@ -440,6 +518,14 @@ export const TEXT = {
     frostWarden: 'The Frost Warden',
     flameColossus: 'The Flame Colossus',
     colossusHand: 'Hand of the Colossus',
+    thornling: 'Thornling',
+    rootwalker: 'Rootwalker',
+    spittingBloom: 'Spitting Bloom',
+    bladeMantis: 'Blade Mantis',
+    hornedBeetle: 'Horned Beetle',
+    sporeMother: 'Spore Mother',
+    ancientRoot: 'The Ancient Root',
+    rootNode: 'Root of the Ancient',
   } satisfies Record<EnemyKind, string>,
   elite: {
     enraged: 'Enraged',
@@ -476,6 +562,14 @@ export const TEXT = {
     motherAsh: { name: 'Mother Ash', title: 'Nobody Stays Dead for Her' },
     kilnheart: { name: 'Kilnheart', title: 'The Oven That Walked Away' },
     slagfist: { name: 'Slagfist', title: 'Poured, Not Born' },
+    bristle: { name: 'Old Bristle', title: 'The Bush That Followed Them' },
+    mossback: { name: 'Mossback', title: 'He Walked Here from the Forest' },
+    ladyNettle: { name: 'Lady Nettle', title: 'She Spits on Every Guest' },
+    quietOne: { name: 'The Quiet One', title: 'You Have Walked Past Her Twice' },
+    ramhorn: { name: 'Ramhorn', title: 'The Wall Gave Way First' },
+    grannyMorel: { name: 'Granny Morel', title: 'All of Them Are Hers' },
+    sickle: { name: 'Sickle', title: 'Reaper of the High Garden' },
+    hollowKing: { name: 'The Hollow King', title: 'A Crown Grew on Him' },
   } satisfies Record<ChampionId, { name: string; title: string }>,
   championBeaten: (name: string): string => `${name} is no more`,
   championsLeft: (left: number): string =>

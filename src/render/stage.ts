@@ -11,7 +11,7 @@ import type { Quality } from './quality.ts';
 import { Atmosphere } from './scene/atmosphere.ts';
 import { ChunkFactory } from './scene/chunkFactory.ts';
 import { PLAIN_MOOD, WorldLights } from './scene/lights.ts';
-import { createWorldLook, isFrozen, isMolten, type WorldLook, WorldMesh } from './scene/worldMesh.ts';
+import { createWorldLook, isFrozen, isMolten, isWild, type WorldLook, WorldMesh } from './scene/worldMesh.ts';
 
 /** How steep the camera looks down. */
 export const TILT = (62 * Math.PI) / 180;
@@ -101,7 +101,9 @@ export class Stage {
     this.lights.place(map, field);
     paintStone(this.look.stone, map);
     this.look.sculpt.u.uSnow.value = isFrozen(map) ? 1 : 0;
+    this.look.sculpt.u.uMoss.value = isWild(map) ? 1 : 0;
     this.atmosphere.setHeat(isMolten(map));
+    this.atmosphere.setSpores(isWild(map));
     this.post?.set('uHeat', isMolten(map) ? 1 : 0);
     this.lights.setMood(PLAIN_MOOD, true);
     this.atmosphere.setMist(PLAIN_MOOD.mist, true);
@@ -133,6 +135,18 @@ export class Stage {
     this.camera.position.set(x + shakeX, 0.6 + Math.sin(tilt) * d + shakeY, z + Math.cos(tilt) * d);
     this.camera.lookAt(x + shakeX, 0.6 + shakeY, z);
     this.camera.rotateZ(roll);
+  }
+
+  /** Where the hero is in the picture, in pixels, and how large a circle around them is. */
+  spy(out: THREE.Vector3, x: number, z: number): void {
+    const { camera } = this;
+    const { width, height } = this.renderer.domElement;
+    camera.updateMatrixWorld();
+    out.set(x, 1, z);
+    const far = out.distanceTo(camera.position);
+    out.project(camera);
+    const metre = height / (2 * Math.tan((camera.fov * Math.PI) / 360) * far);
+    out.set((out.x * 0.5 + 0.5) * width, (out.y * 0.5 + 0.5) * height, metre * 1.9);
   }
 
   render(dt: number): void {

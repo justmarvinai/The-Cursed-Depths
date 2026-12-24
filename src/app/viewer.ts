@@ -22,6 +22,7 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   await library.need(TREASURES);
   await library.need(2);
   await library.need(3);
+  await library.need(4);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1a1719);
@@ -75,16 +76,25 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
       floor.position.y = b.min.y - 0.002;
       floor.receiveShadow = true;
       const key = new THREE.DirectionalLight(0xfff0dd, 2.6);
-      key.position.set(-3, 6, 4);
+      // Giants need more light than miners.
+      const far = Math.max(1, Math.max(height, width) / 4);
+      key.position.set(-3 * far, 6 * far, 4 * far);
       key.castShadow = true;
       key.shadow.mapSize.set(2048, 2048);
-      Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 1, far: 16 });
+      Object.assign(key.shadow.camera, {
+        left: -2.5 * far,
+        right: 2.5 * far,
+        top: 2.5 * far,
+        bottom: -2.5 * far,
+        near: 1,
+        far: 16 * far,
+      });
       key.shadow.normalBias = 0.02;
       const rim = new THREE.DirectionalLight(0x7fa0ff, 1.3);
       rim.position.set(4, 3, -5);
       world.add(mesh, floor, key, rim, new THREE.HemisphereLight(0x8090b0, 0x2a2018, 0.7));
       const last = i === items.length - 1 && items.length > 1 && names.length === 1;
-      const camera = new THREE.PerspectiveCamera(24, cellW / innerHeight, 0.05, 60);
+      const camera = new THREE.PerspectiveCamera(24, cellW / innerHeight, 0.05, 200);
       const cy = (b.min.y + b.max.y) / 2 + Number(params.get('lift') ?? 0);
       const need = Math.max(height, (width * innerHeight) / cellW);
       const dist = ((need / 2) * 1.14) / Math.tan((12 * Math.PI) / 180) / zoom;
@@ -117,6 +127,7 @@ export async function startRoomViewer(params: URLSearchParams): Promise<void> {
   await library.need(TREASURES);
   await library.need(2);
   await library.need(3);
+  await library.need(4);
   const quality = QUALITY[(params.get('quality') ?? 'high') as keyof typeof QUALITY];
   const stage = new Stage(document.getElementById('game') as HTMLCanvasElement, library, quality);
   const room = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;

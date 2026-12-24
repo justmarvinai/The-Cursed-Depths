@@ -81,7 +81,15 @@ export type UniqueId =
   | 'crown-of-cinders'
   | 'smelters-ring'
   | 'furnace-blade'
-  | 'slag-greaves';
+  | 'slag-greaves'
+  | 'heart-and-root'
+  | 'mooncap-hood'
+  | 'rootwalkers-boots'
+  | 'whisper'
+  | 'thornmail'
+  | 'gardeners-ring'
+  | 'spore-heart'
+  | 'thunderhorn';
 
 /** One found piece. Plain data, so it can be saved as it is. */
 export interface Item {

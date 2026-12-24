@@ -60,6 +60,14 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   frostWarden: { bar: 3.3, number: 2.7, width: 6 },
   flameColossus: { bar: 6.5, number: 3.4, width: 9 },
   colossusHand: { bar: 2, number: 1.9, width: 3 },
+  thornling: { bar: 1.35, number: 1.25, width: 2.4 },
+  rootwalker: { bar: 2.75, number: 2.4, width: 4.2 },
+  spittingBloom: { bar: 2.15, number: 1.9, width: 3.2 },
+  bladeMantis: { bar: 2.5, number: 2.1, width: 3.6 },
+  hornedBeetle: { bar: 1.95, number: 1.75, width: 4.8 },
+  sporeMother: { bar: 2.75, number: 2.4, width: 4 },
+  ancientRoot: { bar: 5, number: 4, width: 7 },
+  rootNode: { bar: 1.8, number: 1.5, width: 3 },
 };
 
 interface TagSlot {

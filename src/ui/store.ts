@@ -47,6 +47,8 @@ export interface WorldSummary {
 export interface Hud {
   health: number;
   maxHealth: number;
+  /** Share of all health that the poison in the blood will still take. */
+  venom: number;
   /** 0 just used, 1 ready. */
   dash: number;
   /** The same for the heavy attack. */
@@ -140,6 +142,7 @@ export const useUi = create<UiState>()((set, get) => ({
   hud: {
     health: 100,
     maxHealth: 100,
+    venom: 0,
     dash: 1,
     heavy: 1,
     potions: 1,

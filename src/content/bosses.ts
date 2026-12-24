@@ -1,3 +1,4 @@
+import { ANCIENT } from './ancientRoot.ts';
 import { COLOSSUS } from './colossus.ts';
 import type { BossKind, EnemyKind } from './enemyTypes.ts';
 import { BOSS } from './foreman.ts';
@@ -46,12 +47,14 @@ export const BOSS_PLANS: Readonly<Record<BossKind, BossPlan>> = {
   foreman: BOSS,
   frostWarden: WARDEN,
   flameColossus: COLOSSUS,
+  ancientRoot: ANCIENT,
 };
 
 export const isBoss = (kind: EnemyKind): kind is BossKind => kind in BOSS_PLANS;
 export const planOf = (kind: EnemyKind): BossPlan => {
   // A hand is part of the giant it belongs to.
   if (kind === 'colossusHand') return COLOSSUS;
+  if (kind === 'rootNode') return ANCIENT;
   if (!isBoss(kind)) throw new Error(`"${kind}" is not a boss`);
   return BOSS_PLANS[kind];
 };

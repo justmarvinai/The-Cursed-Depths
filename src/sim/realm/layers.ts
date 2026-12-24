@@ -1,5 +1,6 @@
 import { FROST_CAVERNS } from '../../content/caverns/frostCaverns.ts';
 import { LAVA_CHAMBERS } from '../../content/chambers/lavaChambers.ts';
+import { ENCHANTED_JUNGLE } from '../../content/jungle/enchantedJungle.ts';
 import type { GameMap, Realm } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
 import { buildLayer, type LayerPlan } from '../../content/world/compose.ts';
@@ -8,7 +9,7 @@ import { addBarriers } from './realm.ts';
 import type { RunState } from './state.ts';
 
 /** From top to bottom. */
-export const PLANS: readonly LayerPlan[] = [OLD_MINE, FROST_CAVERNS, LAVA_CHAMBERS];
+export const PLANS: readonly LayerPlan[] = [OLD_MINE, FROST_CAVERNS, LAVA_CHAMBERS, ENCHANTED_JUNGLE];
 
 /** One layer, ready to play: map, collision and doors. */
 export interface Layer {

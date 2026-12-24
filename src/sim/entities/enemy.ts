@@ -11,6 +11,7 @@ import {
 import { BLINK, KINDLE, TICK_BOMB } from '../../content/fire.ts';
 import { ICE, NOVA, PLATES } from '../../content/frost.ts';
 import { type Element, WALL_SLAM } from '../../content/hazards.ts';
+import { BELLY, BUSH, VEIL } from '../../content/wild.ts';
 import { angleDelta, angleOf, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import { steer } from '../ai/movement.ts';
 import { type HitSource, TICK } from '../combat/hitSource.ts';
@@ -21,6 +22,7 @@ import { EliteState } from './elite.ts';
 import { blink, burstLater, cornered, joinHunt, leaveTrail, onShell, scald } from './embers.ts';
 import { Mind } from './mind.ts';
 import { aimJump, crash, pickAttack, skipAside, stepJump, strikeNow, wayIsFree } from './moves.ts';
+import { aimGrasp, burrow, stepVeil, stepVolley } from './thorns.ts';
 
 export type EnemyState =
   'spawn' | 'idle' | 'alert' | 'return' | 'approach' | 'windup' | 'attack' | 'recover' | 'stagger' | 'dead';
@@ -40,6 +42,10 @@ const AFAR: ReadonlySet<EnemyAttack['kind']> = new Set([
   'lump',
   'kindle',
   'raise',
+  'glob',
+  'grasp',
+  'mend',
+  'sow',
 ]);
 
 /** Metres and seconds after which an enemy without a way digs itself out. */
@@ -130,6 +136,25 @@ export class Enemy {
   /** Seconds until it can vanish again, and until the lava can hurt it again. */
   blinkIn = 0;
   scalded = 0;
+  /** How well it is hidden: 1 is as good as gone. And seconds in which everybody can see it. */
+  veil = 0;
+  pveil = 0;
+  seen = 0;
+  /** Metres since the last leaf that moved. */
+  rustled = 0;
+  /** Seconds until a spore mother can help again, and until she can throw seeds again. */
+  mendIn = 0;
+  sowIn = 0;
+  /** Things thrown in this attack so far. */
+  spat = 0;
+  /** Who has thrown the seed that it came from. */
+  parent = 0;
+  /** Seconds somebody with roots has not been able to reach the hero. */
+  outOfReach = 0;
+  /** Seconds that roots of the hero hold it. It can still strike. */
+  snared = 0;
+  /** Parts of a point of health that were not enough for a whole one yet. */
+  private mended = 0;
   readonly raised: boolean;
   /** How long it takes to come out of the ground, or out of the smoke. */
   arrival: number;
@@ -182,6 +207,7 @@ export class Enemy {
     this.raised = options.again ?? false;
     this.arrival = this.def.spawnTime;
     this.cooldown = world.aiRng.range(0.2, this.def.cooldown[1] * 0.7);
+    if (this.def.veiled && this.home && !options.rises) this.veil = this.pveil = 1;
     this.orbit = world.aiRng.sign();
     if ((this.home && !options.rises) || this.def.role === 'boss') {
       this.state = 'idle';
@@ -209,6 +235,16 @@ export class Enemy {
 
   get targetable(): boolean {
     return this.state !== 'dead' && !(this.state === 'spawn' && this.t < this.arrival * 0.55);
+  }
+
+  /** Pretends to be a bush. */
+  get disguised(): boolean {
+    return (this.def.hides ?? false) && this.state === 'idle';
+  }
+
+  /** Lies on its back. */
+  get tipped(): boolean {
+    return (this.def.tips ?? false) && this.state === 'stagger' && this.guardBroken;
   }
 
   /** Is it being thrown through the room right now? */
@@ -322,6 +358,10 @@ export class Enemy {
     this.embersLeft -= dt;
     if (this.embersLeft <= 0) this.embers = 0;
     this.scalded -= dt;
+    this.mendIn -= dt;
+    this.sowIn -= dt;
+    this.snared -= dt;
+    if (this.def.veiled) stepVeil(world, this, dt);
     if (this.poiseTimer <= 0) this.poise = this.maxPoise;
     if (this.kindled > 0) {
       this.kindled -= dt;
@@ -372,6 +412,8 @@ export class Enemy {
         break;
     }
     this.stepKnockback(world, dt);
+    // Roots around the legs. The arms are free.
+    if (this.snared > 0) this.vx = this.vz = 0;
     if (this.vx !== 0 || this.vz !== 0) {
       // Nobody walks into lava of their own free will, except for those who live in it.
       const wall = world.field.move(
@@ -447,6 +489,7 @@ export class Enemy {
       return;
     }
     if (cornered(this, dist) && blink(world, this)) return;
+    if (this.def.rooted && burrow(world, this, dist, dt)) return;
     if (this.attack && dist < (this.attack.from ?? 0)) this.attack = null;
     const attack = this.attack ?? pickAttack(world, this, dist);
     this.attack = attack;
@@ -506,7 +549,7 @@ export class Enemy {
     }
   }
 
-  /** Leaves this place and comes out of the smoke somewhere else. */
+  /** Leaves this place and comes out of the smoke or out of the ground somewhere else. */
   appearAt(x: number, z: number, seconds: number): void {
     this.attack = null;
     this.hasToken = false;
@@ -531,7 +574,9 @@ export class Enemy {
     this.vz = 0;
     this.glide = this.def.glides && world.onIce(this.x, this.z) ? this.def.glides : 1;
     this.trail = 0;
+    this.spat = 0;
     if (attack.kind === 'pounce') aimJump(world, this, attack, this.goal);
+    if (attack.kind === 'grasp') aimGrasp(world, this);
     if (this.def.hunts) joinHunt(world, this);
     world.director.started();
     world.emit({
@@ -556,6 +601,7 @@ export class Enemy {
       const aim = angleOf(world.player.x - this.x, world.player.z - this.z);
       this.facing = turnTowards(this.facing, aim, this.def.turnRate * 0.8 * dt);
       if (a.kind === 'pounce') aimJump(world, this, a, this.goal);
+      if (a.kind === 'grasp') aimGrasp(world, this);
     }
     if (this.t < this.windup) return;
     this.enter('attack');
@@ -595,6 +641,7 @@ export class Enemy {
         !this.def.wades,
       );
     if (a.trail) this.trail = leaveTrail(world, this, this.trail + step);
+    if (a.kind === 'glob') stepVolley(world, this, a);
     const p = world.player;
     if (!this.struck && a.damage > 0 && !AFAR.has(a.kind)) {
       const dx = p.x - this.x;
@@ -602,7 +649,9 @@ export class Enemy {
       const dist = Math.hypot(dx, dz);
       const angle = angleOf(dx, dz);
       const inArc = a.arc >= Math.PI * 1.9 || Math.abs(angleDelta(this.facing, angle)) <= a.arc / 2 + 0.12;
-      if (dist < a.reach * this.size + PLAYER.radius * 0.7 && inArc) {
+      // Too close for arms that are so long.
+      const inside = a.hollow !== undefined && dist < a.hollow * this.size;
+      if (dist < a.reach * this.size + PLAYER.radius * 0.7 && inArc && !inside) {
         this.struck = true;
         const amount = this.damage * a.damage;
         const hit = p.takeHit(world, amount, dist > 0.05 ? angle : this.facing, a.heavy, {
@@ -610,6 +659,7 @@ export class Enemy {
           ...(a.element && { element: a.element }),
           ...(a.chill !== undefined && { chill: a.chill }),
           burn: a.burn || this.kindled > 0,
+          ...(a.venom !== undefined && { venom: a.venom }),
         });
         if (hit && this.elite?.has('vampiric')) this.heal(world, amount * ELITE.vampiric.heal);
       }
@@ -622,7 +672,9 @@ export class Enemy {
     }
     if (wall && a.crash && this.t > a.active * 0.15) {
       this.vx = this.vz = 0;
-      crash(world, this, a.crash * (this.elite ? ELITE.stagger : 1));
+      const seconds = a.crash * (this.elite ? ELITE.stagger : 1);
+      crash(world, this, seconds);
+      this.tip(world, seconds);
       return;
     }
     if (this.t >= a.active) {
@@ -652,6 +704,22 @@ export class Enemy {
     this.attack = null;
     this.followUp = null;
     this.cooldown = world.aiRng.range(this.def.cooldown[0], this.def.cooldown[1]) / this.pace;
+  }
+
+  /** Falls on its back, if it is somebody who does. */
+  private tip(world: World, duration: number): void {
+    if (!this.def.tips || this.state === 'dead') return;
+    this.guardBroken = true;
+    world.emit({ type: 'tipped', enemy: this.id, x: this.x, z: this.z, angle: this.hitAngle, duration });
+  }
+
+  /** Good spores close its wounds bit by bit. */
+  mendBy(world: World, amount: number): void {
+    this.mended += amount;
+    const whole = Math.max(1, Math.round(this.maxHealth * 0.02));
+    if (this.mended < whole) return;
+    this.mended -= whole;
+    this.heal(world, whole);
   }
 
   private heal(world: World, amount: number): void {
@@ -704,6 +772,10 @@ export class Enemy {
   ): boolean {
     if (this.state === 'dead') return false;
     this.hitAngle = angle;
+    this.seen = VEIL.struck;
+    // Whoever still pretends to be a bush is not ready for this, and nobody protects their belly.
+    if (by === 'player' && this.disguised) amount *= BUSH.sleeping;
+    if (by !== 'status' && this.tipped) amount = Math.round(amount * BELLY.damage);
     // Ice held by a friend: only a heavy blow gets through, everything else slides off.
     if (this.ward && by !== 'hazard') {
       if (by === 'status') return false;
@@ -772,6 +844,7 @@ export class Enemy {
       const seconds = guard.broken * (this.elite ? ELITE.stagger : 1);
       this.daze(world, seconds);
       world.emit({ type: 'guardBreak', enemy: this.id, x: this.x, z: this.z, angle, duration: seconds });
+      this.tip(world, seconds);
       return true;
     }
     if (this.def.role === 'support') world.unward(this);

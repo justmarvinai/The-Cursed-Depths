@@ -51,9 +51,15 @@
 - Never empty a list (enemies, fires, bombs) in the middle of a step. A boss that fell once did, and the loop that had just struck him crashed. The victory is now handled in `BossFight.step`, at the end of the step.
 - A special attack of a weapon has to be tried against everything: walls that break, shields, cores. The whirl of the twin hammers first counted as a light blow and could not open secret chambers.
 - Look at every single attack of a new enemy as a picture. The slam of the lava golem had no mark on the ground, and no test noticed.
-- In `?manual` mode the ground is still built in real time. A picture right after a jump can show holes that no player sees.
+- In `?manual` mode the ground is still built in real time. A picture right after a jump can show holes that no player sees. Draw a few pictures with short pauses until `missing` of the `WorldMesh` is empty.
 - Fire that hurts a little adds up to more than all blows together. `hurts.ts` and `boss.ts` show what really costs health.
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
+
+- The names of models are unique over all files in `art/models`. Parts that touch when modelled but move apart later need a `piece` of their own, or they are welded together.
+- Flashes of light only fade while pictures are drawn. After many steps without pictures the first one is far too bright.
+- `fight.body` of a boss stays after the victory. Ask for `phase`, not for the body.
+- A lane on the ground gets `until`, then it is measured again while the enemy turns (`freeWay` in `groundMarks.ts`).
+- Dark plants become black holes on the screen. A glow of 0.1 in their own colour is enough.
 
 **Interface facts learned so far:**
 
@@ -78,7 +84,8 @@
 - A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
 
 - Do not run balance tools next to browser tests. Six of them failed only because the machine was busy.
-- After changes in layer 3 only the files `3-*` in `cursed-heroes` have to go.
+- Travellers must cross everything on their own. A helper that carries them over obstacles hides real mistakes, here an enemy that never attacked. If one stands still for minutes, look at what its enemies do.
+- After changes in layer 4 only the files `4-*` in `cursed-heroes` have to go, and so on for the others.
 
 **Sound facts learned so far:**
 

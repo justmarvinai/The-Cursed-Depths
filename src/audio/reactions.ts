@@ -1,5 +1,5 @@
 import { isBoss } from '../content/bosses.ts';
-import { ENEMIES, type EnemyKind } from '../content/enemies.ts';
+import { ENEMIES, type EnemyKind, isWild } from '../content/enemies.ts';
 import type { Rarity } from '../content/items/types.ts';
 import type { VillagerId } from '../content/map.ts';
 import type { SimEvent } from '../sim/core/events.ts';
@@ -106,6 +106,31 @@ const WARNING: Readonly<Record<string, SoundName>> = {
   colossusTide: 'warnColossusTide',
   colossusNova: 'warnColossusNova',
   colossusCry: 'warnColossusCry',
+  thornLeap: 'warnThornLeap',
+  rootLash: 'warnRootLash',
+  rootGrasp: 'warnRootGrasp',
+  rootStomp: 'warnRootStomp',
+  spitGlobs: 'warnSpitGlobs',
+  sporePuff: 'warnSporePuff',
+  scythes: 'warnScythes',
+  nip: 'warnNip',
+  hornCharge: 'warnHornCharge',
+  hornToss: 'warnHornToss',
+  mend: 'warnMend',
+  sow: 'warnSow',
+  sporeRing: 'warnSporeRing',
+  rootLines: 'warnAncientLines',
+  rootRings: 'warnAncientRings',
+  rootSweep: 'warnAncientSweep',
+  rootFall: 'warnAncientFall',
+  rootFallAgain: 'warnAncientFallAgain',
+  rootGrip: 'warnAncientGrip',
+  rootWalls: 'warnAncientWalls',
+  rootSpit: 'warnAncientSpit',
+  petals: 'warnAncientPetals',
+  rootSeeds: 'warnAncientSeeds',
+  mire: 'warnAncientMire',
+  rootCry: 'warnAncientCry',
 };
 const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   leap: ['leap'],
@@ -185,9 +210,32 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   colossusWall: ['colossusCries', { pitch: 1.15, gain: 0.5 }],
   colossusTide: ['handLands', { pitch: 0.8 }],
   colossusCry: ['colossusCries'],
+  thornLeap: ['leap', { pitch: 1.25, gain: 0.8 }],
+  rootLash: ['rootWhip'],
+  rootStomp: ['rootStamp'],
+  spitGlobs: ['globSpit'],
+  sporePuff: ['sporesOut'],
+  scythes: ['swingBig', { pitch: 1.3 }],
+  nip: ['swing', { pitch: 1.4 }],
+  hornCharge: ['hornRun'],
+  hornToss: ['swingHuge', { pitch: 0.9, gain: 0.9 }],
+  mend: ['mended', { pitch: 0.9 }],
+  sow: ['seedsThrown'],
+  sporeRing: ['sporesOut', { pitch: 0.8, gain: 1.2 }],
+  rootLines: ['rootWhip', { pitch: 0.6, gain: 1.2 }],
+  rootRings: ['rootStamp', { pitch: 0.7, gain: 1.2 }],
+  rootSweep: ['armSweeps'],
+  rootFall: ['clubFalls'],
+  rootFallAgain: ['clubFalls', { pitch: 1.12 }],
+  rootWalls: ['heartCloses'],
+  rootSpit: ['globSpit', { pitch: 0.7, gain: 1.3 }],
+  petals: ['petalsFly'],
+  rootSeeds: ['seedsThrown', { pitch: 0.75, gain: 1.3 }],
+  mire: ['rootStamp', { pitch: 0.6, gain: 1.1 }],
+  rootCry: ['ancientCries'],
 };
 /** The voices of these belong to what they set free. */
-const SILENT: ReadonlySet<string> = new Set(['blowUp', 'swell', 'colossusNova']);
+const SILENT: ReadonlySet<string> = new Set(['blowUp', 'swell', 'colossusNova', 'rootGrasp', 'rootGrip']);
 type BossEvent = Extract<SimEvent, { type: 'boss' }>['event'];
 const BOSS_CUE: Readonly<Record<string, Readonly<Record<BossEvent, SoundName>>>> = {
   foreman: { start: 'bossStart', phase: 'bossPhase', cart: 'cartHit', won: 'bossFalls' },
@@ -198,6 +246,7 @@ const BOSS_CUE: Readonly<Record<string, Readonly<Record<BossEvent, SoundName>>>>
     cart: 'colossusDrops',
     won: 'colossusFalls',
   },
+  ancientRoot: { start: 'ancientWakes', phase: 'ancientCries', cart: 'heartOpens', won: 'ancientFalls' },
 };
 const DROP: Readonly<Record<Rarity, SoundName>> = {
   common: 'dropCommon',
@@ -215,6 +264,7 @@ const SMALL: ReadonlySet<EnemyKind> = new Set([
   'frostling',
   'frostSpider',
   'magmaTick',
+  'thornling',
 ]);
 /** How deep somebody is when they climb out of the ground, and when they call. */
 const DEPTH: Readonly<Partial<Record<EnemyKind, number>>> = {
@@ -222,6 +272,8 @@ const DEPTH: Readonly<Partial<Record<EnemyKind, number>>> = {
   lantern: 1.15,
   iceGolem: 0.62,
   lavaGolem: 0.55,
+  rootwalker: 0.7,
+  hornedBeetle: 0.6,
 };
 const VOICE: Readonly<Partial<Record<EnemyKind, number>>> = {
   guard: 0.65,
@@ -235,6 +287,11 @@ const VOICE: Readonly<Partial<Record<EnemyKind, number>>> = {
   ashHound: 0.78,
   lavaGolem: 0.45,
   cinderPriest: 1.06,
+  rootwalker: 0.62,
+  spittingBloom: 0.95,
+  bladeMantis: 1.7,
+  hornedBeetle: 0.55,
+  sporeMother: 1.25,
 };
 
 /** How deep somebody's breath sounds before they speak. */
@@ -377,7 +434,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     }
     case 'land':
-      if (e.kind === 'colossusHand') break;
+      if (e.kind === 'colossusHand' || e.kind === 'rootNode') break;
       if (e.kind === 'foreman') out.play('bossSlam', { x: e.x, pitch: 0.86 });
       else if (e.kind === 'frostWarden') out.play('golemPound', { x: e.x, pitch: 1.1 });
       else out.play('land', { x: e.x, pitch: 1.1 - Math.min(0.4, e.radius * 0.1) });
@@ -415,7 +472,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'stagger':
       // Its fall has a sound of its own.
-      if (e.kind === 'flameColossus') break;
+      if (e.kind === 'flameColossus' || e.kind === 'ancientRoot' || e.kind === 'rootNode') break;
       if (e.kind === 'foreman') out.play('bossDazed', { x: e.x });
       else if (e.kind === 'frostWarden') out.play('wardenDazed', { x: e.x });
       else if (!SMALL.has(e.kind) && e.kind !== 'bat')
@@ -513,6 +570,10 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('wardBreak', { x: e.x, pitch: 0.85 });
       break;
     case 'shotEnd':
+      if (e.petal) {
+        out.play('petalCut', { x: e.x, gain: e.broken ? 1.2 : 0.8, pitch: e.broken ? 1.1 : 0.9 });
+        break;
+      }
       out.play(e.fire ? 'fireballEnds' : 'icicleBreak', {
         x: e.x,
         gain: e.broken ? 1.3 : 0.8,
@@ -632,9 +693,117 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.push(0.7, 1);
       break;
 
+    case 'heroPoisoned':
+      out.play('poisoned', { x: e.x });
+      break;
+    case 'wither':
+      out.play('poisonBites', { x: e.x });
+      break;
+    case 'heroCleansed':
+      out.play('cleansed', { x: e.x });
+      break;
+    case 'wash':
+      out.play('dewcup', { x: e.x, pitch: 1.2, gain: 0.6 });
+      break;
+    case 'bogStep':
+      out.play('bogStep', { x: e.x });
+      break;
+    case 'heroHeld':
+      out.play('rootsGrab', { x: e.x });
+      out.push(0.5, 0.5);
+      break;
+    case 'rootCut':
+      out.play('rootCut', { x: e.x, pitch: 1.25 - e.left * 0.25 });
+      break;
+    case 'heroFreed':
+      out.play('rootsTorn', { x: e.x });
+      break;
+    case 'patch':
+      if (e.kind === 'mend') out.play('mended', { x: e.x });
+      break;
+    case 'tossLands':
+      out.play(e.seed ? 'seedLands' : 'globLands', { x: e.x });
+      break;
+    case 'seed':
+      out.play(e.crushed ? 'seedCrushed' : 'seedHatches', { x: e.x });
+      break;
+    case 'vine':
+      if (e.phase === 'warn') out.play('vineWarn', { x: e.x });
+      else if (e.phase === 'close') out.play('rootsGrab', { x: e.x, pitch: 1.15, gain: 0.7 });
+      else if (e.phase === 'hurt') out.play('rootCut', { x: e.x });
+      else if (e.phase === 'cut') out.play('rootsTorn', { x: e.x, pitch: 1.2, gain: 0.8 });
+      break;
+    case 'snapper':
+      if (e.phase !== 'open') out.play(e.phase === 'warn' ? 'snapperWarn' : 'snapperBites', { x: e.x });
+      break;
+    case 'puff':
+      if (e.phase !== 'grow') out.play(e.phase === 'swell' ? 'puffSwells' : 'puffBursts', { x: e.x });
+      break;
+    case 'dewcup':
+      if (e.open) out.play('dewcup', { x: e.x });
+      break;
+    case 'rustle':
+      out.play('rustle', { x: e.x });
+      break;
+    case 'unveil':
+      out.play('unveil', { x: e.x });
+      break;
+    case 'bush':
+      out.play('bushShakes', { x: e.x });
+      break;
+    case 'grasp':
+      out.play('rootsGrab', { x: e.x, pitch: 0.85, gain: e.caught ? 1 : 0.8 });
+      break;
+    case 'burrow':
+      out.play('burrow', { x: e.x });
+      break;
+    case 'spears':
+      out.play('groundCracks', { x: 'x' in e.shape ? e.shape.x : undefined });
+      break;
+    case 'spearsUp':
+      out.play('spearsUp', { x: e.x });
+      break;
+    case 'fence':
+      if (e.phase === 'grow') out.play('fenceGrows', { x: e.x });
+      else if (e.phase === 'hurt') out.play('rootCut', { x: e.x, pitch: 0.85 });
+      else out.play('rootsTorn', { x: e.x, pitch: 0.85, gain: e.phase === 'cut' ? 1 : 0.4 });
+      break;
+    case 'nodeGone':
+      out.play('nodeDies', { x: e.x, pitch: 0.92 + (2 - e.left) * 0.08 });
+      out.push(0.6, 0.8);
+      break;
+    case 'club':
+      out.play(e.phase === 'land' ? 'clubLands' : 'clubLifts', { x: e.x });
+      if (e.phase === 'land') out.push(0.5, 0.35);
+      break;
+    case 'swamp':
+      out.play('poisonRises', { pitch: e.rises ? 1 : 0.75, gain: e.rises ? 1 : 0.6 });
+      if (e.rises) out.push(0.5, 1.4);
+      break;
+    case 'snared':
+      out.play('rootsGrab', { x: e.x, pitch: 1.1, gain: 0.7 });
+      break;
+    case 'faded':
+      out.play('fades', { x: e.x });
+      break;
+    case 'thorns':
+      out.play('thorns', { x: e.x });
+      break;
+    case 'thunder':
+      out.play('thunder', { x: e.x });
+      out.push(0.4, 0.3);
+      break;
+    case 'flower':
+      if (e.phase === 'grow') out.play('flowerGrows', { x: e.x });
+      break;
+    case 'tipped':
+      out.play('beetleTips', { x: e.x });
+      out.push(0.35, 0.3);
+      break;
+
     case 'notice':
       if (e.first && !SMALL.has(e.kind) && e.kind !== 'bat')
-        out.play('notice', { x: e.x, pitch: VOICE[e.kind] ?? 1 });
+        out.play(isWild(e.kind) ? 'beastSpeaks' : 'notice', { x: e.x, pitch: VOICE[e.kind] ?? 1 });
       break;
     case 'place':
       if (e.first) out.play('newPlace');

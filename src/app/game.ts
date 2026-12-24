@@ -1209,6 +1209,7 @@ export class Game {
     const next: Hud = {
       health: Math.max(0, Math.ceil(p.health)),
       maxHealth: p.maxHealth,
+      venom: Math.ceil((p.venom.pending / p.maxHealth) * 100) / 100,
       dash: ready(p.dashCooldown, p.stats.dashCooldown),
       heavy: ready(p.heavyCooldown, p.weapon.heavyCooldown),
       potions: p.potions,

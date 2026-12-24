@@ -1,4 +1,6 @@
+import { POWERS } from '../../content/items/uniques.ts';
 import { PACK } from '../../content/realm.ts';
+import { BUSH } from '../../content/wild.ts';
 import { angleDelta, angleOf, damp, turnTowards } from '../../shared/math.ts';
 import type { World } from '../world.ts';
 import type { Enemy } from './enemy.ts';
@@ -38,7 +40,11 @@ export class Mind {
   private stroll(world: World, e: Enemy, dt: number): void {
     if (this.sees(world, e, dt)) return;
     const { home } = e;
-    if (!home) return;
+    // A bush does not go for a walk.
+    if (!home || e.def.hides || e.def.rooted) {
+      e.brake(dt);
+      return;
+    }
     if (!this.walking) {
       if (!e.def.flying) e.brake(dt);
       this.pause -= dt;
@@ -85,7 +91,10 @@ export class Mind {
     const dz = p.z - e.z;
     const d = Math.hypot(dx, dz);
     const ahead = Math.abs(angleDelta(e.facing, angleOf(dx, dz))) < PACK.view / 2;
-    if (d > (ahead ? PACK.sight : PACK.behind)) return false;
+    // Bushes wait until somebody is right between them.
+    // Somebody who has faded is only seen from close by.
+    const dim = 1 - (1 - POWERS.whisper.sight) * p.hidden;
+    if (d > dim * (e.def.hides ? BUSH.sight : ahead ? PACK.sight : PACK.behind)) return false;
     if (!world.field.lineClear(e.x, e.z, p.x, p.z, 0.08)) return false;
     this.wake(world, e);
     return true;
@@ -107,6 +116,7 @@ export class Mind {
     this.lost = 0;
     this.walking = false;
     e.cooldown = Math.max(e.cooldown, PACK.startle * 0.5);
+    if (e.disguised) world.emit({ type: 'bush', enemy: e.id, x: e.x, z: e.z });
     e.enter('alert');
     world.emit({ type: 'notice', enemy: e.id, kind: e.def.kind, x: e.x, z: e.z, first });
   }

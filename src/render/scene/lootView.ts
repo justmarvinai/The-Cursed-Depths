@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { baseOf } from '../../content/items/bases.ts';
-import { BURNT, FROSTED, makeOf, RARITY_BEAM, RARITY_COLOR } from '../../content/items/look.ts';
+import { BURNT, FROSTED, GROWN, makeOf, RARITY_BEAM, RARITY_COLOR } from '../../content/items/look.ts';
 import { LOOT } from '../../content/items/loot.ts';
 import { RARITIES, type Rarity } from '../../content/items/types.ts';
 import { isPair } from '../../content/weapons.ts';
@@ -51,7 +51,7 @@ export class LootView {
         }),
       ) as Record<Rarity, SculptMaterial>;
     this.materials = looks(1);
-    for (const make of [FROSTED, BURNT]) this.made.set(make, looks(make));
+    for (const make of [FROSTED, BURNT, GROWN]) this.made.set(make, looks(make));
     this.trimLook = createSculptMaterial(detail, 0.5);
     for (let i = 0; i < LOOT.most + 1; i++) {
       const mesh = displayMesh(library, this.materials.common);

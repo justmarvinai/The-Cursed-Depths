@@ -77,6 +77,11 @@ export function tell(e: SimEvent, world: World): Consequence {
     case 'pillar':
       hint(TEXT.bosses[realm.bosses.find((b) => b.active)?.spot.id ?? '']?.pillar ?? '');
       return null;
+    case 'heart': {
+      const text = TEXT.bosses.ancientRoot;
+      hint(e.open ? text.open : text.pillar);
+      return null;
+    }
     case 'graveSeal':
       useUi.getState().set({ found: { id: e.boss, count: 1, all: 4 } });
       return 'found';

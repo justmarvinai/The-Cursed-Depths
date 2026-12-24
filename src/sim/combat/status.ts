@@ -7,7 +7,7 @@ import { TICK } from './hitSource.ts';
 
 /** What a body is made of decides how much cold and fire do to it. */
 const bodyOf = ({ def }: Enemy): { chill: number; burn: number } =>
-  def.cold ? STATUS.cold : def.hot ? STATUS.hot : PLAIN;
+  def.cold ? STATUS.cold : def.hot ? STATUS.hot : def.plant ? STATUS.plant : PLAIN;
 const PLAIN = { chill: 1, burn: 1 };
 
 /** Lasting effects on one enemy. All values count down to zero. */
@@ -113,7 +113,8 @@ export class StatusSet {
       this.poisonTick -= dt;
       if (this.poisonTick <= 0) {
         this.poisonTick += STATUS.poison.tick;
-        const amount = STATUS.poison.perSecond * STATUS.poison.tick * this.poison * this.poisonPower;
+        const body = e.def.plant ? STATUS.plant.poison : 1;
+        const amount = STATUS.poison.perSecond * STATUS.poison.tick * this.poison * this.poisonPower * body;
         e.takeHit(world, amount, false, TICK, e.hitAngle, 'status', 'poison');
       }
       if (this.poisonTime <= 0) this.poison = 0;

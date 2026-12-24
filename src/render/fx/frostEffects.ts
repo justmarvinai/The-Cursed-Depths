@@ -10,7 +10,7 @@ import { createSculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { groundHeight } from '../scene/ground.ts';
 import { DANGER, type Emitter, ICE, type Rgb, r } from './emitter.ts';
-import { MARK } from './groundMarks.ts';
+import { freeWay, MARK } from './groundMarks.ts';
 
 type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
@@ -97,15 +97,10 @@ export class FrostEffects {
     switch (e.attack) {
       case 'icicle': {
         // The line ends where the shot would end.
-        let far = 1;
-        while (
-          far < ICICLE.range &&
-          world.field.distance(e.x + dirX(enemy.facing) * far, e.z + dirZ(enemy.facing) * far) > 0.08
-        )
-          far += 0.25;
         marks.add(MARK.lane, e.x, e.z, ICICLE.half * 1.3, e.duration, DANGER, {
           angle: enemy.facing,
-          length: far / 2,
+          length: freeWay(world.field, e.x, e.z, enemy.facing, ICICLE.range) / 2,
+          until: ICICLE.range,
           owner: e.enemy,
           power: 1.25,
         });
@@ -224,7 +219,7 @@ export class FrostEffects {
         camera.shake(0.25);
         break;
       case 'shotEnd':
-        if (e.fire) return false;
+        if (e.fire || e.petal) return false;
         fx.chunks(fx.ice, e.x, FLIGHT, e.z, e.broken ? e.angle + Math.PI : e.angle, e.broken ? 7 : 4, 4, 0.5);
         fx.sparks(e.x, FLIGHT, e.z, e.angle + Math.PI, 1.2, e.broken ? 22 : 12, e.broken ? 9 : 6, ICE);
         this.puff(e.x, FLIGHT, e.z, 3, 0.15);
@@ -365,7 +360,7 @@ export class FrostEffects {
     const { list } = world.shots;
     let n = 0;
     for (const s of list) {
-      if (s.element === 'fire' || n >= COUNT.bolts) continue;
+      if (s.element === 'fire' || s.element === 'poison' || n >= COUNT.bolts) continue;
       const x = lerp(s.px, s.x, alpha);
       const z = lerp(s.pz, s.z, alpha);
       this.turn.setFromUnitVectors(UP, v.set(dirX(s.angle), 0, dirZ(s.angle)));

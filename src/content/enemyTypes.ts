@@ -5,8 +5,10 @@ export type MineKind =
 export type FrostKind =
   'frostling' | 'frozenMiner' | 'frostSpider' | 'iceHunter' | 'iceGolem' | 'frostWraith';
 export type LavaKind = 'magmaTick' | 'salamander' | 'fireDemon' | 'ashHound' | 'lavaGolem' | 'cinderPriest';
-export type BossKind = 'foreman' | 'frostWarden' | 'flameColossus';
-export type EnemyKind = MineKind | FrostKind | LavaKind | BossKind | 'colossusHand';
+export type JungleKind =
+  'thornling' | 'rootwalker' | 'spittingBloom' | 'bladeMantis' | 'hornedBeetle' | 'sporeMother';
+export type BossKind = 'foreman' | 'frostWarden' | 'flameColossus' | 'ancientRoot';
+export type EnemyKind = MineKind | FrostKind | LavaKind | JungleKind | BossKind | 'colossusHand' | 'rootNode';
 export type EnemyRole = 'swarm' | 'melee' | 'assassin' | 'ranged' | 'defender' | 'support' | 'boss';
 
 export interface EnemyAttack {
@@ -65,7 +67,25 @@ export interface EnemyAttack {
     | 'wall'
     | 'tide'
     /** Everything around it burns at once. */
-    | 'nova';
+    | 'nova'
+    /** Spits clumps of poison, one after the other. */
+    | 'glob'
+    /** A cloud of spores around itself. */
+    | 'puff'
+    /** Roots come up below the hero and hold them. */
+    | 'grasp'
+    /** Good spores for a wounded friend, and seeds that hatch. */
+    | 'mend'
+    | 'sow'
+    /** Roots of the Ancient Root: spears from below, in lines and in rings, an arm that sweeps around it, one that falls. */
+    | 'rootLines'
+    | 'rootRings'
+    | 'rootSweep'
+    | 'rootFall'
+    /** Walls of roots, petals that fly in a spiral, and poison that rises from the edges. */
+    | 'rootWalls'
+    | 'petals'
+    | 'mire';
   windup: number;
   active: number;
   recovery: number;
@@ -93,6 +113,10 @@ export interface EnemyAttack {
   burn?: boolean;
   /** Leaves burning ground behind while it runs. */
   trail?: boolean;
+  /** Poison that stays in the blood. */
+  venom?: number;
+  /** Metres around the enemy that a swing does not touch. */
+  hollow?: number;
 }
 
 export interface EnemyDef {
@@ -151,6 +175,16 @@ export interface EnemyDef {
   blinks?: boolean;
   /** Goes to the other side of the hero while its partner attacks. */
   hunts?: boolean;
+  /** Made of leaves and wood: poison does nothing to it, but it burns well. */
+  plant?: boolean;
+  /** Pretends to be a bush until somebody comes close. */
+  hides?: boolean;
+  /** Can hardly be seen while it waits. */
+  veiled?: boolean;
+  /** Has roots instead of feet. It goes down and comes up somewhere else instead of walking. */
+  rooted?: boolean;
+  /** Falls on its back when it runs into a wall or its guard breaks. */
+  tips?: boolean;
   /** A glowing opening in its back: full width of it, damage there and everywhere else. */
   core?: { arc: number; weak: number; shell: number };
   attacks: readonly EnemyAttack[];

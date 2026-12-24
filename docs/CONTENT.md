@@ -290,24 +290,89 @@ Teaches: patience, reading safe zones, target priority. Key: Third Grave Seal.
 
 ## Layer 4: Enchanted Jungle
 
-An underground jungle. Glowing mushrooms, giant leaves, spores, water light.
+An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In the game since 0.8.
 
-| Enemy          | Role     | Health | Damage | Cost | From | Behaviour                                                                 |
-| -------------- | -------- | -----: | -----: | ---: | ---: | ------------------------------------------------------------------------- |
-| Thornling      | swarm    |     14 |      7 |    1 |    1 | Hides as a bush, attacks in groups.                                       |
-| Rootwalker     | melee    |     44 |     13 |    2 |    1 | Long reach, arms whip in a wide arc.                                      |
-| Spitting Bloom | ranged   |     32 |     12 |    2 |    2 | Rooted to one spot. Lobs poison that leaves puddles.                      |
-| Blade Mantis   | assassin |     30 |     18 |    3 |    3 | Nearly invisible until it strikes. Rustling gives it away.                |
-| Horned Beetle  | defender |    105 |     20 |    5 |    6 | Armoured front, charges in a line. Falls on its back when it hits a wall. |
-| Spore Mother   | support  |     50 |      6 |    4 |    6 | Heals allies with spore clouds and spawns thornlings.                     |
+**What is new here:** things that hold, things that poison, and things that are not what they look like. All numbers are in `src/content/wild.ts`.
 
-**Traps:** grabbing vines (root in place, attack to break free), poison clouds, snapping plants.
+- **Poison.** It takes the green part of the health bar in 6.5 seconds, never more than 40 % at once, and it never kills by itself. Clear water, a dewcup or a potion washes it out.
+- **Roots and vines.** They hold the feet for up to 3.2 seconds. Every swing cuts them, and so does the dash key. Nothing can catch the hero again for 2.4 seconds.
+- **The mire.** Green water that poisons and slows. A dash carries over a narrow part.
+- **Ponds.** Clear water that glows from below. Whoever stands in it loses the poison.
+- **Hiding.** Some bushes are thornlings, and a Blade Mantis is nearly invisible until it strikes. Leaves rustle under its feet. The first blow against somebody who still hides counts twice.
 
-**Boss: The Ancient Root.** Arena: circular clearing. The boss fills the centre and grows into the walls.
+| Enemy          | Role     | Health | Damage | Cost | From | Behaviour                                                                                    |
+| -------------- | -------- | -----: | -----: | ---: | ---: | -------------------------------------------------------------------------------------------- |
+| Thornling      | swarm    |     13 |      8 |    1 |    1 | Sits there as a bush. Leaps when somebody comes near, and whole groups wake up together.     |
+| Rootwalker     | melee    |     46 |     12 |  2.2 |    1 | Whips its arms in a wide arc four metres away, stamps when somebody is close, sends roots.   |
+| Spitting Bloom | ranged   |     34 |     12 |  2.4 |    2 | Stands in one place and lobs three clumps of poison that leave puddles. Digs itself closer.  |
+| Blade Mantis   | assassin |     31 |   14.5 |  2.8 |    3 | Nearly invisible. Shows itself for one long cut with both blades and is gone again.          |
+| Horned Beetle  | defender |    100 |   17.5 |  5.6 |    6 | Hard from the front. Charges twelve metres, and falls on its back when it hits a wall.       |
+| Spore Mother   | support  |     48 |      9 |  3.8 |    6 | Heals wounded friends with a ring of good spores and throws seeds that turn into thornlings. |
 
-1. _Awakening._ Roots strike from below in lines and circles.
-2. _Growth._ Root walls divide the arena. Three nodes feed the closed heart and must be destroyed.
-3. _Bloom._ The heart opens. It throws seeds that grow into enemies unless crushed. Poison rises from the edges.
+**How to beat them:**
+
+| Enemy          | Warning                                      | Answer                                                                                   |
+| -------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Thornling      | a bush that breathes, short red lane         | Strike the bush first. That blow counts twice, and it usually is the only one needed.    |
+| Rootwalker     | creaking wood, a red ring with a safe middle | Go close to it when it whips, away from it when it stamps.                               |
+| Spitting Bloom | gulping, red circles where the clumps land   | Walk on, then go in. Up close it bursts, so watch for the circle around it.              |
+| Blade Mantis   | rustling leaves, a flash, a red lane         | Listen. Dash sideways or through it, then strike: a blow keeps it visible for 2 seconds. |
+| Horned Beetle  | stamping, a long red lane up to the wall     | Stand in front of a wall and step aside. On its back it takes 1.4 times the damage.      |
+| Spore Mother   | hum, purple threads around her               | Lure her patient out of the ring. Step on the seeds before they hatch after 3.4 seconds. |
+
+**Traps:** vines that close around a foot (they can be cut before), snapping plants (0.78 seconds, then their jaws shut), puffball mushrooms full of poison, and dewcups, which are good: a blow opens them, and they wash out the poison and heal 7 %. Snapping plants bite enemies three times as hard, and poison hurts everybody who is not a plant.
+
+**The ten places** (all in `src/content/jungle`):
+
+| Depth | Place               | Mood and special things                                                                |
+| ----: | ------------------- | -------------------------------------------------------------------------------------- |
+|     1 | The Green Gate      | The last step of the shaft is overgrown. Fire, two ponds, loose stones                 |
+|     2 | Fern Hollow         | Ferns as high as a house, and something walks between them                             |
+|     3 | The Mirror Ponds    | Water so clear that the ceiling lies in it. **First seal**, lever gate                 |
+|     4 | The Hollow Tree     | The stump of one tree with a village in it. Fire, trader, lever gate, a hidden room    |
+|     5 | The Mushroom Halls  | One cap for each who lay down here to rest. Fire, puffballs everywhere                 |
+|     6 | The Snare Garden    | Everything has teeth or fingers and waits for a foot. **Second seal**                  |
+|     7 | The Hanging Gardens | Everything grows downwards. Fire, and somebody behind the loose stones                 |
+|     8 | The Green Mire      | A lake that has gone bad, with islands to jump between. Fire                           |
+|     9 | The Court of Thorns | Hedges in straight rows, planted to keep something in. **Third seal**, fire, last gate |
+|    10 | The Heartwood       | Last fire, a round clearing, and in its middle a tree that has never seen the sun      |
+
+**Champions:**
+
+| Champion        | Is a           | Powers               | Place               |
+| --------------- | -------------- | -------------------- | ------------------- |
+| Old Bristle     | Thornling      | Commanding, Swift    | Fern Hollow         |
+| Mossback        | Rootwalker     | Shielded, Enraged    | The Mirror Ponds    |
+| Lady Nettle     | Spitting Bloom | Defiling, Commanding | The Hollow Tree     |
+| The Quiet One   | Blade Mantis   | Swift, Shielded      | The Mushroom Halls  |
+| Ramhorn         | Horned Beetle  | Volatile, Commanding | The Snare Garden    |
+| Granny Morel    | Spore Mother   | Commanding, Defiling | The Hanging Gardens |
+| Sickle          | Blade Mantis   | Enraged, Splitting   | The Green Mire      |
+| The Hollow King | Rootwalker     | Vampiric, Commanding | The Court of Thorns |
+
+**Keepsakes:** a pressed seedling, a bundle of herbs, a shard of a mirror, a carved spoon, a mossy pillow, a single boot, a dry petal, a broken oar and garden shears. They belong to a small party that went to sleep here one after the other, and to a gardener who cut the hedges every day so that something would stay inside.
+
+**Boss: The Ancient Root.** 2900 health, which depth 10 turns into about 65,500. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
+
+1. _Awakening (100 to 68 %)._ Roots as thick as barrels fall on the hero, alone or two in a row. The last one of a string stays on the ground for 2.7 seconds, and that is the moment to hit: its bark takes 62 % of the damage, the end of a fallen root 150 %. Spears run away from the trunk, three rings strike one after the other, one arm wipes around the whole clearing.
+2. _Growth (68 to 34 %)._ The heart closes. Walls of roots cut the clearing into three parts, and in each of them a node feeds the heart. Walls can be cut down. When all three nodes are gone, the heart lies open for 5.4 seconds.
+3. _Bloom (34 to 0 %)._ It opens a huge blossom. Petals fly in spirals, seeds fall that turn into thornlings, and poison rises from the edges until only the middle is dry.
+
+| Attack |       Warning | Sign on the ground              | Answer                                                          |
+| ------ | ------------: | ------------------------------- | --------------------------------------------------------------- |
+| Fall   |        0.95 s | circle that follows             | Keep walking, leave the circle when it stops. Then hit the root |
+| Second |        0.72 s | circle that follows             | The same, a little faster                                       |
+| Spears | 0.55 + 0.72 s | three to five lanes             | Stand between two of them                                       |
+| Rings  | 0.55 + 0.85 s | rings, from the inside outwards | Step into the ring that has just struck                         |
+| Sweep  |        1.15 s | an arm that lies down           | Dash through it. In the last phase it comes back                |
+| Grip   |         0.9 s | circle under the feet           | Step aside. Whoever is held cuts the roots before the next blow |
+| Walls  |  0.7 + 1.15 s | lanes from the trunk to the rim | Choose a side. Three light blows or one heavy cut a wall down   |
+| Clumps |        0.75 s | circles                         | Do not wait: they come while the heart is closed                |
+| Petals |        0.85 s | the blossom turns               | Walk with the spiral, or strike the petals with the blade       |
+| Seeds  |         0.8 s | yellow circles                  | Step on them                                                    |
+| Poison |   0.8 + 2.6 s | green edge that comes closer    | To the trunk. It goes back after 6.5 seconds                    |
+
+Reward: Heart and Root, two more pieces, 420 gold and the Fourth Grave Seal.
 
 Teaches: area control, choosing between adds and boss. Key: Fourth Grave Seal.
 
@@ -406,7 +471,7 @@ A piece of level 1 has the lower number, one of level 50 the upper one, and the 
 
 ## Unique items
 
-Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, the eight of layer 4 since 0.8, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
 | Layer | Item                       | Slot         | Effect                                                                                 |
 | ----: | -------------------------- | ------------ | -------------------------------------------------------------------------------------- |
@@ -436,14 +501,14 @@ Uniques are Legendary, with one fixed effect plus three random affixes. The eigh
 |     3 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                                            |
 |     3 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                                         |
 |     3 | Slag Greaves               | trousers     | Standing still builds armour.                                                          |
-|     4 | Rootheart **B**            | accessory    | Heal 1 health per second during fights while above half health.                        |
-|     4 | Thornmail                  | chest        | Returns 60 % of melee damage taken.                                                    |
-|     4 | Mantis Sickles             | twin daggers | Dashing through an enemy makes the next hit critical.                                  |
-|     4 | Spore Mask                 | helmet       | Poison heals you slowly instead of hurting.                                            |
-|     4 | Vinelash                   | spear        | Heavy attacks pull enemies in.                                                         |
-|     4 | Queen's Brooch             | accessory    | Critical hits release stinging insects.                                                |
-|     4 | Ambusher's Boots           | boots        | The first hit on every enemy deals +60 %.                                              |
-|     4 | Serpent Ring               | accessory    | Poison stacks up to 10 times.                                                          |
+|     4 | Heart and Root **B**       | accessory    | Heavy attacks let roots hold everybody they hit for 1.8 s.                             |
+|     4 | Mooncap Hood               | helmet       | Poison cannot hurt you. Poisoned enemies that die give back 3 % of your health.        |
+|     4 | Rootwalker’s Boots         | boots        | Nothing can hold you, slow you in the mire, push you back or stagger you.              |
+|     4 | Whisper                    | shortsword   | Hidden after 1.6 s without a blow. The first blow out of hiding deals +120 %.          |
+|     4 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                            |
+|     4 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.            |
+|     4 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                    |
+|     4 | Thunderhorn                | twin hammers | The whirl ends in thunder that throws everybody off balance.                           |
 |     5 | Shadow Blade **G**         | shortsword   | 20 % chance for extra shadow damage.                                                   |
 |     5 | Hollow Mantle              | chest        | The dash becomes a teleport through enemies.                                           |
 |     5 | Echo Ring                  | accessory    | Every fifth attack is repeated by a shadow.                                            |

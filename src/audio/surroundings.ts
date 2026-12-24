@@ -167,8 +167,88 @@ function forge(side: Side): Signal {
   return finish(loop(out, 2), 0.8);
 }
 
+/** A forest that has never seen the sun: insects in several voices, water that falls from leaf to leaf. */
+function jungle(side: Side): Signal {
+  const r = makeRandom(910 + side * 43);
+  const length = 19;
+  const air = whiteNoise(length, r);
+  const sway = (t: number): number =>
+    0.5 + 0.3 * Math.sin(t * 0.41 + side * 1.6) + 0.2 * Math.sin(t * 0.87 + side * 0.4);
+  const out = filter(air, 'low', (t) => 200 + sway(t) * 160, 0.8);
+  const leaves = filter(air, 'band', (t) => 2600 + sway(t) * 1200, 0.9);
+  for (let i = 0; i < out.length; i++) out[i] = out[i] * 0.7 + leaves[i] * 0.1 * sway(i / RATE) ** 2;
+  // Three kinds of insects. Each of them sings for a while and then listens.
+  for (const [f, beats, g, slow] of [
+    [3150 + side * 90, 17, 0.046, 0.37],
+    [4480 - side * 130, 31, 0.026, 0.53],
+    [2210 + side * 60, 5.2, 0.046, 0.29],
+  ]) {
+    const start = r() * 6.28;
+    const wave = tone(length, (t) => f * (1 + Math.sin(t * 0.8 + start) * 0.004));
+    for (let i = 0; i < wave.length; i++) {
+      const t = i / RATE;
+      const chirp = Math.max(0, Math.sin(t * beats * 6.28)) ** 3;
+      const sings = Math.max(0, Math.sin(t * slow * 2 + start)) ** 0.7;
+      out[i] += wave[i] * g * chirp * sings;
+    }
+  }
+  for (let i = 0; i < 34; i++) {
+    const f = 700 + r() * 1700;
+    const falls = r() * (length - 0.4);
+    mix(
+      out,
+      pluck(
+        tone(0.12, (t) => f * (1 + t * (2 + r() * 0.01))),
+        0.0015,
+        0.045,
+      ),
+      0.03 + r() * 0.06,
+      falls,
+    );
+  }
+  return finish(loop(out, 2), 0.8);
+}
+
+/** Warm mud that breathes, and those who live in it. */
+function bog(side: Side): Signal {
+  const r = makeRandom(1010 + side * 47);
+  const length = 18;
+  const air = whiteNoise(length, r);
+  const out = filter(air, 'low', (t) => 170 + Math.sin(t * 0.6 + side) * 60, 0.8);
+  mix(
+    out,
+    filter(air, 'band', (t) => 620 + Math.sin(t * 0.8 + side * 2) * 180, 1.6),
+    0.1,
+  );
+  for (let i = 0; i < 70; i++) {
+    const f = 90 + r() ** 1.6 * 420;
+    const rise = 3 + r() * 6;
+    mix(
+      out,
+      pluck(
+        tone(0.2, (t) => f * (1 + t * rise)),
+        0.006,
+        0.07 + r() * 0.08,
+      ),
+      0.07 + r() * 0.13,
+      r() * (length - 0.5),
+    );
+  }
+  // Frogs answer each other from left to right.
+  for (let i = 0; i < 7; i++) {
+    const f = 150 + r() * 90;
+    const at = r() * (length - 1.6);
+    for (let k = 0; k < 3; k++) {
+      const croak = tone(0.2, (t) => f * (1 + t * 0.5), 'saw');
+      for (let n = 0; n < croak.length; n++) croak[n] *= Math.max(0, Math.sin((n / RATE) * 6.28 * 46)) ** 2;
+      mix(out, pluck(filter(croak, 'band', f * 4.4, 3), 0.02, 0.16), 0.16, at + k * 0.31);
+    }
+  }
+  return finish(loop(out, 2), 0.8);
+}
+
 /** Endless backgrounds, each with a left and a right side. */
-export const BEDS = { cave: makeAmbience, wind, water, crystals, frost, lava, forge } as const;
+export const BEDS = { cave: makeAmbience, wind, water, crystals, frost, lava, forge, jungle, bog } as const;
 export type Bed = keyof typeof BEDS;
 
 export interface Surroundings {
@@ -216,6 +296,16 @@ const PLACES: Readonly<Record<string, Surroundings>> = {
   'broken-causeway': { beds: { lava: 1.1, forge: 0.25 }, calls: ['farLava', 'farStones', 'farForge'] },
   'slag-works': { beds: { forge: 1.1, lava: 0.5 }, calls: ['farForge', 'farCreak', 'farLava'] },
   'burning-lake': { beds: { lava: 1.2, forge: 0.3 }, calls: ['farLava', 'farForge'] },
+  'green-gate': { beds: { jungle: 0.8, cave: 0.35 }, calls: ['farBird', 'farBranch', 'farCreak'] },
+  'fern-hollow': { beds: { jungle: 1.05 }, calls: ['farBird', 'farBird', 'farBranch'] },
+  'mirror-ponds': { beds: { jungle: 0.7, water: 0.75 }, calls: ['farFrogs', 'farBird', 'farDrip'] },
+  'hollow-tree': { beds: { jungle: 0.75, cave: 0.3 }, calls: ['farGroan', 'farBranch', 'farBird'] },
+  'mushroom-halls': { beds: { jungle: 0.5, crystals: 0.55 }, calls: ['farDrip', 'farGroan', 'farFrogs'] },
+  'snare-garden': { beds: { jungle: 0.95, wind: 0.2 }, calls: ['farBranch', 'farBranch', 'farBird'] },
+  'hanging-gardens': { beds: { jungle: 0.95, water: 0.35 }, calls: ['farBird', 'farBranch'] },
+  'green-mire': { beds: { bog: 1.1, jungle: 0.45 }, calls: ['farFrogs', 'farFrogs', 'farGroan'] },
+  'thorn-court': { beds: { jungle: 0.75, wind: 0.35 }, calls: ['farGroan', 'farBranch', 'farMoan'] },
+  heartwood: { beds: { bog: 0.5, jungle: 0.6, cave: 0.35 }, calls: ['farGroan', 'farBranch'] },
   'warden-lake': { beds: { frost: 0.9, crystals: 0.35 }, calls: ['farIce', 'farSong'] },
 };
 

@@ -5,6 +5,7 @@ import type { AttackDef } from '../../content/weapons.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
 import { addEmber, fervour } from './firePowers.ts';
+import { rootDown } from './wildPowers.ts';
 
 /**
  * One enemy is hit by something the player did: a blade, a thrown blade or a shaking ground.
@@ -36,6 +37,7 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     share *
     (1 + kind + bonus) *
     (1 + avalanche) *
+    (p.unseen ? 1 + POWERS.whisper.damage : 1) *
     fervour(p) *
     (1 + (e.elite ? stats.eliteDamage : 0)) *
     (1 + extra) *
@@ -55,6 +57,7 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   for (const el of ELEMENTS)
     if (stats.elements[el] > 0) e.status.add(world, e, el, weight, stats.hit / stats.weapon.baseDamage);
   if (stats.powers.has('ember-twins')) addEmber(world, p, e, a);
+  if (heavy && stats.powers.has('heart-and-root')) rootDown(world, e);
   if (crit) {
     let heal = stats.critHeal;
     if (stats.powers.has('ring-of-blood'))

@@ -6,6 +6,7 @@ import type { Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
+import type { SpearShape } from '../combat/spears.ts';
 
 /** Who caused damage: the player's weapon, a trap or explosion, or a lasting effect. */
 export type HitBy = 'player' | 'hazard' | 'status';
@@ -166,7 +167,16 @@ export type SimEvent =
   | { type: 'heroThawed'; x: number; z: number }
   | { type: 'shot'; shot: number; x: number; z: number; angle: number; fire: boolean }
   /** `broken` by the hero's blade. */
-  | { type: 'shotEnd'; shot: number; x: number; z: number; angle: number; broken: boolean; fire: boolean }
+  | {
+      type: 'shotEnd';
+      shot: number;
+      x: number;
+      z: number;
+      angle: number;
+      broken: boolean;
+      fire: boolean;
+      petal: boolean;
+    }
   | {
       type: 'web';
       web: number;
@@ -270,6 +280,107 @@ export type SimEvent =
   | { type: 'smelt'; x: number; z: number }
   /** The crust of slag is complete, or broken. */
   | { type: 'slag'; x: number; z: number; up: boolean }
+  // Poison, roots and clear water
+  /** Poison gets into the blood of the hero, takes some health, or is washed out again. */
+  | { type: 'heroPoisoned'; x: number; z: number }
+  | { type: 'wither'; x: number; z: number; amount: number }
+  | { type: 'heroCleansed'; x: number; z: number }
+  /** The hero steps into clear water with poison in the blood. */
+  | { type: 'wash'; x: number; z: number }
+  | { type: 'bogStep'; x: number; z: number }
+  /** Roots hold the hero, a blow has cut some of them, and the legs are free again. `left` is the share that still holds. */
+  | { type: 'heroHeld'; x: number; z: number }
+  | { type: 'rootCut'; x: number; z: number; left: number }
+  | { type: 'heroFreed'; x: number; z: number }
+  | {
+      type: 'patch';
+      patch: number;
+      kind: 'puddle' | 'cloud' | 'mend';
+      x: number;
+      z: number;
+      radius: number;
+      duration: number;
+      own: boolean;
+    }
+  | {
+      type: 'toss';
+      toss: number;
+      x: number;
+      z: number;
+      fromX: number;
+      fromZ: number;
+      radius: number;
+      duration: number;
+      seed: boolean;
+    }
+  | { type: 'tossLands'; toss: number; x: number; z: number; seed: boolean }
+  /** A seed is crushed, or it hatches. */
+  | { type: 'seed'; seed: number; x: number; z: number; crushed: boolean }
+  | {
+      type: 'vine';
+      vine: number;
+      x: number;
+      z: number;
+      phase: 'warn' | 'close' | 'hurt' | 'cut' | 'grow';
+      duration: number;
+    }
+  | {
+      type: 'snapper';
+      snapper: number;
+      x: number;
+      z: number;
+      phase: 'warn' | 'bite' | 'open';
+      duration: number;
+    }
+  | {
+      type: 'puff';
+      puff: number;
+      x: number;
+      z: number;
+      phase: 'swell' | 'burst' | 'grow';
+      radius: number;
+      duration: number;
+    }
+  /** A dewcup has opened under a blow, or it is full again. */
+  | { type: 'dewcup'; cup: number; x: number; z: number; radius: number; open: boolean }
+  /** Leaves move where somebody walks who cannot be seen, and somebody appears out of nothing. */
+  | { type: 'rustle'; enemy: number; x: number; z: number }
+  | { type: 'unveil'; enemy: number; x: number; z: number }
+  /** A bush was none. */
+  | { type: 'bush'; enemy: number; x: number; z: number }
+  /** Roots come out of the ground below the hero. */
+  | { type: 'grasp'; x: number; z: number; radius: number; caught: boolean }
+  /** Somebody with roots goes down to come up somewhere else. */
+  | { type: 'burrow'; enemy: number; kind: EnemyKind; x: number; z: number }
+  /** The ground breaks open, and then roots come out of it. */
+  | { type: 'spears'; spears: number; shape: SpearShape; duration: number }
+  | { type: 'spearsUp'; spears: number; shape: SpearShape; x: number; z: number }
+  /** A wall of roots grows, loses a piece, or falls apart. */
+  | {
+      type: 'fence';
+      fence: number;
+      x: number;
+      z: number;
+      turn: number;
+      half: number;
+      phase: 'grow' | 'hurt' | 'cut' | 'sink';
+    }
+  /** A node that feeds the heart dies. How many are left? */
+  | { type: 'nodeGone'; x: number; z: number; left: number }
+  /** Its heart closes, or lies open. */
+  | { type: 'heart'; x: number; z: number; open: boolean }
+  /** A long root has fallen, or it gets up again. */
+  | { type: 'club'; part: number; x: number; z: number; phase: 'land' | 'lift'; duration: number }
+  /** Poison rises from the edges of a clearing, and goes down again. */
+  | { type: 'swamp'; x: number; z: number; rises: boolean }
+  /** Roots of the hero hold somebody. The hero fades from sight. Thorns, thunder and a flower. */
+  | { type: 'snared'; enemy: number; x: number; z: number; duration: number }
+  | { type: 'faded'; x: number; z: number }
+  | { type: 'thorns'; x: number; z: number; angle: number }
+  | { type: 'thunder'; x: number; z: number; radius: number }
+  | { type: 'flower'; flower: number; x: number; z: number; phase: 'grow' | 'taken' | 'gone' }
+  /** A beetle falls on its back. */
+  | { type: 'tipped'; enemy: number; x: number; z: number; angle: number; duration: number }
   // Bosses
   | {
       type: 'boss';

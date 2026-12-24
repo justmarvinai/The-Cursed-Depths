@@ -1,7 +1,9 @@
 import { COLOSSUS, LAVA } from './fireScores.ts';
+import { ANCIENT, JUNGLE } from './jungleScores.ts';
 import { beat, chords, dice, drip, hold, type Note, note, run, SEALS, type Track, tune } from './writing.ts';
 
-export type TrackName = 'title' | 'mine' | 'foreman' | 'frost' | 'warden' | 'lava' | 'colossus';
+export type TrackName =
+  'title' | 'mine' | 'foreman' | 'frost' | 'warden' | 'lava' | 'colossus' | 'jungle' | 'ancient';
 
 // ---- Title: a lonely bell, wind, low strings
 
@@ -245,4 +247,6 @@ export const TRACKS: Readonly<Record<TrackName, Track>> = {
   warden: WARDEN,
   lava: LAVA,
   colossus: COLOSSUS,
+  jungle: JUNGLE,
+  ancient: ANCIENT,
 };

@@ -8,7 +8,7 @@ import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
-import { gzipSync } from 'node:zlib';
+import { constants, gzipSync } from 'node:zlib';
 import { encodeModel } from '../src/shared/modelFormat.ts';
 import type { Sculpt } from './lib/sculpt.ts';
 import { buildModel } from './lib/sculpt.ts';
@@ -22,6 +22,9 @@ interface Job {
   file: string;
   hash: string;
 }
+/** Small blocks and few long matches suit numbers that are differences. Two percent less than the usual settings. */
+const PACK = { level: 9, memLevel: 6, strategy: constants.Z_FILTERED } as const;
+
 interface Report {
   name: string;
   ms: number;
@@ -36,7 +39,7 @@ else
     const start = performance.now();
     const models = (await import(job.file)) as { MODELS: Record<string, () => Sculpt> };
     const data = await buildModel(models.MODELS[job.name]());
-    const bytes = gzipSync(encodeModel(data), { level: 9 });
+    const bytes = gzipSync(encodeModel(data), PACK);
     writeFileSync(join(CACHE, `${job.name}-${job.hash}.bin`), bytes);
     parentPort?.postMessage({
       name: job.name,
@@ -62,6 +65,7 @@ async function main(): Promise<void> {
     ...['math', 'noise', 'rng', 'sdf', 'surfaceNets', 'modelFormat'].map((f) => `src/shared/${f}.ts`),
   ];
   const base = createHash('sha1');
+  base.update(JSON.stringify(PACK));
   for (const f of shared) base.update(read(f));
   const baseHash = base.digest('hex');
 
