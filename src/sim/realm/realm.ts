@@ -704,13 +704,15 @@ export class Realm {
    * trader has a different cart to show.
    */
   elsewhere(world: World, to: Threshold & { realm: RealmData }, how: Arrival = {}): RunState {
-    const { camps, door } = to.realm;
+    const { camps, door, exit } = to.realm;
     const fire = camps.find((c) => c.id === how.camp);
     const at = fire
       ? { x: fire.x, z: fire.z + 1.7 }
       : how.up && door
         ? { x: door.x, z: door.z + 3 }
-        : { x: to.map.start[0], z: to.map.start[1] };
+        : how.up && exit
+          ? { x: exit[0], z: exit[1] + 1.5 }
+          : { x: to.map.start[0], z: to.map.start[1] };
     const now = this.snapshot(world);
     const first = fire ?? camps[0];
     return {

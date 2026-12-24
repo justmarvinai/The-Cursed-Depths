@@ -22,6 +22,15 @@ export function secondBlade(world: World, p: Player, e: Enemy, angle: number): v
   e.takeHit(world, Math.max(1, Math.round(p.stats.hit * damage)), false, TOUCH, angle, 'status', 'shadow');
 }
 
+/** The spade has heard enough. Neither those with a name nor anybody who rules a layer can be interrupted like that. */
+export function lastWord(world: World, p: Player, e: Enemy, a: AttackDef, angle: number): void {
+  const { below, heals } = POWERS.lastWord;
+  if (e.state === 'dead' || e.def.role === 'boss' || e.elite || e.health >= e.maxHealth * below) return;
+  world.emit({ type: 'interred', x: e.x, z: e.z, size: e.radius });
+  e.takeHit(world, Math.ceil(e.health) + 1, false, a, angle, 'status');
+  p.heal(world, heals);
+}
+
 /** Metres between a point and the way from a to b. */
 function besides(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
   const [dx, dz] = [bx - ax, bz - az];

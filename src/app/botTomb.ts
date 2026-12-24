@@ -4,19 +4,17 @@ import { UNQUIET } from '../content/unquietOne.ts';
 import { angleOf, clamp, dirX, dirZ } from '../shared/math.ts';
 import type { PlayerInput } from '../sim/core/input.ts';
 import type { Enemy } from '../sim/entities/enemy.ts';
+import { fromGrave, Gravedigger } from '../sim/entities/gravedigger.ts';
 import { UnquietOne } from '../sim/entities/unquietOne.ts';
 import type { Candle } from '../sim/room/gloom.ts';
 import type { World } from '../sim/world.ts';
 import type { Danger } from './botFire.ts';
 import { go, leaveSpears } from './botJungle.ts';
 
-/** How the automatic player lives through the Origin of the Curse. `sees` is the chance to notice something in time. */
+/** How the automatic player lives through the tombs and the Origin of the Curse. `sees` is the chance to notice something in time. */
 type Sees = (key: string) => boolean;
 
-const spiritOf = (w: World): UnquietOne | null => {
-  const body = w.realm?.bosses.find((b) => b.active)?.body;
-  return body instanceof UnquietOne ? body : null;
-};
+const bodyOf = (w: World): Enemy | null => w.realm?.bosses.find((b) => b.active)?.body ?? null;
 
 /** Nobody runs after somebody who cannot be reached. */
 export const outOfReach = (e: Enemy): boolean => isTomb(e.def.kind) && e.def.role === 'boss' && !e.targetable;
@@ -35,6 +33,35 @@ export function tombDangers(sees: Sees, w: World, out: Danger[]): void {
     if (sees(`tw${b.id}${b.once ? '' : Math.round((w.time + left) / 3)}`))
       out.push([b.x, b.z, WELL.burst + 1.6, left]);
   }
+  const digger = bodyOf(w);
+  if (!(digger instanceof Gravedigger)) return;
+  for (const g of digger.graves) {
+    if (g.state === 'fills' || g.his || !sees(`tg${g.id}${g.state}`)) continue;
+    const along = clamp((p.x - g.x) * dirX(g.angle) + (p.z - g.z) * dirZ(g.angle), -1, 1);
+    const wide = g.state === 'warn' ? 1.35 : 0.95;
+    out.push([g.x + dirX(g.angle) * along, g.z + dirZ(g.angle) * along, wide, Math.max(0, -g.t)]);
+  }
+}
+
+/** He jumps to wherever somebody stands. So: next to one of his graves, and away in the last moment. */
+function baitDigger(sees: Sees, w: World, digger: Gravedigger, input: PlayerInput): boolean {
+  const { attack, state } = digger;
+  if (state !== 'windup' || !attack || (attack.kind !== 'pounce' && attack.kind !== 'charge')) return false;
+  if (digger.t > digger.windup * 0.72 || !sees(`tb${Math.round(w.time - digger.t)}`)) return false;
+  const p = w.player;
+  let best = 5.5;
+  let to = null;
+  for (const g of digger.holes) {
+    const d = fromGrave(g, p.x, p.z);
+    if (d >= best) continue;
+    best = d;
+    to = g;
+  }
+  if (!to) return false;
+  // On the other side of it, seen from him.
+  const angle = angleOf(to.x - digger.x, to.z - digger.z);
+  go(w, input, to.x + dirX(angle) * 2, to.z + dirZ(angle) * 2, 0.3);
+  return true;
 }
 
 /** Wisps, darkness, and the last boss. True if there is something to do. */
@@ -51,8 +78,9 @@ export function tombStep(sees: Sees, w: World, input: PlayerInput, ready: boolea
     return true;
   }
   if (keepLight(w, input, ready)) return true;
-  const spirit = spiritOf(w);
-  if (!spirit) return false;
+  const spirit = bodyOf(w);
+  if (spirit instanceof Gravedigger) return baitDigger(sees, w, spirit, input);
+  if (!(spirit instanceof UnquietOne)) return false;
   if (spirit.ritual) return setSeals(w, spirit, input);
   return spirit.phase === 2 ? fightInTheLight(w, spirit, input, ready) : false;
 }

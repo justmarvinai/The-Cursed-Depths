@@ -11,7 +11,7 @@ export type Fame = 'first' | 'again' | 'won' | 'over';
 export const VILLAGE_TEXT = {
   opening: [
     'Ashfold lived from the mine, and for a hundred years the mine was good to Ashfold.',
-    'Then nine miners dug too deep. They broke into a tomb and took the four golden seals inside it.',
+    'Then nine miners dug too deep. They broke into a tomb and took the golden seals inside it.',
     'None of them came home. But every night, somebody down there is still working.',
     'The mine was nailed shut. Tonight, somebody has come to open it.',
   ],
@@ -26,9 +26,9 @@ export const VILLAGE_TEXT = {
   talk: {
     odo: [
       'I hoped somebody would come. I also hoped nobody would.',
-      'We were ten. Behind the vein there was a door, and behind the door a tomb with four golden seals. I said: leave them.',
+      'We were ten. Behind the vein there was a door, and behind the door a tomb with a ring of golden seals. I said: leave them.',
       'The others pried them out. I turned back. I am the only one who did.',
-      'Those seals kept something asleep. Bring all four back to the tomb, and it will sleep again.',
+      'Those seals kept something asleep. Bring all of them back to the tomb, and it will sleep again.',
       'I nailed the boards on myself. Good oak. Strike them hard.',
     ],
     karin: [
@@ -121,5 +121,6 @@ export const LESSON_TEXT = {
   void: 'Blows can carry you over the edge. You do not die down there, but it costs health.',
   echoes: 'You cannot reach it up there. Strike its echoes while they stand.',
   night: 'Steel hardly touches it in the dark. Light the candles and fight it there.',
-  seals: 'Put it to rest. Stand on each of the four signs until the seal lies, and do not get hit.',
+  hisLamp: 'He carries the only light. Stay close to it, or the shadow bites.',
+  seals: 'Put it to rest. Stand on every sign until the seal lies, and do not get hit.',
 } as const;

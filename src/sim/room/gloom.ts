@@ -119,6 +119,10 @@ export class Gloom {
   pdark = 0;
   /** Darkness that somebody has called over a hall: left, top, right and bottom edge. */
   night: readonly [number, number, number, number] | null = null;
+  /** That darkness eats the light of the lantern as well. */
+  hungry = false;
+  /** A light that somebody carries through the dark. */
+  carried: { x: number; z: number; px: number; pz: number; radius: number } | null = null;
   private nextId: number;
 
   constructor(map: GameMap) {
@@ -168,6 +172,8 @@ export class Gloom {
   clear(): void {
     this.wisps.length = 0;
     this.night = null;
+    this.hungry = false;
+    this.carried = null;
     for (let i = this.rifts.length - 1; i >= 0; i--) if (this.rifts[i].once) this.rifts.splice(i, 1);
     for (let i = this.wells.length - 1; i >= 0; i--) if (this.wells[i].once) this.wells.splice(i, 1);
   }
@@ -214,6 +220,8 @@ export class Gloom {
   /** Does a candle shine here? */
   lit(x: number, z: number, margin = 0): boolean {
     for (const c of this.candles) if (c.lit && Math.hypot(x - c.x, z - c.z) < c.radius + margin) return true;
+    const l = this.carried;
+    if (l && Math.hypot(x - l.x, z - l.z) < l.radius + margin) return true;
     return false;
   }
 
@@ -291,7 +299,7 @@ export class Gloom {
     if (p.state === 'dead') return;
     const shone = this.lit(p.x, p.z);
     // In the night of a spirit the fight itself is about the light.
-    this.inShadow = dark > 0.5 && !shone && !this.night;
+    this.inShadow = dark > 0.5 && !shone && (!this.night || this.hungry);
     const before = this.oil;
     const change = this.inShadow ? -1 / LANTERN.burns : 1 / (shone ? LANTERN.light : LANTERN.fills);
     this.oil = clamp(before + change * dt, 0, 1);

@@ -1,5 +1,6 @@
 import { ENEMIES } from '../../content/enemies.ts';
 import { BOSS, MOVES } from '../../content/foreman.ts';
+import { DIGGER } from '../../content/gravedigger.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { SimEvent } from '../../sim/core/events.ts';
 import type { World } from '../../sim/world.ts';
@@ -8,6 +9,7 @@ import { AncientEffects } from './ancientEffects.ts';
 import { ColossusEffects } from './colossusEffects.ts';
 import { CURSE, DANGER, DUST, type Emitter, FIRE, ICE, PALE, type Rgb, r, STEEL } from './emitter.ts';
 import type { FrostEffects } from './frostEffects.ts';
+import { GravediggerEffects } from './gravediggerEffects.ts';
 import { MARK } from './groundMarks.ts';
 import type { JungleEffects } from './jungleEffects.ts';
 import type { LavaEffects } from './lavaEffects.ts';
@@ -24,6 +26,7 @@ export class BossEffects {
   readonly colossus: ColossusEffects;
   readonly ancient: AncientEffects;
   readonly unquiet: UnquietEffects;
+  readonly digger: GravediggerEffects;
   private readonly fx: Emitter;
   private readonly view: BossView;
   /** How far each line of breaking ground has been drawn. */
@@ -52,6 +55,7 @@ export class BossEffects {
     this.colossus = new ColossusEffects(fx, view, lava);
     this.ancient = new AncientEffects(fx, jungle);
     this.unquiet = new UnquietEffects(fx, tomb);
+    this.digger = new GravediggerEffects(fx, tomb);
   }
 
   /** What stone and steel throw up here. */
@@ -67,6 +71,7 @@ export class BossEffects {
     this.colossus.clear();
     this.ancient.clear();
     this.unquiet.clear();
+    this.digger.clear();
     this.fallen = false;
   }
 
@@ -82,6 +87,10 @@ export class BossEffects {
     }
     if (e.kind === 'unquietOne') {
       this.unquiet.windup(e, world);
+      return;
+    }
+    if (e.kind === 'gravedigger') {
+      this.digger.windup(e, world);
       return;
     }
     if (e.kind === 'frostWarden') {
@@ -134,6 +143,10 @@ export class BossEffects {
     }
     if (e.kind === 'unquietOne') {
       this.unquiet.strike(e, world);
+      return;
+    }
+    if (e.kind === 'gravedigger') {
+      this.digger.strike(e);
       return;
     }
     if (e.kind === 'frostWarden') {
@@ -260,6 +273,7 @@ export class BossEffects {
       case 'land':
         if (e.kind === 'frostWarden') this.warden.handle(e);
         else if (e.kind === 'unquietOne') this.unquiet.handle(e, world);
+        else if (e.kind === 'gravedigger') this.digger.handle(e, world);
         if (e.kind !== 'foreman') break;
         this.crash(e.x + dirX(e.facing) * 1.2, e.z + dirZ(e.facing) * 1.2, 2.3, e.facing);
         break;
@@ -290,6 +304,13 @@ export class BossEffects {
       case 'peace':
         this.unquiet.handle(e, world);
         break;
+      case 'grave':
+      case 'knock':
+      case 'coffin':
+      case 'lamp':
+      case 'interred':
+        this.digger.handle(e, world);
+        break;
       case 'hand':
       case 'tide':
       case 'fireWall':
@@ -311,9 +332,11 @@ export class BossEffects {
         break;
       case 'boss':
         this.ancient.handle(e, world);
-        if (world.realm?.bosses.find((b) => b.spot.id === e.boss)?.spot.kind === 'unquietOne') {
-          this.unquiet.handle(e, world);
-          if (e.event !== 'start') break;
+        {
+          const kind = world.realm?.bosses.find((b) => b.spot.id === e.boss)?.spot.kind;
+          const own = kind === 'unquietOne' ? this.unquiet : kind === 'gravedigger' ? this.digger : null;
+          own?.handle(e, world);
+          if (own && e.event !== 'start') break;
         }
         if (e.event === 'start') {
           const spot = world.realm?.bosses.find((b) => b.spot.id === e.boss)?.spot;
@@ -356,6 +379,12 @@ export class BossEffects {
         const side = r(-0.42, 0.42) * size;
         const x = s.x + dirX(s.angle) * far + dirZ(s.angle) * side;
         const z = s.z + dirZ(s.angle) * far - dirX(s.angle) * side;
+        if (s.shape === DIGGER.rows.shape) {
+          // His rows are straight, and what grows there is stone.
+          far += 0.24;
+          this.digger.row(s.x + dirX(s.angle) * far, s.z + dirZ(s.angle) * far, s.angle);
+          continue;
+        }
         view.burst(x, z, s.angle, r(0.6, 1.05) * size ** 1.6);
         fx.dust(x, 0.05, z, 3, 0.4, 1.4, 0.42, DUST, 0.55, 0.9);
         fx.sparks(x, 0.2, z, s.angle, 1.6, 3, 6, this.spark);

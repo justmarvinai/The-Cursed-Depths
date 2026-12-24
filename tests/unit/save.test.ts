@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Saver } from '../../src/app/saver.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
 import { eraseRun, loadRun, saveRun } from '../../src/save/run.ts';
-import { deepest, keepsakesOf, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
+import { deepest, keepsakesOf, levelsOf, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { settled } from '../../src/sim/realm/realm.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
@@ -195,12 +195,13 @@ describe('older and strange saves', () => {
   it('knows how deep a game has been, so all models from there are loaded', () => {
     // The names of the maps once counted as numbers, and every game below the mine crashed when it was opened.
     for (const { id, layer } of PLANS) {
-      saveRun(storage, { ...state(1), layer, fogs: { 'old-mine-1': 'AAAA', [`${id}-4`]: 'AAAA' } });
+      const level = Math.min(4, levelsOf(layer));
+      saveRun(storage, { ...state(1), layer, fogs: { 'old-mine-1': 'AAAA', [`${id}-${level}`]: 'AAAA' } });
       const saved = loadRun(storage);
       if (!saved) throw new Error('nothing loaded');
-      expect(deepest(saved)).toEqual({ layer, level: 4 });
+      expect(deepest(saved)).toEqual({ layer, level });
       // Back at the top, with pieces from below in the bag.
-      expect(deepest({ ...saved, layer: 1 })).toEqual({ layer, level: 4 });
+      expect(deepest({ ...saved, layer: 1 })).toEqual({ layer, level });
     }
     expect(deepest({ layer: 1, level: 1, fogs: {} })).toEqual({ layer: 1, level: 1 });
     expect(deepest({ layer: 2, level: 6, fogs: {} })).toEqual({ layer: 2, level: 6 });

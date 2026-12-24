@@ -1,6 +1,7 @@
 import { ANCIENT_SOUNDS } from './ancientSounds.ts';
 import { COLOSSUS_SOUNDS } from './colossusSounds.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
+import { GRAVEDIGGER_SOUNDS } from './gravediggerSounds.ts';
 import { HOME_SOUNDS } from './homeSounds.ts';
 import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
@@ -56,6 +57,7 @@ const DEEP = [
   ...Object.keys(JUNGLE_SOUNDS),
   ...Object.keys(ANCIENT_SOUNDS),
   ...Object.keys(TOMB_SOUNDS),
+  ...Object.keys(GRAVEDIGGER_SOUNDS),
   ...Object.keys(UNQUIET_SOUNDS),
   ...Object.keys(HOME_SOUNDS),
 ];

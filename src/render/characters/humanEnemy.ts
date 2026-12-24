@@ -16,6 +16,7 @@ import {
   HUNTER_STYLE,
   WRAITH_STYLE,
 } from './frostStyles.ts';
+import { GRAVEDIGGER_STYLE } from './gravediggerStyle.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
 import { type HumanStyle, MINER_STYLE } from './humanStyles.ts';
 import { MOTHER_STYLE, WALKER_STYLE } from './jungleStyles.ts';
@@ -80,6 +81,7 @@ const SPECS: Partial<Record<EnemyKind, HumanSpec>> = {
     edge: [0.95, 1.8],
   },
   graveSinger: { style: SINGER_STYLE, model: 'tombSinger' },
+  gravedigger: { style: GRAVEDIGGER_STYLE, model: 'tombGravedigger', weapon: 'last-word', edge: [1.1, 1.74] },
   unquietOne: { style: LAMPLIGHTER_STYLE, model: 'tombLamplighter', weapon: 'tombPole', edge: [0.7, 1.28] },
 };
 

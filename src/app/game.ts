@@ -527,6 +527,9 @@ export class Game {
   ascend(): void {
     const { layer, realm } = this.world;
     if (realm && realm.level > 1) this.changeLevel({ layer, level: realm.level - 1 }, { up: true });
+    // The last layer has only one level, and its door leads into the layer above.
+    else if (realm && layer > 1)
+      this.changeLevel({ layer: layer - 1, level: levelsOf(layer - 1) }, { up: true });
   }
 
   /** Tests and the developer menu may begin in a deeper level. */
@@ -574,7 +577,7 @@ export class Game {
   stage(where: 'opening' | 'village' | 'ending'): void {
     if (this.passage) return;
     if (where === 'ending') {
-      void this.library.need(LAYERS).then(() => this.conclude());
+      void this.library.need(PLANS[LAYERS - 1].look).then(() => this.conclude());
       return;
     }
     const run = this.world.realm?.snapshot(this.world) ?? this.pending ?? newRun(7, false, this.mine);

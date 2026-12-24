@@ -195,6 +195,21 @@ const WARNING: Readonly<Record<string, SoundName>> = {
   darkSnuff: 'warnDarkSnuff',
   darkTear: 'warnDarkTear',
   spiritCry: 'warnSpiritCry',
+  spadeRight: 'warnSpade',
+  spadeLeft: 'warnSpadeBack',
+  spadeChop: 'warnSpadeChop',
+  spadePat: 'warnSpadePat',
+  spadeReap: 'warnSpadeReap',
+  graveLeap: 'warnGraveLeap',
+  graveLeapAgain: 'warnGraveLeapAgain',
+  gravePlough: 'warnGravePlough',
+  gravePloughAgain: 'warnGravePloughAgain',
+  graveStep: 'warnGraveStep',
+  graveDig: 'warnGraveDig',
+  graveRows: 'warnGraveRows',
+  graveKnock: 'warnGraveKnock',
+  graveHush: 'warnGraveHush',
+  graveAmen: 'warnGraveAmen',
 };
 const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   leap: ['leap'],
@@ -325,6 +340,19 @@ const STRIKE: Readonly<Record<string, [SoundName, PlayOptions?]>> = {
   darkRise: ['darkRises'],
   darkSnuff: ['windSnuffs'],
   spiritCry: ['spiritCries'],
+  spadeRight: ['spadeSwings'],
+  spadeLeft: ['spadeSwings', { pitch: 1.08 }],
+  spadeChop: ['spadeChops'],
+  spadePat: ['spadePats'],
+  spadeReap: ['spadeReaps'],
+  graveLeap: ['graveJumps'],
+  graveLeapAgain: ['graveJumps', { pitch: 1.1 }],
+  gravePlough: ['gravePloughs'],
+  gravePloughAgain: ['gravePloughs', { pitch: 1.08 }],
+  graveStep: ['graveJumps', { pitch: 1.3, gain: 0.6 }],
+  graveDig: ['spadeDigs'],
+  graveRows: ['graveRowsRise'],
+  graveAmen: ['graveAmens'],
 };
 /** The voices of these belong to what they set free. */
 const SILENT: ReadonlySet<string> = new Set([
@@ -337,6 +365,8 @@ const SILENT: ReadonlySet<string> = new Set([
   'bond',
   'bodyDodge',
   'bodySplinters',
+  'graveKnock',
+  'graveHush',
   'spiritVolley',
   'darkWisps',
   'darkTear',
@@ -352,6 +382,7 @@ const BOSS_CUE: Readonly<Record<string, Readonly<Record<BossEvent, SoundName>>>>
     won: 'colossusFalls',
   },
   ancientRoot: { start: 'ancientWakes', phase: 'ancientCries', cart: 'heartOpens', won: 'ancientFalls' },
+  gravedigger: { start: 'diggerStart', phase: 'diggerPhase', cart: 'diggerFalls', won: 'diggerRests' },
   unquietOne: { start: 'unquietStart', phase: 'unquietPhase', cart: 'spiritOpens', won: 'unquietFalls' },
 };
 const DROP: Readonly<Record<Rarity, SoundName>> = {
@@ -419,8 +450,8 @@ const ECHOES: Readonly<Record<EchoJob, readonly [SoundName, number]>> = {
 /** How deep somebody's breath sounds before they speak. */
 const MOUTH: Readonly<Record<VillagerId, number>> = { odo: 0.72, karin: 1, lene: 1.45 };
 
-/** The four seals: a chord in D major that opens from below. */
-const SEAL_TONES = [0.749, 1, 1.26, 1.498] as const;
+/** The seals: a chord in D major that opens from below. */
+const SEAL_TONES = [0.749, 1, 1.26, 1.498, 2] as const;
 
 /** Decides which sound belongs to what just happened. */
 export function react(out: Player, e: SimEvent, world: World): void {
@@ -564,6 +595,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       if (e.kind === 'colossusHand' || e.kind === 'rootNode') break;
       if (e.kind === 'foreman') out.play('bossSlam', { x: e.x, pitch: 0.86 });
       else if (e.kind === 'frostWarden') out.play('golemPound', { x: e.x, pitch: 1.1 });
+      else if (e.kind === 'gravedigger') out.play('graveLands', { x: e.x });
       else out.play('land', { x: e.x, pitch: 1.1 - Math.min(0.4, e.radius * 0.1) });
       break;
     case 'boss':
@@ -603,6 +635,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       if (e.kind === 'foreman') out.play('bossDazed', { x: e.x });
       else if (e.kind === 'frostWarden') out.play('wardenDazed', { x: e.x });
       else if (e.kind === 'unquietOne') out.play('spiritDazed', { x: e.x });
+      else if (e.kind === 'gravedigger') out.play('diggerDazed', { x: e.x });
       else if (!SMALL.has(e.kind) && e.kind !== 'bat')
         out.play('stagger', { x: e.x, pitch: DEPTH[e.kind] ?? 1 });
       break;
@@ -932,6 +965,26 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'flower':
       if (e.phase === 'grow') out.play('flowerGrows', { x: e.x });
       break;
+    case 'grave':
+      if (e.phase === 'his') break;
+      out.play(e.phase === 'warn' ? 'graveSags' : e.phase === 'open' ? 'graveOpens' : 'graveCloses', {
+        x: e.x,
+      });
+      if (e.phase === 'open') out.push(0.4, 0.3);
+      break;
+    case 'knock':
+      out.play(e.n < 2 ? 'graveKnocks' : 'graveAnswers', { x: e.x, pitch: 1 - e.n * 0.04 });
+      out.push(0.3, 0.3);
+      break;
+    case 'coffin':
+      out.play('coffinFalls', { x: e.x, delay: 0.35 });
+      break;
+    case 'lamp':
+      out.play(e.on ? 'lampShown' : 'lampCovered', { x: e.x });
+      break;
+    case 'interred':
+      out.play('interred', { x: e.x, pitch: e.size > 0.6 ? 0.85 : 1.05 });
+      break;
     case 'secondBlade':
       out.play('secondBlade', { x: e.x });
       break;
@@ -1043,7 +1096,10 @@ export function react(out: Player, e: SimEvent, world: World): void {
       else if (e.phase === 'broken') out.play('sealLost', { x: e.x });
       else {
         // Every seal is a tone of the same chord. The last one closes it.
-        out.play('sealSet', { x: e.x, pitch: SEAL_TONES[clamp(3 - e.left, 0, 3)] });
+        out.play('sealSet', {
+          x: e.x,
+          pitch: SEAL_TONES[clamp(SEAL_TONES.length - 1 - e.left, 0, SEAL_TONES.length - 1)],
+        });
         out.push(0.7, 1.2);
       }
       break;

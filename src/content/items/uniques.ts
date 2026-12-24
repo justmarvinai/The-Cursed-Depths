@@ -59,6 +59,7 @@ export const UNIQUES: readonly UniqueDef[] = [
   },
   { id: 'lanternbearers-grace', base: 'charm', layer: 5, fixed: [{ stat: 'health', value: 25 }] },
   { id: 'gravediggers-pick', base: 'hammer', layer: 5, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
+  { id: 'last-word', base: 'greatsword', layer: 5, fixed: [{ stat: 'heavyDamage', value: 0.2 }] },
 ];
 export const uniqueOf = (id: UniqueId): UniqueDef => {
   const u = UNIQUES.find((q) => q.id === id);
@@ -167,4 +168,6 @@ export const POWERS = {
   grace: { radius: 4.5, dazed: 1.6, slow: 1.1, mercy: 1.8 },
   /** Extra damage for every group beaten, and how many of them count. */
   pick: { each: 0.012, most: 50 },
+  /** Whoever has less than this share of their life left goes into the ground, and what that gives back. */
+  lastWord: { below: 0.2, heals: 4 },
 } as const;

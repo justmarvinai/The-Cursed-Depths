@@ -283,6 +283,20 @@ export const WRAITH: HumanProportions = {
   foot: [0.1, 0.1, -0.02],
 };
 
+/** The boss of the tombs: broad, bent over, and with arms that reach down to his knees. */
+export const GRAVEDIGGER: HumanProportions = {
+  hips: [0, 0.96, -0.02],
+  spine: [0, 1.08, 0],
+  chest: [0, 1.27, 0.06],
+  head: [0, 1.52, 0.23],
+  arm: [0.27, 1.44, 0.06],
+  elbow: [0.47, 1.14, 0.03],
+  hand: [0.61, 0.85, 0.11],
+  leg: [0.135, 0.92, -0.01],
+  knee: [0.16, 0.51, 0.025],
+  foot: [0.175, 0.1, -0.02],
+};
+
 /** The second boss. Tall and upright: somebody who has stood guard for a very long time. */
 export const WARDEN: HumanProportions = {
   hips: [0, 1.02, 0],
@@ -790,6 +804,7 @@ export const RIGS = {
   frostGolem: humanRig('frostGolem', GOLEM),
   frostWraith: humanRig('frostWraith', WRAITH),
   frostWarden: humanRig('frostWarden', WARDEN),
+  tombGravedigger: humanRig('tombGravedigger', GRAVEDIGGER),
   frostSpider: spiderRig('frostSpider', WEAVER),
   lavaTick: spiderRig('lavaTick', TICK),
   lavaNewt: beastRig('lavaNewt', NEWT),

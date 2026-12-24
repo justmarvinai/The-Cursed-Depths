@@ -73,7 +73,7 @@ describe('the end of the story', () => {
       });
     };
     for (const w of FINALE.village.walks) inside(field, w, (z) => z < -6);
-    const tomb = openPlace(5, 10);
+    const tomb = openPlace(6, 1);
     const hall = partAt('tomb', tomb.middle);
     // The door of the chamber is closed until the last seal lies.
     for (const w of hall.walks) inside(tomb.field, w, (z) => z > tomb.middle[1] + 10);
@@ -135,8 +135,8 @@ describe('what people say about it', () => {
   });
 
   it('every seal has its own words, and the end of the fight begins the end of the story', () => {
-    expect(new Set(TEXT.ritual.set).size).toBe(4);
-    const { map: tomb, field: floor } = openPlace(5, 10);
+    expect(new Set(TEXT.ritual.set).size).toBe(TEXT.ritual.set.length);
+    const { map: tomb, field: floor } = openPlace(6, 1);
     const w = new World(5, tomb, floor);
     expect(tell({ type: 'peace' }, w)).toBe('peace');
   });

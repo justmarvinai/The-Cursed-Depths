@@ -309,6 +309,7 @@ const TURNS: Readonly<Record<string, readonly number[]>> = {
   warden: BOSS_PLANS.frostWarden.phases,
   flameColossus: BOSS_PLANS.flameColossus.phases,
   ancientRoot: BOSS_PLANS.ancientRoot.phases,
+  gravedigger: BOSS_PLANS.gravedigger.phases,
   unquietOne: BOSS_PLANS.unquietOne.phases,
 };
 

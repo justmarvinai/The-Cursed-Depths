@@ -1,10 +1,9 @@
 import { CHAMPIONS, type ChampionId } from '../content/champions.ts';
-import { LEVELS } from '../content/levels/numbers.ts';
 import { LAYERS, UPGRADES } from '../content/realm.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { Growth } from '../sim/entities/growth.ts';
 import { widen } from '../sim/realm/fog.ts';
-import { depthOfCamp, keepsakesOf } from '../sim/realm/layers.ts';
+import { depthOfCamp, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { RunState } from '../sim/realm/state.ts';
 import { cleanBelongings } from './items.ts';
 
@@ -65,6 +64,8 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.packs = {};
     data.fogs = {};
     data.finished = false;
+    // The spirit has moved one layer further down, and whoever has seen the end may see it again.
+    delete won.unquietOne;
     for (const list of ['chests', 'gates', 'cracks', 'ambushes', 'champions', 'places', 'guards'])
       data[list] = [];
     // What was found above stays, and its fires still burn. Here, everything waits to be found again.
@@ -124,11 +125,12 @@ function clean(raw: Raw): RunState | null {
   const fogs: RunState['fogs'] = {};
   if (typeof raw.fogs === 'object' && raw.fogs !== null)
     for (const [id, f] of Object.entries(raw.fogs as Raw)) if (typeof f === 'string') fogs[id] = f;
+  const layer = Math.floor(num(raw.layer, 1, 1, LAYERS));
   return {
     seed: num(raw.seed, 1),
     hard: flag(raw.hard),
-    layer: Math.floor(num(raw.layer, 1, 1, LAYERS)),
-    level: Math.floor(num(raw.level, 1, 1, LEVELS)),
+    layer,
+    level: Math.floor(num(raw.level, 1, 1, levelsOf(layer))),
     x: num(raw.x, 0, -1e4, 1e4),
     z: num(raw.z, 0, -1e4, 1e4),
     camp: raw.camp,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type EnemyAttack, MIN_WARNING } from '../../src/content/enemies.ts';
+import { SEAL_COUNT } from '../../src/content/realm.ts';
 import { CANDLE } from '../../src/content/tomb.ts';
 import {
   UNQUIET_MOVES as MOVES,
@@ -16,7 +17,7 @@ import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const den = openLevel(3, 5, 10);
+const den = openLevel(3, 6, 1);
 const { map, field } = den;
 const LIGHT = { weight: 'light', poise: 10, knockback: 0, guardBreak: false } as const;
 
@@ -275,7 +276,7 @@ describe('the Unquiet One', () => {
     expect(candle.lit).toBe(false);
   });
 
-  it('does not die of blows. Four seals put it to rest', () => {
+  it('does not die of blows. The seals put it to rest', () => {
     const c = chamber();
     const b = c.begin();
     wound(c, b, 0.3);
@@ -284,7 +285,7 @@ describe('the Unquiet One', () => {
     expect(b.health).toBe(1);
     expect(b.ritual).toBe(true);
     expect(seen.some((e) => e.type === 'ritual' && e.phase === 'begin')).toBe(true);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < SEAL_COUNT; i++) {
       expect(c.fight.record.won).toBe(false);
       // Whoever is hit has to begin again, but never loses what is already done.
       for (let k = 0; k < 12 && !b.seats[i].done; k++) seal(c, b, i);

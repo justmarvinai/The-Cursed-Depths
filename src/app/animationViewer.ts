@@ -6,6 +6,7 @@ import { type BaseId, type Item, RARITIES } from '../content/items/types.ts';
 import { UNIQUES } from '../content/items/uniques.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
+import { GravediggerActor } from '../render/characters/gravediggerActor.ts';
 import { HeroActor } from '../render/characters/heroActor.ts';
 import { UnquietActor, type UnquietShape } from '../render/characters/unquietActor.ts';
 import { WardenActor } from '../render/characters/wardenActor.ts';
@@ -90,6 +91,8 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   const speed = Number(params.get('speed') ?? 5);
   const heading = (Number(params.get('heading') ?? 0) * Math.PI) / 180;
   const cells = Number(params.get('cells') ?? 8);
+  // Where the lower row looks from: `yaw=0` is the face, `yaw=180` the back.
+  const side = (Number(params.get('yaw') ?? -63) * Math.PI) / 180;
   const world = new World(1, RAIL_HUB, new RoomField(RAIL_HUB));
   const dt = 1 / 60;
   const player = world.player;
@@ -239,7 +242,10 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
           e.state = 'recover';
           e.t = time - attack.windup - attack.active;
         }
-      } else if (clip === 'broken') e.state = 'stagger';
+      } else if (clip === 'broken' || clip === 'buried') {
+        e.state = 'stagger';
+        if (actor instanceof GravediggerActor) actor.below = clip === 'buried';
+      }
       // A thornling that pretends to be a bush.
       else if (clip === 'hide') e.state = 'idle';
       else if (
@@ -286,7 +292,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     floor.position.set(0, groundHeight(x, z), 0);
     const mid = kind === 'rat' ? 0.25 : 0.95;
     [1.08, 0.12].forEach((tilt, row) => {
-      const yaw = row === 0 ? 0 : -1.1;
+      const yaw = row === 0 ? 0 : side;
       camera.position.set(
         x + Math.sin(yaw) * Math.cos(tilt) * far,
         mid + Math.sin(tilt) * far,

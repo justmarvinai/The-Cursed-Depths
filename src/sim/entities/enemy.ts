@@ -610,6 +610,11 @@ export class Enemy {
     }
   }
 
+  /** Stops dead, whatever has pushed it. */
+  protected halt(): void {
+    this.vx = this.vz = this.knockX = this.knockZ = 0;
+  }
+
   /** Leaves this place and comes out of the smoke or out of the ground somewhere else. */
   appearAt(x: number, z: number, seconds: number): void {
     this.attack = null;

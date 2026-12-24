@@ -394,6 +394,7 @@ const PLACES: Readonly<Record<string, Surroundings>> = {
   },
   'bottomless-nave': { beds: { abyss: 1.1 }, calls: ['farWhispers', 'farKnell'] },
   'nine-graves': { beds: { tomb: 0.8, wind: 0.3 }, calls: ['farHum', 'farKnell', 'farWhispers'] },
+  'last-acre': { beds: { abyss: 0.4, tomb: 0.75 }, calls: ['farHum', 'farWhispers'] },
   'burial-chamber': { beds: { abyss: 0.7, tomb: 0.6 }, calls: ['farHum', 'farWhispers'] },
   'warden-lake': { beds: { frost: 0.9, crystals: 0.35 }, calls: ['farIce', 'farSong'] },
 };

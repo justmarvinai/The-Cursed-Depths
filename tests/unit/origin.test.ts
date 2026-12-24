@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Spot } from '../../src/content/map.ts';
+import { SEAL_COUNT } from '../../src/content/realm.ts';
 import { CANDLE, WELL } from '../../src/content/tomb.ts';
 import { UNQUIET } from '../../src/content/unquietOne.ts';
 import { at, checkLevels, level } from './levelChecks.ts';
@@ -9,7 +10,7 @@ const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 describe('the tomb', () => {
   it('keeps the chamber empty but for the grave and its candles', () => {
-    const { map, field, realm } = level(5, 10);
+    const { map, field, realm } = level(6, 1);
     const [tomb] = realm.bosses;
     // Below this place there is nothing.
     expect(realm.exit).toBeNull();
@@ -20,7 +21,7 @@ describe('the tomb', () => {
       if (far > 11.4 || p.kind === 'tombGrand' || (p.y ?? 0) > 0.6) continue;
       expect(['tombSlab', 'tombTablet'], `${p.kind} ${at(p.x, p.z)}`).toContain(p.kind);
     }
-    expect(tomb.seats).toHaveLength(4);
+    expect(tomb.seats).toHaveLength(SEAL_COUNT);
     for (const [x, z] of tomb.seats ?? []) {
       expect(field.distance(x, z)).toBeGreaterThan(UNQUIET.ritual.radius);
       expect(Math.hypot(x - cx, z - cz)).toBeLessThan(UNQUIET.arena - 1);

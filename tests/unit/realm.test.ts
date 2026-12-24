@@ -3,13 +3,13 @@ import { ENEMIES } from '../../src/content/enemies.ts';
 import { baseOf } from '../../src/content/items/bases.ts';
 import { TRADER } from '../../src/content/items/loot.ts';
 import { LEVELS } from '../../src/content/levels/numbers.ts';
-import { AMBUSH, GOLD, KEEPSAKE, PACK } from '../../src/content/realm.ts';
+import { AMBUSH, GOLD, KEEPSAKE, LAYERS, PACK } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { equip, gainXp, raise } from '../../src/sim/items/actions.ts';
 import { barId } from '../../src/sim/realm/ambush.ts';
-import { keepsakesOf, type Level, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
+import { keepsakesOf, type Level, levelsOf, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 import { press, run } from './helpers.ts';
@@ -62,9 +62,12 @@ describe('all layers together', () => {
       expect(TEXT.places[p.id], p.id).toBeTruthy();
       for (const k of p.keepsakes ?? []) expect(TEXT.keepsakes[k.id]?.note, k.id).toBeTruthy();
     }
-    for (const { layer, plans: ten } of PLANS) {
-      expect(ten).toHaveLength(LEVELS);
-      expect(keepsakesOf(layer)).toHaveLength(LEVELS - 1);
+    expect(PLANS).toHaveLength(LAYERS);
+    for (const { layer, plans: levels } of PLANS) {
+      // The last layer is nothing but its boss.
+      const last = layer === LAYERS;
+      expect(levels).toHaveLength(last ? 1 : LEVELS);
+      expect(keepsakesOf(layer)).toHaveLength(last ? 0 : LEVELS - 1);
       expect(TEXT.layers[layer], `${layer}`).toBeTruthy();
     }
   });
@@ -72,7 +75,7 @@ describe('all layers together', () => {
   it('can be dug for many different games', { timeout: 60_000 }, () => {
     for (let seed = 40; seed < 46; seed++)
       for (let layer = 1; layer <= PLANS.length; layer++) {
-        const n = 1 + ((seed * 7 + layer * 3) % LEVELS);
+        const n = 1 + ((seed * 7 + layer * 3) % levelsOf(layer));
         expect(openLevel(seed, layer, n).realm.camps.length, `${layer}.${n}.${seed}`).toBeGreaterThan(0);
       }
   });

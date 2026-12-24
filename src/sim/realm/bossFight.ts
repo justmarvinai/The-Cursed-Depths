@@ -10,6 +10,7 @@ import type { Boss } from '../entities/boss.ts';
 import { Colossus } from '../entities/colossus.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import { Foreman } from '../entities/foreman.ts';
+import { Gravedigger } from '../entities/gravedigger.ts';
 import { UnquietOne } from '../entities/unquietOne.ts';
 import { FrostWarden } from '../entities/warden.ts';
 import { gainXp } from '../items/actions.ts';
@@ -24,6 +25,7 @@ const BODY = {
   frostWarden: FrostWarden,
   flameColossus: Colossus,
   ancientRoot: AncientRoot,
+  gravedigger: Gravedigger,
   unquietOne: UnquietOne,
 } as const;
 

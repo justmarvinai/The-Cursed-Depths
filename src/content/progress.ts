@@ -37,7 +37,7 @@ export const XP = {
   champion: 14,
   /** Added for every depth. */
   perDepth: 0.05,
-  layer: [1, 1.5, 2.1, 2.8, 3.6],
+  layer: [1, 1.5, 2.1, 2.8, 3.6, 4.6],
   place: 12,
   keepsake: 15,
   secret: 15,

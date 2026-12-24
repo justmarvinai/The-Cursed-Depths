@@ -20,6 +20,7 @@ import {
   whiteNoise,
 } from './dsp.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
+import { GRAVEDIGGER_SOUNDS } from './gravediggerSounds.ts';
 import { HOME_SOUNDS } from './homeSounds.ts';
 import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
@@ -45,6 +46,7 @@ export const SOUNDS = {
   ...JUNGLE_SOUNDS,
   ...ANCIENT_SOUNDS,
   ...TOMB_SOUNDS,
+  ...GRAVEDIGGER_SOUNDS,
   ...UNQUIET_SOUNDS,
   ...WORLD_SOUNDS,
   ...LOOT_SOUNDS,

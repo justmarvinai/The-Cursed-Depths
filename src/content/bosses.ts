@@ -2,6 +2,7 @@ import { ANCIENT } from './ancientRoot.ts';
 import { COLOSSUS } from './colossus.ts';
 import type { BossKind, EnemyKind } from './enemyTypes.ts';
 import { BOSS } from './foreman.ts';
+import { DIGGER } from './gravedigger.ts';
 import type { UniqueId } from './items/types.ts';
 import { UNQUIET } from './unquietOne.ts';
 import { WARDEN } from './warden.ts';
@@ -49,6 +50,7 @@ export const BOSS_PLANS: Readonly<Record<BossKind, BossPlan>> = {
   frostWarden: WARDEN,
   flameColossus: COLOSSUS,
   ancientRoot: ANCIENT,
+  gravedigger: DIGGER,
   unquietOne: UNQUIET,
 };
 

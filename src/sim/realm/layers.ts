@@ -4,6 +4,7 @@ import { ENCHANTED_JUNGLE } from '../../content/jungle/enchantedJungle.ts';
 import { planLevel, planPlace } from '../../content/levels/level.ts';
 import type { GameMap, Realm, Spot } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
+import { FORGOTTEN_TOMBS } from '../../content/origin/forgottenTombs.ts';
 import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
 import { buildLevel, type LayerPlan, type LevelPlan } from '../../content/world/compose.ts';
 import { RoomField } from '../room/field.ts';
@@ -16,6 +17,7 @@ export const PLANS: readonly LayerPlan[] = [
   FROST_CAVERNS,
   LAVA_CHAMBERS,
   ENCHANTED_JUNGLE,
+  FORGOTTEN_TOMBS,
   ORIGIN_OF_THE_CURSE,
 ];
 

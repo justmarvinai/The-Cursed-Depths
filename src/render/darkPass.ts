@@ -86,6 +86,9 @@ export class DarkPass extends ShaderPass {
   private readonly back = new THREE.Matrix4();
   private night = 0;
   private reach = 4.4;
+  /** The light that somebody carries: how bright it is, where it was seen last, and how far it reaches. */
+  private lamp = 0;
+  private readonly carrier = new THREE.Vector3();
   /** How far the shadow has let go of each hall. */
   private readonly taken = new Map<string, number>();
 
@@ -175,6 +178,18 @@ export class DarkPass extends ShaderPass {
     if (!any) return;
     const candles = u.uCandles.value as THREE.Vector4[];
     let lit = 0;
+    // The light that somebody carries: only as strong as its flame.
+    this.lamp += ((gloom.carried ? 1 : 0) - this.lamp) * damp(gloom.carried ? 7 : 16, dt);
+    if (gloom.carried) this.carrier.set(gloom.carried.x, gloom.carried.z, gloom.carried.radius);
+    if (this.lamp > 0.02) {
+      const { x: lx, y: lz, z: reach } = this.carrier;
+      candles[lit++].set(
+        lx,
+        lz,
+        reach * (0.55 + this.lamp * 0.45) * (1 + Math.sin(time * 11) * 0.02),
+        this.lamp,
+      );
+    }
     for (const c of gloom.candles)
       if (c.lit && lit < candles.length && near(c, 0))
         candles[lit++].set(c.x, c.z, c.radius * (1 + Math.sin(time * 9 + c.id * 2.1) * 0.018), 1);
@@ -195,6 +210,7 @@ export class DarkPass extends ShaderPass {
   /** The night is over at once, for example after a jump. */
   forget(): void {
     this.night = 0;
+    this.lamp = 0;
     this.taken.clear();
     this.u.uOn.value = 0;
   }

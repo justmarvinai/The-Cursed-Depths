@@ -21,7 +21,9 @@ export const PACK = {
 } as const;
 
 /** How many layers can be played so far. */
-export const LAYERS = 5;
+export const LAYERS = 6;
+/** Every layer above the last one hides a seal, and the last one has a place for each of them. */
+export const SEAL_COUNT = LAYERS - 1;
 
 /** How crowded the depths are. */
 export const HORDE = {

@@ -1,4 +1,5 @@
 import type { VillagerId } from '../content/map.ts';
+import { SEAL_COUNT } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
 import type { SimEvent } from '../sim/core/events.ts';
@@ -112,15 +113,19 @@ export function tell(e: SimEvent, world: World): Consequence {
       hint(e.open ? text.open : text.pillar);
       return null;
     }
+    case 'grave':
+      // Said once in every fight, when the first hole is there.
+      if (e.phase === 'open' && e.grave === 1) hint(TEXT.bosses.gravedigger.pillar);
+      return null;
     case 'echoGone':
       if (e.left > 0) hint(TEXT.bosses.unquietOne.pillar);
       return null;
     case 'ritual':
-      if (e.phase === 'set') hint(TEXT.ritual.set[e.left] ?? '');
+      if (e.phase === 'set') hint(TEXT.ritual.set[Math.min(e.left, TEXT.ritual.set.length - 1)]);
       else if (e.phase === 'broken') hint(TEXT.ritual.broken);
       return null;
     case 'graveSeal':
-      useUi.getState().set({ found: { id: e.boss, count: 1, all: 4 } });
+      useUi.getState().set({ found: { id: e.boss, count: world.layer, all: SEAL_COUNT } });
       return 'found';
     case 'descend':
     case 'ascend':

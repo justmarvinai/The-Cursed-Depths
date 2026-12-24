@@ -58,12 +58,17 @@ const ANCIENT: readonly Cue[] = [
   { track: 'ancient', levels: { first: 0.95, second: 1 }, fade: 1 },
   { track: 'ancient', levels: { first: 1, second: 0.95, third: 1.2 }, fade: 1 },
 ];
+const GRAVEDIGGER: readonly Cue[] = [
+  { track: 'gravedigger', levels: { first: 0.95 }, fade: 1 },
+  { track: 'gravedigger', levels: { first: 0.95, second: 1 }, fade: 1 },
+  { track: 'gravedigger', levels: { first: 0.8, second: 0.6, third: 1.15 }, fade: 1 },
+];
 const UNQUIET: readonly Cue[] = [
   { track: 'unquiet', levels: { first: 0.95 }, fade: 1 },
   { track: 'unquiet', levels: { first: 0.75, second: 1 }, fade: 1 },
   { track: 'unquiet', levels: { first: 0.5, third: 1.1 }, fade: 1 },
 ];
-/** Every seal gives the melody back one of its voices. The first is played while all four are still open. */
+/** The seals give the melody back its voices. The first is played while all places are still empty. */
 export const SEALS: readonly Cue[] = [
   { track: 'seals', levels: { bed: 1 }, fade: 1.6 },
   { track: 'seals', levels: { bed: 1, first: 1 }, fade: 1.6 },
@@ -76,6 +81,7 @@ export const BOSS: Readonly<Record<BossKind, readonly Cue[]>> = {
   frostWarden: WARDEN,
   flameColossus: COLOSSUS,
   ancientRoot: ANCIENT,
+  gravedigger: GRAVEDIGGER,
   unquietOne: UNQUIET,
 };
 const SILENCE: Cue = { track: null, levels: {}, fade: 1.4 };
@@ -101,7 +107,10 @@ export class Conductor {
     if (boss) {
       this.boss = true;
       const { body } = boss;
-      if (body instanceof UnquietOne && body.ritual) return SEALS[Math.min(3, body.set)];
+      if (body instanceof UnquietOne && body.ritual) {
+        const all = Math.max(2, body.seats.length);
+        return SEALS[Math.min(SEALS.length - 1, Math.ceil((body.set * (SEALS.length - 1)) / (all - 1)))];
+      }
       return BOSS[boss.spot.kind][boss.body?.phase ?? 0];
     }
     if (this.boss) {

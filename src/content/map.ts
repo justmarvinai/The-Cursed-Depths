@@ -137,7 +137,7 @@ export interface BossSpot extends Marked {
   snow?: readonly [number, number, number, number];
   /** Lava that turns to stone when it is over: left, top, right and bottom edge. */
   lake?: readonly [number, number, number, number];
-  /** Four empty places around a tomb. */
+  /** Empty places around a tomb, one for every seal. */
   seats?: readonly Spot[];
   /** Where the treasure falls, if not where the body lies. */
   trophy?: Spot;

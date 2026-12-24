@@ -5,7 +5,7 @@ import { beat, chords, dice, hold, type Note, note, run, SEALS, type Track, tune
 const CANOPY = chords(
   'Do Do Do Do G G Do Do F F G G Eb Eb A A ' + 'Dm Dm G G Bb Bb F F Gm Gm Dm Dm Eb Eb As A',
 );
-/** The melody of the four seals with one tone raised: here it sounds like an invitation. */
+/** The melody of the seals with one tone raised: here it sounds like an invitation. */
 const LURE = tune(
   '-:4 | -:4 | -:4 | -:4 | D5:3 A4:1 | B4:2 A4:2 | F4:3 G4:1 | D4:4 |' +
     '-:4 | -:4 | -:4 | -:4 | G4:3 Bb4:1 | Eb5:2 D5:2 | C#5:3 A4:1 | E4:4 |' +

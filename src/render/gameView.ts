@@ -5,6 +5,7 @@ import { lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { AncientRoot } from '../sim/entities/ancientRoot.ts';
 import { Colossus } from '../sim/entities/colossus.ts';
+import { Gravedigger } from '../sim/entities/gravedigger.ts';
 import { UnquietOne } from '../sim/entities/unquietOne.ts';
 import { FrostWarden } from '../sim/entities/warden.ts';
 import type { BossFight } from '../sim/realm/bossFight.ts';
@@ -17,6 +18,7 @@ import { EchoActor } from './characters/echoActor.ts';
 import { createEnemyActor, poolSize } from './characters/enemyActors.ts';
 import type { EnemyActor } from './characters/enemyLook.ts';
 import { GolemActor, HunterActor, WraithActor } from './characters/frostEnemy.ts';
+import { GravediggerActor } from './characters/gravediggerActor.ts';
 import { HeroActor } from './characters/heroActor.ts';
 import { DrillerActor, ForemanActor, LanternBearerActor, PowderManActor } from './characters/humanEnemy.ts';
 import { RatActor } from './characters/ratActor.ts';
@@ -400,6 +402,15 @@ export class GameView {
         cursed.color.setHex(0xff4a90);
         cursed.position.set(actor.heart.x, actor.heart.y + 1.3, actor.heart.z + 0.7);
         cursed.intensity = actor.glow;
+      } else if (actor instanceof GravediggerActor && e instanceof Gravedigger) {
+        const { digger } = this.effects.boss;
+        steps = actor.animator.footfalls;
+        digger.follow(e, actor, dt);
+        const { x, y, z, w } = digger.lamp;
+        cursed.color.setHex(0xffa858);
+        cursed.position.set(x, Math.max(1, y + 0.35), z + 0.35);
+        // In the last phase it is the only light there is.
+        cursed.intensity = w * (e.phase === 2 ? 40 : 20);
       } else if (actor instanceof UnquietActor && e instanceof UnquietOne) {
         this.effects.boss.unquiet.follow(e, actor, dt);
         const outside = e.husk !== null;

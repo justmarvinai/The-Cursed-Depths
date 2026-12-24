@@ -485,6 +485,24 @@ export type SimEvent =
   | { type: 'shockEnd'; shock: number; x: number; z: number; big: boolean }
   | { type: 'pillar'; pillar: number; x: number; z: number; angle: number }
   | { type: 'pillarWorn'; pillar: number; x: number; z: number }
+  /** A grave of the Gravedigger: the floor sinks, it is open, it fills up again, or he lies in it himself. */
+  | {
+      type: 'grave';
+      grave: number;
+      x: number;
+      z: number;
+      angle: number;
+      phase: 'warn' | 'open' | 'fills' | 'his';
+      duration: number;
+    }
+  /** He knocks on the floor, the third time somebody answers. */
+  | { type: 'knock'; x: number; z: number; n: number }
+  /** He throws off what he has carried for so long. */
+  | { type: 'coffin'; x: number; z: number; facing: number }
+  /** He covers his lantern, or takes his hand away again. */
+  | { type: 'lamp'; x: number; z: number; on: boolean }
+  /** The Last Word: somebody goes into the ground without dying first. */
+  | { type: 'interred'; x: number; z: number; size: number }
   /** The spirit leaves the body it has borrowed. */
   | { type: 'husk'; x: number; z: number; facing: number }
   /** Somebody who has already lost comes back for one blow: about to strike, and standing there afterwards. */

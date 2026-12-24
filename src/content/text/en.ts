@@ -89,6 +89,7 @@ export const TEXT = {
     'house-of-echoes': 'House of Echoes',
     'bottomless-nave': 'The Bottomless Nave',
     'nine-graves': 'The Nine Graves',
+    'last-acre': 'The Last Acre',
     'burial-chamber': 'The Burial Chamber',
   } as Readonly<Record<string, string>>,
   /** By number, from top to bottom. */
@@ -98,6 +99,7 @@ export const TEXT = {
     'The Frost Caverns',
     'The Lava Chambers',
     'The Enchanted Jungle',
+    'The Forgotten Tombs',
     'The Origin of the Curse',
   ] as readonly string[],
   /** What somebody reads on the way down, by the number of the layer they come to. */
@@ -105,7 +107,8 @@ export const TEXT = {
     2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
     3: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
     4: 'The last steps are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
-    5: 'The roots stop where the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is humming.',
+    5: 'The roots stop where the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is digging.',
+    6: 'Below the last grave there are no more names on the walls. The steps are older than whoever made them, and at the bottom somebody hums a song that you have known all your life.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
   level: (n: number): string => `Level ${n}`,
@@ -250,7 +253,7 @@ export const TEXT = {
     },
     'keep-mould': {
       name: 'Clay Mould',
-      note: '“Four hollows for four seals. There is a fifth one next to them, bigger. It has never been filled.”',
+      note: '“Hollows for the seals. There is another one next to them, bigger. It has never been filled.”',
     },
     'keep-key': {
       name: 'Furnace Key',
@@ -429,6 +432,19 @@ export const TEXT = {
       won: 'The leaves fall',
       wonSub: 'All of the jungle holds its breath, and far below something opens an eye',
     },
+    gravedigger: {
+      name: 'The Gravedigger',
+      phase: ['Night shift', 'Lights Out'],
+      line: [
+        '“Six feet. For you I will make it seven.”',
+        '“Get up, all of you. He wants company.”',
+        '“Nobody needs a candle down there. I never did.”',
+      ],
+      open: 'He has fallen into his own grave. Strike now!',
+      pillar: 'He is too heavy to jump over his own graves. Lead him into one.',
+      won: 'Laid to rest',
+      wonSub: 'He climbs into the last hole by himself, and it is exactly his size',
+    },
     unquietOne: {
       name: 'The Unquiet One',
       phase: ['Echoes', 'Lights Out'],
@@ -460,32 +476,39 @@ export const TEXT = {
   ritual: {
     set: [
       'The last seal lies.',
-      'The third seal lies. It asks who will be there when it sleeps.',
-      'The second seal lies. The shadows get up more slowly.',
-      'The first seal lies. Something very old begins to yawn.',
+      'One place is empty. It asks who will be there when it sleeps.',
+      'Two places are empty. The shadows get up more slowly.',
+      'Three places are empty. It has stopped humming.',
+      'The seal lies. Something very old begins to yawn.',
     ],
     broken: 'The sign has gone out. Stand on it again, and do not get hit.',
   },
+  sealGain: (n: number, all: number, gain: string): string => `Grave seal ${n} of ${all} · ${gain}`,
   graveSeals: {
     foreman: {
       name: 'First Grave Seal',
-      note: '“Four of these kept something asleep. We pried them out one by one, because they were gold.”',
-      gain: 'Grave seal 1 of 4 · the gate behind him opens',
+      note: '“These kept something asleep. We pried them out one by one, because they were gold.”',
+      gain: 'the gate behind him opens',
     },
     warden: {
       name: 'Second Grave Seal',
       note: '“She was told to guard it until somebody came to relieve her. That was four hundred winters ago.”',
-      gain: 'Grave seal 2 of 4 · the gate behind her opens',
+      gain: 'the gate behind her opens',
     },
     flameColossus: {
       name: 'Third Grave Seal',
       note: '“They did not build it to keep us out. They built it to keep the other one warm. It only sleeps when it is warm.”',
-      gain: 'Grave seal 3 of 4 · a way leads over the cold lake',
+      gain: 'a way leads over the cold lake',
     },
     ancientRoot: {
       name: 'Fourth Grave Seal',
       note: '“The tree grew around it so that nobody would find it. A tree has a lot of time, and only one idea.”',
-      gain: 'Grave seal 4 of 4 · the roots let go of the last door',
+      gain: 'the roots let go of the door below',
+    },
+    gravedigger: {
+      name: 'Fifth Grave Seal',
+      note: '“I buried it together with the man who stole it. Every night somebody digs it up again. Now I know who.”',
+      gain: 'the gate behind him opens',
     },
   } as Readonly<Record<string, { name: string; note: string; gain: string }>>,
   locked: {
@@ -625,6 +648,7 @@ export const TEXT = {
     graveSinger: 'Grave Singer',
     ancientRoot: 'The Ancient Root',
     rootNode: 'Root of the Ancient',
+    gravedigger: 'The Gravedigger',
     unquietOne: 'The Unquiet One',
     bossEcho: 'An Echo',
   } satisfies Record<EnemyKind, string>,

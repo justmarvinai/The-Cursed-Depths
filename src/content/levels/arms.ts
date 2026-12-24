@@ -75,5 +75,6 @@ export const ARMS: Readonly<Record<string, Partial<Record<Side, number | Spot>>>
   'house-of-echoes': { e: 2.5, w: -3.8 },
   'bottomless-nave': { w: 2.5, s: 0.2 },
   'nine-graves': { w: 8, n: 0.2 },
+  'last-acre': { e: 8 },
   'burial-chamber': { e: 8 },
 };

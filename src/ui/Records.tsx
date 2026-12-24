@@ -18,7 +18,7 @@ function Line({ label, value }: { label: string; value: string | number }) {
 }
 
 /** Whoever waits at the end of each layer, from top to bottom. */
-const BOSSES = ['foreman', 'warden', 'flameColossus', 'ancientRoot', 'unquietOne'] as const;
+const BOSSES = ['foreman', 'warden', 'flameColossus', 'ancientRoot', 'gravedigger', 'unquietOne'] as const;
 
 function Boss({ best }: { best: BossBest | undefined }) {
   const { records: t } = TEXT;

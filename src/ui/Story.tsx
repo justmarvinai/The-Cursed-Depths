@@ -22,7 +22,11 @@ export function Found({ game }: { game: Game }) {
         <h2>{words.name}</h2>
         <Twig />
         <p>{words.note}</p>
-        <span>{seal ? seal.gain : TEXT.keepsakeGain(KEEPSAKE.health, found.count, found.all)}</span>
+        <span>
+          {seal
+            ? TEXT.sealGain(found.count, found.all, seal.gain)
+            : TEXT.keepsakeGain(KEEPSAKE.health, found.count, found.all)}
+        </span>
         <button type="button" className={ui.button} onClick={() => game.resume()}>
           {TEXT.use.keepsake} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
         </button>

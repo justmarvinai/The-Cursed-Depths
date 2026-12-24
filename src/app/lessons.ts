@@ -39,6 +39,7 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   void: { keys: [], stays: 7, read: true },
   echoes: { keys: [], stays: 8, urgent: true, read: true },
   night: { keys: [], stays: 9, urgent: true, read: true },
+  hisLamp: { keys: [], stays: 9, urgent: true, read: true },
   seals: { keys: [], stays: 10, urgent: true, read: true },
 };
 const IDS = Object.keys(LESSONS) as LessonId[];
@@ -212,7 +213,7 @@ export class Lessons {
       break;
     }
     const { gloom } = world;
-    if (gloom.night) this.show('night');
+    if (gloom.night) this.show(gloom.hungry ? 'hisLamp' : 'night');
     if (gloom.inShadow && gloom.oil < 0.9) this.show('shadow');
     if (
       !gloom.inShadow &&

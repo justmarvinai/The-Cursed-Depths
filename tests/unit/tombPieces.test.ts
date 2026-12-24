@@ -58,6 +58,48 @@ function dummy(w: World, x: number, z: number, health = 1e5): Enemy {
 const of = <T extends SimEvent['type']>(events: SimEvent[], type: T): Extract<SimEvent, { type: T }>[] =>
   events.filter((e): e is Extract<SimEvent, { type: T }> => e.type === type);
 
+describe('The Last Word', () => {
+  /** One heavy blow at somebody with this share of their health. */
+  const strike = (share: number, elite = false) => {
+    const w = nave('last-word');
+    const p = w.player;
+    const e = w.spawn('miner', 0, 1.6, { rises: true, ...(elite && { elite: 'swift' }) });
+    e.enter('stagger');
+    e.staggerFor = 1e4;
+    // Tough enough to survive the blow itself.
+    p.stats.hit = 0.01;
+    e.health = e.maxHealth * share;
+    p.health = 40;
+    w.drainEvents();
+    press(w, { heavy: true });
+    const events = run(w, 1.6);
+    return { e, p, events };
+  };
+
+  it('buries whoever is nearly dead, and that heals a little', () => {
+    const { e, p, events } = strike(POWERS.lastWord.below - 0.02);
+    expect(e.state).toBe('dead');
+    expect(of(events, 'interred')).toHaveLength(1);
+    expect(p.health).toBeGreaterThanOrEqual(40 + POWERS.lastWord.heals);
+  });
+
+  it('leaves everybody else standing: the healthy ones, and those with a name', () => {
+    for (const { e, events } of [strike(0.6), strike(0.1, true)]) {
+      expect(e.state).not.toBe('dead');
+      expect(of(events, 'interred')).toHaveLength(0);
+    }
+  });
+
+  it('only heavy blows can do it', () => {
+    const w = nave('last-word');
+    const e = dummy(w, 0, 1.4, 4);
+    w.player.stats.hit = 0.01;
+    press(w, { attack: true });
+    expect(of(run(w, 0.6), 'interred')).toHaveLength(0);
+    expect(e.health).toBeLessThan(4);
+  });
+});
+
 describe('Shadow Blade', () => {
   it('strikes a second time with about one blow in five', () => {
     const w = wearing('shadow-blade');

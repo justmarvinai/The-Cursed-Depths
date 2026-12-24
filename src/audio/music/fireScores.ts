@@ -5,7 +5,7 @@ import { beat, chords, dice, hold, type Note, note, run, SEALS, type Track, tune
 const BLAZE = chords(
   'Dp Dp Dp Dp Eb Eb Dp Dp Cm Cm Gm Gm Eb Eb A A ' + 'Dm Dm Eb Eb Cm Cm Dm Dm Bb Bb Gm Gm Eb Eb As A',
 );
-/** The melody of the four seals, sunk an octave and bent by the heat: its second tone hangs a half tone over the root. */
+/** The melody of the seals, sunk an octave and bent by the heat: its second tone hangs a half tone over the root. */
 const EMBERS = tune(
   '-:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 | -:4 |' +
     'D4:3 Eb4:1 | D4:2 C4:2 | Bb3:3 G3:1 | A3:4 | -:4 | -:4 | -:4 | -:4 |' +

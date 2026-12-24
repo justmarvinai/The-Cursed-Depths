@@ -95,7 +95,8 @@ export type UniqueId =
   | 'echo-ring'
   | 'gravebound-gauntlets'
   | 'lanternbearers-grace'
-  | 'gravediggers-pick';
+  | 'gravediggers-pick'
+  | 'last-word';
 
 /** One found piece. Plain data, so it can be saved as it is. */
 export interface Item {

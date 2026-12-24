@@ -73,6 +73,7 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   tombGuardian: { bar: 3.15, number: 2.7, width: 5.2 },
   graveSinger: { bar: 2.9, number: 2.4, width: 3.8 },
   ancientRoot: { bar: 5, number: 4, width: 7 },
+  gravedigger: { bar: 3.7, number: 2.9, width: 6 },
   unquietOne: { bar: 2.6, number: 2.2, width: 3 },
   bossEcho: { bar: 3, number: 2.3, width: 3 },
   rootNode: { bar: 1.8, number: 1.5, width: 3 },
