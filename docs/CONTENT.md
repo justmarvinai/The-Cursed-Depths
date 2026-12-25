@@ -56,12 +56,12 @@ The tables "The ten places" below tell what the heart of each level looks like. 
 
 ## Sidequests
 
-`src/content/quests` has the rules, `src/content/text/tales.ts` the words, `src/sim/quests` what happens. `deal.ts` gives every tale of a layer a level. Most of the people are souls: pale blue, a little transparent, without a shadow. Runa and the mole are alive.
+`src/content/quests` has the rules, `src/content/text/tales.ts` the words, `src/content/text/stories.ts` the stories for the quest log, `src/sim/quests` what happens. `deal.ts` gives every tale of a layer a level. Most of the people are souls: pale blue, a little transparent, without a shadow. Runa and the mole are alive.
 
 | Layer | Who                      | Kind    | What they ask for                                                                       |
 | ----: | ------------------------ | ------- | --------------------------------------------------------------------------------------- |
 |     1 | **Runa**, prospector     | mission | Her pickaxe. A strong miner carries it                                                  |
-|     1 | Button, a mole           | rescue  | Wants to sit beside a fire. Finds a few things on the way                               |
+|     1 | Button, a mole           | rescue  | Wants to sit beside a fire. Digs out a few coins on the way                             |
 |     1 | Oren, lamp boy           | race    | Somebody who is faster than the dark                                                    |
 |     1 | Grete, winder            | defend  | Somebody beside the wheel while she winds up the pay of forty men                       |
 |     1 | Tobias, carpenter        | search  | Three tin soldiers for his boy                                                          |

@@ -37,6 +37,7 @@ _Pictures from the running game. Every model, texture, sound, note of music and 
 | E           | Equipment, attributes and bag                     |
 | F           | Use: rest, open, pull, touch, trade               |
 | M           | Map                                               |
+| J           | Quest log: active and completed sidequests        |
 | Escape      | Pause and settings. All keys can be changed there |
 | F1          | Developer menu, in the game (test builds only)    |
 

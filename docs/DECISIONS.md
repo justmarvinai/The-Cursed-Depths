@@ -220,3 +220,10 @@ _Accepted, 2026-12-25._
 With twice as many groups, an automatic player needed 17 minutes for a level that took 7 before, and most of that was fighting the same people again after every rest. "No empty rooms" was meant for somebody who sees a room for the first time. So the small groups of the corners stay beaten until the hero leaves the level. Now it is 9 minutes, and nothing is missing on the first visit.
 
 The same goes for the group that shares a cave with a strong enemy. Two groups of giants fought there as one, and an automatic player with daggers fell up to 27 times in one level because each fall brought all of them back. Nobody heavy stands beside a strong enemy any more, and every single one who is beaten there stays beaten.
+
+## D44. The log tells stories, the map gives orders
+
+_Accepted, 2026-12-25._
+The friend asked for a quest log with "the explanation or lore". A list of tasks would have been enough to answer "what was I doing?", but these people have more to say than what they want. So every page has a story, and an ending that can only be read by whoever has helped. That is a reason to help that costs no balance.
+
+The line below the map stays, but only for what can be done here or further down. Before, a promise from level 2 was still there in level 8, and it looked as if something was broken.

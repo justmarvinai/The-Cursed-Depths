@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished and waits for your test. The next one starts after your approval.**
+**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its first playtest (0.11.1), and waits for your test. The next one starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -168,6 +168,12 @@ Changed on request of your friend: no random floors with locked rooms and no los
 **Please test:** do you want to help the people down there, or do you walk past? Which kind of sidequest is boring, which one unfair? Is there too much going on in one level now? Do you collect enough gems for a weapon at the forge, and is that weapon worth it?
 
 **Done when:** no room is empty, and every sidequest can be finished in every level where it can happen.
+
+### Update 0.11.1
+
+The wishes from the playtest of 0.11: a quest log on `J` with a story for everybody, thanks that come by themselves, words that disappear, a mole that moves, boots that bend with the leg, a war hammer that is held the right way, and twin hammers that come back when they are called.
+
+**Please test:** do the words disappear when they should, and is there enough time to read them? Does the quest log answer your questions? Does the hammer look right in a fight?
 
 ## Milestones 9.3 to 9.6: four more layers (0.12 to 0.15)
 
