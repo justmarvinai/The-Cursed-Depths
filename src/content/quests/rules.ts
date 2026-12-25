@@ -9,6 +9,14 @@ export const QUEST = {
   shows: 15,
   /** Seconds in which it goes home when everything is done. */
   goes: 3.2,
+  /** Words stand there for this many seconds, and longer for every letter. */
+  reads: { least: 1.6, letter: 0.055 },
+  /** From here somebody says thank you, after this many seconds. */
+  hears: 6.4,
+  breath: 0.7,
+  /** So many times further away nobody hears them any more, and after so many seconds they come. */
+  further: 1.4,
+  follows: 3,
 } as const;
 
 /** What a finished tale is worth. Gold and experience grow with the layer like everything else. */

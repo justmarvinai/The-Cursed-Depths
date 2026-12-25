@@ -10,6 +10,8 @@ export interface TaleText {
   wait: string;
   /** The line below the map. */
   task: string;
+  /** The same once the hero only has to bring it back. */
+  back?: string;
   thanks: Lines;
   /** Those who are alive stay, and still have something to say. */
   after?: string;
@@ -31,6 +33,7 @@ export const TALE_TEXT: Readonly<Record<string, TaleText>> = {
     ],
     wait: 'The big one has my pickaxe. He is somewhere on this level, and he does not walk alone.',
     task: 'Find Runa’s pickaxe',
+    back: 'Bring Runa her pickaxe',
     thanks: [
       'That is her. Twenty years, and not one crack.',
       'Keep her. I cannot swing her with this leg. Where you see gems in the rock, strike three times. Look at the dead ends, that is where the diggers gave up.',

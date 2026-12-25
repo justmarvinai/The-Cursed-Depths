@@ -1,6 +1,6 @@
 import { QUEST } from '../../content/quests/rules.ts';
-import { linesOf, taleOf } from '../../content/quests/tales.ts';
-import type { QuestRecord, QuestSpot, Tale } from '../../content/quests/types.ts';
+import { linesOf, readingTime, taleOf, wordsOf } from '../../content/quests/tales.ts';
+import type { QuestRecord, QuestSpot, Tale, TaleList } from '../../content/quests/types.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { angleDelta, angleOf, damp } from '../../shared/math.ts';
 import type { World } from '../world.ts';
@@ -34,6 +34,8 @@ export interface Progress {
   all: number;
   /** Seconds that are left, or null. */
   left: number | null;
+  /** Nothing is missing, it only has to be brought back. */
+  ready: boolean;
 }
 
 export const newRecord = (): QuestRecord => ({ phase: 'new', got: [] });
@@ -50,7 +52,12 @@ export abstract class Quest {
   home = -1;
   /** The line that was said last. */
   protected line = -1;
-  private talks = false;
+  /** What is being said, and the seconds until it has been read. */
+  private saying: TaleList | null = null;
+  private reads = 0;
+  /** Seconds since somebody could say thank you, and since the hero is too far away for it. */
+  private waits = 0;
+  private alone = 0;
 
   constructor(spot: QuestSpot, record: QuestRecord) {
     this.spot = spot;
@@ -74,10 +81,69 @@ export abstract class Quest {
     return this.record.phase === 'open';
   }
 
+  /** Words of this tale are on the screen. */
+  get talks(): boolean {
+    return this.saying !== null;
+  }
+
+  /** From how far away somebody says thank you. */
+  protected get hears(): number {
+    return QUEST.hears;
+  }
+
+  /** Does the hero have to bring something, or is everything done where it happened? */
+  protected get wants(): boolean {
+    return false;
+  }
+
   step(world: World, dt: number): void {
     const { soul } = this;
     if (soul) this.live(world, soul, dt);
     this.run(world, dt);
+    this.read(world, dt);
+    if (this.ready) this.thank(world, dt);
+  }
+
+  /** Words disappear when there was time to read them. Thanks go on without a key. */
+  private read(world: World, dt: number): void {
+    if (this.saying === null) return;
+    this.reads -= dt;
+    if (this.reads > 0) return;
+    if (this.saying === 'thanks' && this.ready) this.speak(world);
+    // Whoever still asks for something waits for the hero.
+    else if (this.line < 0) this.hush(world);
+  }
+
+  /** Nobody has to press a key to be thanked, and nobody can forget it. */
+  private thank(world: World, dt: number): void {
+    const { soul } = this;
+    const p = world.player;
+    if (!soul || p.state === 'dead') return;
+    const d = Math.hypot(p.x - soul.x, p.z - soul.z);
+    if (this.saying === 'thanks') {
+      // The hero has better things to do. The reward stays here.
+      if (d <= this.hears * QUEST.further) return;
+      this.finish(world);
+      this.hush(world);
+      return;
+    }
+    const { realm } = world;
+    // Nobody interrupts somebody else.
+    const busy = !this.talks && realm?.errands.talks;
+    if (!realm || busy || realm.threatened(world) || !this.speaks()) {
+      this.waits = 0;
+      return;
+    }
+    if (d < this.hears && (!this.wants || world.field.lineClear(p.x, p.z, soul.x, soul.z, 0.1))) {
+      this.alone = 0;
+      this.waits += dt;
+      if (this.waits > QUEST.breath) this.speak(world);
+      return;
+    }
+    this.waits = 0;
+    if (this.wants) return;
+    this.alone += dt;
+    if (this.alone > QUEST.follows) this.appear(world);
   }
 
   /** Whatever this kind of tale does all the time. */
@@ -87,7 +153,9 @@ export abstract class Quest {
     const p = world.player;
     const d = Math.hypot(p.x - soul.x, p.z - soul.z);
     if (this.home >= 0) {
-      this.home += dt;
+      if (d > this.hears * QUEST.further) this.hush(world);
+      // Nobody leaves in the middle of a sentence.
+      if (!this.talks) this.home += dt;
       soul.seen = Math.max(0, 1 - this.home / QUEST.goes);
       if (soul.seen === 0) this.soul = null;
       return;
@@ -95,13 +163,24 @@ export abstract class Quest {
     soul.seen += ((d < QUEST.shows ? 1 : 0) - soul.seen) * damp(this.tale.alive ? 20 : 2.4, dt);
     if (d < QUEST.leave * 1.4 && soul.mood !== 'walks')
       soul.facing += angleDelta(soul.facing, angleOf(p.x - soul.x, p.z - soul.z)) * damp(3, dt);
-    if (this.talks && d > QUEST.leave) this.hush(world);
+    if (this.saying && this.saying !== 'thanks' && d > QUEST.leave) this.hush(world);
   }
 
-  protected hush(world: World): void {
+  /** The words disappear. */
+  hush(world: World): void {
     if (!this.talks) return;
-    this.talks = false;
+    // Whoever walks away in the middle hears it from the beginning.
+    if (this.saying === 'ask') this.line = -1;
+    this.saying = null;
     world.emit({ type: 'talkEnd' });
+  }
+
+  protected say(world: World, list: TaleList, line: number, more: boolean): void {
+    const { x, z } = this.soul ?? this.spot;
+    const { part } = this.spot;
+    this.saying = list;
+    this.reads = readingTime(wordsOf(this.tale.id, part, list, line));
+    world.emit({ type: 'tell', tale: this.tale.id, part, list, line, more, x, z });
   }
 
   /** What the hero could do here now. */
@@ -125,22 +204,18 @@ export abstract class Quest {
       this.take(world, id);
       return;
     }
+    this.speak(world);
+  }
+
+  /** The next line of whatever somebody has to say now. */
+  private speak(world: World): void {
     const { soul } = this;
     if (!soul) return;
     const list = this.after ? 'after' : this.ready ? 'thanks' : this.record.phase === 'new' ? 'ask' : 'wait';
     const last = list === 'ask' || list === 'thanks' ? linesOf(this.tale.id, list) - 1 : 0;
     this.line = Math.min(last, this.line + 1);
-    this.talks = true;
     const { x, z } = soul;
-    world.emit({
-      type: 'tell',
-      tale: this.tale.id,
-      part: this.spot.part,
-      list,
-      line: this.line,
-      more: this.line < last,
-      ...{ x, z },
-    });
+    this.say(world, list, this.line, this.line < last);
     if (this.line < last) return;
     this.line = -1;
     if (list === 'ask') {
@@ -162,21 +237,28 @@ export abstract class Quest {
     if (this.ready) return;
     this.ready = this.record.ready = true;
     this.line = -1;
-    const p = world.player;
     if (!this.soul) this.soul = this.person(this.spot.x, this.spot.z);
     const { soul } = this;
-    if (Math.hypot(soul.x - p.x, soul.z - p.z) > 6) {
-      for (let i = 0; i < 12; i++) {
-        const a = p.facing + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.55;
-        const at = { x: p.x + Math.sin(a) * 2.3, z: p.z + Math.cos(a) * 2.3 };
-        if (world.field.distance(at.x, at.z) < 0.4) continue;
-        Object.assign(soul, at);
-        break;
-      }
-      soul.facing = angleOf(p.x - soul.x, p.z - soul.z);
-      soul.seen = 0;
-    }
+    const p = world.player;
+    if (Math.hypot(soul.x - p.x, soul.z - p.z) > this.hears) this.appear(world);
     world.emit({ type: 'quest', phase: 'ready', tale: this.tale.id, x: soul.x, z: soul.z });
+  }
+
+  /** Suddenly beside the hero. Souls do not need a way. */
+  protected appear(world: World): void {
+    const { soul } = this;
+    const p = world.player;
+    this.alone = 0;
+    if (!soul) return;
+    for (let i = 0; i < 12; i++) {
+      const a = p.facing + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.55;
+      const at = { x: p.x + Math.sin(a) * 2.3, z: p.z + Math.cos(a) * 2.3 };
+      if (world.field.distance(at.x, at.z) < 0.4) continue;
+      Object.assign(soul, at);
+      break;
+    }
+    soul.facing = angleOf(p.x - soul.x, p.z - soul.z);
+    soul.seen = 0;
   }
 
   protected finish(world: World): void {
@@ -193,6 +275,8 @@ export abstract class Quest {
   /** The hero is suddenly somewhere else. Whatever was going on is over. */
   leave(world: World): void {
     this.hush(world);
+    this.line = -1;
+    this.waits = this.alone = 0;
   }
 
   /** A swing of the hero. Returns whether it met something that belongs to this tale. */
@@ -210,11 +294,12 @@ export abstract class Quest {
 
   /** Nothing if there is nothing to tell. */
   progress(): Progress | null {
-    if (!this.open) return null;
-    return { tale: this.tale.id, ...this.count() };
+    // Whoever comes to say thank you does it at once. Nothing is left to do.
+    if (!this.open || (this.ready && !this.wants)) return null;
+    return { tale: this.tale.id, ready: this.ready, ...this.count() };
   }
 
-  protected count(): Omit<Progress, 'tale'> {
+  protected count(): Omit<Progress, 'tale' | 'ready'> {
     return { done: 0, all: 0, left: null };
   }
 }

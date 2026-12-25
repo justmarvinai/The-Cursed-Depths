@@ -20,6 +20,13 @@ export class LeadQuest extends Quest {
   private walked = 0;
   private wasClear = true;
 
+  /** They have reached the fire, and nothing brings them away from it. */
+  protected override get hears(): number {
+    return LEAD.waits;
+  }
+
+  protected override appear(): void {}
+
   /** Whoever has already arrived sits at the fire. */
   protected override person(x: number, z: number): Soul {
     const [fx, fz] = this.spot.points[0];
@@ -236,7 +243,7 @@ export class HoldQuest extends Quest {
     if (this.running) this.fail(world);
   }
 
-  protected override count(): Omit<Progress, 'tale'> {
+  protected override count(): Omit<Progress, 'tale' | 'ready'> {
     return { done: Math.round(this.meter * 100), all: 100, left: null };
   }
 }

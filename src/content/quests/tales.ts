@@ -1,5 +1,6 @@
 import { TALE_TEXT } from '../text/tales.ts';
-import type { Tale } from './types.ts';
+import { QUEST } from './rules.ts';
+import type { Tale, TaleList } from './types.ts';
 
 /** Every tale of the game. Nobody meets the same person twice in one game, except for the thief. */
 export const TALES: readonly Tale[] = [
@@ -56,3 +57,13 @@ export const taleOf = (id: string): Tale => {
 
 /** How many lines somebody has. The rules need the number, the words belong to the interface. */
 export const linesOf = (id: string, list: 'ask' | 'thanks'): number => TALE_TEXT[id][list].length;
+
+/** The words of one line. Part 1 of a letter is said by whoever waits for it. */
+export function wordsOf(id: string, part: number, list: TaleList, line: number): string {
+  const text = TALE_TEXT[id];
+  if (list === 'wait') return ((part === 1 && text.other) || text).wait;
+  return list === 'after' ? (text.after ?? text.wait) : text[list][line];
+}
+
+/** Seconds that somebody needs to read this without haste. */
+export const readingTime = (words: string): number => QUEST.reads.least + words.length * QUEST.reads.letter;
