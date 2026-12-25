@@ -22,7 +22,7 @@ import { type Sculpt, Sculptor } from '../lib/sculpt.ts';
 /** Those who stayed above: the miner who turned back, a mother, and a child. */
 const { abs, atan2, hypot, max, sin, PI } = Math;
 
-const wool = (color: string, edge: string): Material =>
+export const wool = (color: string, edge: string): Material =>
   vary(M.darkCloth, { color: hex(color), edge: hex(edge), wear: 0.35, crease: 0.85, vary: 0.45 });
 const COAT = wool('#4b3a2b', '#8a7258');
 const TROUSERS = wool('#34343a', '#62626c');
@@ -50,17 +50,17 @@ const BROWN = material('#4a2f1c', {
   crease: 0.9,
   vary: 0.3,
 });
-const strands = (x: number, y: number, z: number): number => fbm(x * 42, y * 9, z * 42, 2) * 0.012;
+export const strands = (x: number, y: number, z: number): number => fbm(x * 42, y * 9, z * 42, 2) * 0.012;
 
 /** Folds that hang down from the waist. */
-const folds =
+export const folds =
   (count: number, k: number, from: number) =>
   (x: number, y: number, z: number): number =>
     sin(atan2(x, z) * count + y * 3 + noise3(x * 4, y * 3, z * 4) * 3) * k * smoothstep(from, from * 0.4, y) +
     fbm(x * 9, y * 9, z * 9, 2) * 0.006;
 
 /** A skirt from the waist to the ankles that follows both legs. */
-function skirt(
+export function skirt(
   s: Sculptor,
   m: Material,
   p: HumanProportions,
@@ -103,7 +103,7 @@ function skirt(
 }
 
 /** Upper body and sleeves of one cloth, with hands. `k` 1 is a grown body. */
-function bodice(
+export function bodice(
   s: Sculptor,
   m: Material,
   skin: Material,
@@ -136,7 +136,7 @@ function bodice(
 }
 
 /** Skull, nose, brows, ears and two dark eyes. `at` is the middle of the head. */
-function face(
+export function face(
   s: Sculptor,
   skin: Material,
   at: readonly [number, number, number],

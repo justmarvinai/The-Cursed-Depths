@@ -1,6 +1,7 @@
 import { PLAYER } from '../../content/balance.ts';
 import { BLOW } from '../../content/breakables.ts';
 import { CHAMPION, type ChampionId } from '../../content/champions.ts';
+import { FORGE } from '../../content/forge.ts';
 import { POTION } from '../../content/hazards.ts';
 import { TRADER } from '../../content/items/loot.ts';
 import type { BaseId } from '../../content/items/types.ts';
@@ -9,6 +10,7 @@ import type {
   ChestSpot,
   CrackSpot,
   DoorSpot,
+  ForgeSpot,
   GameMap,
   GateSpot,
   KeepsakeSpot,
@@ -83,6 +85,7 @@ export type Use =
   | 'back'
   | 'talk'
   | 'ore'
+  | 'forge'
   | QuestUse;
 export interface Target {
   use: Use;
@@ -181,6 +184,8 @@ export class Realm {
   readonly bosses: BossFight[];
   /** Rooms that nobody has marked. */
   readonly hollows: Hollow[];
+  /** Bosses that had fallen before the hero came here. */
+  readonly fallen: ReadonlySet<string>;
   /** Sidequests of this level, and gems in the rock. */
   readonly errands: Errands;
   readonly veins: Veins;
@@ -254,7 +259,12 @@ export class Realm {
     for (const g of this.gates) field.setClosed(g.spot.id, !g.done);
     for (const c of this.cracks) field.setClosed(c.spot.id, !c.done);
     if (this.door) field.setClosed(this.door.spot.id, !this.door.done);
-    this.hollows = data.hollows.map((h) => new Hollow(h, run.hollows.includes(h.id)));
+    // The smithy of a boss who fell long ago stands open, also in a game that is older than the smithies.
+    const open = data.bosses.some((b) => run.bosses[b.id]?.won);
+    this.hollows = data.hollows.map(
+      (h) => new Hollow(h, run.hollows.includes(h.id) || (open && h.kind === 'forge')),
+    );
+    this.fallen = new Set(Object.entries(run.bosses).flatMap(([id, b]) => (b.won ? [id] : [])));
     for (const h of this.hollows) field.setBuried(h.spot.id, !h.found);
     this.sleepers = data.sleepers.map(
       (s) => new Sleeper(s, this.placeAt(s.x, s.z).depth, this.level, run.risen.includes(s.id)),
@@ -488,6 +498,9 @@ export class Realm {
     for (const a of this.ambushes) a.step(world, dt);
     for (const b of this.bosses) b.step(world, dt);
     for (const h of this.hollows) h.step(world, dt);
+    if (this.bosses.some((b) => b.phase === 'won' && b.seal.t > FORGE.reveals))
+      for (const h of this.hollows) if (h.sealed) h.reveal(world);
+    this.hammer(world, dt);
     this.errands.step(world, dt);
     this.veins.step(dt);
     this.brittle.step(world, dt);
@@ -559,6 +572,8 @@ export class Realm {
     if (back) offer('back', back.id, back.x, back.z, DOOR.reach);
     this.errands.offer(offer);
     this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
+    const anvil = this.forge;
+    if (anvil) offer('forge', anvil.id, anvil.x, anvil.z, FORGE.reach);
     return best;
   }
 
@@ -603,6 +618,9 @@ export class Realm {
         break;
       case 'ore':
         this.veins.use(world, id);
+        break;
+      case 'forge':
+        this.atForge(world, x, z);
         break;
       default:
         break;
@@ -705,6 +723,35 @@ export class Realm {
     world.player.facing = angleOf(x - world.player.x, z - world.player.z);
     this.rest(world);
     world.emit({ type: 'rest', camp: id, x, z });
+  }
+
+  /** The anvil, once the wall in front of it has fallen. */
+  get forge(): ForgeSpot | null {
+    const anvil = this.data.forges[0];
+    const room = anvil && this.hollows.find((h) => h.spot.id === anvil.hollow);
+    return anvil && room?.phase === 'open' ? anvil : null;
+  }
+
+  /** Whoever comes near hears that somebody is at work. */
+  private hammer(world: World, dt: number): void {
+    const anvil = this.forge;
+    const { player: p } = world;
+    if (!anvil || !p.pick || Math.hypot(anvil.x - p.x, anvil.z - p.z) > FORGE.heard) return;
+    this.blow += dt;
+    if (this.blow < FORGE.beat) return;
+    this.blow = 0;
+    world.emit({ type: 'anvil', x: anvil.x, z: anvil.z });
+  }
+  private blow = 0;
+
+  private atForge(world: World, x: number, z: number): void {
+    if (this.threatened(world)) {
+      world.emit({ type: 'locked', x, z });
+      return;
+    }
+    const p = world.player;
+    p.facing = p.pfacing = angleOf(x - p.x, z - p.z);
+    world.emit({ type: 'forge', x, z });
   }
 
   private atTrader(world: World, x: number, z: number): void {

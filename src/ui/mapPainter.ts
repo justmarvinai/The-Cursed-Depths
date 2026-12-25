@@ -13,6 +13,7 @@ export type MapMark =
   | 'camp'
   | 'coldCamp'
   | 'trader'
+  | 'forge'
   | 'chest'
   | 'gate'
   | 'crack'
@@ -53,6 +54,7 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   coldCamp: 'M0-10C5-5 7-1 6 3 5 8 2 10 0 10S-5 8-6 3C-6 0-4-2-3-4-2-2-1-1 0 0 1-3 1-7 0-10Z',
   trader:
     'M-10-3L-7-9H7L10-3H7V5H-7V-3ZM-6 6A2.6 2.6 0 1 1-6 11.2 2.6 2.6 0 1 1-6 6ZM6 6A2.6 2.6 0 1 1 6 11.2 2.6 2.6 0 1 1 6 6Z',
+  forge: 'M-11-6H-4V-8H9V-3C6-3 4-1 4 2H7V5H-6V2H-3C-3-1-5-3-7-3ZM-7 7H8V10H-7Z',
   chest: 'M-9-1V8H9V-1ZM-9-3C-9-7-7-8-5-8H5C7-8 9-7 9-3ZM-2-2H2V3H-2Z',
   gate: 'M-9-9H9V-6H7V9H4V-6H1.5V9H-1.5V-6H-4V9H-7V-6H-9Z',
   crack: 'M-9 7L-5-4 0 1 3-9 9 7 4 3 0 8-4 3Z',
@@ -73,6 +75,7 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   camp: ['#c9441a', '#ffa54e'],
   coldCamp: ['#5b4632', '#8f8375'],
   trader: ['#1f6b57', '#7fe0bd'],
+  forge: ['#8a3512', '#ffb27a'],
   chest: ['#8a5a14', '#e8b45c'],
   gate: ['#3a2a1e', '#b9aea2'],
   crack: ['#4d3a29', '#a89a86'],
@@ -342,6 +345,8 @@ export class MapPainter {
     for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
+    const { forge } = realm;
+    if (forge) put('forge', forge.x, forge.z);
     if (this.data.exit) put('exit', this.data.exit[0], this.data.exit[1]);
     for (const c of realm.camps) put(c.done ? 'camp' : 'coldCamp', c.spot.x, c.spot.z);
     return out;

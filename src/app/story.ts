@@ -51,7 +51,17 @@ function errand(e: Extract<SimEvent, { type: 'quest' }>): Consequence {
 
 /** What the game has to do after an event, beyond showing a message. */
 export type Consequence =
-  'camp' | 'trader' | 'found' | 'descend' | 'ascend' | 'save' | 'victory' | 'triumph' | 'peace' | null;
+  | 'camp'
+  | 'trader'
+  | 'forge'
+  | 'found'
+  | 'descend'
+  | 'ascend'
+  | 'save'
+  | 'victory'
+  | 'triumph'
+  | 'peace'
+  | null;
 
 /** Turns what happens in the open world into words for the player. */
 export function tell(e: SimEvent, world: World): Consequence {
@@ -68,6 +78,15 @@ export function tell(e: SimEvent, world: World): Consequence {
       return 'camp';
     case 'trader':
       return 'trader';
+    case 'forge':
+      return 'forge';
+    case 'forged':
+      return 'save';
+    case 'hollow':
+      // Nobody has found this room. It has been opened for them.
+      if (e.phase !== 'opens' || !realm.forge) return null;
+      announce(TEXT.forge.title, 'cleared', TEXT.forge.revealed);
+      return 'save';
     case 'lootTaken':
     case 'levelUp':
     case 'bought':

@@ -92,6 +92,21 @@ function WornPlace({
   );
 }
 
+/** Nothing but gems goes in here, so they never take a place away from anything else. */
+function Pouch({ game }: { game: Game }) {
+  const { shards } = game.world.player;
+  const { pouch } = TEXT.item;
+  return (
+    <section className={css.pouch} aria-label={pouch.name}>
+      <Art name={shards > 0 ? 'pouch' : 'pouchEmpty'} />
+      <p>
+        <b>{TEXT.shards(shards)}</b>
+        <small>{pouch.hint}</small>
+      </p>
+    </section>
+  );
+}
+
 /** One line of the character sheet. While the mouse is on a piece, it shows what would change. */
 function Value({
   name,
@@ -339,6 +354,7 @@ export function HeroScreen({ game }: { game: Game }) {
             ))}
           </div>
           <Niche game={game} />
+          <Pouch game={game} />
           <div>
             {RIGHT.map(([slot, ghost]) => (
               <WornPlace key={slot} game={game} slot={slot} ghost={ghost} watch={watch} />

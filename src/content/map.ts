@@ -110,7 +110,7 @@ export interface CrackSpot extends Marked {
   turn: number;
 }
 
-export type HollowKind = 'hoard' | 'lair';
+export type HollowKind = 'hoard' | 'lair' | 'forge';
 
 /** A room behind whole rock. The point is the middle of its false wall. */
 export interface HollowSpot extends Marked {
@@ -118,6 +118,14 @@ export interface HollowSpot extends Marked {
   /** From the wall out into the cave, in degrees. */
   turn: number;
   room: { x: number; z: number; r: number };
+}
+
+/** An anvil behind the hall of a boss. */
+export interface ForgeSpot extends Marked {
+  /** The hidden room in which it stands. */
+  hollow: string;
+  /** Where somebody works, if somebody has come. */
+  smith: Spot;
 }
 
 /** A grave, a statue or a block of ice with somebody in it. */
@@ -177,6 +185,7 @@ export interface Realm {
   /** Sidequests, and gems in the rock. */
   quests: readonly QuestSpot[];
   ores: readonly OreSpot[];
+  forges: readonly ForgeSpot[];
   sleepers: readonly SleeperSpot[];
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];

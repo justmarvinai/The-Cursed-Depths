@@ -1,7 +1,11 @@
 import { isBoss } from '../content/bosses.ts';
 import { ENEMIES, type EnemyKind, isWild } from '../content/enemies.ts';
+import { FORGE } from '../content/forge.ts';
 import type { Rarity } from '../content/items/types.ts';
 import type { VillagerId } from '../content/map.ts';
+import { MELODY } from '../content/quests/rules.ts';
+import { taleOf } from '../content/quests/tales.ts';
+import type { SoulBody } from '../content/quests/types.ts';
 import type { EchoJob } from '../content/unquietOne.ts';
 import { clamp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
@@ -449,6 +453,76 @@ const ECHOES: Readonly<Record<EchoJob, readonly [SoundName, number]>> = {
 
 /** How deep somebody's breath sounds before they speak. */
 const MOUTH: Readonly<Record<VillagerId, number>> = { odo: 0.72, karin: 1, lene: 1.45 };
+
+/** The same for those who have something to ask. */
+const BREATH: Readonly<Record<SoulBody, number>> = {
+  ...{ miner: 0.86, elder: 0.7, boy: 1.3, child: 1.5, woman: 1.12, granny: 0.96 },
+  ...{ thief: 1.2, runa: 0.95, mole: 1 },
+};
+/** What the four voices of a melody sound like. */
+const SONG: Readonly<Record<string, SoundName>> = {
+  songIce: 'voiceIce',
+  songAnvil: 'voiceAnvil',
+  songFlower: 'voiceFlower',
+};
+type EventNamed<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
+
+/** Somebody asks, waits or says thank you. */
+function tale(
+  out: Player,
+  e: EventNamed<'tell' | 'quest' | 'thing' | 'thief' | 'note' | 'soulLamp' | 'ore'>,
+): void {
+  const { x } = e;
+  switch (e.type) {
+    case 'tell': {
+      const { body } = taleOf(e.tale);
+      if (body === 'mole') out.play('moleSniffs', { x });
+      else if (body === 'runa') out.play('menuTalk', { x, pitch: BREATH.runa });
+      else if (body === 'thief') out.play('thiefLaughs', { x, gain: 0.7, pitch: 0.85 });
+      else out.play('soulSpeaks', { x, pitch: BREATH[body] });
+      break;
+    }
+    case 'quest':
+      if (e.phase === 'begins') out.play('errandBegins', { x });
+      else if (e.phase === 'ready') out.play('errandReady', { x });
+      else if (e.phase === 'hunted') {
+        out.play('soulHunted', { x });
+        out.push(0.35, 0.8);
+      } else {
+        out.play('errandDone', { x });
+        out.push(0.6, 2.4);
+      }
+      break;
+    case 'thing':
+      out.play(e.phase === 'hums' ? 'thingHums' : e.phase === 'taken' ? 'thingTaken' : 'pickFalls', { x });
+      break;
+    case 'soulLamp':
+      // Each one sounds a little higher than the last.
+      if (e.phase === 'lit') out.play('wickLit', { x, pitch: 2 ** ((e.n - 1) / 6) });
+      else out.play('wickOut', { x });
+      break;
+    case 'note':
+      out.play(SONG[e.thing] ?? 'voiceIce', { x, pitch: 2 ** (MELODY.notes[e.voice] / 12) });
+      break;
+    case 'thief':
+      if (e.phase === 'comes') {
+        out.play('thiefComes', { x });
+        out.push(0.4, 1.4);
+      } else if (e.phase === 'laughs') out.play('thiefLaughs', { x });
+      else if (e.phase === 'hit') out.play('thiefHurt', { x });
+      else if (e.phase === 'caught') {
+        out.play('thiefHurt', { x, pitch: 0.8 });
+        out.play('wagerWon', { x, delay: 0.25 });
+      }
+      break;
+    case 'ore':
+      if (e.phase === 'hit') out.play('pickHits', { x });
+      else if (e.phase === 'breaks') out.play('pickBreaks', { x });
+      else if (e.phase === 'clinks') out.play('bladeSlips', { x });
+      else out.play('thingHums', { x, pitch: 0.75 });
+      break;
+  }
+}
 
 /** The seals: a chord in D major that opens from below. */
 const SEAL_TONES = [0.749, 1, 1.26, 1.498, 2] as const;
@@ -1193,7 +1267,8 @@ export function react(out: Player, e: SimEvent, world: World): void {
         out.play('wallHollow', { x: e.x, pitch: 0.8 });
         out.play('crackOpen', { x: e.x, delay: 0.12 });
         out.push(0.6, 0.6);
-      } else out.play('secretOpens', { x: e.x, delay: 0.2 });
+      } else if (world.realm?.forge) out.play('forgeOpens', { x: e.x, delay: 0.2 });
+      else out.play('secretOpens', { x: e.x, delay: 0.2 });
       break;
     case 'toppled':
       out.play('pillarFalls', { x: e.x });
@@ -1245,6 +1320,54 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'talk':
       out.play('menuTalk', { pitch: MOUTH[e.who] });
+      break;
+    case 'tell':
+    case 'quest':
+    case 'thing':
+    case 'soulLamp':
+    case 'note':
+    case 'thief':
+    case 'ore':
+      tale(out, e);
+      break;
+    case 'anvil':
+      out.play('anvilRings', { x: e.x, gain: 0.55 });
+      break;
+    case 'forge':
+      if (world.player.pick) out.play('menuTalk', { pitch: BREATH.runa });
+      break;
+    case 'forged':
+      // Three blows in the window, then the water.
+      for (const i of [0, 1, 2])
+        out.play('anvilRings', { menu: true, delay: 0.05 + i * 0.55, pitch: 1 + i * 0.06 });
+      out.play('forgeQuench', { menu: true, delay: FORGE.works, pitch: e.rarity === 'epic' ? 1.12 : 1 });
+      out.push(0.4, 3);
+      break;
+    case 'soulFeels':
+      if (e.afraid) out.play('soulGasps', { x: e.x, pitch: BREATH[taleOf(e.tale).body] });
+      break;
+    case 'soulDigs':
+      out.play('moleDigs', { x: e.x });
+      break;
+    case 'hold':
+      if (e.phase === 'starts') out.play('holdStarts', { x: e.x });
+      else if (e.phase === 'wave') out.play('holdWave', { x: e.x });
+      else if (e.phase === 'lost') out.play('errandLost', { x: e.x });
+      break;
+    case 'wager':
+      out.play(e.phase === 'starts' ? 'wagerStarts' : e.phase === 'won' ? 'wagerWon' : 'errandLost', {
+        x: e.x,
+      });
+      break;
+    case 'melody':
+      out.play(e.right ? 'melodyRight' : 'melodyWrong', { x: e.x, delay: 0.3 });
+      break;
+    case 'stolen':
+      out.play('thiefSteals', { x: e.x });
+      out.push(0.6, 1);
+      break;
+    case 'shards':
+      out.play('shardsWon', { x: e.x, delay: 0.1 });
       break;
     case 'enterMine':
       out.play('mineWakes');

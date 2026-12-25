@@ -423,6 +423,7 @@ export class Player {
     }
     if (this.t < ORE.swing) return;
     this.t -= ORE.swing;
+    this.pt -= ORE.swing;
     this.dug = false;
     if (this.vein === '') this.enter('free');
   }

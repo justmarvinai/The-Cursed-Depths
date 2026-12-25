@@ -10,6 +10,8 @@ export const DRAWINGS = {
   mapRing: hud.mapRing,
   coin: hud.coin,
   shards: hud.shards,
+  pouch: () => hud.pouch(true),
+  pouchEmpty: () => hud.pouch(false),
   flask: () => flask(true),
   flaskEmpty: () => flask(false),
   twigEnd: hud.twigEnd,

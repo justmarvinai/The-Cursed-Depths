@@ -5,6 +5,7 @@ import { TEXT } from '../content/text/en.ts';
 import { CampPanel } from './CampPanel.tsx';
 import { Death } from './Death.tsx';
 import { Ending } from './Ending.tsx';
+import { ForgePanel } from './ForgePanel.tsx';
 import { HeroScreen } from './HeroScreen.tsx';
 import { Hud } from './Hud.tsx';
 import { MapScreen } from './MapScreen.tsx';
@@ -135,6 +136,7 @@ export function App({ game }: { game: Game }) {
       {screen === 'paused' && !settingsOpen && <Pause game={game} />}
       {screen === 'camp' && <CampPanel game={game} />}
       {screen === 'trader' && <TraderPanel game={game} />}
+      {screen === 'forge' && <ForgePanel game={game} />}
       {screen === 'hero' && <HeroScreen game={game} />}
       {screen === 'map' && <MapScreen game={game} />}
       {screen === 'found' && <Found game={game} />}

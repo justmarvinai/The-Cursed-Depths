@@ -38,7 +38,9 @@ import { groundHeight } from './scene/ground.ts';
 import { HeatView } from './scene/heatView.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
 import { LootView } from './scene/lootView.ts';
+import { QuestView } from './scene/questView.ts';
 import { RealmView } from './scene/realmView.ts';
+import { SmithView } from './scene/smithView.ts';
 import { TombView } from './scene/tombView.ts';
 import { Toppling } from './scene/toppling.ts';
 import { TraderView } from './scene/traderView.ts';
@@ -84,6 +86,8 @@ export class GameView {
   realm!: RealmView;
   loot!: LootView;
   trader!: TraderView;
+  quests!: QuestView;
+  smith!: SmithView;
   boss!: BossView;
   village!: VillageView;
   toppling!: Toppling;
@@ -140,6 +144,9 @@ export class GameView {
     this.realm = new RealmView(library, stage.look.sculpt, stage.lights);
     this.loot = new LootView(library, detail);
     this.trader = new TraderView(library, detail, stage.lights);
+    this.quests = new QuestView(library, stage.look.sculpt, detail, stage.lights);
+    this.smith = new SmithView(library, stage.look.sculpt, detail);
+    this.smith.onStrike = (x, y, z) => this.effects.anvil(x, y, z);
     this.boss = new BossView(library, stage.look.sculpt, detail);
     this.village = new VillageView(library, detail, stage.look.sculpt);
     this.toppling = new Toppling(library, stage.look.sculpt);
@@ -150,6 +157,8 @@ export class GameView {
       this.realm.group,
       this.loot.group,
       this.trader.group,
+      this.quests.group,
+      this.smith.group,
       this.boss.group,
       this.village.group,
       this.toppling.group,
@@ -293,6 +302,8 @@ export class GameView {
     if (this.camera.focus) this.jump(0, 0);
   }
 
+  private readonly carrier = (id: number): unknown => this.active.get(id)?.actor ?? null;
+
   private release(id: number, a: { actor: EnemyActor; kind: EnemyKind }): void {
     a.actor.group.visible = false;
     this.free.get(a.kind)?.push(a.actor);
@@ -319,6 +330,8 @@ export class GameView {
     }
     if (event.type === 'trader') this.trader.greet();
     else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
+    this.quests.handle(event);
+    this.smith.handle(event);
     this.effects.handle(event, world);
   }
 
@@ -478,6 +491,15 @@ export class GameView {
     this.heat.update(world, dt);
     this.realm.update(world, dt);
     this.trader.update(world, dt);
+    this.quests.update(world, this.carrier, dt);
+    this.smith.update(world, dt);
+    const soul = this.quests.lamp;
+    // A soul only shines where no enemy needs the light.
+    if (soul.w > 0 && cursed.intensity === 0) {
+      cursed.color.copy(this.quests.lampColor);
+      cursed.position.set(soul.x, soul.y + 0.4, soul.z + 0.5);
+      cursed.intensity = 10 * soul.w;
+    }
     this.village.update(world, dt, this.camera.focus);
     this.effects.beams.begin(dt);
     this.loot.update(world, this.effects.beams, this.stage.time.value);

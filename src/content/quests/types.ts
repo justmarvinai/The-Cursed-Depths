@@ -6,7 +6,7 @@ export type QuestKind =
   'pickaxe' | 'thief' | 'lead' | 'hold' | 'search' | 'lamps' | 'melody' | 'wager' | 'letter' | 'parts';
 
 /** Whose body it is. */
-export type SoulBody = 'miner' | 'woman' | 'child' | 'elder' | 'thief' | 'runa' | 'mole';
+export type SoulBody = 'miner' | 'woman' | 'granny' | 'child' | 'boy' | 'elder' | 'thief' | 'runa' | 'mole';
 
 /** One small story: who asks, and for what. Its words are in `text/tales.ts`. */
 export interface Tale {

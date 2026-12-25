@@ -6,7 +6,7 @@ import { angleDelta, angleOf, damp } from '../../shared/math.ts';
 import type { World } from '../world.ts';
 import { reward } from './rewards.ts';
 
-export type SoulMood = 'stands' | 'walks' | 'cowers' | 'sits' | 'stunned';
+export type SoulMood = 'stands' | 'walks' | 'cowers' | 'sits' | 'stunned' | 'works';
 
 /** Somebody who has something to ask. Souls are not solid, and nobody can hurt them. */
 export interface Soul {

@@ -264,6 +264,7 @@ export function planPlace(plan: LayerPlan, level: number): LevelPlan {
         hollows: [],
         quests: [],
         ores: [],
+        forges: [],
         levers: new Map(),
       },
       ...{ traps: {}, props: [...shells], lights: [] },

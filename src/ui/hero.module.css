@@ -162,6 +162,34 @@
   cursor: grabbing;
 }
 
+/* The gem pouch lies at the feet of the hero */
+.pouch {
+  position: absolute;
+  inset: auto 9.4rem 1rem;
+  display: grid;
+  grid-template-columns: 5.4rem 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+  background: rgba(12, 8, 7, 0.72);
+  box-shadow: 0 0 0 1px #4a4039;
+}
+.pouch > :first-child {
+  width: 5.4rem;
+  height: 5.4rem;
+}
+.pouch p {
+  margin: 0;
+  line-height: 1.2;
+}
+.pouch b {
+  display: block;
+  color: #ffb6d6;
+}
+.pouch small {
+  color: var(--bone-dim);
+}
+
 /* ---- Bag */
 .bag {
   display: flex;

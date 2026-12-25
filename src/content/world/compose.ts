@@ -9,6 +9,7 @@ import type {
   Carve,
   ChestSpot,
   DoorSpot,
+  ForgeSpot,
   GameMap,
   HollowSpot,
   OreSpot,
@@ -81,6 +82,7 @@ export interface Extras {
   hollows: HollowSpot[];
   quests: QuestSpot[];
   ores: OreSpot[];
+  forges: ForgeSpot[];
   /** Where the levers of the locked chambers are, by the name of their gate. */
   levers: ReadonlyMap<string, readonly [number, number, number]>;
   traps: Partial<RoomTraps>;
@@ -242,6 +244,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     hollows: [],
     quests: [],
     ores: [],
+    forges: [],
     gates: plans.flatMap((p) =>
       move(p.gates, p.x, p.z).map((g) =>
         g.lever ? { ...g, lever: [g.lever[0] + p.x, g.lever[1] + p.z, g.lever[2]] as const } : g,
@@ -424,6 +427,7 @@ export function buildLevel(
     hollows: more.hollows,
     quests: more.quests,
     ores: more.ores,
+    forges: more.forges,
     gates: empty.gates.map((g) => ({ ...g, lever: more.levers.get(g.id) ?? g.lever })),
   };
   const traps = joined(map.traps ?? {}, more.traps);

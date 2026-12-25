@@ -207,7 +207,11 @@ export class PickaxeQuest extends Quest {
   }
 
   protected override run(world: World): void {
-    if (this.record.phase === 'done') return;
+    if (this.record.phase === 'done') {
+      // Once a boss has fallen, she has work to do at a forge.
+      if (world.realm?.fallen.size) this.soul = null;
+      return;
+    }
     if (this.borrowed) {
       this.ready = true;
       return;

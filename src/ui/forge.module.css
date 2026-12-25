@@ -1,0 +1,160 @@
+/* The anvil behind the hall of a boss */
+.forge {
+  width: 58rem;
+  padding: 2rem 2.6rem 1.4rem;
+}
+.forge h2 {
+  margin-bottom: 0.3rem;
+  font-size: 3.6rem;
+}
+.words {
+  font-style: italic;
+  font-size: 1.15em;
+  line-height: 1.25;
+}
+.forge h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0.9rem 0 0.4rem;
+  font: 700 1.35rem / 1.2 var(--caps);
+  color: var(--gold);
+}
+.gems {
+  color: #ffb6d6;
+}
+.bench {
+  display: grid;
+  grid-template-columns: 27rem 1fr;
+  gap: 1.6rem;
+}
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.2rem;
+  margin: 0 -0.3rem;
+}
+.kind {
+  position: relative;
+  transition: translate 0.12s;
+}
+.kind > button {
+  width: 100%;
+}
+.kind[data-chosen="false"] > button {
+  opacity: 0.62;
+}
+.kind[data-chosen="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  box-shadow: 0 0 1.4rem 0.2rem rgba(255, 158, 74, 0.5);
+}
+.qualities {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+.quality {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 1rem;
+  border-image: var(--art-buttonCold) 16 fill / 0.9rem;
+}
+.quality b {
+  font: 700 1.3rem / 1.1 var(--caps);
+  color: var(--rarity);
+}
+.quality small {
+  color: var(--bone-dim);
+}
+.quality:is(:hover, :focus-visible):not(:disabled),
+.quality[aria-pressed="true"] {
+  border-image-source: var(--art-buttonWarm);
+}
+.quality:disabled {
+  cursor: default;
+}
+.quality [data-poor="true"] {
+  color: #c4735f;
+}
+/* What lies on the anvil: first the plan, then the steel */
+.anvil {
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 23rem;
+  padding: 0.6rem;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 130, 50, 0.16), transparent 62%), rgba(12, 8, 7, 0.6);
+  box-shadow: 0 0 0 1px #4a4039;
+}
+.piece {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  text-align: center;
+}
+.piece img {
+  width: 11rem;
+  height: 11rem;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1rem rgba(255, 140, 60, 0.35));
+}
+.piece b {
+  font: 700 1.6rem / 1.1 var(--caps);
+  color: #fff2da;
+}
+.piece p {
+  max-width: 21rem;
+  margin: 0;
+  line-height: 1.3;
+}
+.piece small {
+  color: var(--bone-dim);
+}
+.piece[data-hot="true"] img {
+  animation: heat 1.9s ease-in both;
+}
+.fresh > article {
+  width: 100%;
+  animation: cool 0.7s ease-out both;
+}
+/* Three blows, and every one makes it brighter */
+@keyframes heat {
+  0% {
+    filter: brightness(0.5) sepia(1) saturate(4) hue-rotate(-18deg);
+  }
+  3%,
+  31%,
+  60% {
+    scale: 1.12 0.92;
+    filter: brightness(2.2) sepia(1) saturate(5) hue-rotate(-14deg) drop-shadow(0 0 2.4rem #ff7a20);
+  }
+  14%,
+  43%,
+  72% {
+    scale: 1;
+    filter: brightness(1.1) sepia(1) saturate(5) hue-rotate(-20deg) drop-shadow(0 0 1.2rem #ff7a20);
+  }
+  100% {
+    scale: 1.05;
+    filter: brightness(2.6) sepia(0.6) saturate(3) drop-shadow(0 0 3rem #ffd08a);
+  }
+}
+@keyframes cool {
+  from {
+    filter: brightness(3) drop-shadow(0 0 2rem var(--rarity));
+  }
+}
+.deeds {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}

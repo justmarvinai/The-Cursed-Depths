@@ -475,6 +475,7 @@ export const ITEM_TEXT = {
   sort: 'Sort',
   breakCommon: 'Break down common pieces',
   breakConfirm: (count: number, gold: number): string => `Break down ${count} for ${gold} gold?`,
+  pouch: { name: 'Gem pouch', hint: 'A forge makes weapons out of gems.' },
   nothingCommon: 'No common pieces',
   bagFull: 'Your bag is full',
   better: 'Better than what you wear',

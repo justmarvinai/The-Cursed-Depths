@@ -79,6 +79,9 @@ export type PropKind =
   | 'lavaEmber'
   | 'lavaAsh'
   | 'lavaBrazier'
+  | 'forgeHearth'
+  | 'forgeAnvil'
+  | 'forgeRack'
   | 'lavaOven'
   | 'lavaIngots'
   | 'lavaMould'
@@ -281,6 +284,9 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   lavaRockB: { r: 0.48 },
   lavaEmber: { r: 0.55 },
   lavaBrazier: { r: 0.4 },
+  forgeHearth: { w: 1.2, d: 0.76 },
+  forgeAnvil: { r: 0.46 },
+  forgeRack: { w: 0.8, d: 0.26 },
   lavaOven: { w: 1.1, d: 0.72 },
   lavaIngots: { w: 0.55, d: 0.36 },
   lavaMould: { w: 0.82, d: 0.5 },

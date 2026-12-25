@@ -6,13 +6,18 @@ import type { Extras } from '../world/compose.ts';
 import { DEG, type Ring } from '../world/furnish.ts';
 import type { Task } from './settle.ts';
 import { Site } from './site.ts';
+import { smithy } from './smithy.ts';
 
 const KINDS: readonly HollowKind[] = ['hoard', 'hoard', 'lair'];
 
 /** Hides a room behind the rock of some levels. Whatever is in it has its place before anybody finds it. */
 export function hide(task: Task, can: (x: number, z: number) => boolean, taken: Ring[], out: Extras): void {
   const { cells, field, map, prefix, realm, rng } = task;
-  if (realm.bosses.length > 0 || !rng.chance(HOLLOW.chance)) return;
+  if (realm.bosses.length > 0) {
+    smithy(task, can, taken, out);
+    return;
+  }
+  if (!rng.chance(HOLLOW.chance)) return;
   for (let tries = 0; tries < 60; tries++) {
     const site = new Site(rng, field, rng.pick(cells), can, taken);
     // The camera looks north, so a wall in the south could never give itself away.
@@ -35,7 +40,7 @@ export function hide(task: Task, can: (x: number, z: number) => boolean, taken: 
 }
 
 /** Is there nothing but rock around the room and around the way in? */
-function buried(
+export function buried(
   field: Task['field'],
   [x0, z0, x1, z1]: Task['map']['bounds'],
   room: HollowSpot['room'],

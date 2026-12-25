@@ -20,6 +20,7 @@ export type Screen =
   /** Equipment and character. */
   | 'hero'
   | 'trader'
+  | 'forge'
   /** A keepsake was picked up. */
   | 'found'
   | 'ending'

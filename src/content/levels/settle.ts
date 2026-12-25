@@ -93,6 +93,7 @@ export function settle(task: Task): Extras | null {
       hollows: [],
       quests: [],
       ores: [],
+      forges: [],
       levers,
     },
     ...{ traps, props: [], lights: [] },

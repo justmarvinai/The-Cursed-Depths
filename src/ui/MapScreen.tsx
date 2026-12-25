@@ -14,6 +14,7 @@ const LEGEND: readonly MapMark[] = [
   'camp',
   'coldCamp',
   'trader',
+  'forge',
   'chest',
   'keepsake',
   'gate',
@@ -58,6 +59,8 @@ function isHere(kind: MapMark, { data }: Realm, dark: boolean): boolean {
       return data[kind] !== null;
     case 'trader':
       return data.traders.length > 0;
+    case 'forge':
+      return data.forges.length > 0;
     case 'strong':
     case 'keepsake':
       return data.door !== null;

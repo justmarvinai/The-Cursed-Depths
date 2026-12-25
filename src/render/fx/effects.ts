@@ -29,6 +29,7 @@ import { JungleEffects, SAP } from './jungleEffects.ts';
 import { CINDER, LavaEffects } from './lavaEffects.ts';
 import { LootEffects } from './lootEffects.ts';
 import { PowerEffects } from './powerEffects.ts';
+import { QuestEffects } from './questEffects.ts';
 import { RealmEffects } from './realmEffects.ts';
 import { SPECTRAL, SpectralHammers } from './spectralHammers.ts';
 import { SwordTrail } from './swordTrail.ts';
@@ -79,6 +80,7 @@ export class Effects {
   readonly fx: Emitter;
   private readonly hazards: HazardEffects;
   private readonly realm: RealmEffects;
+  private readonly quests: QuestEffects;
   private readonly loot: LootEffects;
   private readonly powers: PowerEffects;
   private readonly gales: GaleBlades;
@@ -117,6 +119,7 @@ export class Effects {
     this.fx = new Emitter(library, material, crystal, lights, camera, amount);
     this.hazards = new HazardEffects(this.fx);
     this.realm = new RealmEffects(this.fx);
+    this.quests = new QuestEffects(this.fx);
     this.loot = new LootEffects(this.fx, this.beams);
     this.frost = new FrostEffects(this.fx);
     this.lava = new LavaEffects(this.fx);
@@ -170,6 +173,11 @@ export class Effects {
     this.offTrail.clear();
     for (const t of this.enemyTrails) t.clear();
     this.trailOwners.fill(-1);
+  }
+
+  /** Somebody hammers, also while the rules stand still. */
+  anvil(x: number, y: number, z: number): void {
+    this.quests.anvil(x, y, z);
   }
 
   handle(e: SimEvent, world: World): void {
@@ -323,6 +331,7 @@ export class Effects {
         this.powers.handle(e);
         this.hazards.handle(e);
         this.realm.handle(e, world);
+        this.quests.handle(e, world);
         this.boss.handle(e, world);
     }
   }
@@ -678,6 +687,7 @@ export class Effects {
     for (let i = 0; i < traps.fuses; i++) this.fuse(traps.sparks[i], dt);
     this.hazards.update(world, dt);
     this.realm.update(world, dt);
+    this.quests.update(world, dt);
     this.loot.update(world, dt);
     this.powers.update(dt);
     this.gales.update(world, alpha, dt);

@@ -102,7 +102,7 @@ interface Point {
   z: number;
 }
 /** Screens on which the rules stand still but fires keep burning. */
-const CALM: ReadonlySet<Screen> = new Set(['title', 'passage', 'camp', 'trader', 'found', 'ending']);
+const CALM: ReadonlySet<Screen> = new Set(['title', 'passage', 'camp', 'trader', 'forge', 'found', 'ending']);
 /** What happens in a menu stays there: these effects would only burst out after it was closed. */
 const INDOORS: ReadonlySet<string> = new Set(['equip', 'attribute', 'broken']);
 
@@ -311,7 +311,7 @@ export class Game {
     await new Promise((done) => setTimeout(done, 30));
     const { canvas, world } = this;
     // Whatever way led here: no map is built before its models are there.
-    await this.library.need(world.look);
+    await this.library.needFor(world.look, this.mine.level);
     canvas.addEventListener('webglcontextlost', () => {
       // Our own cleanup also ends in a lost context. Only the canvas on screen matters.
       if (canvas === this.canvas && this.view && !this.busy) void this.recover();
@@ -434,7 +434,7 @@ export class Game {
     const get = async (): Promise<void> => {
       if (where) {
         while (view.fade > 0.001) await new Promise((done) => setTimeout(done, 16));
-        await this.library.need(PLANS[where.layer - 1].look);
+        await this.library.needFor(PLANS[where.layer - 1].look, where.level);
         this.choose(where);
       }
       const { mine } = this;
@@ -855,6 +855,17 @@ export class Game {
     useUi.getState().set({ screen: 'trader' });
   }
 
+  /** In front of the anvil. */
+  private openForge(): void {
+    const spot = this.world.realm?.forge;
+    if (!spot) return;
+    this.input.enabled = false;
+    this.input.release();
+    this.view.camera.focus = { x: spot.x + TRADE_VIEW * 2, z: spot.z + 0.2 };
+    this.publish();
+    useUi.getState().set({ screen: 'forge' });
+  }
+
   /** Does what the player decided in a menu, and lets everybody know. */
   act(action: (world: World) => unknown): void {
     action(this.world);
@@ -874,7 +885,7 @@ export class Game {
       else set({ screen: this.below });
       return true;
     }
-    if (screen !== 'playing' && screen !== 'camp' && screen !== 'trader') return false;
+    if (!['playing', 'camp', 'trader'].includes(screen)) return false;
     if (this.world.player.state === 'dead' || this.passage || this.world.prologue) return false;
     this.below = screen;
     this.input.enabled = false;
@@ -1022,7 +1033,7 @@ export class Game {
       this.resume();
       return true;
     }
-    if ((screen === 'camp' || screen === 'trader') && code === keys.interact) {
+    if (['camp', 'trader', 'forge'].includes(screen) && code === keys.interact) {
       this.resume();
       return true;
     }
@@ -1030,7 +1041,8 @@ export class Game {
       if (settingsOpen) set({ settingsOpen: false });
       else if (screen === 'playing') this.pause();
       else if (screen === 'hero') this.toggleHero();
-      else if (['paused', 'camp', 'trader', 'map', 'found', 'ending'].includes(screen)) this.resume();
+      else if (['paused', 'camp', 'trader', 'forge', 'map', 'found', 'ending'].includes(screen))
+        this.resume();
       else return false;
       return true;
     }
@@ -1264,6 +1276,9 @@ export class Game {
         break;
       case 'trader':
         this.openTrader();
+        break;
+      case 'forge':
+        this.openForge();
         break;
       case 'found':
       case 'descend':

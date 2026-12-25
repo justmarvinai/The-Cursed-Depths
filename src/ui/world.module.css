@@ -83,7 +83,9 @@
   color: #b9a3e6;
 }
 .goals .errand {
+  max-width: 15rem;
   color: #efe6cf;
+  text-wrap: balance;
 }
 .goals .done::before {
   background: currentColor;

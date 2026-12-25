@@ -182,6 +182,31 @@ export const TEXT = {
     thing: 'Take',
     ore: 'Dig out the gems',
     noPick: 'Look at the gems',
+    forge: 'Use the forge',
+  },
+  forge: {
+    title: 'The Forge',
+    revealed: 'A wall has given way in the hall',
+    /** What Runa says, one line for every layer. */
+    friend: [
+      'Same chimney, other fire. Put your gems on the anvil. I have wanted to do this since I was six.',
+      'Cold outside, warm in here. That is the whole secret of a smithy.',
+      'They cast bells down here. We will cast something louder.',
+      'The roots have left the fire alone. Clever roots.',
+      'Whoever was buried here had good taste in anvils.',
+    ],
+    alone:
+      'The coals are still hot, and nobody is here. You will have to do it yourself. Runa, up in the first level, would need fewer gems.',
+    choose: 'What do you need?',
+    bonuses: (n: number): string => (n === 1 ? '1 bonus' : `${n} bonuses`),
+    level: (n: number): string => `Made for level ${n}`,
+    make: 'Forge it',
+    works: 'The hammer falls',
+    equip: 'Put it on',
+    worn: 'In your hand',
+    again: 'Make another one',
+    leave: 'Leave',
+    poor: (n: number): string => (n === 1 ? '1 gem shard is missing' : `${n} gem shards are missing`),
   },
   /** Errands: the lines below the map, and short messages. */
   errand: {
@@ -416,6 +441,7 @@ export const TEXT = {
     back: 'Door up',
     exit: 'Way down',
     trader: 'Trader',
+    forge: 'Forge',
     soul: 'Someone who needs help',
     errand: 'What you promised',
     ore: 'Gems in the rock',

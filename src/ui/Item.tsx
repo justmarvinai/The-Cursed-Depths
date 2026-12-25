@@ -122,7 +122,7 @@ export function Cell(p: CellProps) {
 }
 
 /** Everything about one piece. */
-function Card({ item, title, children }: { item: Item; title?: string; children?: ReactNode }) {
+export function Card({ item, title, children }: { item: Item; title?: string; children?: ReactNode }) {
   const { rarity, base, style, itemLevel, damagePerHit, armour } = TEXT.item;
   const def = baseOf(item.base);
   const unique = item.unique ? uniqueOf(item.unique) : null;
@@ -191,7 +191,7 @@ function Change({ name, now, then }: { name: string; now: number; then: number }
 }
 
 /** How damage and toughness change with this piece on. */
-function Difference({
+export function Difference({
   world,
   item,
   slot,

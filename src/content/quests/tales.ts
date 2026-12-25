@@ -6,7 +6,7 @@ export const TALES: readonly Tale[] = [
   // The Old Mine
   { id: 'runa', kind: 'pickaxe', layer: 1, body: 'runa', thing: 'pickaxe', alive: true },
   { id: 'button', kind: 'lead', layer: 1, body: 'mole', alive: true },
-  { id: 'oren', kind: 'lamps', layer: 1, body: 'child' },
+  { id: 'oren', kind: 'lamps', layer: 1, body: 'boy' },
   { id: 'grete', kind: 'hold', layer: 1, body: 'woman', thing: 'soulWinch' },
   { id: 'tobias', kind: 'search', layer: 1, body: 'miner', thing: 'tinSoldier' },
   { id: 'anselm', kind: 'letter', layer: 1, body: 'elder' },
@@ -16,7 +16,7 @@ export const TALES: readonly Tale[] = [
   { id: 'mila', kind: 'lead', layer: 2, body: 'child' },
   { id: 'jorunn', kind: 'hold', layer: 2, body: 'woman', thing: 'soulHearth' },
   { id: 'rasmus', kind: 'search', layer: 2, body: 'miner', thing: 'sledBell' },
-  { id: 'alma', kind: 'melody', layer: 2, body: 'elder', thing: 'songIce' },
+  { id: 'alma', kind: 'melody', layer: 2, body: 'granny', thing: 'songIce' },
   { id: 'ansgar', kind: 'parts', layer: 2, body: 'miner', thing: 'bellPiece' },
   { id: 'ingrid', kind: 'wager', layer: 2, body: 'woman' },
   { id: 'magpie2', kind: 'thief', layer: 2, body: 'thief' },
@@ -31,11 +31,11 @@ export const TALES: readonly Tale[] = [
   { id: 'magpie3', kind: 'thief', layer: 3, body: 'thief' },
   // The Enchanted Jungle
   { id: 'fritz', kind: 'lead', layer: 4, body: 'miner' },
-  { id: 'marthe', kind: 'hold', layer: 4, body: 'elder', thing: 'soulBlossom' },
+  { id: 'marthe', kind: 'hold', layer: 4, body: 'granny', thing: 'soulBlossom' },
   { id: 'ilse', kind: 'search', layer: 4, body: 'child', thing: 'moonSeed' },
   { id: 'jonas', kind: 'melody', layer: 4, body: 'miner', thing: 'songFlower' },
   { id: 'klara', kind: 'parts', layer: 4, body: 'woman', thing: 'herbPage' },
-  { id: 'vera', kind: 'letter', layer: 4, body: 'elder' },
+  { id: 'vera', kind: 'letter', layer: 4, body: 'granny' },
   { id: 'magpie4', kind: 'thief', layer: 4, body: 'thief' },
   // The Forgotten Tombs
   { id: 'ysolde', kind: 'lead', layer: 5, body: 'woman' },

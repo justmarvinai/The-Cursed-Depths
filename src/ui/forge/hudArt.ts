@@ -49,6 +49,89 @@ export function shards(): string {
   return p.svg(1.2);
 }
 
+const LEATHER: Stuff = { color: [134, 88, 54], dark: 0.3, under: 0.45, gloss: 0.12 };
+
+/** The leather pouch at the belt. When there is something in it, the gems look out at the top. */
+export function pouch(full: boolean): string {
+  const p = new Piece(-50, -50, 100, 100);
+  p.path('M-15-19C-20-27-21-31-17-35-6-29 6-29 17-35 21-31 20-27 15-19Z', '#2a1810');
+  if (full) {
+    gem(p, -9, -26, 8, TEAL, 13);
+    gem(p, 10, -25, 8, VIOLET, 12);
+    gem(p, 1, -30, 9, ROSE, 15);
+  }
+  // Round and heavy below, tight where the cord goes around
+  const body: V2[] = [
+    ...([
+      [-13, -17],
+      [13, -17],
+      [20, -8],
+      [30, 8],
+      [33, 24],
+      [25, 37],
+      [10, 42],
+    ] as V2[]),
+    ...([
+      [-10, 42],
+      [-25, 37],
+      [-33, 24],
+      [-30, 8],
+      [-20, -8],
+    ] as V2[]),
+  ];
+  plate(p, body, 15, LEATHER);
+  for (const [x, bend] of [
+    [-13, -7],
+    [-3, -2],
+    [9, 5],
+  ])
+    p.stroke(
+      [
+        [x * 0.7, -13],
+        [x + bend * 0.5, 0],
+        [x + bend * 1.2, 16],
+      ],
+      '#3a2214',
+      1.8,
+      0.6,
+    );
+  // The collar opens like a flower above the cord
+  plate(
+    p,
+    [
+      [-14, -14],
+      [-22, -26],
+      [-9, -22],
+      [0, -25],
+      [9, -22],
+      [22, -26],
+      [14, -14],
+    ],
+    4,
+    LEATHER,
+  );
+  rod(
+    p,
+    [
+      [-16, -15, 6],
+      [16, -15, 6],
+    ],
+    [2.6, 2.6],
+    GOLD,
+  );
+  rod(
+    p,
+    [
+      [9, -14, 8],
+      [18, 4, 16],
+    ],
+    [1.5, 1.2],
+    GOLD,
+  );
+  gem(p, 19, 8, 4.4, AMBER);
+  return p.svg(1.8);
+}
+
 /** Long iron frame of the health bar. Three parts: 30 units left, 44 units right. */
 export function healthFrame(): string {
   const p = new Piece(0, 0, 200, 44);

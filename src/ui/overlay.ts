@@ -113,6 +113,7 @@ const PROMPT: Record<Use, number> = {
   soul: 2.15,
   thing: 1.3,
   ore: 1.5,
+  forge: 3.1,
 };
 
 /** What an elite is called. A champion has its name at the top of the screen, so here it says what it can do. */

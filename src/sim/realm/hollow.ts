@@ -21,6 +21,11 @@ export class Hollow {
     this.phase = found ? 'open' : 'whole';
   }
 
+  /** Nobody can break this wall. It waits until the boss of the hall has fallen. */
+  get sealed(): boolean {
+    return this.spot.kind === 'forge';
+  }
+
   get found(): boolean {
     return this.phase === 'falls' || this.phase === 'open';
   }
@@ -36,6 +41,7 @@ export class Hollow {
       this.tell(world, 'opens');
       return;
     }
+    if (this.sealed) return;
     const { player: p, aiRng } = world;
     const d = Math.hypot(p.x - this.spot.x, p.z - this.spot.z);
     if (d > HOLLOW.tells || p.state === 'dead') return;
@@ -48,7 +54,7 @@ export class Hollow {
 
   /** Does this swing meet the false wall? */
   within(x: number, z: number, facing: number, reach: number, lo: number, hi: number): boolean {
-    if (this.found) return false;
+    if (this.found || this.sealed) return false;
     const [dx, dz] = [this.spot.x - x, this.spot.z - z];
     const rel = angleDelta(facing, angleOf(dx, dz));
     return Math.hypot(dx, dz) < reach + HOLLOW.near && rel > lo - 0.6 && rel < hi + 0.6;
@@ -58,8 +64,16 @@ export class Hollow {
     this.hurt(world, BLOW[weight]);
   }
 
-  hurt(world: World, power: number): void {
+  /** The wall of the smithy comes down. */
+  reveal(world: World): void {
     if (this.found) return;
+    this.phase = 'falls';
+    this.t = 0;
+    this.tell(world, 'falls');
+  }
+
+  hurt(world: World, power: number): void {
+    if (this.found || this.sealed) return;
     this.tough -= power;
     this.t = 0;
     if (this.tough > 0) {

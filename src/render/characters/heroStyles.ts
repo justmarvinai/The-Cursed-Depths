@@ -2062,6 +2062,37 @@ export const HERO_STYLES: Readonly<Record<WeaponClass, HumanStyle>> = {
   spear: POLE,
 };
 
+/** With the pickaxe of Runa: both hands on the shaft, over the head, and into the rock. One round is one blow. */
+export const DIG_STYLE: HumanStyle = {
+  ...HERO_STYLE,
+  gripLength: 0.34,
+  clips: {
+    ...HERO_STYLE.clips,
+    dig: makeClip(heroStance, [
+      {
+        at: 0,
+        ...{ hipY: -0.05, hipZ: -0.08, hipYaw: -6, hipPitch: 0, chestYaw: -8, chestPitch: -4, headPitch: 6 },
+        ...{ handA: -18, handR: 0.26, handH: 1.5, bladeA: 0, bladeE: 96, bladeRoll: 90, grip: 1 },
+        ...{ footRX: -0.17, footRZ: -0.24, footLX: 0.16, footLZ: 0.24 },
+      },
+      { at: 0.2, chestPitch: -18, handR: 0.16, handH: 1.74, bladeE: 138 },
+      { at: 0.36, chestPitch: -4, handR: 0.38, handH: 1.66, bladeE: 88 },
+      {
+        at: 0.55,
+        ...{ hipY: -0.2, hipZ: 0.08, hipPitch: 14, chestYaw: 4, chestPitch: 32, headPitch: 4 },
+        ...{ handA: -8, handR: 0.56, handH: 0.98, bladeE: -6 },
+      },
+      { at: 0.62, hipY: -0.21, chestPitch: 34, handH: 0.96, bladeE: -9 },
+      { at: 0.78, hipY: -0.16, chestPitch: 25, handR: 0.48, handH: 1.08, bladeE: 18 },
+      {
+        at: 1,
+        ...{ hipY: -0.05, hipZ: -0.08, hipYaw: -6, hipPitch: 0, chestYaw: -8, chestPitch: -4, headPitch: 6 },
+        ...{ handA: -18, handR: 0.26, handH: 1.5, bladeE: 96 },
+      },
+    ]),
+  },
+};
+
 /** Where the trail of a weapon begins and ends, in metres above the grip. */
 export const TRAIL: Readonly<Record<WeaponClass, readonly [number, number]>> = {
   shortsword: [0.28, 0.86],

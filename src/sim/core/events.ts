@@ -3,7 +3,7 @@ import type { ChampionId } from '../../content/champions.ts';
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
-import type { Item, Rarity, Slot } from '../../content/items/types.ts';
+import type { BaseId, Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
 import type { Shell } from '../../content/sleepers.ts';
@@ -73,6 +73,9 @@ export type SimEvent =
   | { type: 'equip'; slot: Slot; rarity: Rarity; off: boolean }
   | { type: 'broken'; count: number; gold: number }
   | { type: 'trader'; x: number; z: number; first: boolean }
+  | { type: 'forge'; x: number; z: number }
+  | { type: 'anvil'; x: number; z: number }
+  | { type: 'forged'; x: number; z: number; rarity: Rarity; base: BaseId }
   | { type: 'bought'; price: number; rarity: Rarity | null }
   | { type: 'sold'; price: number }
   // Enemies
