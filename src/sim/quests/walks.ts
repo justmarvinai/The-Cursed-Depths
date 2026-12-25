@@ -79,6 +79,7 @@ export class LeadQuest extends Quest {
     const { fire } = this;
     if (Math.hypot(soul.x - fire.x, soul.z - fire.z) > LEAD.home) return;
     this.rest(soul);
+    this.following = false;
     soul.mood = 'sits';
     soul.facing = angleOf(fire.x - soul.x, fire.z - soul.z);
     this.mob.clear(world);
@@ -141,7 +142,7 @@ export class LeadQuest extends Quest {
   }
 
   protected override speaks(): boolean {
-    return !this.following || this.ready;
+    return !this.following;
   }
 
   override leave(world: World): void {
