@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
+import { Lessons } from '../../src/app/lessons.ts';
 import { deal } from '../../src/content/quests/deal.ts';
 import { HOLD, LAMPS, LEAD, MELODY, QUEST, THIEF, WAGER } from '../../src/content/quests/rules.ts';
 import { readingTime, TALES } from '../../src/content/quests/tales.ts';
+import { HOW, STORIES } from '../../src/content/text/stories.ts';
 import { TALE_TEXT } from '../../src/content/text/tales.ts';
 import { cleanQuests } from '../../src/save/quests.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
@@ -11,7 +13,7 @@ import type { ThiefQuest } from '../../src/sim/quests/thief.ts';
 import type { HoldQuest, LeadQuest } from '../../src/sim/quests/walks.ts';
 import { findWay } from '../../src/sim/quests/way.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
-import { run } from './helpers.ts';
+import { memory, run } from './helpers.ts';
 import { BLOW, Errand, levelOf, taleFor } from './questLevels.ts';
 
 const phases = (events: SimEvent[]): string[] =>
@@ -388,6 +390,42 @@ describe('the list of all promises', () => {
     expect(at(parts)).toMatchObject({ layer: 2, got: 1, level: levelOf(parts, 2).level });
     const order = e.w.realm?.errands.log.map((o) => o.layer * 100 + o.level) ?? [];
     expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('knows what a thief still has', () => {
+    const { id } = TALES.find((t) => t.kind === 'thief' && t.layer === 1) ?? TALES[0];
+    const e = new Errand('tobias', 0, { [id]: { phase: 'open', got: [], gold: 85 } });
+    expect(e.w.realm?.errands.promised).toBe(true);
+    expect(e.w.realm?.errands.log).toMatchObject([{ tale: id, taken: { gold: 85 } }]);
+    expect(new Errand('tobias').w.realm?.errands.promised).toBe(false);
+  });
+
+  it('is explained after the first promise, once nobody speaks any more', () => {
+    const e = new Errand('tobias');
+    const lessons = new Lessons(memory());
+    for (const id of ['camp', 'map', 'attack', 'heavy'] as const) lessons.learn(id);
+    const wait = (seconds: number): void => {
+      for (let i = 0; i < seconds * 60; i++) lessons.update(e.w, 1 / 60);
+    };
+    wait(3);
+    expect(lessons.now).toBeNull();
+    e.hear();
+    run(e.w, 12);
+    wait(3);
+    expect(lessons.now?.id).toBe('quests');
+  });
+
+  it('has a story with an ending for everybody, and an explanation for every kind', () => {
+    expect(Object.keys(STORIES).sort()).toEqual(TALES.map((t) => t.id).sort());
+    for (const { id, kind } of TALES) {
+      const { lore, end } = STORIES[id];
+      // A page of the quest log has room for about this much.
+      expect(lore.length, id).toBeGreaterThan(90);
+      expect(lore.length, id).toBeLessThan(330);
+      expect(end.length, id).toBeGreaterThan(30);
+      expect(end.length, id).toBeLessThan(190);
+      expect(HOW[kind].length, kind).toBeGreaterThan(40);
+    }
   });
 
   it('shows below the map only what can be done here or further down', () => {

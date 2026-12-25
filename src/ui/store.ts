@@ -18,6 +18,8 @@ export type Screen =
   | 'paused'
   | 'camp'
   | 'map'
+  /** Everybody who has asked for something. */
+  | 'quests'
   /** Equipment and character. */
   | 'hero'
   | 'trader'

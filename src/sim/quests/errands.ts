@@ -47,6 +47,8 @@ export interface Entry {
   /** Where it leads now. */
   layer: number;
   level: number;
+  /** What a thief still has. */
+  taken: Pick<QuestRecord, 'gold' | 'potions' | 'item'> | null;
 }
 
 /** All sidequests of a level, and what the hero knows about those in other levels. */
@@ -147,6 +149,12 @@ export class Errands {
     return parts.find((e) => e.part === next)?.level ?? 1;
   }
 
+  /** The hero has promised something to somebody. */
+  get promised(): boolean {
+    for (const r of this.records.values()) if (r.phase !== 'new') return true;
+    return false;
+  }
+
   /** Everything that the hero has ever promised, in the order of the levels. */
   get log(): Entry[] {
     const out: Entry[] = [];
@@ -156,6 +164,7 @@ export class Errands {
       out.push({
         ...{ tale, layer, level: this.where(tale, r) },
         ...{ done: r.phase === 'done', ready: r.ready === true, got: r.got.length },
+        taken: r.gold || r.potions || r.item ? { gold: r.gold, potions: r.potions, item: r.item } : null,
       });
     }
     return out.sort((a, b) => a.layer - b.layer || a.level - b.level || (a.tale < b.tale ? -1 : 1));

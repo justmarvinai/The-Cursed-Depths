@@ -13,6 +13,7 @@ export type Action =
   | 'potion'
   | 'interact'
   | 'map'
+  | 'quests'
   | 'inventory'
   | 'pause';
 export type KeyMap = Record<Action, string>;
@@ -31,6 +32,7 @@ export const KEY_PRESETS: Record<KeyPreset, KeyMap> = {
     potion: 'KeyQ',
     interact: 'KeyF',
     map: 'KeyM',
+    quests: 'KeyJ',
     inventory: 'KeyE',
     pause: 'Escape',
   },
@@ -45,6 +47,7 @@ export const KEY_PRESETS: Record<KeyPreset, KeyMap> = {
     potion: 'KeyQ',
     interact: 'KeyF',
     map: 'KeyM',
+    quests: 'KeyJ',
     inventory: 'KeyE',
     pause: 'Escape',
   },
@@ -84,7 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keys: KEY_PRESETS.standard,
 };
 
-const VERSION = 6;
+const VERSION = 7;
 
 /** Gives a new action its key. Whoever already uses that key for something else gets the next free one. */
 function addKey(data: Record<string, unknown>, action: Action, wishes: readonly string[]): void {
@@ -96,7 +99,8 @@ function addKey(data: Record<string, unknown>, action: Action, wishes: readonly 
 
 /** Version 2 added the potion, version 3 the keys for using things and for the map, version 4 the inventory,
  * version 5 music, the interface volume and hints, which start with their normal values.
- * Version 6 opens the equipment with E and uses things with F. Whoever chose keys of their own keeps them. */
+ * Version 6 opens the equipment with E and uses things with F. Whoever chose keys of their own keeps them.
+ * Version 7 added the quest log. */
 const MIGRATIONS = {
   1: (data: Record<string, unknown>) => addKey(data, 'potion', ['KeyQ', 'KeyE', 'KeyF', 'KeyR', 'KeyC']),
   2: (data: Record<string, unknown>) => {
@@ -112,6 +116,8 @@ const MIGRATIONS = {
     keys.inventory = 'KeyE';
     addKey(data, 'interact', ['KeyF', 'KeyR', 'KeyC', 'KeyG', 'KeyI']);
   },
+  6: (data: Record<string, unknown>) =>
+    addKey(data, 'quests', ['KeyJ', 'KeyL', 'KeyK', 'KeyO', 'KeyU', 'KeyN']),
 };
 
 export const loadSettings = (storage: SaveStorage): Settings =>

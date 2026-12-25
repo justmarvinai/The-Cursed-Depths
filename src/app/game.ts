@@ -909,6 +909,28 @@ export class Game {
     return true;
   }
 
+  /** The quest log. Opens over the game, a camp or the pause menu, and leads back there. */
+  toggleQuests(): boolean {
+    const { screen, set } = useUi.getState();
+    const { realm, player } = this.world;
+    if (screen === 'quests') {
+      if (this.below === 'playing') this.resume();
+      else set({ screen: this.below });
+      return true;
+    }
+    if (!['playing', 'camp', 'paused'].includes(screen) || !realm) return false;
+    if (player.state === 'dead' || this.passage) return false;
+    this.below = screen;
+    if (screen === 'playing') {
+      this.input.enabled = false;
+      this.input.release();
+      this.audio.setPaused(true);
+    }
+    this.lessons.learn('quests');
+    set({ screen: 'quests' });
+    return true;
+  }
+
   save(): void {
     const { screen } = useUi.getState();
     if (!this.world?.realm || screen === 'title' || screen === 'loading' || screen === 'dead') return;
@@ -1028,6 +1050,7 @@ export class Game {
       return true;
     }
     if (code === keys.map && !settingsOpen && this.toggleMap()) return true;
+    if (code === keys.quests && !settingsOpen && this.toggleQuests()) return true;
     if (code === keys.inventory && !settingsOpen && this.toggleHero()) return true;
     if (screen === 'found' && (code === keys.interact || code === 'Enter' || code === 'Space')) {
       this.resume();
@@ -1041,6 +1064,7 @@ export class Game {
       if (settingsOpen) set({ settingsOpen: false });
       else if (screen === 'playing') this.pause();
       else if (screen === 'hero') this.toggleHero();
+      else if (screen === 'quests') this.toggleQuests();
       else if (['paused', 'camp', 'trader', 'forge', 'map', 'found', 'ending'].includes(screen))
         this.resume();
       else return false;
