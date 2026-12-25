@@ -163,6 +163,10 @@ Fast travel, waking up, practice rooms and "Continue" all use one way: fade out,
 
 `sim/room/hazards.ts` owns all traps of a map and tells everything through events: clicked, struck, lit, warned, fell. `render/scene/trapView.ts` shows them, `render/fx/hazardEffects.ts` adds markers and particles, `audio/reactions.ts` the sound. A new trap needs all four places and a warning in each.
 
+**Dark chambers** (`content/world/dens.ts`) are dug at both ends of every track after the level is finished: a tunnel, a room, a timber frame, a lamp and bars. `sim/realm/layers.ts` closes the bars for everybody but carts. `darkPass.ts` paints the inside black. Props in the way are moved, never taken away, because saved games count them.
+
+**Carts that stand around** (`content/world/carts.ts`) are the very last thing in a level, after the check that everything can be reached. Whoever closes a way looks for another place. Before that rule, two of 120 levels were thrown away because of a cart, and old saved games would have found another level. `sim/room/carts.ts` rolls them, `render/scene/rollingCarts.ts` draws at most four that move or lie broken near the hero.
+
 ## Assets: all generated from code
 
 The look test (images in [concepts/](concepts/)) proved the method and gave real numbers: a full room with characters took about 8 seconds to generate on one CPU thread. That is fine for a build step and too slow for a loading screen, so work is split:
@@ -214,7 +218,7 @@ Rules that keep it there:
 - Four separate records: game, records, lessons, settings. A broken game can never destroy the others.
 - The game (`save/run.ts`) is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
 - `app/saver.ts` saves every 20 seconds, soon after important things, and when the page is hidden or closed. A death is written before the death screen appears.
-- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. Version 7 knows tales, the pickaxe, shards, veins and altars. Broken things and hidden rooms are lists of names. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
+- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. Version 7 knows tales, the pickaxe, shards, veins and altars. Broken things and hidden rooms are lists of names. Version 8 adds the carts that are broken. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
 - Size: 2 to 3 KB for the world, about 7 KB with a full bag. The explored ground is stored as bits.
 - The browser is asked to keep the data permanently. Clearing browser data still deletes it, so settings offer export and import as a file.
 

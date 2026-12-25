@@ -84,6 +84,8 @@ export interface RunState {
   ores: string[];
   /** Shrines whose blessing was used, and other things that work only once. */
   shrines: string[];
+  /** Mine carts that were pushed or searched. */
+  carts: string[];
 }
 
 /** Where a new hero stands: the beginning of a level. */
@@ -149,4 +151,5 @@ export const newRun = (
   shards: 0,
   ores: [],
   shrines: [],
+  carts: [],
 });

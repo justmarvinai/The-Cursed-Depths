@@ -1,7 +1,7 @@
 import { DASH, enemyDamageScale, HIT_STOP, PLAYER, WEDGED } from '../../content/balance.ts';
 import { LAVA } from '../../content/fire.ts';
 import { CHILL, ICE } from '../../content/frost.ts';
-import { type Element, POTION } from '../../content/hazards.ts';
+import { type Element, POTION, PUSH } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
 import { ORE } from '../../content/ores.ts';
 import { VOID } from '../../content/tomb.ts';
@@ -28,7 +28,7 @@ import { Growth } from './growth.ts';
 import { Hold } from './hold.ts';
 import { Venom } from './venom.ts';
 
-export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'dig' | 'stagger' | 'fall' | 'dead';
+export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'dig' | 'push' | 'stagger' | 'fall' | 'dead';
 
 /** What a blow is made of. Some equipment protects against only one kind. */
 export interface Cause {
@@ -99,6 +99,8 @@ export class Player {
   pick = false;
   /** The vein that the hero digs at. */
   private vein = '';
+  /** The cart that the hero leans against. */
+  private cart = '';
   private dug = false;
   /** Extra attack speed from an unbroken combo, and how long it still holds. */
   rage = 0;
@@ -328,6 +330,9 @@ export class Player {
       case 'dig':
         this.stepDig(world, input, dt);
         break;
+      case 'push':
+        this.stepPush(world, input, dt);
+        break;
       case 'stagger':
         this.glide(world, dt);
         if (this.t >= PLAYER.heavyStagger) this.enter('free');
@@ -434,6 +439,25 @@ export class Player {
     this.pt -= ORE.swing;
     this.dug = false;
     if (this.vein === '') this.enter('free');
+  }
+
+  /** Leans against a cart until it gives way. */
+  leanOn(cart: string): void {
+    this.cart = cart;
+    this.comboIndex = 0;
+    this.enter('push');
+  }
+
+  private stepPush(world: World, input: PlayerInput, dt: number): void {
+    this.glide(world, dt);
+    const before = this.t - dt;
+    if (before < PUSH.gives && this.t >= PUSH.gives) {
+      world.carts.shove(world, this.cart);
+      this.push(this.facing, 2.2);
+    }
+    const moves = Math.hypot(input.moveX, input.moveZ) > 0.3 && this.t > PUSH.gives + 0.12;
+    const strikes = this.t > PUSH.gives && (this.bufferedAttack > 0 || this.bufferedHeavy > 0);
+    if (this.t >= PUSH.time || moves || strikes) this.enter('free');
   }
 
   private startDrink(world: World): void {
@@ -764,6 +788,7 @@ export class Player {
     if (world.hazards.strike(world, x, z, facing, a.reach, lo, hi, weight, done)) hits++;
     if (world.wild.strike(world, x, z, facing, a.reach, lo, hi, weight, done)) hits++;
     if (world.gloom.strike(world, x, z, facing, a.reach, lo, hi, done)) hits++;
+    if (world.carts.strike(world, x, z, facing, a.reach, lo, hi, weight, done)) hits++;
     if (world.realm?.strike(world, x, z, facing, a.reach, lo, hi, weight, done)) hits++;
     if (world.prologue?.strike(world, x, z, facing, a.reach, lo, hi, weight, done)) hits++;
     return { hits, stop };

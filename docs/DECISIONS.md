@@ -227,3 +227,13 @@ _Accepted, 2026-12-25._
 The friend asked for a quest log with "the explanation or lore". A list of tasks would have been enough to answer "what was I doing?", but these people have more to say than what they want. So every page has a story, and an ending that can only be read by whoever has helped. That is a reason to help that costs no balance.
 
 The line below the map stays, but only for what can be done here or further down. Before, a promise from level 2 was still there in level 8, and it looked as if something was broken.
+
+## D45. A pushed cart never hurts the hero
+
+_Accepted, 2026-12-25._
+The friend asked for carts that can be used. A cart that also runs over whoever pushes it would be fair on paper, but nobody touches such a thing twice. So it pushes the hero aside, hits enemies as hard as the carts on the rails, and breaks after one ride. It is a present for whoever looks around before a fight.
+
+## D46. One key for both maps
+
+_Accepted, 2026-12-25._
+The friend wanted the second map on a second press of the same key. A key of its own would be faster, but there would be one more to remember. The way back is the third press. Escape leaves the paper map without the clear one, so nobody gets a map that they did not ask for.

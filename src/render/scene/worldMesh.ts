@@ -476,10 +476,11 @@ export class WorldMesh {
     const at = new THREE.Vector3();
     const scale = new THREE.Vector3();
     const rad = Math.PI / 180;
-    const moving = map.tracks.some((t) => t.carts);
+    const moving = map.tracks.flatMap((t) => (t.carts ? (t.dens ?? []) : []));
     map.props.forEach((prop, i) => {
       // Bars in front of running carts move, so the traps draw them.
-      if (prop.kind === 'bars' && moving) return;
+      if (prop.kind === 'bars' && moving.some((d) => d && Math.hypot(d.x - prop.x, d.z - prop.z) < 0.5))
+        return;
       if (prop.kind === 'pickaxeProp') e.set(Math.PI / 2, 0, (prop.tilt?.[1] ?? 0) * rad, 'YXZ');
       else if (prop.tilt) e.set(prop.tilt[0] * rad, prop.tilt[1] * rad, prop.tilt[2] * rad, 'YXZ');
       else e.set(0, (prop.turn ?? 0) * rad, 0, 'YXZ');
@@ -517,6 +518,12 @@ export class WorldMesh {
     if (old) old.hidden = undefined;
     else this.wrecks.set(prop, this.wreck(model, place.x, place.z, Math.min(1.3, radius / 0.48), prop));
     this.props.refresh();
+  }
+
+  /** Shows one thing of the map, or takes it away. */
+  show(prop: number, visible: boolean): void {
+    const piece = this.pieces.get(prop);
+    if (piece) this.props.hide(piece, !visible);
   }
 
   /** Pieces on the ground that nobody trips over. */

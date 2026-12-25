@@ -134,6 +134,8 @@ export interface Scene {
 
 interface UiState {
   screen: Screen;
+  /** The big clear map lies over the game. */
+  wideMap: boolean;
   /** Loading progress, 0 to 1, and what is being done. */
   progress: number;
   step: string;
@@ -173,6 +175,7 @@ interface UiState {
 
 export const useUi = create<UiState>()((set, get) => ({
   screen: 'loading',
+  wideMap: false,
   progress: 0,
   step: '',
   saved: null,

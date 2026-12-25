@@ -17,6 +17,7 @@ import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
 import { Lesson, Talk } from './Scene.tsx';
 import { type Find, useUi } from './store.ts';
+import { WideMap } from './WideMap.tsx';
 import world from './world.module.css';
 
 /** Passes a level to the styles: 0 is empty, 1 is full. */
@@ -403,6 +404,7 @@ export function Hud({ game }: { game: Game }) {
   const fps = useUi((s) => s.fps);
   return (
     <div className={css.hud}>
+      {open && game.world.realm && <WideMap game={game} />}
       <div className={css.vitals}>
         <Move id="heavy" />
         <Move id="dash" />

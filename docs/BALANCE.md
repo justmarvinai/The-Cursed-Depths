@@ -95,12 +95,15 @@ Before layer scaling. Warning is the time from the first sign to the damage.
 | ----------------- | ------: | -----: | -----: | ----: |
 | Floor spikes      |   0.6 s |  plate |     14 |    24 |
 | Mine cart         |   1.6 s | 0.95 m |     22 |    60 |
+| Cart, pushed      |       - | 0.95 m |      - |    60 |
 | Falling rock      |  1.25 s | 1.45 m |     18 |    34 |
 | Powder keg        |     1 s |  2.7 m |     26 |    48 |
 | Dynamite          |   1.4 s | 1.75 m |     16 |    30 |
 | Dynamite returned |       - | 1.75 m |      - |    60 |
 | Volatile charge   |   1.3 s |  1.6 m |     13 |    22 |
 | Thrown into rock  |       - |      - |      - |     8 |
+
+A pushed cart starts with 3 m a second, reaches at most 11 and tips over below 3.2. It holds 6 to 13 gold, in 30 % of all cases a gem, and in 12 % each a potion or a piece of equipment.
 
 Explosions do 60 % of their damage at the rim. A lit keg that touches another lights it after 0.14 s.
 

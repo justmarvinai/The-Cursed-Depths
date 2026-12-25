@@ -252,14 +252,24 @@ E for the equipment and F for traders, camps, chests and levers is the owner's w
 - **Throwing.** An enemy thrown against rock takes extra damage and is dazed for a moment.
 - **Elites** stagger for a shorter time, so they cannot be held down forever.
 
+### Carts that stand around
+
+**[feedback after 0.11]** They are a weapon that everybody can use once.
+
+- `F` or a heavy blow or an explosion sends one off. Light blows only make it ring. Before that, pale arrows on the ground show its way.
+- It rolls away from whoever pushes it, straight ahead or along its rails, and never against a wall right behind it. It runs over enemies like the carts that move on their own. The hero is only pushed aside.
+- At the end it falls apart. There is always a little gold in it, sometimes a gem, a potion or a piece of equipment. What is in it does not change by loading the game again. A cart that is broken stays broken.
+- Two or more in every level of the Old Mine, one or more in the Frost Caverns, none in the levels of bosses. They stand where they have at least 7 m of free way, if possible with a group at its end, and never close a way.
+- A tilted cart, and the one in the village, can only be searched.
+
 ### Traps
 
-| Trap         | Warning                                                   | Rule                                                                                     |
-| ------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Floor spikes | click, plate lights up red, 0.6 s                         | Triggered by the player or a thrown enemy. Whoever keeps walking is safe. Not for flyers |
-| Mine cart    | rails glow and sing, a bell, 1.6 s                        | Crosses the room every 8 to 13 s while enemies are alive. Hits harder than anything else |
-| Falling rock | dust and trickling stones, red circle, 1.25 s             | Only under cracked ceiling, and only during fights                                       |
-| Powder keg   | hit: it rolls, hisses and glows for 1 s with a red circle | Never explodes at once. Lights other kegs. New kegs stand ready in every wave            |
+| Trap         | Warning                                                   | Rule                                                                                                                                                          |
+| ------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Floor spikes | click, plate lights up red, 0.6 s                         | Triggered by the player or a thrown enemy. Whoever keeps walking is safe. Not for flyers                                                                      |
+| Mine cart    | rails glow and sing, a bell, 1.6 s                        | Crosses the room every 8 to 13 s while enemies are alive. Hits harder than anything else. Comes out of a dark chamber behind bars and vanishes in another one |
+| Falling rock | dust and trickling stones, red circle, 1.25 s             | Only under cracked ceiling, and only during fights                                                                                                            |
+| Powder keg   | hit: it rolls, hisses and glows for 1 s with a red circle | Never explodes at once. Lights other kegs. New kegs stand ready in every wave                                                                                 |
 
 Enemies take roughly twice the damage the player takes from the same trap.
 
@@ -339,6 +349,7 @@ The spirit is evil. There is no twist that excuses it.
 
 - HUD: health, dash, potions and the grave lantern in the lower left corner, minimap with the name of the place, the level, what its door still wants, and gold in the upper right corner. A thin line under the health shows the way to the next character level. Elites and bosses have a bar at the top.
 - Minimap and map show only what the hero has seen.
+- **The map key has three steps** **[feedback after 0.11]**: the sheet of paper with all signs explained, while the game waits. Then a big clear map in the lower middle of the screen, while the game goes on. Then nothing. The clear map moves along with the hero, shows about 140 m from left to right, takes no clicks and hides while somebody speaks. Escape closes the sheet without the clear map.
 - **Lessons:** nothing is explained before it is needed. A lesson is one line with the right keys, one at a time: walk, attack, heavy attack, dash, breaking a guard, potion, camp, map, quest log, bag. It disappears when the player has done it, and is never shown again. The first big blow of a miner comes in slow motion, so there is time to read. Lessons can be switched off or started again in the settings.
 - **Records** in the title menu: time, games, slain, deaths and highest level over all games, the best victories over each boss, and practice.
 - **The Nine** in the pause menu: every miner with the keepsakes that were found, and grey places for those that are missing.

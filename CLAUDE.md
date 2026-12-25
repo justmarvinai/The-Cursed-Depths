@@ -44,7 +44,7 @@
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
 - The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
-- The first download has to stay under 10 MB (9.9 in version 0.11, so the next thing for the first level has to replace something). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The first download has to stay under 10 MB (9.96 in version 0.11.2, so the next thing for the first level has to replace something). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - Shafts of boots and greaves belong to the shin (`knee…`), only the shoe to the foot. A whole boot on the foot stands still while the leg walks through it. Cloth in front of the legs needs softer weights than trousers (`legWeights` in `armour.ts`), or the knees come through.
 - Look at how a weapon is held from the side and from the front, while standing, walking and carrying (`heroStyles.ts`). From above alone nobody noticed for five versions that the war hammer showed its side to the enemy.
@@ -119,6 +119,11 @@
 - Unit tests and pages with pictures never at the same time: both run into their time limits. One page beside three travellers works.
 - Everything that is added to a finished level needs its own random stream and comes after everything else (`settle.ts`). Otherwise all old saved games get other levels.
 - Things placed along a wall are asked with `site.foot` or a cheap search of their own. Asking for much free ground around them places almost nothing. Count how many a level really has, for several seeds and all layers.
+
+- Something that is placed in a finished level can make `passable` fail, and then the whole level is thrown away for another one. Place it after that check and give it up if it closes a way (`parkCarts` in `layers.ts`). To see such a change, compare `realm`, traps and start of many seeds with a worktree of the released version.
+- The village has no `realm`. Whatever starts with `if (!realm) return` does nothing there.
+- Never edit files in `src` while a tool like `shaders.ts` runs against the dev server: the page reloads and the tool ends without a word.
+- `cd.play` draws every step. A loop until something happens needs `cd.bot(seconds, { until })`, or it takes minutes.
 
 **Sound facts learned so far:**
 

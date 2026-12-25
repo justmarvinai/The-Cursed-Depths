@@ -23,7 +23,7 @@ import {
 import { MARK } from './groundMarks.ts';
 
 /** Owners of ground markers. Enemies use their own number, everything else gets its own range. */
-const OWNER = { bomb: 1e6, keg: 2e6, aura: 3e6, rock: 4e6 } as const;
+const OWNER = { bomb: 1e6, keg: 2e6, aura: 3e6, rock: 4e6, cart: 8e6 } as const;
 const FOREVER = 1e5;
 const ELEMENT_COLOR: Record<Element, Rgb> = { frost: ICE, fire: FIRE, poison: VENOM, shadow: CURSE };
 
@@ -33,6 +33,8 @@ type EventOf<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 export class HazardEffects {
   private readonly fx: Emitter;
   private readonly auras = new Set<number>();
+  /** The cart whose way is shown on the ground, and where it points. */
+  private way = { id: '', angle: 0 };
   private timer = 0;
 
   constructor(fx: Emitter) {
@@ -41,6 +43,7 @@ export class HazardEffects {
 
   clear(): void {
     this.auras.clear();
+    this.way.id = '';
   }
 
   /** Damage over time: a small puff in the colour of the effect. */
@@ -129,6 +132,9 @@ export class HazardEffects {
         camera.kick(e.angle, 0.3);
         camera.shake(0.45);
         break;
+      case 'cart':
+        this.cart(e);
+        break;
       case 'rockWarn':
         marks.add(MARK.sector, e.x, e.z, e.radius, e.duration, DANGER, { owner: OWNER.rock + e.rock });
         break;
@@ -195,9 +201,61 @@ export class HazardEffects {
     }
   }
 
+  /** Somebody has done something with a cart that stood around. */
+  private cart({ phase, x, z, angle }: EventOf<'cart'>): void {
+    const { fx } = this;
+    const { marks, camera } = fx;
+    const [dx, dz] = [dirX(angle), dirZ(angle)];
+    switch (phase) {
+      case 'rings':
+        fx.sparks(x - dx * 0.7, 0.8, z - dz * 0.7, angle + Math.PI, 0.9, 10, 6, STEEL);
+        break;
+      case 'searched':
+        fx.dust(x, 0.9, z, 7, 0.4, 0.8, 0.32);
+        fx.chunks(fx.debris, x, 0.9, z, angle, 5, 1.6, 0.4);
+        break;
+      case 'rolls':
+        fx.dust(x - dx * 0.6, 0.1, z - dz * 0.6, 12, 0.5, 1.8, 0.5, DUST, 0.6, 1.3);
+        fx.sparks(x, 0.15, z, angle + Math.PI, 0.6, 12, 5, STEEL);
+        camera.shake(0.16);
+        break;
+      case 'crashes':
+        marks.add(MARK.ring, x + dx * 0.6, z + dz * 0.6, 2.8, 0.45, 0xd8c8b0, { power: 0.8 });
+        marks.add(MARK.crack, x + dx * 0.6, z + dz * 0.6, 1.5, 12, 0x0c090b);
+        fx.sparks(x + dx * 0.8, 0.7, z + dz * 0.8, angle + Math.PI, 1.3, 44, 10, STEEL);
+        fx.dust(x + dx * 0.4, 0.3, z + dz * 0.4, 26, 0.7, 3.2, 0.6, DUST, 0.7, 1.6);
+        for (let i = 0; i < 3; i++) fx.chunks(fx.debris, x, 0.7, z, angle + (i - 1) * 1.1, 7, 4.6, 1);
+        fx.chunks(fx.shards, x, 0.8, z, angle, 6, 4, 1);
+        fx.chunks(fx.wood, x, 0.4, z, angle + Math.PI, 5, 3, 0.9);
+        camera.kick(angle, 0.22);
+        camera.shake(0.5);
+        break;
+    }
+  }
+
+  /** Whoever stands next to a cart sees where it would go. */
+  private showWay({ player: p, carts, field, realm }: World): void {
+    const { marks } = this.fx;
+    const near = realm?.near?.use === 'cart' ? realm.near.id : '';
+    const cart = near ? carts.list.find((c) => c.id === near) : undefined;
+    if (!cart) {
+      if (this.way.id) marks.cancel(OWNER.cart);
+      this.way.id = '';
+      return;
+    }
+    const { angle } = carts.aim(cart, field, p.x, p.z);
+    if (this.way.id === near && Math.abs(this.way.angle - angle) < 0.01) return;
+    marks.cancel(OWNER.cart);
+    this.way = { id: near, angle };
+    const [x, z] = [cart.x + dirX(angle) * 1.1, cart.z + dirZ(angle) * 1.1];
+    const options = { owner: OWNER.cart, angle, length: 1.7, power: 0.75 };
+    marks.add(MARK.way, x, z, 0.62, 1e4, 0x9ccaff, options);
+  }
+
   update(world: World, dt: number): void {
     const { fx } = this;
     const { marks } = fx;
+    this.showWay(world);
     for (const k of world.hazards.kegs) if (k.state === 'lit') marks.follow(OWNER.keg + k.id, k.x, k.z, 0);
     this.updateAuras(world);
     const p = world.player;
@@ -243,6 +301,12 @@ export class HazardEffects {
   }
 
   private simmer(world: World): void {
+    for (const c of world.carts.list) {
+      if (c.state !== 'rolls') continue;
+      const [x, z] = [c.x - dirX(c.angle) * 0.7, c.z - dirZ(c.angle) * 0.7];
+      this.fx.dust(x, 0.05, z, 1, 0.35, 0.7, 0.34);
+      if (Math.random() < 0.5) this.fx.sparks(x, 0.1, z, c.angle + Math.PI, 0.5, 3, 4, STEEL);
+    }
     const { fx } = this;
     const near = (d: number): number => r(-d, d);
     for (const e of world.enemies) {

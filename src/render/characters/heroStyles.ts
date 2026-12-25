@@ -459,6 +459,44 @@ export const HERO_STYLE: HumanStyle = {
       { at: 0.76, chestPitch: -9, headPitch: -24, leftH: 1.6 },
       { at: 1, chestPitch: 9, headPitch: 6, leftA: 52, leftR: 0.34, leftH: 1.05 },
     ]),
+    // Both hands against a cart: the feet dig in, it gives way, and the body follows for a step.
+    push: makeClip(heroStance, [
+      {
+        at: 0,
+        ...{ hipY: -0.1, hipZ: -0.06, hipYaw: 0, hipPitch: 8, chestYaw: 0, chestPitch: 14, headPitch: -6 },
+        ...{ handA: -34, handR: 0.42, handH: 1.02, bladeA: -80, bladeE: 40, grip: 0 },
+        ...{ leftA: 26, leftR: 0.48, leftH: 1.04, footRX: -0.16, footRZ: -0.24, footLX: 0.15, footLZ: 0.16 },
+      },
+      {
+        at: 0.26,
+        ...{ hipY: -0.22, hipZ: -0.02, hipPitch: 18, chestPitch: 34, chestYaw: -6, headPitch: -20 },
+        ...{ handA: -24, handR: 0.5, handH: 0.98, leftA: 14, leftR: 0.6, leftH: 1 },
+        ...{ footRZ: -0.52, footLZ: 0.02 },
+      },
+      {
+        at: 0.5,
+        ...{ hipY: -0.24, hipZ: 0.2, hipPitch: 22, chestPitch: 42, chestYaw: 4, headPitch: -26 },
+        ...{
+          handA: -18,
+          handR: 0.6,
+          handH: 1,
+          leftA: 10,
+          leftR: 0.74,
+          leftH: 1.02,
+          footRZ: -0.6,
+          footLZ: 0.2,
+        },
+      },
+      {
+        at: 0.66,
+        ...{ hipY: -0.18, hipZ: 0.3, chestPitch: 34, leftR: 0.7, leftH: 1.08, footRZ: -0.3, footLZ: 0.34 },
+      },
+      {
+        at: 1,
+        ...{ hipY: -0.08, hipZ: 0.04, hipPitch: 4, chestPitch: 10, headPitch: 0, handA: -40, handR: 0.44 },
+        ...{ bladeE: 24, leftA: 40, leftR: 0.4, leftH: 1.1, footRX: -0.16, footRZ: -0.14, footLZ: 0.14 },
+      },
+    ]),
     // On one knee before a fire. The sword stands on its point.
     rest: makeClip(heroStance, [
       {
@@ -806,7 +844,7 @@ interface Variant {
 
 function variant(v: Variant): HumanStyle {
   const stance = makePose(v.stance, heroStance);
-  const { dash, drink, rest, stagger, dead } = HERO_STYLE.clips;
+  const { dash, drink, push, rest, stagger, dead } = HERO_STYLE.clips;
   return {
     ...HERO_STYLE,
     gripLength: v.gripLength,
@@ -818,6 +856,7 @@ function variant(v: Variant): HumanStyle {
     clips: {
       dash: holding(dash, v.carried),
       drink: holding(drink, { ...v.carried, grip: 0 }),
+      push: holding(push, { ...v.carried, grip: 0 }),
       rest: holding(rest, { ...v.resting, grip: 0 }),
       stagger: holding(stagger, { offA: 120, offE: 20 }),
       dead: holding(dead, { offA: 80, offE: 10 }),

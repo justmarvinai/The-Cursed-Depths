@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { saveRun } from '../../src/save/run.ts';
 import { openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
@@ -9,6 +9,16 @@ test.use({ viewport: { width: 640, height: 360 } });
 /** Puts the hero somewhere and waits until the surroundings are built. */
 const go = (page: Page, x: number, z: number) =>
   page.evaluate(([gx, gz]) => window.__cd?.go(gx, gz), [x, z] as const);
+
+/** Share of a canvas that something was drawn on. */
+const painted = (canvas: Locator) =>
+  canvas.evaluate((c) => {
+    if (!(c instanceof HTMLCanvasElement) || !c.width) return 0;
+    const pixels = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data ?? [];
+    let some = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 40) some++;
+    return some / (c.width * c.height);
+  });
 
 const gold = (page: Page) => page.evaluate(() => window.__cd?.game.world.player.gold);
 
@@ -44,8 +54,20 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
   await page.keyboard.press('KeyM');
   await expect(page.getByRole('img', { name: 'Map' })).toBeVisible();
   await expect(page.getByText(`Chests 1 / ${total}`)).toBeVisible();
+  // The same key again: the clear map lies over the game, which goes on. A third time, and it is gone.
   await page.keyboard.press('KeyM');
   await playing(page);
+  const clear = page.getByRole('img', { name: 'Clear map' });
+  await expect(clear).toBeVisible();
+  await expect.poll(() => painted(clear)).toBeGreaterThan(0.02);
+  await page.keyboard.press('KeyM');
+  await expect(clear).toBeHidden();
+  await playing(page);
+  // Whoever closes the sheet with the other key does not want to see any map.
+  await page.keyboard.press('KeyM');
+  await page.keyboard.press('Escape');
+  await playing(page);
+  await expect(clear).toBeHidden();
 
   await page.evaluate(() => {
     const p = window.__cd?.game.world.player;

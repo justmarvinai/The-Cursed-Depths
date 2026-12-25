@@ -366,6 +366,50 @@ export const DANGER_SOUNDS = {
       return drive(out, 2);
     },
   },
+  /** Somebody has pushed a cart: iron wheels on stone, faster and faster. */
+  cartRolls: {
+    variants: 2,
+    gain: 0.6,
+    echo: 0.35,
+    make: (r) => {
+      const out = silence(2.2);
+      mix(out, creak(r, 0.4, 210, 330), 0.5);
+      const roll = filter(whiteNoise(2.1, r), 'low', 380, 1.1);
+      mix(roll, filter(whiteNoise(2.1, r), 'band', 1500, 1.3), 0.35);
+      for (let i = 0; i < roll.length; i++) {
+        const t = i / 44100;
+        roll[i] *= Math.min(1, t / 0.5) * Math.max(0, 1 - Math.max(0, t - 1) / 1.1) ** 1.3;
+      }
+      mix(out, roll, 1.5, 0.08);
+      // Joints and stones under the wheels, closer and closer together.
+      for (let i = 0, t = 0.1; t < 1.9; i++, t += Math.max(0.075, 0.24 - i * 0.022))
+        mix(
+          out,
+          thud(0.11, 230, 95, 0.07),
+          0.75 * Math.min(1, 0.4 + t) * Math.max(0.15, 1 - t / 2.1),
+          t + (i % 2) * 0.02,
+        );
+      return drive(out, 1.4);
+    },
+  },
+  /** It has met something harder: a bowl of iron that bursts, and all the ore that was in it. */
+  cartBreaks: {
+    variants: 2,
+    gain: 0.8,
+    echo: 0.4,
+    make: (r) => {
+      const out = silence(1.8);
+      mix(out, thud(0.7, 170, 36, 0.5), 1.5);
+      mix(out, ring(1.1, 250 + r() * 30, STEEL, 0.7, r, 0.78), 0.75);
+      mix(out, ring(0.7, 410 + r() * 40, STEEL, 0.4, r, 0.7), 0.4, 0.09);
+      mix(out, click(r, 1400, 0.05), 1);
+      mix(out, rubble(r, 1.5, 46, 300, 3000), 1, 0.06);
+      // A wheel falls over, long after everything else.
+      for (const [i, at] of [0.8, 1, 1.13, 1.22, 1.28].entries())
+        mix(out, pluck(ring(0.3, 520 + i * 18, STEEL, 0.2, r, 0.6), 0.001, 0.14), 0.3 - i * 0.04, at);
+      return drive(out, 1.7);
+    },
+  },
   rockWarn: {
     variants: 3,
     gain: 1.15,

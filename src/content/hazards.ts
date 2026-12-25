@@ -53,6 +53,40 @@ export const CART = {
   knockback: 12,
 } as const;
 
+/**
+ * Mine carts that stand around. Somebody pushes one, or strikes it hard, and it rolls: along its rails, or
+ * straight on until something stops it.
+ */
+export const STANDING_CART = {
+  reach: 1.75,
+  /** Half its width, and metres from its middle to its front. */
+  half: 0.62,
+  nose: 0.85,
+  /** A cart this close to rails stands on them. */
+  rails: 0.7,
+  /** With less room than this in both directions it cannot be pushed. */
+  shortest: 2.2,
+  /** Metres per second: at the start, at most, and so slow that it tips over. */
+  start: 3,
+  top: 11,
+  slow: 3.2,
+  /** It gets faster for so many seconds, by so much, and then slower again. On rails it stays fast. */
+  gains: 0.75,
+  gain: 14,
+  drag: 2.6,
+  /** What breaks in front of it, and how close something solid has to be. */
+  breaks: 0.55,
+  touch: 0.14,
+  crash: 1.1,
+  /** Pushes the hero out of its way. */
+  nudge: 4.5,
+  /** What lies in it: gold always, the rest by chance. */
+  holds: { gold: [6, 13], gems: 0.3, piece: 0.12, potion: 0.12 },
+} as const;
+
+/** The hero leans against a cart: seconds until it moves, and until the hero stands straight again. */
+export const PUSH = { gives: 0.3, time: 0.62 } as const;
+
 export const ROCKFALL = {
   every: [3.4, 6],
   warn: 1.25,

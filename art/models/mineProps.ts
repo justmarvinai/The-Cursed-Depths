@@ -153,24 +153,26 @@ function barrel(): Sculpt {
   return done('barrel', s, [-0.48, -0.02, -0.48], [0.48, 1.13, 0.49], 0.0115, 3000);
 }
 
+/** The bowl of a mine cart, a little bigger or smaller. */
+const tub = (grow: number): Shape =>
+  shape(
+    (x, y, z) => {
+      const t = (y - 0.36) / 0.62;
+      const w = 0.6 + t * 0.2 + grow;
+      const d = 0.4 + t * 0.12 + grow;
+      const qx = abs(x) - w + 0.07;
+      const qz = abs(z) - d + 0.07;
+      return max(
+        (hypot(max(qx, 0), max(qz, 0)) + min(max(qx, qz), 0) - 0.07) * 0.93,
+        abs(y - 0.67) - 0.31 - min(grow, 0),
+      );
+    },
+    [0, 0.67, 0],
+    1.05,
+  );
+
 function mineCart(): Sculpt {
   const s = new Sculptor();
-  const tub = (grow: number): Shape =>
-    shape(
-      (x, y, z) => {
-        const t = (y - 0.36) / 0.62;
-        const w = 0.6 + t * 0.2 + grow;
-        const d = 0.4 + t * 0.12 + grow;
-        const qx = abs(x) - w + 0.07;
-        const qz = abs(z) - d + 0.07;
-        return max(
-          (hypot(max(qx, 0), max(qz, 0)) + min(max(qx, qz), 0) - 0.07) * 0.93,
-          abs(y - 0.67) - 0.31 - min(grow, 0),
-        );
-      },
-      [0, 0.67, 0],
-      1.05,
-    );
   const dents = (x: number, y: number, z: number): number => fbm(x * 4, y * 4, z * 4, 3) * 0.028;
   s.layer(vary(M.rust, { wear: 0.6 }), { relief: dents, reliefMax: 0.028 }).add(
     subtract(tub(0), place(tub(-0.035), [0, 0.06, 0])),
@@ -258,6 +260,78 @@ function mineCart(): Sculpt {
     ore.add(cut, undefined, 0.008);
   }
   return done('mineCart', s, [-0.95, -0.03, -0.6], [0.97, 1.2, 0.6], 0.0145, 6500);
+}
+
+/** A cart that has met something harder: half of its bowl, two axles, and the ore that was in it. */
+function wreckCart(): Sculpt {
+  const s = new Sculptor();
+  const r = new Rng(12, 3);
+  const dents = (x: number, y: number, z: number): number => fbm(x * 4, y * 4, z * 4, 3) * 0.035;
+  const bowl = subtract(tub(0), place(tub(-0.04), [0, 0.06, 0]));
+  const jag = shape((x, y, z) => (z - 0.02 - noise3(x * 6, y * 6, 3) * 0.12) * 0.8, [0, 0.67, -0.3], 1.1);
+  // One long side lies flat, its torn edge up in the air. The other one lies upside down behind it.
+  const rust = s.layer(vary(M.rust, { wear: 0.7 }), { relief: dents, reliefMax: 0.035 });
+  rust.add(place(intersect(bowl, jag), [0.1, 0.36, 0.62], [-1.42, 0.3, 0.05]));
+  rust.add(place(subtract(bowl, jag), [-0.28, 0.42, -0.72], [1.5, -0.5, 0.06]));
+  const iron = s.layer(vary(M.iron, { wear: 0.8 }));
+  for (const [x, z, turn, lean] of [
+    [0.74, -0.34, 0.5, 0.05],
+    [-0.72, 0.36, -0.9, -0.06],
+  ] as const) {
+    iron.add(place(capsule([0, 0, -0.42], [0, 0, 0.42], 0.026), [x, 0.05, z], [lean, turn, 0]), undefined, 0);
+    for (const side of [-0.36, 0.36]) {
+      const wheel = subtract(
+        cylinder([0, 0, 0], 0.17, 0.036, 0.008),
+        subtract(cylinder([0, 0, 0], 0.125, 0.1, 0.004), box([0, 0, 0], [0.018, 0.1, 0.2], 0.004)),
+      );
+      // One wheel stands, the other three have fallen over.
+      const flat = side < 0 || x < 0;
+      const [wx, wz] = [x + Math.sin(turn) * side, z + Math.cos(turn) * side];
+      iron.add(
+        place(wheel, [wx, flat ? 0.05 : 0.17, wz], flat ? [0.08, turn, 0.06] : [PI / 2, 0, -turn]),
+        undefined,
+        0,
+      );
+    }
+  }
+  const beam = s.layer(vary(alongX, { color: grainColor('x', '#3a2a1c', '#5d452c') }), {
+    relief: splinter('x', 0.012),
+    reliefMax: 0.012,
+  });
+  beam
+    .add(place(box([0, 0, 0], [0.42, 0.045, 0.05], 0.01), [0.34, 0.06, 0.56], [0, -0.7, 0.05]), undefined, 0)
+    .add(place(box([0, 0, 0], [0.3, 0.045, 0.05], 0.01), [-0.5, 0.06, -0.12], [0, 1.1, -0.06]), undefined, 0);
+  const ore = s.layer(vary(M.stone, { color: hex('#4a4340') }), {
+    relief: (x, y, z) => fbm(x * 9, y * 9, z * 9, 3) * 0.03,
+    reliefMax: 0.03,
+  });
+  const gems = s.layer(M.crystal);
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.4;
+    const d = 0.1 + 0.62 * (i / 17) ** 0.7;
+    const size = r.range(0.06, 0.125);
+    const [x, z] = [Math.sin(a) * d * 1.1, Math.cos(a) * d * 0.8];
+    const y = size * 0.6 + max(0, 0.16 - d * 0.4);
+    ore.add(
+      intersect(
+        place(
+          box([0, 0, 0], [size, size * 0.82, size * 0.9], 0.01),
+          [x, y, z],
+          [r.range(0, 3), r.range(0, 3), r.range(0, 3)],
+        ),
+        sphere([x, y, z], size * 1.18),
+      ),
+      undefined,
+      0.008,
+    );
+    if (i % 6 === 2)
+      gems.add(
+        place(shard(0.026, 0.13), [x, y + 0.04, z], [r.range(-0.6, 0.6), r.range(0, 3), r.range(-0.6, 0.6)]),
+        undefined,
+        0,
+      );
+  }
+  return done('wreckCart', s, [-1.15, -0.03, -1.1], [1.15, 0.62, 1.1], 0.0165, 3000);
 }
 
 /** A six-sided crystal with a pointed tip. */
@@ -749,6 +823,7 @@ export const MODELS = {
   crate,
   barrel,
   mineCart,
+  wreckCart,
   crystals,
   bucket,
   sack,

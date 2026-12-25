@@ -107,7 +107,7 @@ export const LESSON_TEXT = {
   block: 'Its guard stops light blows. A heavy one breaks it.',
   potion: 'Drink a potion',
   camp: 'Rest here. You wake at your last fire when you fall.',
-  map: 'The map shows where you have been',
+  map: 'The map shows where you have been. Press it twice to keep it in view.',
   quests: 'Whoever has asked you for something is in your quest log',
   inventory: 'Look at what you have found',
   cold: 'The cold makes you slow. Stay out of it for a moment, or you freeze.',

@@ -30,6 +30,7 @@ import {
   type RoomTraps,
 } from '../rooms/types.ts';
 import { HIDINGS } from '../sleepers.ts';
+import { digDens } from './dens.ts';
 import { narrows } from './furnish.ts';
 import type { CellPlan, PlacePlan } from './plan.ts';
 
@@ -407,6 +408,28 @@ const joined = (a: RoomTraps, b: Partial<RoomTraps>): RoomTraps => {
   return out as RoomTraps;
 };
 
+/** The finished level, with a dark chamber at both ends of its rails. */
+function railed(map: GameMap, realm: Realm, field: RoomField): GameMap {
+  const { tracks, carve, props, moved, dark, lamps } = digDens(map, realm, field);
+  field.dig(carve);
+  for (const [old, now] of moved) {
+    field.setGone(old, true);
+    if (now) field.addProps([now]);
+  }
+  field.addProps(props);
+  const kept = map.props.flatMap((p) => {
+    const now = moved.get(p);
+    return now === undefined ? [p] : now ? [now] : [];
+  });
+  return {
+    ...map,
+    tracks,
+    carve: [...map.carve, ...carve],
+    props: [...kept, ...props],
+    lights: [...map.lights.filter((l) => !dark.has(l)), ...lamps],
+  };
+}
+
 /**
  * Digs one level and fills it. `build` makes the collision map. It is handed in because it lives in the
  * simulation. Returns nothing if something important cannot be reached.
@@ -469,5 +492,7 @@ export function buildLevel(
     field.addProps([p]);
   }
   if (!open(field, realm, full)) return null;
-  return { map: { ...full, props: [...full.props, ...props], lights: [...full.lights, ...lights] }, field };
+  const done: GameMap = { ...full, props: [...full.props, ...props], lights: [...full.lights, ...lights] };
+  const last = done.tracks.length > 0 ? railed(done, realm, field) : done;
+  return { map: last, field };
 }

@@ -132,7 +132,7 @@ Textures are written by shaders at start: cracked stone, wet rock, wood grain, r
 Dark, calm and warm **(D18)**. The interface must never look louder than the world behind it.
 
 - **Material:** nearly black panels with a fine double line in old gold, small ornaments only in the corners and at titles.
-- **HUD:** a slim red health bar with a dash sign at its left end, potions beside it. Round minimap with a metal ring. Two thin arcs at the feet of the hero while the heavy attack or the dash comes back. Nothing else during play.
+- **HUD:** a slim red health bar with a dash sign at its left end, potions beside it. Round minimap with a metal ring. The clear map that `M` lays over the game has no frame: thin bright lines, a little darkness between them, soft edges. Everything below it must stay readable. Two thin arcs at the feet of the hero while the heavy attack or the dash comes back. Nothing else during play.
 - **Text:** Grenze Gotisch for titles only. Alegreya for everything that must be read quickly, Alegreya SC for names and buttons. Bone white, gold for rewards and records.
 - **States:** quiet = idle, brighter edge and gold text = mouse or keyboard is on it, filled = chosen.
 - **The golden mouse pointer stays** (wish of the owner and the friend).

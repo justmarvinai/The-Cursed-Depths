@@ -806,6 +806,16 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'cartHit':
       out.play('cartHit', { x: e.x });
       break;
+    case 'cart':
+      if (e.phase === 'rolls') {
+        out.play('cartHit', { x: e.x, gain: 0.35, pitch: 1.25 });
+        out.play('cartRolls', { x: e.x });
+      } else if (e.phase === 'crashes') {
+        out.play('cartBreaks', { x: e.x });
+        out.push(0.5, 0.4);
+      } else if (e.phase === 'searched') out.play('stoneHit', { x: e.x, pitch: 0.85 });
+      else out.play('cartHit', { x: e.x, gain: 0.3, pitch: 1.4 });
+      break;
     case 'rockWarn':
       out.play('rockWarn', { x: e.x });
       break;

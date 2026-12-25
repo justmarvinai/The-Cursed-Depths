@@ -127,7 +127,7 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 | Driller        | bruiser     |     46 |     13 | 2.75 |    4 | Charges behind a hand drill. Hits rock and is stuck for a moment.             |
 | Dowser         | ranged      |     28 |     11 |  2.5 |    5 | Strikes the ground with a rod: crystals break out under the player.           |
 
-**Traps:** floor spikes (click, pause, strike), mine cart (rails hum, then a cart crosses the room), collapsing ceiling (dust falls first), powder kegs (explode when hit).
+**Traps:** floor spikes (click, pause, strike), mine cart (rails hum, then a cart comes out of a dark chamber and crosses the room), collapsing ceiling (dust falls first), powder kegs (explode when hit).
 
 **How to beat them:**
 
