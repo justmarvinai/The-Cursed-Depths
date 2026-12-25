@@ -148,7 +148,7 @@ A fall -> the last campfire. Nothing is lost except some gold.
 - **Champions** are enemies with a name, two powers and good loot, about one in a level. They stay dead once they are beaten, and the door to the next level waits for it.
 - **Sleepers** lie in graves, stand as statues or hang in ice and roots **[feedback after 0.9]**. Whoever comes near hears something, then the stone shakes for 1.2 seconds in violet light, then somebody climbs out. Most statues are only statues. After a rest a broken one stays broken.
 - Enemies walk around lava, water, the void and gravity wells on their own. Only blows can carry them into it **[feedback after 0.9]**.
-- Resting or falling brings all packs back, except for the strong ones that the door has counted. The new pack at the same spot is not the same as before.
+- Resting or falling brings the packs back, except for the strong ones that the door has counted, and except for the small groups that only fill a corner: once beaten, they stay away until the hero leaves the level. The same is true for everybody who stands beside a strong enemy: each try gets a step further **[feedback after 0.10]**. The new pack at the same spot is not the same as before.
 
 ### Doors
 

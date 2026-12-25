@@ -477,7 +477,7 @@ export class Realm {
       gold: gold - lostGold(gold),
       deaths: this.deaths + 1,
       night: this.night + 1,
-      packs: {},
+      packs: Object.fromEntries(this.packs.filter((p) => p.stays).map((p) => [p.spot.id, p.survivors])),
     };
   }
 

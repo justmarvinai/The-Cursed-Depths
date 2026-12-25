@@ -174,7 +174,7 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 
 **Before the mine: Ashfold** (`src/content/village`). A small village at night with three people: Odo, the tenth miner, who turned back; Karin, mother of Mats; and Lene, whose father promised to come up on Sunday. The boards in front of the mine take three blows or one heavy and one light blow. They say something else to a player who has been here before, and again after a victory.
 
-**Boss: The Cursed Foreman.** 3800 health, which level 10 turns into about 14,250. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
+**Boss: The Cursed Foreman.** 4700 health, which level 10 turns into about 17,600. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
 
 He never stands still for long. He runs after the hero, leaps at whoever keeps away or drinks, pushes away whoever stands too close, jumps back when he has lost much health, and joins blows to strings that differ from fight to fight. The openings are at the end of a string, after a leap, after a whirl and whenever he is dazed.
 
@@ -432,7 +432,7 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Sickle          | Blade Mantis   | Enraged, Splitting   | The Green Mire      |
 | The Hollow King | Rootwalker     | Vampiric, Commanding | The Court of Thorns |
 
-**Boss: The Ancient Root.** 2900 health, which level 10 turns into about 65,500. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
+**Boss: The Ancient Root.** 3500 health, which level 10 turns into about 79,000. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
 
 1. _Awakening (100 to 68 %)._ Roots as thick as barrels fall on the hero, alone or two in a row. The last one of a string stays on the ground for 2.7 seconds, and that is the moment to hit: its bark takes 62 % of the damage, the end of a fallen root 150 %. Spears run away from the trunk, three rings strike one after the other, one arm wipes around the whole clearing.
 2. _Growth (68 to 34 %)._ The heart closes. Walls of roots cut the clearing into three parts, and in each of them a node feeds the heart. Walls can be cut down. When all three nodes are gone, the heart lies open for 5.4 seconds.

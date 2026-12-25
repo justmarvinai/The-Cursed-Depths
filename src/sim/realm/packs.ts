@@ -1,6 +1,6 @@
 import { CHAMPION, CHAMPIONS, type ChampionId } from '../../content/champions.ts';
 import { ELITE, ELITE_MODIFIERS } from '../../content/elites.ts';
-import { ENEMIES, kindsOf } from '../../content/enemies.ts';
+import { ENEMIES, type EnemyKind, kindsOf } from '../../content/enemies.ts';
 import { LEVEL } from '../../content/levels/numbers.ts';
 import type { PackSpot } from '../../content/map.ts';
 import { HORDE, PACK } from '../../content/realm.ts';
@@ -15,6 +15,12 @@ export const hash = (text: string): number => {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;
+};
+
+/** Without the heavy ones, if anybody is left then. */
+const light = (kinds: readonly EnemyKind[]): readonly EnemyKind[] => {
+  const able = kinds.filter((k) => ENEMIES[k].cost < HORDE.heavy);
+  return able.length > 0 ? able : kinds;
 };
 
 interface Member extends Pick<SpawnOptions, 'elite' | 'champion' | 'guard'> {
@@ -57,18 +63,34 @@ export class Pack {
     return this.champion !== null || this.guard;
   }
 
+  /**
+   * Nobody comes back after a rest. Small groups count when all of them are beaten, so nobody has to clear a corner
+   * twice. Beside a strong one every single enemy counts: each try gets a step further.
+   */
+  get stays(): boolean {
+    const { small, beside } = this.spot;
+    if (this.members.length === 0) return false;
+    return beside ? this.survivors.length < this.members.length : !!small && this.survivors.length === 0;
+  }
+
   /** New enemies move in. */
   gather(seed: number, night: number): void {
-    const { budget, kinds, elite } = this.spot;
-    const rng = new Rng(hash(`${seed}/${this.spot.id}/${night}`), 11);
     this.awake = false;
+    if (this.stays) {
+      this.members = this.members.filter((m) => !m.called);
+      for (const m of this.members) m.body = null;
+      return;
+    }
+    const { budget, kinds, elite, beside } = this.spot;
+    // Whoever stays has to be the same after every rest.
+    const rng = new Rng(hash(`${seed}/${this.spot.id}/${beside ? 0 : night}`), 11);
     const crowd = HORDE.crowd(this.depth);
     const { champion } = this.spot;
     const guard = this.spot.guard ? this.leader(seed) : null;
     const leader = guard?.kind ?? (champion && CHAMPIONS[champion].kind);
     this.members = planEncounter(rng, {
       budget: budget * crowd * (this.spot.guard ? LEVEL.escort : 1),
-      kinds,
+      kinds: beside ? light(kinds) : kinds,
       elite: elite ?? false,
       crowd,
       ...(leader && { leader }),

@@ -145,14 +145,19 @@ export function settle(task: Task): Extras | null {
       }
     } else if (cell.role === 'end') {
       if (pack(site, wide[0], `${id}a`, { guard: true })) guards--;
-      pack(site, wide[rng.int(1, 2)], `${id}b`, {});
+      pack(site, wide[rng.int(1, 2)], `${id}b`, { beside: true });
     } else {
       const free = [...wide];
       rng.shuffle(free);
+      let beside = false;
       for (let n = 0; n < Math.min(LEVEL.packs, free.length); n++) {
         // The last one is left for the door.
         const guard = guards > 1 && n === 0;
-        if (pack(site, free[n], `${id}${'ab'[n]}`, guard ? { guard } : {}) && guard) guards--;
+        const more: Partial<PackSpot> = guard ? { guard } : beside ? { beside: true } : {};
+        if (pack(site, free[n], `${id}${'ab'[n]}`, more) && guard) {
+          guards--;
+          beside = true;
+        }
       }
     }
     // As far from the way through as possible

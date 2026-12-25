@@ -57,7 +57,7 @@ export interface RunState {
   entered: boolean;
   /** Has seen the end of what there is so far. */
   finished: boolean;
-  /** Enemies that are gone until the next rest: how many of each pack still live. */
+  /** Enemies that are gone until the next rest: who of each pack still lives. Small groups stay beaten. */
   packs: Record<string, number[]>;
   /** Explored squares of each level, packed. */
   fogs: Record<string, string>;

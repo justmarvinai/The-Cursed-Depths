@@ -3,7 +3,7 @@ import { ENEMIES } from '../../src/content/enemies.ts';
 import { baseOf } from '../../src/content/items/bases.ts';
 import { TRADER } from '../../src/content/items/loot.ts';
 import { LEVELS } from '../../src/content/levels/numbers.ts';
-import { AMBUSH, GOLD, KEEPSAKE, LAYERS, PACK } from '../../src/content/realm.ts';
+import { AMBUSH, GOLD, HORDE, KEEPSAKE, LAYERS, PACK } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import { KEEPSAKE_MODEL } from '../../src/render/scene/keepsakeModels.ts';
@@ -297,6 +297,45 @@ describe('enemies of the open world', () => {
     goTo(again, data.camps[0].x, data.camps[0].z + 1.7);
     press(again, { interact: true });
     expect(again.realm?.packs[0].survivors.length).toBe(all);
+  });
+
+  it('beside a strong one never come back, and nobody heavy is among them', () => {
+    const deep = level(3, 9, 2);
+    const w = open(deep);
+    const { realm } = w;
+    const beside = realm?.packs.filter((p) => p.spot.beside) ?? [];
+    expect(beside.length).toBeGreaterThan(0);
+    for (const p of beside) expect(p.members.filter((m) => ENEMIES[m.kind].cost >= HORDE.heavy)).toEqual([]);
+    const [group] = beside;
+    const kinds = group.members.map((m) => m.kind);
+    const left = group.survivors.slice(3);
+    group.restore(left);
+    expect(realm?.afterlife(w).packs).toEqual({ [group.spot.id]: left });
+    realm?.wakeUp(w);
+    expect(group.survivors).toEqual(left);
+    expect(group.members.map((m) => m.kind)).toEqual(kinds);
+    // They are the same ones in a saved game, however many nights have passed.
+    const again = open(deep, realm?.snapshot(w)).realm?.packs.find((p) => p.spot.id === group.spot.id);
+    expect(again?.survivors).toEqual(left);
+    expect(again?.members.map((m) => m.kind)).toEqual(kinds);
+  });
+
+  it('in small groups stay beaten after a rest and after a death, until the hero leaves the level', () => {
+    const w = open();
+    const { realm } = w;
+    const [corner, half] = realm?.packs.filter((p) => p.spot.small) ?? [];
+    if (!realm || !half) throw new Error('no small groups');
+    corner.restore([]);
+    half.restore([0]);
+    // After a death the state is written first, and the hero wakes up later.
+    expect(realm.afterlife(w).packs).toEqual({ [corner.spot.id]: [] });
+    realm.wakeUp(w);
+    expect(corner.survivors).toHaveLength(0);
+    expect(half.survivors.length).toBe(half.members.length);
+    const saved = realm.snapshot(w);
+    expect(open(first, saved).realm?.packs.find((p) => p.spot.id === corner.spot.id)?.survivors).toEqual([]);
+    // Whoever comes back later finds somebody again.
+    expect(realm.elsewhere(w, level(1, 2, 5)).packs).toEqual({});
   });
 
   it('get stronger with the depth of their home', () => {

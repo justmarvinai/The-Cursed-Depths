@@ -18,7 +18,7 @@ export interface EncounterOrder {
   elite?: boolean;
   /** Hordes may have more of the same kind. 1 is normal. Heavy ones never become more. */
   crowd?: number;
-  /** Somebody of this kind is there already and leads them. */
+  /** Somebody of this kind is there already and leads them. A heavy one brings no second heavy one. */
   leader?: EnemyKind;
 }
 
@@ -35,8 +35,12 @@ export function planEncounter(rng: Rng, order: EncounterOrder): Group[] {
   const groups: Group[] = [];
   const count = new Map<EnemyKind, number>();
   const has = (k: EnemyKind): number => count.get(k) ?? 0;
+  const heavy = (k: EnemyKind): boolean => ENEMIES[k].cost >= HORDE.heavy;
+  // Two giants side by side are a wall for everybody with a short reach.
+  const alone = order.leader !== undefined && heavy(order.leader) && order.kinds.some((k) => !heavy(k));
+  const fits = (k: EnemyKind): boolean => !(alone && heavy(k));
   const most = (k: EnemyKind): number =>
-    ENEMIES[k].cost >= HORDE.heavy ? ENEMIES[k].most : Math.round(ENEMIES[k].most * (order.crowd ?? 1));
+    heavy(k) ? ENEMIES[k].most : Math.round(ENEMIES[k].most * (order.crowd ?? 1));
   if (order.leader) count.set(order.leader, 1);
   let left = order.budget;
   const add = (kind: EnemyKind, elite?: EliteModifier): void => {
@@ -60,7 +64,7 @@ export function planEncounter(rng: Rng, order: EncounterOrder): Group[] {
   }
   if (!groups.some((g) => ENEMIES[g.kind].front)) {
     const front = order.kinds.filter(
-      (k) => ENEMIES[k].front && ENEMIES[k].cost * ENEMIES[k].packSize <= left,
+      (k) => fits(k) && ENEMIES[k].front && ENEMIES[k].cost * ENEMIES[k].packSize <= left,
     );
     if (front.length > 0) add(rng.pick(front));
   }
@@ -68,7 +72,10 @@ export function planEncounter(rng: Rng, order: EncounterOrder): Group[] {
     const able = ENEMY_KINDS.filter((k) => {
       const def = ENEMIES[k];
       return (
-        order.kinds.includes(k) && def.cost * def.packSize <= left + 0.01 && has(k) + def.packSize <= most(k)
+        order.kinds.includes(k) &&
+        fits(k) &&
+        def.cost * def.packSize <= left + 0.01 &&
+        has(k) + def.packSize <= most(k)
       );
     });
     if (able.length === 0) break;

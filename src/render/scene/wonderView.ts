@@ -93,7 +93,7 @@ export class WonderView {
     });
     // One that nobody sees, so that the water is prepared before the first well.
     const first = new THREE.Mesh(this.disc, this.water);
-    first.position.y = -20;
+    first.visible = false;
     this.group.add(this.parts, first);
     this.group.name = 'wonders';
   }

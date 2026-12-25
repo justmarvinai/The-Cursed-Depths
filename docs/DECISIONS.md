@@ -213,3 +213,10 @@ If every crate paid well, everybody would have to break every crate. So most are
 
 _Accepted, 2026-12-25._
 The friend's idea was that the thief steals "gold, equipment or something else". Being robbed of a favourite ring hurts, so it comes back unchanged: what he has taken is part of the saved game, he waits for the hero with it, and three hits are enough. He never touches the weapon in the hand, because that would leave the hero helpless.
+
+## D43. Corners stay clean
+
+_Accepted, 2026-12-25._
+With twice as many groups, an automatic player needed 17 minutes for a level that took 7 before, and most of that was fighting the same people again after every rest. "No empty rooms" was meant for somebody who sees a room for the first time. So the small groups of the corners stay beaten until the hero leaves the level. Now it is 9 minutes, and nothing is missing on the first visit.
+
+The same goes for the group that shares a cave with a strong enemy. Two groups of giants fought there as one, and an automatic player with daggers fell up to 27 times in one level because each fall brought all of them back. Nobody heavy stands beside a strong enemy any more, and every single one who is beaten there stays beaten.

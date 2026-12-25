@@ -72,6 +72,10 @@ export interface PackSpot extends Marked {
   guard?: boolean;
   /** That one has to be one of these, because of what it carries. */
   bearer?: EnemyKind;
+  /** A handful that only fills a corner. Beaten once, it stays beaten until the hero leaves the level. */
+  small?: true;
+  /** A strong one stands in the same cave with a group of its own. Nobody heavy lives here, and nobody comes back. */
+  beside?: true;
 }
 
 /** A vein of gems. It needs a pickaxe. */

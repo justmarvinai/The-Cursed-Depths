@@ -3,6 +3,7 @@ import { WAVES } from '../../src/content/balance.ts';
 import { ELITE, ELITE_MODIFIERS } from '../../src/content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind, MIN_WARNING } from '../../src/content/enemies.ts';
 import { BLAST, CART, DYNAMITE, KEG, POTION, ROCKFALL, SPIKES, STATUS } from '../../src/content/hazards.ts';
+import { HORDE } from '../../src/content/realm.ts';
 import { RAIL_HUB, ROOMS, type RoomTraps } from '../../src/content/rooms.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import { RailPath } from '../../src/shared/rail.ts';
@@ -433,6 +434,18 @@ describe('encounters', () => {
       expect(front, JSON.stringify(groups)).toBeGreaterThan(0);
       if (elite) expect(groups.some((g) => g.elite)).toBe(true);
     }
+  });
+
+  it('never put a second heavy one beside a heavy leader', () => {
+    const rng = new Rng(5, 1);
+    const kinds: EnemyKind[] = ['lavaGolem', 'cinderPriest', 'fireDemon', 'salamander', 'ashHound'];
+    const golems = (leader?: EnemyKind) =>
+      Array.from({ length: 40 }, () =>
+        planEncounter(rng, { budget: 20, kinds, crowd: 1.8, ...(leader && { leader }) }),
+      ).filter((groups) => groups.some((g) => ENEMIES[g.kind].cost >= HORDE.heavy)).length;
+    expect(golems()).toBeGreaterThan(5);
+    expect(golems('lavaGolem')).toBe(0);
+    expect(golems('salamander')).toBeGreaterThan(5);
   });
 
   it('introduce each new kind in its own wave', () => {

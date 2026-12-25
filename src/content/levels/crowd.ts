@@ -86,6 +86,7 @@ export function crowd(
       radius: Math.min(3.2, 1.2 + field.wallDistance(x, z) * 0.6),
       budget: LEVEL.budget(level) * rng.range(...LEVEL.few),
       kinds: last,
+      small: true,
     });
     site.take(x, z, 2);
     spread(x, z, 0);
