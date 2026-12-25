@@ -16,6 +16,7 @@ import { raise } from './pillars.ts';
 import { darken } from './shadows.ts';
 import { reachable, Site } from './site.ts';
 import { lull } from './sleepers.ts';
+import { SHRINE_LIGHTS, WONDER_PROPS, wonders } from './wonders.ts';
 
 export interface Task {
   plan: LayerPlan;
@@ -94,6 +95,8 @@ export function settle(task: Task): Extras | null {
       quests: [],
       ores: [],
       forges: [],
+      wonders: [],
+      critters: [],
       levers,
     },
     ...{ traps, props: [], lights: [] },
@@ -198,5 +201,19 @@ export function settle(task: Task): Extras | null {
   crowd(task, groups, taken, out);
   lull(task, can, taken, out);
   hide(task, can, taken, out);
+  wonders(task, can, taken, out);
+  for (const { id, kind, gift, x, z, turn } of out.wonders) {
+    out.props.push({ kind: WONDER_PROPS[kind], x, z, turn });
+    const [nx, nz] = [Math.sin(turn / DEG), Math.cos(turn / DEG)];
+    // The lamp of an altar goes out when somebody has taken its gift.
+    if (gift)
+      out.lights.push({
+        ...{ kind: SHRINE_LIGHTS[gift], x: x + nx * 0.9, y: 2.7, z: z + nz * 0.9 },
+        ...{ strength: 0.5, hollow: id },
+      });
+    else if (kind === 'well') out.lights.push({ kind: 'ice', x, y: 1.1, z, strength: 0.5 });
+    // Somebody has to see the brass shine.
+    else out.lights.push({ kind: 'lantern', x: x + nx * 1.1, y: 2.5, z: z + nz * 1.1, strength: 0.55 });
+  }
   return out;
 }

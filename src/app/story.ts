@@ -212,6 +212,16 @@ export function tell(e: SimEvent, world: World): Consequence {
       if (e.phase === 'needs') hint(TEXT.noPick);
       if (e.phase === 'clinks') hint(TEXT.clinks);
       return e.phase === 'breaks' ? 'save' : null;
+    case 'shrine':
+      return 'save';
+    case 'blessing':
+      if (e.phase === 'begins') hint(`${TEXT.gifts[e.id].name}. ${TEXT.gifts[e.id].what}.`);
+      return null;
+    case 'wish':
+      if (e.phase === 'poor') hint(TEXT.tooPoor(e.amount));
+      // What an altar gives speaks for itself.
+      if (e.phase === 'answers' && e.wish && e.wish !== 'blesses') hint(TEXT.wishes[e.wish]);
+      return e.phase === 'answers' ? 'save' : null;
     case 'upgrade': {
       const { set, changes } = useUi.getState();
       set({ changes: changes + 1 });

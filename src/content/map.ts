@@ -3,6 +3,7 @@ import type { BossKind, EnemyKind } from './enemies.ts';
 import type { Rarity, Slot } from './items/types.ts';
 import type { QuestSpot } from './quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
+import type { BlessingId } from './wonders.ts';
 
 export type Spot = readonly [number, number];
 
@@ -120,6 +121,14 @@ export interface HollowSpot extends Marked {
   room: { x: number; z: number; r: number };
 }
 
+/** Something that answers when somebody touches it. */
+export interface WonderSpot extends Marked {
+  kind: 'shrine' | 'well' | 'gong';
+  turn: number;
+  /** What the altar gives. */
+  gift?: BlessingId;
+}
+
 /** An anvil behind the hall of a boss. */
 export interface ForgeSpot extends Marked {
   /** The hidden room in which it stands. */
@@ -186,6 +195,9 @@ export interface Realm {
   quests: readonly QuestSpot[];
   ores: readonly OreSpot[];
   forges: readonly ForgeSpot[];
+  wonders: readonly WonderSpot[];
+  /** Holes in the rock in which small animals live. */
+  critters: readonly Spot[];
   sleepers: readonly SleeperSpot[];
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];

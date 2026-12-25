@@ -44,6 +44,16 @@ export class Rng {
     }
   }
 
+  /** The larger the number behind it, the more often something is chosen. */
+  weighted<T>(items: readonly (readonly [T, number])[]): T {
+    let left = this.next() * items.reduce((sum, [, n]) => sum + n, 0);
+    for (const [item, n] of items) {
+      left -= n;
+      if (left < 0) return item;
+    }
+    return items[items.length - 1][0];
+  }
+
   pick<T>(items: readonly T[]): T {
     return items[Math.floor(this.next() * items.length)] as T;
   }

@@ -19,6 +19,7 @@ import type {
   Spot,
   Track,
   TraderSpot,
+  WonderSpot,
 } from '../map.ts';
 import type { QuestSpot } from '../quests/types.ts';
 import {
@@ -83,6 +84,8 @@ export interface Extras {
   quests: QuestSpot[];
   ores: OreSpot[];
   forges: ForgeSpot[];
+  wonders: WonderSpot[];
+  critters: Spot[];
   /** Where the levers of the locked chambers are, by the name of their gate. */
   levers: ReadonlyMap<string, readonly [number, number, number]>;
   traps: Partial<RoomTraps>;
@@ -245,6 +248,8 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     quests: [],
     ores: [],
     forges: [],
+    wonders: [],
+    critters: [],
     gates: plans.flatMap((p) =>
       move(p.gates, p.x, p.z).map((g) =>
         g.lever ? { ...g, lever: [g.lever[0] + p.x, g.lever[1] + p.z, g.lever[2]] as const } : g,
@@ -428,6 +433,8 @@ export function buildLevel(
     quests: more.quests,
     ores: more.ores,
     forges: more.forges,
+    wonders: more.wonders,
+    critters: more.critters,
     gates: empty.gates.map((g) => ({ ...g, lever: more.levers.get(g.id) ?? g.lever })),
   };
   const traps = joined(map.traps ?? {}, more.traps);

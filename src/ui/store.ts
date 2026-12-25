@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { LessonId } from '../app/lessons.ts';
 import type { Item } from '../content/items/types.ts';
+import type { BlessingId } from '../content/wonders.ts';
 import { storage } from '../platform/storage.ts';
 import { loadRecords, type Records } from '../save/records.ts';
 import { type Action, loadSettings, type Settings, saveSettings } from '../save/settings.ts';
@@ -80,6 +81,10 @@ export interface Hud {
   errands: string;
   /** Gems in the pouch, or null before anybody can dig for them. */
   shards: number | null;
+  /** What an altar has given, the share of its time that is left, and blows that still do nothing. */
+  gift: BlessingId | null;
+  giftLeft: number;
+  giftHolds: number;
   charLevel: number;
   /** Share of the experience for the next level, 0 to 1. */
   xp: number;
@@ -189,6 +194,9 @@ export const useUi = create<UiState>()((set, get) => ({
     goals: null,
     errands: '',
     shards: null,
+    gift: null,
+    giftLeft: 0,
+    giftHolds: 0,
     charLevel: 1,
     xp: 0,
     points: 0,

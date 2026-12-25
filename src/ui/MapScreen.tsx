@@ -29,6 +29,8 @@ const LEGEND: readonly MapMark[] = [
   'soul',
   'errand',
   'ore',
+  'shrine',
+  'well',
 ];
 
 function Sign({ kind, painter }: { kind: MapMark; painter: MapPainter }) {
@@ -71,6 +73,9 @@ function isHere(kind: MapMark, { data }: Realm, dark: boolean): boolean {
       return data.quests.length > 0;
     case 'ore':
       return data.ores.length > 0;
+    case 'shrine':
+    case 'well':
+      return data.wonders.some((w) => w.kind === kind);
     default:
       return true;
   }

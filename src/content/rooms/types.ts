@@ -82,6 +82,10 @@ export type PropKind =
   | 'forgeHearth'
   | 'forgeAnvil'
   | 'forgeRack'
+  // Things that answer when somebody touches them
+  | 'shrine'
+  | 'wishWell'
+  | 'gongFrame'
   | 'lavaOven'
   | 'lavaIngots'
   | 'lavaMould'
@@ -233,6 +237,9 @@ export interface RoomTemplate {
 /** Ground shapes that block movement: circle radius, or box half-width and half-depth. */
 export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: number; d: number }>> = {
   crate: { w: 0.5, d: 0.5 },
+  shrine: { r: 0.55 },
+  wishWell: { r: 0.98 },
+  gongFrame: { w: 1.0, d: 0.3 },
   barrel: { r: 0.46 },
   mineCart: { w: 0.82, d: 0.6 },
   rockA: { r: 0.5 },

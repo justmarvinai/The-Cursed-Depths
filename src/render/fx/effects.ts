@@ -35,6 +35,7 @@ import { SPECTRAL, SpectralHammers } from './spectralHammers.ts';
 import { SwordTrail } from './swordTrail.ts';
 import { BONE, TombEffects, VOID_LIGHT } from './tombEffects.ts';
 import { TombPowerEffects } from './tombPowerEffects.ts';
+import { WonderEffects } from './wonderEffects.ts';
 
 /** What an enemy is made of decides how it appears, bleeds and falls apart. */
 interface Tint {
@@ -81,6 +82,7 @@ export class Effects {
   private readonly hazards: HazardEffects;
   private readonly realm: RealmEffects;
   private readonly quests: QuestEffects;
+  private readonly wonders: WonderEffects;
   private readonly loot: LootEffects;
   private readonly powers: PowerEffects;
   private readonly gales: GaleBlades;
@@ -120,6 +122,7 @@ export class Effects {
     this.hazards = new HazardEffects(this.fx);
     this.realm = new RealmEffects(this.fx);
     this.quests = new QuestEffects(this.fx);
+    this.wonders = new WonderEffects(this.fx);
     this.loot = new LootEffects(this.fx, this.beams);
     this.frost = new FrostEffects(this.fx);
     this.lava = new LavaEffects(this.fx);
@@ -332,6 +335,7 @@ export class Effects {
         this.hazards.handle(e);
         this.realm.handle(e, world);
         this.quests.handle(e, world);
+        this.wonders.handle(e, world);
         this.boss.handle(e, world);
     }
   }
@@ -688,6 +692,7 @@ export class Effects {
     this.hazards.update(world, dt);
     this.realm.update(world, dt);
     this.quests.update(world, dt);
+    this.wonders.update(world, dt);
     this.loot.update(world, dt);
     this.powers.update(dt);
     this.gales.update(world, alpha, dt);

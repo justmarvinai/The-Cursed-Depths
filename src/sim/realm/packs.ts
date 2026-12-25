@@ -130,21 +130,26 @@ export class Pack {
     });
   }
 
+  /** Something was so loud that nobody here still stands around. */
+  rouse(world: World): void {
+    if (this.awake) return;
+    this.awake = true;
+    this.first = this.calls = 0;
+    this.timer = HORDE.gap;
+    for (const m of this.members) {
+      if (!m.alive) continue;
+      if (this.first >= HORDE.standing) break;
+      this.first++;
+      this.appear(world, m);
+    }
+  }
+
   step(world: World, dt: number): void {
     const { x, z, radius, id } = this.spot;
     const p = world.player;
     const d = Math.hypot(p.x - x, p.z - z);
     if (!this.awake) {
-      if (d > PACK.wake + radius) return;
-      this.awake = true;
-      this.first = this.calls = 0;
-      this.timer = HORDE.gap;
-      for (const m of this.members) {
-        if (!m.alive) continue;
-        if (this.first >= HORDE.standing) break;
-        this.first++;
-        this.appear(world, m);
-      }
+      if (d <= PACK.wake + radius) this.rouse(world);
       return;
     }
     let busy = false;

@@ -27,7 +27,9 @@ export type MapMark =
   | 'exit'
   | 'soul'
   | 'errand'
-  | 'ore';
+  | 'ore'
+  | 'shrine'
+  | 'well';
 /** `pinned` ones show their direction on the rim of the small map. */
 export interface Sign {
   kind: MapMark;
@@ -68,6 +70,8 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   back: 'M-9 10V-3C-9-9-4-12 0-12S9-9 9-3V10H5V-2C5-5 3-7 0-7S-5-5-5-2V10ZM-2 9V3H-5L0-4 5 3H2V9Z',
   soul: 'M0-11C6-11 8-7 8-2V10L5 7 2.5 10 0 7-2.5 10-5 7-8 10V-2C-8-7-6-11 0-11ZM-4-4V0H-1.5V-4ZM1.5-4V0H4V-4Z',
   errand: 'M0-12L3-3 12 0 3 3 0 12-3 3-12 0-3-3Z',
+  shrine: 'M-10-5H10C10 0 6 3 3 3V7H7V11H-7V7H-3V3C-6 3-10 0-10-5ZM0-14L2.500-10 0-7-2.500-10Z',
+  well: 'M-10-2C-10-6 10-6 10-2V8C10 12-10 12-10 8ZM-7-2C-7 .5 7 .5 7-2 7-4-7-4-7-2ZM-1-13H1V-6H-1Z',
   ore: 'M-5-9H5L11-2 0 11-11-2ZM-4-6L-6-3H-1L-2-6ZM2-6L1-3H6L4-6Z',
   exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
 };
@@ -90,6 +94,8 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   soul: ['#4d5a4a', '#f3ead2'],
   errand: ['#6a5a1e', '#fff3c4'],
   ore: ['#7a2f6b', '#ff9bd8'],
+  shrine: ['#8a4a14', '#ffd08a'],
+  well: ['#1d5a6b', '#8fe6f0'],
 };
 
 type Rgb = readonly [number, number, number];
@@ -343,6 +349,8 @@ export class MapPainter {
       else put(kind, x, z);
     });
     for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
+    for (const { spot, used, most } of realm.wonders.list)
+      if (spot.kind !== 'gong' && used < most) put(spot.kind, spot.x, spot.z);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
     const { forge } = realm;

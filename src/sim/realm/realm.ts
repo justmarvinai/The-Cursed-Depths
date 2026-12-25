@@ -35,6 +35,7 @@ import {
   type Upgrade,
 } from '../../content/realm.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
+import { CRITTERS } from '../../content/wonders.ts';
 import { angleDelta, angleOf } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
 import { touchGold } from '../combat/firePowers.ts';
@@ -48,6 +49,8 @@ import type { World } from '../world.ts';
 import { Ambush, barId } from './ambush.ts';
 import { addHall, BossFight, freshBoss } from './bossFight.ts';
 import { Breakables } from './breakables.ts';
+import { Chimes } from './chimes.ts';
+import { Critters } from './critters.ts';
 import { Fog } from './fog.ts';
 import { Hollow } from './hollow.ts';
 import { hash, Pack } from './packs.ts';
@@ -55,6 +58,7 @@ import { addShell, Sleeper } from './sleepers.ts';
 import type { RunState, Threshold } from './state.ts';
 import { Trader } from './trader.ts';
 import { Veins } from './veins.ts';
+import { Wonders } from './wonders.ts';
 
 export interface Thing<T> {
   readonly spot: T;
@@ -86,6 +90,8 @@ export type Use =
   | 'talk'
   | 'ore'
   | 'forge'
+  | 'shrine'
+  | 'well'
   | QuestUse;
 export interface Target {
   use: Use;
@@ -192,6 +198,9 @@ export class Realm {
   /** Crates, stones and pillars. */
   readonly brittle: Breakables;
   readonly coins: Coin[] = [];
+  readonly wonders: Wonders;
+  readonly chimes: Chimes;
+  readonly critters: Critters;
   readonly upgrades: Record<Upgrade, number>;
   readonly trader: Trader | null;
   readonly visited: Set<string>;
@@ -264,6 +273,9 @@ export class Realm {
     this.hollows = data.hollows.map(
       (h) => new Hollow(h, run.hollows.includes(h.id) || (open && h.kind === 'forge')),
     );
+    this.wonders = new Wonders(data.wonders, run.shrines);
+    this.chimes = new Chimes(map);
+    this.critters = new Critters(CRITTERS[(run.layer - 1) % CRITTERS.length], data.critters, run.seed);
     this.fallen = new Set(Object.entries(run.bosses).flatMap(([id, b]) => (b.won ? [id] : [])));
     for (const h of this.hollows) field.setBuried(h.spot.id, !h.found);
     this.sleepers = data.sleepers.map(
@@ -445,7 +457,7 @@ export class Realm {
       pick: player.pick,
       shards: player.shards,
       ores: [...new Set([...before.ores, ...this.veins.done])],
-      shrines: before.shrines,
+      shrines: [...new Set([...before.shrines, ...this.wonders.done])],
     };
   }
 
@@ -504,6 +516,9 @@ export class Realm {
     this.errands.step(world, dt);
     this.veins.step(dt);
     this.brittle.step(world, dt);
+    this.wonders.step(world, dt);
+    this.chimes.step(world, dt);
+    this.critters.step(world, dt);
     this.stepCoins(world, dt);
     if (p.state === 'dead') {
       this.near = null;
@@ -572,6 +587,7 @@ export class Realm {
     if (back) offer('back', back.id, back.x, back.z, DOOR.reach);
     this.errands.offer(offer);
     this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
+    this.wonders.offer(offer);
     const anvil = this.forge;
     if (anvil) offer('forge', anvil.id, anvil.x, anvil.z, FORGE.reach);
     return best;
@@ -621,6 +637,10 @@ export class Realm {
         break;
       case 'forge':
         this.atForge(world, x, z);
+        break;
+      case 'shrine':
+      case 'well':
+        this.wonders.use(world, id);
         break;
       default:
         break;
@@ -991,6 +1011,8 @@ export class Realm {
       return rel > lo - slack && rel < hi + slack;
     };
     if (this.errands.strike(world, within, weight, done)) any = true;
+    if (this.wonders.strike(world, within, done)) any = true;
+    if (this.chimes.strike(world, within, done)) any = true;
     return this.brittle.strike(world, x, z, facing, reach, lo, hi, weight, done) || any;
   }
 
@@ -1025,6 +1047,7 @@ export class Realm {
     if (e.def.role === 'boss') return;
     const champion = e.elite?.champion;
     if (champion) this.beat(world, champion, e);
+    this.wonders.fallen(world, e.x, e.z);
     const rng = world.lootRng;
     if (!e.elite && !rng.chance(GOLD.chance)) return;
     const amount =
@@ -1032,7 +1055,8 @@ export class Realm {
       rng.range(0.7, 1.4) *
       this.riches(e.floor) *
       (champion ? GOLD.champion : e.elite ? GOLD.elite : 1) *
-      world.player.stats.goldFound;
+      world.player.stats.goldFound *
+      world.player.blessing.gold;
     this.coins.push({ id: this.nextCoin++, x: e.x, z: e.z, amount: Math.max(1, Math.round(amount)), t: 0 });
     world.emit({ type: 'coins', x: e.x, z: e.z, amount: Math.round(amount) });
   }

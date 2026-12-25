@@ -16,7 +16,7 @@ import { createSkinned } from './skinnedModel.ts';
 const RAD = Math.PI / 180;
 const NIGHT = new THREE.Color(0x6fa2ff);
 /** The thief has always liked what shines. */
-const GREEDY = new THREE.Color(0xffd27a);
+const GREEDY = new THREE.Color(0xffdc8c);
 const HOME = new THREE.Color(0xffb765);
 /** Seconds of one round of gestures. */
 const SPEECH = 4;
@@ -161,7 +161,9 @@ export class HumanPerson implements PersonActor {
     if (!this.ghost) return;
     const { uPower, uColor } = this.ghost.uniforms;
     const flicker = 0.9 + noise3(this.time * 2.2, 5, 1) * 0.22;
-    uPower.value = clamp(soul.seen, 0, 1) * flicker * (1 + Math.min(1, gone) * 0.8);
+    // Everybody has to see him run.
+    const bright = this.body === 'thief' ? 1.55 : 1;
+    uPower.value = clamp(soul.seen, 0, 1) * bright * flicker * (1 + Math.min(1, gone) * 0.8);
     uColor.value.lerpColors(this.tint, HOME, Math.min(1, gone * 0.9));
     this.light.w = clamp(soul.seen, 0, 1);
   }

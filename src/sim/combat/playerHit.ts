@@ -43,6 +43,7 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     (world.gloom.lit(e.x, e.z) ? CANDLE.weak : 1) *
     (p.unseen ? 1 + POWERS.whisper.damage : 1) *
     fervour(p) *
+    p.blessing.damage *
     (1 + (e.elite ? stats.eliteDamage : 0)) *
     (1 + extra) *
     spread *

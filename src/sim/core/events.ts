@@ -10,6 +10,7 @@ import type { Shell } from '../../content/sleepers.ts';
 import type { EchoJob } from '../../content/unquietOne.ts';
 import type { Cue } from '../../content/village/finale.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
+import type { BlessingId, CritterKind, Voice, WishId } from '../../content/wonders.ts';
 import type { SpearShape } from '../combat/spears.ts';
 
 /** Who caused damage: the player's weapon, a trap or explosion, or a lasting effect. */
@@ -75,6 +76,22 @@ export type SimEvent =
   | { type: 'trader'; x: number; z: number; first: boolean }
   | { type: 'forge'; x: number; z: number }
   | { type: 'anvil'; x: number; z: number }
+  | { type: 'shrine'; x: number; z: number; gift: BlessingId }
+  | { type: 'blessing'; id: BlessingId; phase: 'begins' | 'ends'; x: number; z: number }
+  /** A blow that did nothing. `left`: how many more. */
+  | { type: 'warded'; x: number; z: number; angle: number; left: number }
+  | {
+      type: 'wish';
+      phase: 'poor' | 'coin' | 'answers';
+      x: number;
+      z: number;
+      wish: WishId | null;
+      /** Gold or gems. */
+      amount: number;
+    }
+  | { type: 'gong'; x: number; z: number; loud: boolean }
+  | { type: 'chime'; x: number; z: number; voice: Voice; note: number; prop: number; loud: number }
+  | { type: 'critter'; kind: CritterKind; x: number; z: number }
   | { type: 'forged'; x: number; z: number; rarity: Rarity; base: BaseId }
   | { type: 'bought'; price: number; rarity: Rarity | null }
   | { type: 'sold'; price: number }

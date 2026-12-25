@@ -3,6 +3,7 @@ import { TALE_TEXT } from '../content/text/tales.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Progress } from '../sim/quests/quest.ts';
 import type { Target } from '../sim/realm/realm.ts';
+import { wishPrice } from '../sim/realm/wonders.ts';
 import type { World } from '../sim/world.ts';
 import type { Speech } from './store.ts';
 
@@ -36,5 +37,6 @@ export function keyWords(world: World, near: Target): string {
     const tale = realm?.errands.of(near.id)?.tale.id ?? '';
     return TALE_TEXT[tale]?.thing ?? TEXT.use.thing;
   }
+  if (near.use === 'well') return TEXT.wish(wishPrice(world.layer));
   return TEXT.use[near.use];
 }

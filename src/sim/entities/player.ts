@@ -20,6 +20,7 @@ import { Gear } from '../items/gear.ts';
 import { deriveStats, reductionOf, type Stats } from '../items/stats.ts';
 import type { World } from '../world.ts';
 import { Blaze } from './blaze.ts';
+import { Blessing } from './blessing.ts';
 import { Chill } from './chill.ts';
 import { Dread } from './dread.ts';
 import type { Enemy } from './enemy.ts';
@@ -72,6 +73,8 @@ export class Player {
   /** Blows since the last blade of wind. */
   breath = 0;
   dashCooldown = 0;
+  /** What an altar has given, for a while. */
+  readonly blessing = new Blessing();
   /** Seconds until the next heavy attack. */
   heavyCooldown = 0;
   /** Remaining time without taking damage, from a dash or after a hit. */
@@ -215,6 +218,7 @@ export class Player {
     this.venom.clear();
     this.hold.clear();
     this.dread.clear();
+    this.blessing.clear();
     this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
   }
 
@@ -254,6 +258,7 @@ export class Player {
       return;
     }
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    this.blessing.step(world, dt);
     // The copies are gone before the pause begins.
     this.orbit.step(world, this, dt);
     if (this.heavyCooldown > 0 && !this.orbit.active && !this.attack?.orbit) {
@@ -524,7 +529,7 @@ export class Player {
     this.feel(world, input.moveX * speedScale, input.moveZ * speedScale, dt);
     const ice = this.slides(world);
     const cold = this.stats.powers.has('lunds-cleats') ? 1 : this.chill.pace;
-    const full = PLAYER.runSpeed * this.stats.moveSpeed * cold;
+    const full = PLAYER.runSpeed * this.stats.moveSpeed * this.blessing.pace * cold;
     const speed = (full * speedScale * footing(world, this)) / Math.max(1, len);
     const tx = input.moveX * speed;
     const tz = input.moveZ * speed;
@@ -776,7 +781,7 @@ export class Player {
     if (!input.heavy) this.bufferedHeavy = 0;
     this.comboIndex = 0;
     this.comboTimer = 0;
-    this.dashCooldown = this.stats.dashCooldown;
+    this.dashCooldown = this.stats.dashCooldown * this.blessing.dash;
     this.gust = this.stats.powers.has('boots-of-the-wind') ? POWERS.wind.lasts : 0;
     this.brushed.clear();
     this.ash = POWERS.ashwalkers.gap;
@@ -887,6 +892,10 @@ export class Player {
       return false;
     }
     if (this.mercy > 0) return false;
+    if (this.blessing.guards(world, angle)) {
+      this.mercy = PLAYER.mercyTime;
+      return false;
+    }
     if (powers.has('helm-of-the-guardian') && this.guardianIn <= 0) {
       this.guardianIn = POWERS.guardian.every;
       this.mercy = PLAYER.mercyTime;

@@ -25,10 +25,10 @@ const LATER: Readonly<Record<number, readonly string[]>> = {
     ...['magpie', 'soulWinch', 'tinSoldier', 'soulLamp'],
     ...['forgeHearth', 'forgeAnvil', 'forgeRack'],
   ],
-  2: ['soulHearth', 'sledBell', 'songIce', 'bellPiece'],
-  3: ['glassBird', 'songAnvil'],
-  4: ['moonSeed', 'songFlower', 'soulBlossom', 'herbPage'],
-  5: ['namePlate', 'soulShrine', 'crownPiece'],
+  2: ['critterHare', 'soulHearth', 'sledBell', 'songIce', 'bellPiece'],
+  3: ['critterNewt', 'glassBird', 'songAnvil'],
+  4: ['critterFrog', 'moonSeed', 'songFlower', 'soulBlossom', 'herbPage'],
+  5: ['critterBeetle', 'namePlate', 'soulShrine', 'crownPiece'],
 };
 
 /** The first download holds only what the first minutes need. The rest follows while somebody plays. */

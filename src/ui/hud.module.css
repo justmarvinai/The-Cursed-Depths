@@ -648,3 +648,24 @@
     opacity: 1;
   }
 }
+.gift {
+  margin: 0 0 -0.45rem 0.2rem;
+  animation: given 0.5s ease-out;
+}
+@keyframes given {
+  from {
+    scale: 1.5;
+    opacity: 0;
+    filter: brightness(2.4);
+  }
+}
+.holds {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.35rem;
+  color: #f4ecdf;
+  font-size: 1.15rem;
+  text-shadow:
+    0 0 0.3rem #000,
+    0 1px 0.15rem #000;
+}

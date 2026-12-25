@@ -7,6 +7,7 @@ import { MELODY } from '../content/quests/rules.ts';
 import { taleOf } from '../content/quests/tales.ts';
 import type { SoulBody } from '../content/quests/types.ts';
 import type { EchoJob } from '../content/unquietOne.ts';
+import { CHIME, type CritterKind, type Voice } from '../content/wonders.ts';
 import { clamp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
@@ -460,6 +461,21 @@ const BREATH: Readonly<Record<SoulBody, number>> = {
   ...{ thief: 1.2, runa: 0.95, mole: 1 },
 };
 /** What the four voices of a melody sound like. */
+/** Which crystal sings how, and how each animal runs away. */
+const CRYSTALS: Readonly<Record<Voice, SoundName>> = {
+  curse: 'crystalCurse',
+  ice: 'crystalIce',
+  ember: 'crystalEmber',
+  shard: 'crystalShard',
+  bloom: 'crystalBloom',
+};
+const FLEES: Readonly<Record<CritterKind, SoundName>> = {
+  mouse: 'mouseFlees',
+  hare: 'hareFlees',
+  newt: 'newtFlees',
+  frog: 'frogFlees',
+  beetle: 'beetleFlees',
+};
 const SONG: Readonly<Record<string, SoundName>> = {
   songIce: 'voiceIce',
   songAnvil: 'voiceAnvil',
@@ -1329,6 +1345,38 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'thief':
     case 'ore':
       tale(out, e);
+      break;
+    case 'shrine':
+      out.play('shrineGives', { x: e.x });
+      out.push(0.35, 1.2);
+      break;
+    case 'blessing':
+      // Its beginning is heard at the altar, or in the well.
+      if (e.phase === 'ends') out.play('blessingEnds');
+      break;
+    case 'warded':
+      out.play('stoneHolds', { x: e.x, pitch: 1.1 - e.left * 0.08 });
+      break;
+    case 'wish':
+      if (e.phase === 'coin') out.play('coinFalls', { x: e.x });
+      else if (e.phase === 'poor') out.play('sealed', { x: e.x, pitch: 1.3, gain: 0.5 });
+      else if (e.wish === 'guests') {
+        out.play('wellWakes', { x: e.x });
+        out.push(0.6, 0.8);
+      } else if (e.wish !== 'nothing') out.play('wellGives', { x: e.x });
+      break;
+    case 'gong':
+      out.play(e.loud ? 'gongLoud' : 'gongDull', { x: e.x });
+      if (e.loud) out.push(0.75, 1.6);
+      break;
+    case 'chime':
+      out.play(CRYSTALS[e.voice], {
+        ...{ x: e.x, gain: 0.25 + e.loud * 0.75 },
+        pitch: 2 ** (CHIME.notes[e.note] / 12),
+      });
+      break;
+    case 'critter':
+      out.play(FLEES[e.kind], { x: e.x });
       break;
     case 'anvil':
       out.play('anvilRings', { x: e.x, gain: 0.55 });

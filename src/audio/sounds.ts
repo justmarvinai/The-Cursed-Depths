@@ -33,6 +33,7 @@ import { TOMB_SOUNDS } from './tombSounds.ts';
 import { UNQUIET_SOUNDS } from './unquietSounds.ts';
 import { VILLAGE_SOUNDS } from './villageSounds.ts';
 import { WARDEN_SOUNDS } from './wardenSounds.ts';
+import { WONDER_SOUNDS } from './wonderSounds.ts';
 import { WORLD_SOUNDS } from './worldSounds.ts';
 
 export type { SoundDef };
@@ -56,6 +57,7 @@ export const SOUNDS = {
   ...HOME_SOUNDS,
   ...DEPTH_SOUNDS,
   ...TALE_SOUNDS,
+  ...WONDER_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

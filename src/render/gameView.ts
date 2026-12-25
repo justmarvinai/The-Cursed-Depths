@@ -29,7 +29,7 @@ import { WardenActor } from './characters/wardenActor.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { type FinalScene, HomeEffects } from './fx/homeEffects.ts';
-import { createSculptMaterial, SPYHOLE } from './materials/sculptMaterial.ts';
+import { createSculptMaterial, SPYHOLE, TREADS } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { Portraits } from './portraits.ts';
 import type { Quality } from './quality.ts';
@@ -47,6 +47,7 @@ import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
 import { behind, WITHERS, WildView } from './scene/wildView.ts';
+import { WonderView } from './scene/wonderView.ts';
 import { isFrozen, type WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
@@ -59,6 +60,17 @@ const RAGE: readonly Partial<Mood>[] = [
   { sky: 0x6b4a8c, ground: 0x5a2420, mist: 1.3 },
   { sky: 0x7c3a6a, ground: 0x7a2016, light: 0.95, mist: 1.6 },
 ];
+
+/** Everybody who stands in the plants bends them. */
+function tread(world: World, x: number, z: number): void {
+  const { value: feet } = TREADS;
+  feet[0].set(x, z, 1);
+  let n = 1;
+  for (const e of world.enemies)
+    if (n < feet.length && e.state !== 'dead' && Math.abs(e.x - x) < 12 && Math.abs(e.z - z) < 9)
+      feet[n++].set(e.x, e.z, Math.min(1, e.def.radius * 2));
+  for (; n < feet.length; n++) feet[n].z = 0;
+}
 
 /** The camera follows everywhere except in the small practice rooms. */
 const roomy = (map: GameMap): boolean => map.realm !== undefined || map.village !== undefined;
@@ -88,6 +100,7 @@ export class GameView {
   trader!: TraderView;
   quests!: QuestView;
   smith!: SmithView;
+  wonders!: WonderView;
   boss!: BossView;
   village!: VillageView;
   toppling!: Toppling;
@@ -145,6 +158,7 @@ export class GameView {
     this.loot = new LootView(library, detail);
     this.trader = new TraderView(library, detail, stage.lights);
     this.quests = new QuestView(library, stage.look.sculpt, detail, stage.lights);
+    this.wonders = new WonderView(library, stage.look.sculpt, stage.lights);
     this.smith = new SmithView(library, stage.look.sculpt, detail);
     this.smith.onStrike = (x, y, z) => this.effects.anvil(x, y, z);
     this.boss = new BossView(library, stage.look.sculpt, detail);
@@ -159,6 +173,7 @@ export class GameView {
       this.trader.group,
       this.quests.group,
       this.smith.group,
+      this.wonders.group,
       this.boss.group,
       this.village.group,
       this.toppling.group,
@@ -332,6 +347,7 @@ export class GameView {
     else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
     this.quests.handle(event);
     this.smith.handle(event);
+    this.wonders.handle(event);
     this.effects.handle(event, world);
   }
 
@@ -493,6 +509,7 @@ export class GameView {
     this.trader.update(world, dt);
     this.quests.update(world, this.carrier, dt);
     this.smith.update(world, dt);
+    this.wonders.update(world, dt);
     const soul = this.quests.lamp;
     // A soul only shines where no enemy needs the light.
     if (soul.w > 0 && cursed.intensity === 0) {
@@ -522,6 +539,7 @@ export class GameView {
     this.camera.foe = !this.camera.stand && fight && fight.phase !== 'intro' ? fight.body : null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.stage.spy(SPYHOLE.value, x, z);
+    tread(world, x, z);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;
     this.stage.post.set('uHurt', this.hurt * this.flashScale);
