@@ -156,7 +156,7 @@ Changed on request of your friend: no random floors with locked rooms and no los
 
 **Goal:** the wishes from the playtest of 0.10. Every corner of a level has something in it.
 
-- 50 to 100 % more enemies, no empty rooms
+- About 80 % more enemies, no empty rooms
 - The first mission: bring Runa her pickaxe back. With it the hero digs gems out of the rock, and behind every beaten boss a smithy makes a weapon out of them
 - 36 sidequests of ten kinds, one or two in every level, and some that lead through several levels. One of them is a thief who has to be caught
 - Crates, barrels, stones, statues and cracked pillars break. Sometimes there is something in them

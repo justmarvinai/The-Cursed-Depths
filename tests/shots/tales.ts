@@ -97,6 +97,15 @@ for (const name of wanted) {
   );
   last = place;
   await page.waitForTimeout(1200);
+  // Words fade in. While much is drawn this starts late, and the picture would show them half.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().activeDuration !== Number.POSITIVE_INFINITY)
+        .map((a) => a.finished.catch(() => null)),
+    ).then(() => null),
+  );
   await page.screenshot({ path: `${folder}/${name.replace('+', '-2')}.png`, timeout: 90_000 });
   console.log(name, place, Date.now() - start, 'ms', said ?? '');
 }

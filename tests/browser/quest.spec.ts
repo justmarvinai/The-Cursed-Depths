@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { ORE } from '../../src/content/ores.ts';
 import type { PickaxeQuest } from '../../src/sim/quests/finds.ts';
 import { open } from './helpers.ts';
 
@@ -17,7 +18,11 @@ const errand = (page: Page) =>
     world.cheats.godMode = true;
     world.cheats.oneHitKills = true;
     const talk = async (enough: () => boolean) => {
-      await cd.go((q.soul?.x ?? 0) + 1.3, (q.soul?.z ?? 0) + 1.1);
+      const visit = () => cd.go((q.soul?.x ?? 0) + 1.3, (q.soul?.z ?? 0) + 1.1);
+      await visit();
+      // Nobody talks to somebody who is hunted.
+      cd.bot(60, { until: () => !realm.threatened(world) });
+      await visit();
       for (let i = 0; i < 9 && !enough(); i++) {
         cd.use();
         cd.bot(0.3, { fight: false });
@@ -25,7 +30,7 @@ const errand = (page: Page) =>
     };
     await talk(() => q.record.phase === 'open');
     cd.play(0.2, { fight: false });
-    const task = document.body.textContent ?? '';
+    const asked = cd.ui.getState().hud.errands;
     const [x, z] = q.spot.points[0];
     await cd.go(x + 2, z);
     cd.bot(90, { until: () => q.lies !== null });
@@ -43,11 +48,9 @@ const errand = (page: Page) =>
       cd.use();
       cd.bot(1.6, { fight: false });
     }
-    // The shards come to whoever stands there.
-    cd.bot(3, { fight: false, until: () => p.shards > 5 });
     cd.play(0.2, { fight: false });
     return {
-      asked: /find runa’s pickaxe/i.test(task),
+      asked,
       borrowed,
       pick: p.pick,
       left: vein.left,
@@ -91,15 +94,15 @@ test('the pickaxe of Runa brings gems, and the forge behind the Foreman takes th
   test.setTimeout(360_000);
   const problems = await open(page, '?manual');
   const found = await errand(page);
-  expect(found).toMatchObject({ asked: true, borrowed: true, pick: true, left: 0 });
-  expect(found.shards).toBeGreaterThan(5);
+  expect(found).toMatchObject({ asked: 'Find Runa’s pickaxe', borrowed: true, pick: true, left: 0 });
+  expect(found.shards).toBeGreaterThanOrEqual(ORE.shards[0]);
   // They have a pouch of their own.
   await page.evaluate(() => window.__cd?.ui.getState().set({ screen: 'hero' }));
-  await expect(page.getByLabel(`Gem shards: ${found.shards}`).first()).toBeVisible();
+  await expect(page.getByText(`Gem shards: ${found.shards}`)).toBeVisible();
 
   expect(await smithy(page, 120)).toEqual({ before: false, after: true, screen: 'forge' });
   await expect(page.getByRole('heading', { name: 'The Forge' })).toBeVisible();
-  await page.getByRole('button', { name: 'War Hammer' }).click();
+  await page.getByRole('button', { name: 'Rimesteel Hammer' }).click();
   await page.getByRole('button', { name: 'Epic' }).click();
   await page.getByRole('button', { name: 'Forge it' }).click();
   await page.getByRole('button', { name: 'Put it on' }).click();

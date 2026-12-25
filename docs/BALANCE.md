@@ -130,7 +130,7 @@ Eight automatic players walk through all 45 levels (`node tests/tools/balance.ts
 | lancer 1     | 45 / 0   | 48 / 1        | 53 / 6        | 46 / 4  | 91 / 14  | 4:43 h / 25 |
 | lancer 2     | 43 / 0   | 52 / 5        | 59 / 0        | 58 / 2  | 67 / 8   | 4:39 h / 15 |
 
-- In 0.10 they needed 3:38 to 5:49 hours and fell 4 to 60 times. With 50 to 100 % more enemies in every level it is about a tenth longer, because small groups stay beaten after a rest.
+- In 0.10 they needed 3:38 to 5:49 hours and fell 4 to 60 times. With about 80 % more enemies it is about a tenth longer, because small groups stay beaten after a rest.
 - They leave the layers with level 11, 17 to 18, 23 to 24, 27 to 29 and 32 to 34.
 - They do no sidequests, dig for no gems and use no altars, wells or forges. Whoever does is stronger, and needs longer.
 - Most deaths happen in the levels 8 and 9 of a layer. That is on purpose. But a corner can become a wall for one hero: in 0.10 the second shadow fell 33 times in level 9 of the Lava Chambers, in front of a commanding lava golem with two more next door. In 0.11 nobody heavy stands beside a strong enemy, and whoever is beaten there stays beaten. Now it is 9 times in the whole level. A person changes the plan after the third time, a bot never does.
@@ -414,7 +414,7 @@ A well gives back less than it takes on average, if only gold counts: 0.51 times
 | 0.10    | The Gravedigger: health 11200 to 7000, damage 12.4 to 7.6 before he was ever released               | Nobody beat him, and one blow took 41 % of the health                                                  |
 | 0.10    | The Ancient Root: roots stop following after 60 % of the wind-up instead of 66 %, damage 7.5 to 8.4 | Who had no dash ready could hardly get out. Everybody can now, so mistakes may cost more               |
 | 0.10    | The Foreman: health 3400 to 3800, damage 7.3 to 8.6. The Colossus: 2700 to 3000, 5.9 to 6.8         | Heroes come to them stronger than before                                                               |
-| 0.11    | 50 to 100 % more enemies, small groups in every corner, which stay beaten after a rest              | Feedback: "way too many empty rooms". With all of them back after each rest a level took twice as long |
+| 0.11    | About 80 % more enemies, small groups in every corner, which stay beaten after a rest               | Feedback: "way too many empty rooms". With all of them back after each rest a level took twice as long |
 | 0.11    | Experience 0.9 to 0.68 for each point, gold 35 to 27 %, equipment 2 to 1.5 %                        | Heroes would have left the tombs with level 37 instead of 32                                           |
 | 0.11    | Twin hammers: a touch does 32 % of a blow instead of two thirds, pause 5 to 6 s                     | Feedback: a little too much damage. The hero can fight on now while the copies circle                  |
 | 0.11    | The Foreman: health 3800 to 4700, damage 8.6 to 9.6. The Ancient Root: 2900 to 3500, 8.4 to 9.1     | Heroes who meet more enemies find better weapons, and beat these two too often                         |

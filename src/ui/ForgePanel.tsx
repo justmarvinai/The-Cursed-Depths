@@ -11,6 +11,7 @@ import { forgeLevel, forgePrice, forgeWeapon } from '../sim/realm/forge.ts';
 import { Art } from './art.tsx';
 import css from './forge.module.css';
 import { Card, Cell, Difference, rarityStyle } from './Item.tsx';
+import { nameOf } from './itemText.ts';
 import { useMenuKeys } from './menuKeys.ts';
 import { Panel } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
@@ -123,7 +124,7 @@ export function ForgePanel({ game }: { game: Game }) {
             ) : (
               <div className={css.piece} data-hot={works}>
                 <img src={game.view.portraits.icon(sample(base, rarity, level))} alt="" draggable={false} />
-                <b>{TEXT.item.base[base]}</b>
+                <b>{nameOf(sample(base, rarity, level))}</b>
                 <p>{works ? text.works : TEXT.item.style[base]}</p>
                 {!works && <small>{text.level(level)}</small>}
               </div>

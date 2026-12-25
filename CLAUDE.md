@@ -35,7 +35,7 @@
 
 - The first picture after a room change redraws the shadows of all lamps at once. Measure the load only after several pictures.
 - A hidden mesh compiles its shader when it first appears, which stutters. `GameView.warmUp` draws everything once while loading, so new effects need no extra work as long as they are in the scene from the start.
-- An empty `BufferGeometry` is not drawn by `warmUp`, so its shader comes too late. Give such a mesh a shape from the start, with exactly the attributes of the real one (three.js prepares another shader with normals than without). The same happened to plants that only one far corner of a level has. The tool has to be tried with a level as the very first one, because later levels profit from the earlier ones. `node tests/tools/shaders.ts <layer>` finds this.
+- An empty `BufferGeometry` is not drawn by `warmUp`, so its shader comes too late. Give such a mesh a shape from the start, with exactly the attributes of the real one (three.js prepares another shader with normals than without). The same happened to plants that only one far corner of a level has. The tool has to be tried with a level as the very first one, because later levels profit from the earlier ones. `node tests/tools/shaders.ts <layer>` finds this. Whatever new thing can be used or broken has to be added to its `things`.
 - The browser empties the drawing buffer at every pause. Draw again before `readPixels` after an `await`.
 - `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops. `await cd.begin()` starts a new game, `await cd.go(x, z)` jumps in the open world, `await cd.visit(room)` opens a practice room, `cd.use()` presses F.
 - After a jump, lamps must let go of their old source first, or they stay dark (`lights.ts`).
@@ -44,7 +44,7 @@
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
 - The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
-- The first download has to stay under 10 MB (9.3 in version 0.10). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The first download has to stay under 10 MB (9.9 in version 0.11, so the next thing for the first level has to replace something). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - White effects cannot be seen on snow. Draw wind and cold in blue, and look at every effect in both layers.
 - `npm run build` bakes again, and the dev server then reloads all its pages. Do not build while pictures are taken.
@@ -132,6 +132,7 @@
 
 - Pages open slowly here: one alone takes 30 seconds, two at once 55, and a third runs into the time limit. Put many pictures of one place into one page.
 - `passable` throws away every level with something that nobody can reach. Whoever hides something has to tell it how to open it, or no level can be built at all.
+- Doors, fires and people do nothing for somebody who is hunted (`realm.threatened`). A browser test that jumps there with `cd.go` has to fight first.
 - Whether a cave can be reached has to be asked with leaps (last argument of `reachable`), or everything behind a river of lava counts as unreachable and stays empty.
 
 Add to these lists when you learn something that would cost the next session time.

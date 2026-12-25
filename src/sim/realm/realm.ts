@@ -586,7 +586,8 @@ export class Realm {
       offer('door', this.door.spot.id, this.door.spot.x, this.door.spot.z, DOOR.reach);
     if (back) offer('back', back.id, back.x, back.z, DOOR.reach);
     this.errands.offer(offer);
-    this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
+    // Nobody needs to be told what they are doing already.
+    if (p.state !== 'dig') this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
     this.wonders.offer(offer);
     const anvil = this.forge;
     if (anvil) offer('forge', anvil.id, anvil.x, anvil.z, FORGE.reach);

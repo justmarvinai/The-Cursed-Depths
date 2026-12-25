@@ -183,7 +183,7 @@ Details on style and modelling: [ART_DIRECTION.md](ART_DIRECTION.md). Sound: [AU
 
 The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-range gaming PC at High, which is the default. The owner puts looks before performance, so if a budget and a clearly better picture conflict, the picture wins as long as the reference machine stays smooth. Lower quality levels exist for laptops but do not hold the design back.
 
-**Measured in milestone 9.1** (High, at three places in each of the ten levels of every layer, `node tests/tools/load.ts "" "" <layer>`), in millions of triangles: the Old Mine 0.71 to 1.34 on average and 1.49 at most, the Frost Caverns 0.57 to 1.43 on average and 1.58 at most, the Lava Chambers 0.53 to 1.18 on average and 1.27 at most, the Enchanted Jungle 0.65 to 1.31 on average and 1.42 at most, the Forgotten Tombs 0.60 to 1.06 on average and 1.20 at most. The fight against the Gravedigger has up to 0.94 million, the village 1.36 million. The fights of the older bosses were measured in milestones 5 to 9 and have not changed since: the Flame Colossus is the heaviest with up to 1.60 million, which is exactly the limit. At most 311 draw calls: the Breathing Hall is a little above 300, all other places are below. No shader is prepared while somebody plays: `node tests/tools/shaders.ts <layer>` visits every group, chest and fire of all levels. The first download is 9.3 MB, measured in the browser until the title appears. The unique pieces and the models of the ice, the fire, the jungle and the tomb follow quietly (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
+**Measured in milestone 9.2** (High, at three places in each of the ten levels of every layer, `node tests/tools/load.ts "" "" <layer>`), in millions of triangles: the Old Mine 0.70 to 1.49 on average and 1.63 at most, the Frost Caverns 0.61 to 1.30 on average and 1.48 at most, the Lava Chambers 0.57 to 1.24 on average and 1.34 at most, the Enchanted Jungle 0.70 to 1.29 on average and 1.42 at most, the Forgotten Tombs 0.63 to 1.19 on average and 1.40 at most, the village 1.40. The bot of this tool cannot die and hardly kills anybody, so up to 28 enemies stand in the picture at once, more than a player has around them. In that state one place out of 150 is 2 % above the limit (the Deep Shaft), and four have more than 300 draw calls, 349 at most (the Breathing Hall). The fights of the bosses were measured in milestones 5 to 9.1 and have not changed since: the Gravedigger has up to 0.94 million, the Flame Colossus is the heaviest with up to 1.60. No shader is prepared while somebody plays: `node tests/tools/shaders.ts <layer>` visits every group, chest and fire of all levels. The first download is 9.3 MB, measured in the browser until the title appears. The unique pieces and the models of the ice, the fire, the jungle and the tomb follow quietly (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
 
 | Measure            | Budget                                                   |
 | ------------------ | -------------------------------------------------------- |
@@ -192,7 +192,7 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 | Draw calls         | 300 including shadows                                    |
 | Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)   |
 | Lights             | fixed pool: 12 point lights, 3 with shadows              |
-| First download     | under 10 MB (9.3 in 0.10), later layers load during play |
+| First download     | under 10 MB (9.9 in 0.11), later layers load during play |
 | Full game download | under 30 MB                                              |
 | Fast travel        | under 2 s                                                |
 | Memory             | under 900 MB, stable after hours                         |
@@ -222,12 +222,12 @@ Rules that keep it there:
 
 The owner manages Vercel **[Q16]**. We push to GitHub and make sure the repository builds without manual settings.
 
-| Limit          | Value                     | Our use                                                                                           |
-| -------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
-| Data transfer  | 100 GB per month          | At 25 MB per new player, about 4,000 full first downloads a month. Return visits load from cache. |
-| Deployments    | 100 per day               | Far below                                                                                         |
-| Build          | 45 min, 2 CPU cores, 8 GB | Target under 5 min                                                                                |
-| Commercial use | **not allowed**           | The game is free **[Q15]**. Check again before any sale.                                          |
+| Limit          | Value                     | Our use                                                                                                           |
+| -------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Data transfer  | 100 GB per month          | At 29 MB for a new player who sees everything, about 3,500 full downloads a month. Return visits load from cache. |
+| Deployments    | 100 per day               | Far below                                                                                                         |
+| Build          | 45 min, 2 CPU cores, 8 GB | Target under 5 min                                                                                                |
+| Commercial use | **not allowed**           | The game is free **[Q15]**. Check again before any sale.                                                          |
 
 Hashed files are cached for a year. A content security policy allows only our own files. `robots` stays off until release.
 

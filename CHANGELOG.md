@@ -2,7 +2,7 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
-## Unreleased
+## [0.11.0] - 2026-12-25
 
 Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
 
@@ -34,7 +34,7 @@ Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
 
 **No empty rooms**
 
-- 50 to 100 % more enemies in every level. Small groups live in all the side rooms, tunnels and corners that were empty before, and nobody walks farther than 13 to 17 metres without meeting somebody. Only the beginning of a level, the fires and the way to a boss stay calm
+- About 80 % more enemies: half as many again in the first level of a layer, twice as many in the ninth. Small groups live in all the side rooms, tunnels and corners that were empty before, and nobody walks farther than 13 to 17 metres without meeting somebody. Only the beginning of a level, the fires and the way to a boss stay calm
 - These small groups stay beaten after a rest, so nobody has to clear the same corner twice. The large ones come back as before
 - A heavy strong enemy no longer has other giants beside it, and whoever stands beside a strong enemy stays beaten. Every try gets a step further
 
@@ -53,7 +53,6 @@ Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
 ### Changed
 
 - **Twin hammers:** the heavy attack no longer turns the hero. Two copies made of pale light circle around them, both hammers stay in the hands, and the hero walks, strikes, drinks and dashes as always. A touch of a copy does less than half as much as before, and the pause is a second longer
-
 - One enemy gives a quarter less experience and gold than before, because there are so many more of them. A hero leaves each layer about as strong as in 0.10
 - The Foreman has 24 % more health and hurts 12 % more, the Ancient Root 21 % and 8 %. Heroes bring better weapons to them now, and both had become too easy
 
