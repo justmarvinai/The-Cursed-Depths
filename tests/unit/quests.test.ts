@@ -10,6 +10,7 @@ import type { MelodyQuest, WagerQuest } from '../../src/sim/quests/games.ts';
 import type { ThiefQuest } from '../../src/sim/quests/thief.ts';
 import type { HoldQuest, LeadQuest } from '../../src/sim/quests/walks.ts';
 import { findWay } from '../../src/sim/quests/way.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { run } from './helpers.ts';
 import { BLOW, Errand, taleFor } from './questLevels.ts';
 
@@ -107,6 +108,16 @@ describe('the pickaxe of Runa', () => {
     run(w, 1);
     expect(q.carrier?.strong).toBe(true);
     expect(w.realm?.errands.open).toHaveLength(1);
+  });
+
+  it('hangs on somebody with hands, in every game', () => {
+    expect(q.carrier?.def.kind).toBe('miner');
+    for (const seed of [2, 5, 7, 11, 19]) {
+      const { realm } = openLevel(seed, 1, 1);
+      const [x, z] = realm.quests.find((s) => s.tale === 'runa')?.points[0] ?? [0, 0];
+      const pack = realm.packs.find((p) => p.x === x && p.z === z);
+      expect(pack, `${seed}`).toMatchObject({ guard: true, bearer: 'miner' });
+    }
   });
 
   it('falls when he falls, and belongs to the hero once she has had it back', () => {

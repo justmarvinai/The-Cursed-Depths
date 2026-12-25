@@ -549,7 +549,7 @@ export const TALE_TEXT: Readonly<Record<string, TaleText>> = {
     wait: 'I nearly let you catch me! Nearly!',
     task: 'Catch the thief',
     thanks: [
-      'Enough. I have robbed kings, bishops and one mole. Nobody ever ran after me for five layers.',
+      'Enough. I have robbed kings, bishops and one mole. Nobody else ever ran after me so far down.',
       'Here, you have it all back. And this I did not steal. I was given it. By my mother. Look after it.',
     ],
   },

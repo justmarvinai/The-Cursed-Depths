@@ -51,7 +51,7 @@ export const HORDE = {
 /** Gold that enemies carry. Depth adds a share. */
 export const GOLD = {
   /** Chance that an enemy carries any. */
-  chance: 0.35,
+  chance: 0.27,
   elite: 5,
   champion: 18,
   perDepth: 0.12,

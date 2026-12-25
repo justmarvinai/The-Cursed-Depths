@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 to 9 are merged. Milestone 9.1 (0.10, Ten Levels Deep: ten levels in every layer, the wishes from the playtest of 0.9) is finished and waits for the owner's test.** The layers 6 to 9 and the last one (9.2 to 9.6) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
+**Milestones 1 to 9.1 are merged. Milestone 9.2 (0.11, Living Depths: sidequests, gems and forge, things that break, the wishes from the playtest of 0.10) is finished and waits for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
 
 ## What we are building
 
@@ -47,6 +47,7 @@ node tests/tools/load.ts "" "" 3  # triangles in every level of a layer, needs t
 node tests/tools/shaders.ts 3     # does anything have to be prepared while somebody plays? Must say "0 too late"
 node tests/tools/boss.ts 0.3,0.6,0.9 4 3 # how often travellers beat a boss: skills, fights, layer. `ready` at the end: with usual equipment instead, a quick first look
 node tests/tools/music.ts out title:20 foreman-all:27 # music as WAV and picture, needs the dev server
+node tests/shots/tales.ts out 7 runa grete+ # pictures of sidequests: folder, seed, names. + shows it after the talk
 npm run format       # fix formatting
 npm run build        # production build, same as Vercel
 ```

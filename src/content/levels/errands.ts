@@ -74,6 +74,8 @@ const PLACERS: Record<QuestKind, Placer> = {
     const guards = [...task.realm.packs, ...out.packs].filter((p) => p.guard && far(p.x, p.z) > PICK.away);
     if (guards.length === 0) return null;
     const thief = rng.pick(guards);
+    // A rat has no hands.
+    thief.bearer = 'miner';
     site(cell).take(vein.x, vein.z, 1.2);
     out.ores.push({ id: `${task.prefix}-vein`, x: vein.x, z: vein.z, turn: turnOf(vein), first: true });
     return {

@@ -99,10 +99,50 @@ A fall -> the last campfire. Nothing is lost except some gold.
 - **Cracked pillars** are a weapon: they fall away from the blow onto whoever stands there. The hero is never hurt by them.
 - Broken things open the way for everybody, enemies included, and offer no cover any more. They stay broken for good, so nobody can collect the same gold twice.
 
+### Gems, a pickaxe and the forge **[feedback after 0.10]**
+
+- **The mission.** Runa, a prospector who is still alive, sits near the first fire of the first level with a broken leg. A gang of the dead has taken her pickaxe, and a strong miner carries it on his back. Whoever beats him and brings it back may keep it. A vein right beside her is the first lesson.
+- **Veins** glitter in dead ends, three or four in a level. Without the pickaxe the hero can only look at them. Three blows break one out, any damage interrupts the work, and the vein is empty for good.
+- **The pouch.** Shards have a place of their own in the equipment window. They take no space in the bag, cannot be sold and are not lost after a fall.
+- **The forge.** When a boss has fallen, a wall in his hall gives way after a moment, and behind it Runa hammers in an old smithy. This is so in every layer, not only in the first. She makes one weapon after the other, as long as there are enough gems: the player chooses the class and between Rare and Epic. The weapon is made for level 4 of the **next** layer.
+- Whoever never helped her finds the smithy anyway and pays 25 % more. A saved game in which a boss fell before 0.11 has an open smithy.
+
+### Sidequests **[feedback after 0.10]**
+
+36 small stories with people, seven in each layer and the thief in all of them. One or two happen in each level, always others in every new game. Who asks for what is in [CONTENT.md](CONTENT.md#sidequests).
+
+| Kind   | What the player does                                                                                                                                  |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rescue | Lead somebody to a fire. They follow, stop when somebody fights, and twice the curse sends enemies after them                                         |
+| Defend | Stand in a circle of light for 34 seconds, in four waves. Outside of it everything runs backwards                                                     |
+| Search | Three small things lie somewhere. Each rattles or rings, louder the closer the hero comes                                                             |
+| Race   | Light five lamps before the first one goes out again                                                                                                  |
+| Song   | Repeat a tune of 3, 4 and 5 notes on four things that ring. A wrong note only starts the round again                                                  |
+| Bet    | Beat a number of enemies within 40 seconds, inside a ring                                                                                             |
+| Letter | Carry a letter to somebody who is two to four levels deeper                                                                                           |
+| Pieces | Something is broken in three. Each piece lies in another level, and somebody sits beside it                                                           |
+| Thief  | He comes out of the wall behind the hero, takes gold, all potions or something the hero wears (never the weapon), and runs. Three hits bring him down |
+
+- **Nobody has to.** The door of a level never waits for a sidequest. Whoever walks past loses nothing.
+- **Nobody can fail for good.** What went wrong can be tried again at once. Nobody who is led home can die.
+- A small line below the minimap tells what somebody has asked for, a sign on the map shows where.
+- The thief comes only when nobody fights. He can be heard: small bells and quick steps from behind. Whoever turns round in time and strikes him loses nothing. What he takes is saved, and he waits with it in his hiding place even after a fall.
+- The thanks are gold, experience, gem shards and usually a chest full of loot.
+
+### Things that answer **[feedback after 0.10]**
+
+- **Small altars** give one of five blessings, once: more damage, faster feet, a skin that three blows cannot hurt, double gold and gems from enemies, or health. A sign beside the health bar shows how long it lasts.
+- **Wishing wells** take gold and give something back. Or nothing. Or somebody climbs out.
+- **Gongs** ring under any blow. Whoever stands close by is dazed for 2.2 seconds, and everybody a little further away wakes up.
+- **Crystals, embers and flowers** sing under a blade, and others nearby answer.
+- **Small animals** run from the hero into cracks: mice, hares, newts, frogs and beetles. Nobody can hurt them.
+- **Plants** bend under everybody who walks through them.
+
 ### Enemies in the world
 
 - Packs live at fixed spots. They wake up before they come into the picture and wait until they notice the hero: they see to the front, and hear what is close.
 - Whoever notices the hero calls the others nearby. It takes a moment until they run, marked by a sound and a sign above the head.
+- No room is empty **[feedback after 0.10]**. Nobody walks farther than 13 to 17 m without meeting somebody. Only the beginning of a level, the fires and the way to a boss stay calm.
 - A group is larger than it looks. Reserves climb out of the ground while the fight goes on **[feedback after 0.5]**.
 - They give up when the hero is far from their home, walk back and recover.
 - **Champions** are enemies with a name, two powers and good loot, about one in a level. They stay dead once they are beaten, and the door to the next level waits for it.

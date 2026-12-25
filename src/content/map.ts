@@ -70,6 +70,8 @@ export interface PackSpot extends Marked {
   champion?: ChampionId;
   /** A strong one leads them. The door stays shut until it is beaten, and it never comes back. */
   guard?: boolean;
+  /** That one has to be one of these, because of what it carries. */
+  bearer?: EnemyKind;
 }
 
 /** A vein of gems. It needs a pickaxe. */

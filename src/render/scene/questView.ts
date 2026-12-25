@@ -44,6 +44,9 @@ interface Shown {
 export type Carrier = (id: number) => unknown;
 
 /** Souls that ask for help, whatever they have lost, and gems in the rock. */
+/** What lies on the ground has to be seen from far above. */
+const LARGER = new THREE.Vector3(1.3, 1.3, 1.3);
+
 export class QuestView {
   readonly group = new THREE.Group();
   readonly circles = new Circles();
@@ -276,6 +279,7 @@ export class QuestView {
       // Stuck in the ground with one end
       pick.matrix
         .makeRotationFromEuler(new THREE.Euler(0.25, 0.7, 2.35))
+        .scale(LARGER)
         .setPosition(x, groundHeight(x, z) + 0.42 + Math.sin(this.time * 1.8) * 0.03, z);
       pick.matrixWorldNeedsUpdate = true;
       this.circles.show(CIRCLE.halo, x, z, 1.7, GOLD, 0.6 + Math.sin(this.time * 2.4) * 0.15);

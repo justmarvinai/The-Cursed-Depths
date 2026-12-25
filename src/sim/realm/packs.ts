@@ -96,7 +96,8 @@ export class Pack {
       (k) => !ENEMIES[k].plain && ENEMIES[k].role !== 'support' && ENEMIES[k].cost >= ELITE.guard.from,
     );
     // The heavier, the likelier. But not always the same golem in front of every door.
-    const kinds = able.length > 0 ? able : this.spot.kinds;
+    const { bearer } = this.spot;
+    const kinds = bearer ? [bearer] : able.length > 0 ? able : this.spot.kinds;
     let at = rng.range(
       0,
       kinds.reduce((sum, k) => sum + ENEMIES[k].cost, 0),

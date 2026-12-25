@@ -28,6 +28,10 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 
 **The ending** has almost no music until the village. Glass tones fall when the light goes out, nine quiet voices hum one chord, and three knocks come from the other side of the stones.
 
+**The people below** hum before they are seen, each kind of tale with a small tune when it begins and a longer one when it is done. The Magpie has bells on his shoes: they ring behind the hero before he grabs. Lost things rattle or ring, louder the closer the hero comes, so they can be found by ear. The four things of a song have four notes that sound well in any order.
+
+**Things that break** have a sound for each of nine kinds of stuff, and one more when they only crack. Hidden rooms sound hollow. The pickaxe rings higher with every blow until the vein breaks. Runa's hammer can be heard through the wall from 17 m away. Crystals, embers and flowers sing a scale of five notes, and others nearby answer, quieter each time.
+
 **Ashfold:** somebody works behind the nailed boards. Three dull blows, then a rest. The boards tremble with every blow.
 
 ## Surroundings

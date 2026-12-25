@@ -8,6 +8,30 @@ Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
 
 ### Added
 
+**Runa's pickaxe, gems and the forge**
+
+- In the first level of the mine sits somebody who is still alive: Runa, a prospector with a broken leg. A strong miner carries her pickaxe on his back. Whoever brings it back may keep it
+- Gems glitter in dead ends of every level, three or four veins in each. Three blows with the pickaxe break them out, and without it nobody gets them
+- The shards have a pouch of their own in the equipment window. They need no space in the bag and survive every fall
+- When a boss has fallen, a wall in his hall gives way, and behind it Runa hammers in an old smithy. She makes a weapon for the next layer out of gems. You choose the class, all seven of them, and Rare or Epic. Every layer has such a smithy, and there is no limit but the gems
+
+**Sidequests**
+
+- 36 small stories in five layers, one or two in every level, always others in a new game. The people have names, voices of their own and something to say afterwards
+- They play differently: lead somebody to a fire, defend a circle of light, find lost things by ear, light five lamps before the first one dies, repeat a tune, win a bet against the sand glass
+- Some lead through several levels: a letter for somebody further down, or a bell, a book and a crown in three pieces
+- The Magpie, a ghost, creeps up from behind, takes gold, potions or a piece of armour and runs. Three hits, and he gives everything back. Whoever hears his bells in time and turns round loses nothing. In the fifth layer he has a present
+- Nobody has to help, and nothing can be lost for good. A line below the minimap and signs on the map show what somebody waits for
+
+**Levels that answer**
+
+- Small altars give one of five blessings for a while: strength, wind, stone skin, luck with gold and gems, or health
+- Wishing wells take gold and give something back. Mostly
+- Gongs ring under a blow and daze everybody close by. And they wake up the neighbours
+- Crystals, embers and flowers sing when a blade touches them, and others answer
+- Mice, snow hares, fire newts, frogs and grave beetles run into their holes, and come back when it is quiet
+- Ferns, leaves and grass bend under everybody who walks through them
+
 **No empty rooms**
 
 - 50 to 100 % more enemies in every level. Small groups live in all the side rooms, tunnels and corners that were empty before, and nobody walks farther than 13 to 17 metres without meeting somebody. Only the beginning of a level, the fires and the way to a boss stay calm
@@ -27,6 +51,8 @@ Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
 ### Changed
 
 - **Twin hammers:** the heavy attack no longer turns the hero. Two copies made of pale light circle around them, both hammers stay in the hands, and the hero walks, strikes, drinks and dashes as always. A touch of a copy does less than half as much as before, and the pause is a second longer
+
+- One enemy gives a quarter less experience and gold than before, because there are so many more of them. A hero leaves each layer about as strong as in 0.10
 
 ### Fixed
 

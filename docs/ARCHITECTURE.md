@@ -32,6 +32,7 @@ src/
     room/       distance map, traps
     ai/         behaviours, attack tokens, steering, boss scripts
     realm/      a level of the world: packs, sleepers, ambushes, boss fights, camps, chests, the door, fog, state of a game
+    quests/     sidequests: ten kinds of tales, the thief, thanks
     village/    the night before the mine: talks, boards, collapse
     items/      rolling pieces, bag and equipment, the numbers of the hero, loot on the ground
     run/        encounter budget, practice waves
@@ -102,6 +103,22 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 - **Picture.** `render/scene/worldMesh.ts` cuts the map into squares of 16 m. Web Workers build rock, floor and pebbles, always the square next that is closest to the hero. A finished square stays. The whole level is ready after a while in the background, and nobody ever waits except at the start and after fast travel.
 - **Lights.** The pool moves to the lamps closest to the camera. Lights are never added.
 - **Places** differ through data only: mood (light, fog, colours), a small texture with rock colour and curse for each place, and water. No new shader.
+
+### Sidequests
+
+- **Data.** `content/quests/tales.ts` lists all tales (kind, layer, whose body, which thing), `rules.ts` the numbers of each kind, `deal.ts` decides from the seed which tale happens in which level. `content/levels/errands.ts` finds the places for it: with the ways along the ground (`ways.ts`), not as the crow flies.
+- **Rules.** `sim/quests/quest.ts` is the base: a soul that appears, talks, waits and says thank you. `walks.ts` (rescue, letter), `finds.ts` (search, pieces, the pickaxe), `games.ts` (defend, race, song, bet) and `thief.ts` are the kinds. `errands.ts` keeps all of one level. They only talk to the rest through a few methods: `offers` (what can be used), `strike`, `step`, `marks` (signs on the map) and `progress` (the line below the minimap).
+- **Saved** is a `QuestRecord` for each tale: new, open or done, which parts are found, and what a thief has in his pockets. Everything else starts again when a level is opened.
+- **Picture.** `render/scene/questView.ts` owns the people (`personActor.ts`: any body, as a soul or alive) and the things, `questEffects.ts` the rings, sparks and lights.
+- **A new tale** needs a line in `tales.ts`, its words in `text/tales.ts` and, if it is about a thing, a model. A new kind also needs a class, a place in `errands.ts`, and a line in `errandText.ts`.
+
+### Things that break, ring and give
+
+- `content/breakables.ts` says what a prop is made of and what it can take. `sim/realm/breakables.ts` owns the state, `RoomField.setGone` takes the obstacle out of the distance map (only the few cells around it are worked out anew), `propField.ts` hides the instance, and `debris.ts` throws the pieces from one shared pool.
+- `Realm.strike` is the only door for blows against things. It asks everybody in turn: cracked walls, hidden rooms, sleepers, veins, thieves and tunes, gongs, crystals, then whatever breaks.
+- `veins.ts`, `wonders.ts` (altars, wells, gongs), `chimes.ts`, `critters.ts` and `forge.ts` are small and independent. Their places come from `content/levels/ores.ts`, `wonders.ts` and `smithy.ts`, always after everything else and with their own random streams, so an old saved game keeps its level.
+- The smithy behind a boss exists from the start like a hidden room. `BossFight` opens it.
+- Plants bend in the vertex shader. `sculptMaterial.ts` gets the feet of the hero and the nearest enemies in one uniform, the same for all plants.
 
 ### The boss
 
@@ -195,7 +212,7 @@ Rules that keep it there:
 - Four separate records: game, records, lessons, settings. A broken game can never destroy the others.
 - The game (`save/run.ts`) is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
 - `app/saver.ts` saves every 20 seconds, soon after important things, and when the page is hidden or closed. A death is written before the death screen appears.
-- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
+- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. Version 7 knows tales, the pickaxe, shards, veins and altars. Broken things and hidden rooms are lists of names. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
 - Size: 2 to 3 KB for the world, about 7 KB with a full bag. The explored ground is stored as bits.
 - The browser is asked to keep the data permanently. Clearing browser data still deletes it, so settings offer export and import as a file.
 

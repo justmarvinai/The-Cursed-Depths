@@ -15,7 +15,7 @@ export const ODDS: Readonly<Record<LootSource, Readonly<Record<Rarity, number>>>
 };
 /** Chance for a piece at all, and how many. */
 export const EQUIPMENT: Readonly<Record<Exclude<LootSource, 'trader'>, { chance: number; count: number }>> = {
-  enemy: { chance: 0.02, count: 1 },
+  enemy: { chance: 0.015, count: 1 },
   /** Whether anything is in it is decided in `breakables.ts`. */
   crate: { chance: 1, count: 1 },
   chest: { chance: 0.6, count: 1 },
