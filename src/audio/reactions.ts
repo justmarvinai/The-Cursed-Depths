@@ -474,9 +474,15 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('quake', { x: e.x, pitch: e.heavy ? 0.9 : 1.15, gain: e.heavy ? 1 : 0.65 });
       out.push(e.heavy ? 0.6 : 0.3, 0.35);
       break;
+    case 'orbit':
+      out.play('hammersCalled', { x: e.x });
+      break;
+    case 'orbitEnds':
+      out.play('hammersFade', { x: e.x });
+      break;
     case 'whirl':
-      // Both heads pass by, a little higher and quicker with every round.
-      out.play('whirl', { x: e.x, pitch: 0.92 + Math.min(8, e.half) * 0.02 });
+      // Both heads pass by, a little higher with every round.
+      out.play('whirl', { x: e.x, pitch: 1 + Math.min(8, e.half) * 0.02, gain: 0.8 });
       break;
     case 'throwBlade':
       out.play('throwBlade', { x: e.x });
@@ -1248,7 +1254,7 @@ function swing(out: Player, e: Extract<SimEvent, { type: 'swing' }>): void {
   else if (attack.startsWith('spear'))
     out.play(heavy ? 'swingHuge' : 'stab', { x, pitch: heavy ? 1.2 : 0.86 });
   else if (attack.startsWith('great')) out.play('swingHuge', { x, pitch: heavy ? 0.8 : 1 });
-  else if (attack === 'twinWhirl') out.play('swingHuge', { x, pitch: 0.95 });
+  else if (attack === 'twinCall') out.play('swingBig', { x, pitch: 0.95 });
   else if (attack.startsWith('twin')) out.play('swingBig', { x, pitch: attack === 'twin4' ? 0.78 : 0.94 });
   else if (attack.startsWith('hammer')) out.play('swingHuge', { x, pitch: heavy ? 0.72 : 0.88 });
   else

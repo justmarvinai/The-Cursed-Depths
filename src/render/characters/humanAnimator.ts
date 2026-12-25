@@ -186,8 +186,19 @@ export class HumanAnimator {
     w[P.hipX] += Math.sin(c) * 0.022 * run;
     w[P.hipRoll] += Math.sin(c) * (2.5 + gait.limp * 14) * run;
     w[P.chestRoll] -= Math.sin(c) * (2 + gait.limp * 9) * run;
-    w[P.leftA] += -Math.sin(c) * gait.armSwing * run;
-    w[P.leftH] += Math.cos(c * 2) * 0.03 * run - Math.sin(c) * 0.05 * run * (gait.armSwing > 20 ? 1 : 0);
+    if (gait.pump) {
+      const a = w[P.leftA] * RAD;
+      const x = Math.sin(a) * w[P.leftR];
+      // Who runs sideways has the chest turned away already.
+      const pump = Math.sin(c) * gait.pump * (1 - 0.45 * Math.abs(Math.sin(heading))) * run;
+      const z = Math.cos(a) * w[P.leftR] + pump;
+      w[P.leftA] = Math.atan2(x, z) / RAD;
+      w[P.leftR] = Math.hypot(x, z);
+      w[P.leftH] += Math.cos(c * 2) * 0.012 * run + pump * 0.36;
+    } else {
+      w[P.leftA] += -Math.sin(c) * gait.armSwing * run;
+      w[P.leftH] += Math.cos(c * 2) * 0.03 * run - Math.sin(c) * 0.05 * run * (gait.armSwing > 20 ? 1 : 0);
+    }
     w[P.handA] += Math.sin(c) * gait.armSwing * 0.35 * run;
     w[P.handH] += Math.cos(c * 2 + 1) * 0.022 * run;
     w[P.bladeE] += Math.cos(c * 2 + 1.4) * 4 * run;

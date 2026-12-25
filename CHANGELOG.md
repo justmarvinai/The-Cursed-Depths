@@ -2,6 +2,18 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
+## Unreleased
+
+Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
+
+### Changed
+
+- **Twin hammers:** the heavy attack no longer turns the hero. Two copies made of pale light circle around them, both hammers stay in the hands, and the hero walks, strikes, drinks and dashes as always. A touch of a copy does less than half as much as before, and the pause is a second longer
+
+### Fixed
+
+- The left shoulder swung wildly while the hero ran. The arm moves calmly now, with every weapon and in every direction
+
 ## [0.10.0] - 2026-12-24
 
 Milestone 9.1 "Ten Levels Deep". The wishes from the playtest of 0.9: every layer has ten levels, each layer belongs to one dead miner, and the tombs have a boss of their own.

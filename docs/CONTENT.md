@@ -554,7 +554,7 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 | Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return.                                                         |
 | War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle.                                                         |
 | Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.                                                                    |
-| Twin Hammers | medium    | short      | 14             | Four blows, the last one with both. Heavy: they spin around the hero for 1 to 5 seconds, a second more for each rarity. |
+| Twin Hammers | medium    | short      | 14             | Four blows, the last one with both. Heavy: two copies made of pale light circle around the hero for 1 to 5 seconds, a second more for each rarity. Both hammers stay in the hands, and the hero fights on. |
 
 ## Armour and accessories
 
@@ -631,7 +631,7 @@ Uniques are Legendary, with one fixed effect plus three random affixes. The eigh
 |     4 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                                                   |
 |     4 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.                                   |
 |     4 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                                           |
-|     4 | Thunderhorn                | twin hammers | The whirl ends in thunder that throws everybody off balance.                                                  |
+|     4 | Thunderhorn                | twin hammers | When the copies fade, thunder throws everybody off balance.                                                  |
 |     5 | Shadow Blade **G**         | shortsword   | One blow in five is struck a second time by a blade of shadow, for 80 % of your normal hit.                   |
 |     5 | Hollow Mantle              | chest        | The dash becomes a teleport, through enemies and over the void. Whoever stands in its way is hurt and marked. |
 |     5 | Echo Ring                  | accessory    | Every fifth blow is repeated by your shadow, for 80 % of its damage.                                          |

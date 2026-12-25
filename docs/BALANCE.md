@@ -196,7 +196,7 @@ Lava and fire are in `src/content/fire.ts`, the enemies in `lavaEnemies.ts`, the
 | Flames of a wall | Every 3.9 s: warns 0.85 s, blows 1.15 s over 4.7 m, 13 damage. Enemies take 26                     |
 | Geyser           | Rests 2.4 to 4.4 s, warns 1.2 s, then 17 damage within 1.5 m. Enemies take 40                      |
 | Slab             | Holds 0.95 s after the first step, comes back after 4.5 s                                          |
-| Twin hammers     | 14 damage, four blows. The whirl lasts 1 to 5 s by rarity, 1.9 turns a second, then a pause of 5 s |
+| Twin hammers     | 14 damage, four blows. Two copies circle for 1 to 5 s by rarity: 1.5 turns a second, a third of a blow for every touch (before 0.11 two thirds, and the hero could do nothing else), then a pause of 6 s |
 
 **The Flame Colossus** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 3`):
 

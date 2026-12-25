@@ -140,7 +140,7 @@ export const POWERS = {
   garden: { every: 9, heal: 0.14, lasts: 14, reach: 0.9 },
   /** Spores around the hero after a blow. Damage is a share of a normal hit for every touch. */
   spores: { every: 5, damage: 0.12, cloud: { radius: 2.7, lasts: 3.4 } },
-  /** The end of a whirl. Metres, share of a normal hit, and how much it shakes. */
+  /** When the copies of the hammers fade. Metres, share of a normal hit, and how much it shakes. */
   thunder: { radius: 3.3, damage: 1.6, poise: 60 },
   /** A second blade below the first one. Damage is a share of a normal hit. */
   shadowBlade: { chance: 0.2, damage: 0.8 },
@@ -150,7 +150,7 @@ export const POWERS = {
    */
   hollow: { distance: 3.4, more: 1.8, reach: 0.75, damage: 0.5 },
   /** One blow in so many falls a second time: after how many seconds, and how hard. */
-  echo: { every: 5, wait: 0.34, damage: 0.8, whirl: 3 },
+  echo: { every: 5, wait: 0.34, damage: 0.8, orbit: 5 },
   /** The dead who fight for the hero: how many, for how long, how fast, and how hard they strike. */
   gravebound: {
     most: 3,

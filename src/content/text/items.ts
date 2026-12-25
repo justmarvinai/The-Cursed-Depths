@@ -176,7 +176,8 @@ export const ITEM_TEXT = {
     greatsword: 'Slow, with the widest blows of all. Staggers almost everybody.',
     daggers: 'Fastest and shortest. The heavy attack throws both blades.',
     hammer: 'Slow. The ground shakes, and shields break.',
-    twinhammers: 'One in each hand. The heavy attack whirls them around you, longer with a rarer pair.',
+    twinhammers:
+      'One in each hand. The heavy attack calls copies of light that circle around you, longer with a rarer pair.',
     spear: 'Long, narrow thrusts. The heavy attack sweeps a full circle.',
   } satisfies Record<WeaponClass, string>,
   /** Words that a bonus adds to the name: before it, or after "of". */
@@ -408,7 +409,7 @@ export const ITEM_TEXT = {
     },
     thunderhorn: {
       name: 'Thunderhorn',
-      effect: 'Your whirl ends in a clap of thunder that throws everybody around you off balance.',
+      effect: 'When your circling hammers fade, a clap of thunder throws everybody around you off balance.',
       story: 'Both halves of one horn. The beetle is said to be still looking for them.',
     },
     'shadow-blade': {
@@ -458,7 +459,7 @@ export const ITEM_TEXT = {
       : `${packs} ${packs === 1 ? 'group' : 'groups'} so far: ${gain} damage`,
   itemLevel: (level: number): string => `Level ${level}`,
   damagePerHit: 'Damage per hit',
-  whirls: (seconds: number) => `Whirls for ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`,
+  orbits: (seconds: number) => `Circles for ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`,
   armour: 'Armour',
 
   bag: 'Bag',

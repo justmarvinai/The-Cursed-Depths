@@ -49,13 +49,13 @@ export function burstSpores(world: World, p: Player): void {
   world.wild.spill(world, 'cloud', p.x, p.z, cloud, p.stats.hit * damage);
 }
 
-/** The last turn of the hammers ends in thunder. */
+/** The last turn of the copies ends in thunder. */
 export function thunder(world: World, p: Player, a: AttackDef): void {
   const { radius, damage, poise } = POWERS.thunder;
   world.emit({ type: 'thunder', x: p.x, z: p.z, radius });
   p.freeze = Math.max(p.freeze, HIT_STOP.finisher);
   const blow: AttackDef = { ...a, weight: 'heavy', damage, poise, knockback: 9, guardBreak: true };
-  delete (blow as { whirl?: unknown }).whirl;
+  delete (blow as { orbit?: unknown }).orbit;
   const count = world.enemies.length;
   for (let i = 0; i < count; i++) {
     const e = world.enemies[i];

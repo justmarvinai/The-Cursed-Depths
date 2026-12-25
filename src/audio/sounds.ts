@@ -2,6 +2,7 @@ import { ANCIENT_SOUNDS } from './ancientSounds.ts';
 import { BOSS_SOUNDS } from './bossSounds.ts';
 import { COLOSSUS_SOUNDS } from './colossusSounds.ts';
 import { DANGER_SOUNDS } from './dangerSounds.ts';
+import { DEPTH_SOUNDS } from './depthSounds.ts';
 import {
   drive,
   filter,
@@ -52,6 +53,7 @@ export const SOUNDS = {
   ...LOOT_SOUNDS,
   ...VILLAGE_SOUNDS,
   ...HOME_SOUNDS,
+  ...DEPTH_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

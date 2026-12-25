@@ -30,6 +30,7 @@ import { CINDER, LavaEffects } from './lavaEffects.ts';
 import { LootEffects } from './lootEffects.ts';
 import { PowerEffects } from './powerEffects.ts';
 import { RealmEffects } from './realmEffects.ts';
+import { SPECTRAL, SpectralHammers } from './spectralHammers.ts';
 import { SwordTrail } from './swordTrail.ts';
 import { BONE, TombEffects, VOID_LIGHT } from './tombEffects.ts';
 import { TombPowerEffects } from './tombPowerEffects.ts';
@@ -91,6 +92,7 @@ export class Effects {
   home: HomeEffects | null = null;
   readonly beams = new Beams();
   readonly blades: FlyingBlades;
+  private readonly hammers: SpectralHammers;
   private readonly bubbles = new Bubbles();
   private readonly trail = new SwordTrail();
   private readonly offTrail = new SwordTrail();
@@ -124,6 +126,7 @@ export class Effects {
     this.gales = new GaleBlades(this.fx);
     this.boss = new BossEffects(this.fx, bossView, this.frost, this.lava, this.jungle, this.tomb);
     this.blades = new FlyingBlades(library.get('daggers').geometry, material);
+    this.hammers = new SpectralHammers(this.fx, library.get('twinhammers').geometry);
     this.ghosts = new Ghosts(library.get('hero'), library.get('hood'));
     this.graves = new TombPowerEffects(this.fx, this.ghosts, library);
     this.hero = hero;
@@ -135,6 +138,7 @@ export class Effects {
       this.bubbles.group,
       this.beams.group,
       this.blades.group,
+      this.hammers.group,
       this.frost.group,
       this.lava.group,
       this.jungle.ground.mesh,
@@ -161,6 +165,7 @@ export class Effects {
     this.gales.clear();
     this.graves.clear();
     this.blades.clear();
+    this.hammers.clear();
     this.trail.clear();
     this.offTrail.clear();
     for (const t of this.enemyTrails) t.clear();
@@ -190,20 +195,25 @@ export class Effects {
         // Whatever lies on the ground is swept outwards.
         const a = e.half * 2.4;
         for (const k of [0, Math.PI])
-          fx.dust(
-            e.x + dirX(a + k) * 1.3,
-            0.05,
-            e.z + dirZ(a + k) * 1.3,
-            3,
-            0.35,
-            1.9,
-            0.26,
-            DUST,
-            0.45,
-            0.6,
-          );
+          fx.dust(e.x + dirX(a + k) * 1.3, 0.05, e.z + dirZ(a + k) * 1.3, 3, 0.35, 1.9, 0.26, DUST, 0.3, 0.6);
+        fx.lights.flash(e.x, 1.3, e.z, 0x6fb0ff, 5, 0.2);
         break;
       }
+      case 'orbit':
+        marks.add(MARK.ring, e.x, e.z, 2.3, 0.36, 0x6fb0ff, { power: 1.3 });
+        for (const k of [1, -1]) {
+          const a = world.player.facing + (k * Math.PI) / 2;
+          fx.motes(e.x + dirX(a) * 0.7, 1.2, e.z + dirZ(a) * 0.7, 14, 0.25, 0.8, SPECTRAL, 0.7, 0.05);
+          fx.sparks(e.x + dirX(a) * 0.6, 1.2, e.z + dirZ(a) * 0.6, a, 0.9, 7, 5, SPECTRAL);
+        }
+        fx.lights.flash(e.x, 1.4, e.z, 0x6fb0ff, 15, 0.3);
+        break;
+      case 'orbitEnds':
+        for (const k of [0, Math.PI]) {
+          const [x, z] = [e.x + dirX(e.angle + k) * 1.75, e.z + dirZ(e.angle + k) * 1.75];
+          fx.motes(x, 1.1, z, 12, 0.3, 0.7, SPECTRAL, 0.8, 0.045);
+        }
+        break;
       case 'heavyWindup':
         marks.add(MARK.ring, e.x, e.z, 1.1, e.duration, 0x9db8ff, { power: 0.35 });
         break;
@@ -674,6 +684,7 @@ export class Effects {
     this.graves.update(world, hero, alpha, dt);
     this.blades.update(world, hero, alpha, dt);
     hero.emptyHands = this.blades.any;
+    this.hammers.update(world, hero, alpha, dt);
     this.bubbles.update(world, alpha, dt);
     this.frost.update(world, alpha, dt, this.fx.frozen);
     this.lava.update(world, alpha, dt, this.fx.molten);

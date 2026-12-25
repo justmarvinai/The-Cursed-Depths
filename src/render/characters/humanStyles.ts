@@ -21,6 +21,11 @@ export interface HumanStyle {
     bob: number;
     lean: number;
     armSwing: number;
+    /**
+     * Metres the free hand swings forwards and back, close to the body. Without it the arm swings around the
+     * body by `armSwing` degrees. That looks loose, and throws a shoulder plate about.
+     */
+    pump?: number;
     limp: number;
     /** Speed at which the run pose is fully used. */
     fullSpeed: number;
