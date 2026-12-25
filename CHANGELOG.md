@@ -8,6 +8,10 @@ Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
 
 ### Added
 
+**No empty rooms**
+
+- 50 to 100 % more enemies in every level. Small groups live in all the side rooms, tunnels and corners that were empty before, and nobody walks farther than 13 to 17 metres without meeting somebody. Only the beginning of a level, the fires and the way to a boss stay calm
+
 **Everything breaks**
 
 - Crates, barrels, benches, tables, stones, ice, basalt, roots, mushrooms, ferns, urns and marble break under the blows of the hero, and so do they when a strong enemy crashes into them or a keg goes off. Each stuff has its own pieces, its own dust, its own sound and its own remains on the ground

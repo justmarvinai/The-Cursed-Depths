@@ -5,6 +5,7 @@ import type { PropPlacement, RoomLight } from '../rooms/types.ts';
 import type { Extras, LayerPlan } from '../world/compose.ts';
 import { clearings, DEG } from '../world/furnish.ts';
 import type { Room } from './caves.ts';
+import { crowd } from './crowd.ts';
 import { noTraps, type Scene } from './kits.ts';
 import type { Cell } from './layout.ts';
 import { LEVEL } from './numbers.ts';
@@ -176,6 +177,7 @@ export function settle(task: Task): Extras | null {
     if (!levers.has(id)) return null;
   }
   if (guards > 0) return null;
+  crowd(task, groups, taken, out);
   lull(task, can, taken, out);
   return out;
 }

@@ -3,7 +3,7 @@ import { PLAYER } from '../../src/content/balance.ts';
 import { CHAMPIONS } from '../../src/content/champions.ts';
 import { CORRUPTED, ENEMIES, type EnemyKind, kindsOf } from '../../src/content/enemies.ts';
 import { LAVA } from '../../src/content/fire.ts';
-import { LEVELS } from '../../src/content/levels/numbers.ts';
+import { LEVEL, LEVELS } from '../../src/content/levels/numbers.ts';
 import type { Spot } from '../../src/content/map.ts';
 import { CAMP, DOOR, EXIT_REACH, KEEPSAKE, LEVER } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
@@ -136,6 +136,26 @@ export function checkLevels(layer: number): void {
         if (realm.exit) expect(can({ x: realm.exit[0], z: realm.exit[1] }, 2)).toBe(false);
       },
     );
+
+    // Feedback after 0.10: "way too many empty rooms"
+    it.each(numbers.filter((n) => n < LEVELS))('level %i has no empty rooms', (n) => {
+      const to = level(layer, n);
+      const { realm, map, field } = to;
+      doors(to, true);
+      const calm = [{ x: map.start[0], z: map.start[1] }, ...realm.camps, ...realm.traders];
+      const busy = [...realm.packs, ...realm.ambushes];
+      const can = reach(to, map.start);
+      let [all, empty] = [0, 0];
+      for (let x = map.bounds[0]; x < map.bounds[2]; x += 3)
+        for (let z = map.bounds[1]; z < map.bounds[3]; z += 3) {
+          if (field.wallDistance(x, z) < 1.8 || !can({ x, z }, 0.6)) continue;
+          if (calm.some((c) => Math.hypot(c.x - x, c.z - z) < LEVEL.calm + 1)) continue;
+          all++;
+          if (!busy.some((p) => Math.hypot(p.x - x, p.z - z) < LEVEL.reach(n))) empty++;
+        }
+      expect(all).toBeGreaterThan(20);
+      expect(empty / all).toBeLessThan(0.04);
+    });
 
     it.each(numbers)('level %i keeps nothing out of reach for good', (n) => {
       const to = level(layer, n);

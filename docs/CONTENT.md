@@ -27,7 +27,7 @@ Every layer also gets nine keepsakes, about 45 chests, a fire in every level and
 1. A grid of cells of 60 x 44 metres. One cell is the beginning (the door that has fallen shut, a fire, no enemies), one the end (the door to the next level and those who guard it).
 2. In between lies the handmade place that gives the level its name, sometimes mirrored, and one place that visits from a neighbouring level.
 3. The other cells are caves of six kinds, dug from the seed. Tunnels connect all of them, usually in a circle, so there are two ways.
-4. Lamps, crystals, debris, traps, packs, chests and sleepers follow, with the pieces of the layer. No gap of lava, water or void on the way is wider than a dash.
+4. Lamps, crystals, debris, traps, packs, chests and sleepers follow, with the pieces of the layer. At the end `crowd.ts` measures the way from every corner to the next group, and small groups move into whatever is still too empty. No gap of lava, water or void on the way is wider than a dash.
 5. The keepsake lies at the far end of the place that gives the level its name or of the caves behind it. The leaders of the guard stand in front of the door and at the great places.
 
 The tables "The ten places" below tell what the heart of each level looks like. What they call "seal" is a special fight for a strongbox. The levers and gates in them still open short ways.
