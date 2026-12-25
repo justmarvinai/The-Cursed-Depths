@@ -2,6 +2,26 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
+## [0.11.2] - 2026-12-25
+
+A small update to "Living Depths" with the wishes from the second playtest of 0.11.
+
+### Added
+
+- **A second map.** `M` opens the map as before. `M` again puts it away and lays a big, clear map over the lower middle of the screen. The game goes on, and it moves along with the hero: walls as thin bright lines, enemies as red dots, and all signs of the other maps. The third press takes it away. Nothing on it can be clicked, and it hides while somebody speaks
+- **Mine carts that stand around can be pushed.** `F` beside a cart: the hero leans against it, and pale arrows on the ground show where it will go. It gets faster, runs over everybody in its way, breaks crates and cracked walls and falls apart at the end, with gold and sometimes a gem, a potion or a piece of equipment. Heavy blows and explosions send it off as well. On rails it follows the rails
+- Every level of the Old Mine has at least two such carts now, every level of the Frost Caverns at least one, always with a free way in front of them. A small sign on all maps shows them. A cart that is broken stays broken
+- The cart in the village can be searched
+
+### Changed
+
+- **Rails begin and end in the dark.** All rails of moving carts come out of a small black chamber in the rock and lead into another one, with a timber frame, a lamp and bars in front of it. Carts roll under the bars, the hero does not get in, and nobody sees a cart appear or vanish any more. Before, they came through bare rock
+- The list of signs beside the map is more compact
+
+### For old saved games
+
+- They go on where they were. All levels look as before, only the chambers and the carts are new
+
 ## [0.11.1] - 2026-12-25
 
 A small update to "Living Depths" with the wishes from the playtest of 0.11.

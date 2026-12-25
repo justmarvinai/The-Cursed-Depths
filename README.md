@@ -35,8 +35,8 @@ _Pictures from the running game. Every model, texture, sound, note of music and 
 | Space       | Dash. You cannot be hit during most of it         |
 | Q           | Drink a potion                                    |
 | E           | Equipment, attributes and bag                     |
-| F           | Use: rest, open, pull, touch, trade               |
-| M           | Map                                               |
+| F           | Use: rest, open, pull, touch, trade, push a cart  |
+| M           | Map. Again: a clear map over the game. Again: off |
 | J           | Quest log: active and completed sidequests        |
 | Escape      | Pause and settings. All keys can be changed there |
 | F1          | Developer menu, in the game (test builds only)    |

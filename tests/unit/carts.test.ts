@@ -37,7 +37,11 @@ describe('mine carts that stand around', () => {
       const { carts } = enter(to);
       expect(carts.list.length).toBeGreaterThanOrEqual(2);
       const can = reach(to, to.map.start);
-      for (const c of carts.list) expect(can(c, 1.7), c.id).toBe(true);
+      for (const c of carts.list) {
+        expect(can(c, 1.7), c.id).toBe(true);
+        // Solid, even beside a door that remembers the ground around it.
+        expect(to.field.distance(c.x, c.z), c.id).toBeLessThan(0);
+      }
       expect(new Set(carts.list.map((c) => c.id)).size).toBe(carts.list.length);
     }
   });

@@ -39,7 +39,8 @@ interface Hollow {
 interface Placed {
   box: Barrier;
   round: boolean;
-  reach: number;
+  /** The cells it can matter for: first column and row, last column and row. */
+  area: readonly [number, number, number, number];
   /** Broken: nobody runs into it any more. */
   gone: boolean;
 }
@@ -143,11 +144,14 @@ export class RoomField {
       const [w, d] = round ? [shape.r * scale, shape.r * scale] : [shape.w * scale, shape.d * scale];
       const box: Barrier = { x: p.x, z: p.z, turn: p.turn ?? 0, w, d };
       const reach = Math.hypot(w, d) + RANGE;
-      this.placed.set(p, { box, round, reach, gone: false });
+      const area = this.cells(p.x - reach, p.z - reach, p.x + reach, p.z + reach);
+      this.placed.set(p, { box, round, area, gone: false });
       this.each(p.x - reach, p.z - reach, p.x + reach, p.z + reach, (i, x, z) => {
         const far = round ? Math.hypot(x - p.x, z - p.z) - w : boxDistance(box, x, z);
         if (far < this.solid[i]) this.solid[i] = far;
       });
+      // Doors remember the ground around them.
+      if (this.barriers.size > 0) this.refresh(...area);
     }
   }
 
@@ -156,22 +160,13 @@ export class RoomField {
     const it = this.placed.get(prop);
     if (!it || it.gone === gone) return;
     it.gone = gone;
-    const { x, z } = it.box;
-    const { reach } = it;
-    this.refresh(...this.cells(x - reach, z - reach, x + reach, z + reach));
+    this.refresh(...it.area);
   }
 
   /** Works out the map of collisions again for some cells. */
   private refresh(c0: number, r0: number, c1: number, r1: number): void {
-    const [left, top] = [this.x0 + c0 * FIELD_CELL, this.z0 + r0 * FIELD_CELL];
-    const [right, bottom] = [this.x0 + c1 * FIELD_CELL, this.z0 + r1 * FIELD_CELL];
     const near = [...this.placed.values()].filter(
-      ({ gone, box, reach }) =>
-        !gone &&
-        box.x + reach > left &&
-        box.x - reach < right &&
-        box.z + reach > top &&
-        box.z - reach < bottom,
+      ({ gone, area: [a0, b0, a1, b1] }) => !gone && a0 <= c1 && a1 >= c0 && b0 <= r1 && b1 >= r0,
     );
     const doors = [...this.barriers.values()].filter(
       (o) => o.c0 <= c1 && o.c1 >= c0 && o.r0 <= r1 && o.r1 >= r0,
@@ -182,11 +177,11 @@ export class RoomField {
         const x = this.x0 + c * FIELD_CELL;
         const z = this.z0 + r * FIELD_CELL;
         let far = Math.min(this.walls[i], this.clearing?.[i] ?? 1e9);
-        for (const o of near)
-          far = Math.min(
-            far,
-            o.round ? Math.hypot(x - o.box.x, z - o.box.z) - o.box.w : boxDistance(o.box, x, z),
-          );
+        for (const { area, round, box } of near) {
+          // Exactly the cells that `addProps` has touched, or the map would change a little each time.
+          if (c < area[0] || c > area[2] || r < area[1] || r > area[3]) continue;
+          far = Math.min(far, round ? Math.hypot(x - box.x, z - box.z) - box.w : boxDistance(box, x, z));
+        }
         for (const d of doors) {
           if (c < d.c0 || c > d.c1 || r < d.r0 || r > d.r1) continue;
           const k = (r - d.r0) * (d.c1 - d.c0 + 1) + c - d.c0;
@@ -205,11 +200,14 @@ export class RoomField {
   dig(shapes: readonly Carve[]): void {
     if (shapes.length === 0) return;
     const dug = this.outline(shapes);
-    for (let i = 0; i < dug.length; i++) if (dug[i] > this.walls[i]) this.walls[i] = dug[i];
+    // Further away than this the outline knows nothing.
+    for (let i = 0; i < dug.length; i++)
+      if (dug[i] > -RANGE + 0.01 && dug[i] > this.walls[i]) this.walls[i] = dug[i];
     for (const { area, whole, open } of this.hollows.values()) {
       const w = area[2] - area[0] + 1;
       for (let k = 0; k < whole.length; k++) {
         const i = (area[1] + Math.floor(k / w)) * this.cols + area[0] + (k % w);
+        if (dug[i] <= -RANGE + 0.01) continue;
         whole[k] = Math.max(whole[k], dug[i]);
         open[k] = Math.max(open[k], dug[i]);
       }
