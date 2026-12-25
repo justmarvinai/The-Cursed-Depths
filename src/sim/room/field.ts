@@ -201,6 +201,31 @@ export class RoomField {
       }
   }
 
+  /** Digs into a finished map. Everything that stands there stays where it is. */
+  dig(shapes: readonly Carve[]): void {
+    if (shapes.length === 0) return;
+    const dug = this.outline(shapes);
+    for (let i = 0; i < dug.length; i++) if (dug[i] > this.walls[i]) this.walls[i] = dug[i];
+    for (const { area, whole, open } of this.hollows.values()) {
+      const w = area[2] - area[0] + 1;
+      for (let k = 0; k < whole.length; k++) {
+        const i = (area[1] + Math.floor(k / w)) * this.cols + area[0] + (k % w);
+        whole[k] = Math.max(whole[k], dug[i]);
+        open[k] = Math.max(open[k], dug[i]);
+      }
+    }
+    // Each shape by itself: they may lie at opposite ends of the map.
+    for (const s of shapes) {
+      const points = 'points' in s ? s.points : [[s.x, s.z] as const];
+      const by = RANGE + 0.6 + ('half' in s ? s.half : 'w' in s ? Math.hypot(s.w, s.d) : 0);
+      const xs = points.map((p) => p[0]);
+      const zs = points.map((p) => p[1]);
+      this.refresh(
+        ...this.cells(Math.min(...xs) - by, Math.min(...zs) - by, Math.max(...xs) + by, Math.max(...zs) + by),
+      );
+    }
+  }
+
   /** Announces a room behind whole rock. As long as it is buried, everybody meets only rock. */
   addHollow(id: string, shapes: readonly Carve[]): void {
     const dug = this.outline(shapes);

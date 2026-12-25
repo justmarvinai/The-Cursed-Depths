@@ -1,7 +1,7 @@
 import { enemyDamageScale, enemyHealthScale, PLAYER } from '../../content/balance.ts';
 import { CHILL, WALL_SPEARS } from '../../content/frost.ts';
 import { BLAST, CART, KEG, ROCKFALL, SPIKES } from '../../content/hazards.ts';
-import type { GameMap } from '../../content/map.ts';
+import type { Den, GameMap } from '../../content/map.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { angleDelta, angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { RailPath } from '../../shared/rail.ts';
@@ -75,6 +75,8 @@ export interface RailTrack {
   id: number;
   rail: RailPath;
   cart: Cart | null;
+  /** The dark chambers at its beginning and at its end. */
+  dens: readonly [Den | null, Den | null];
   /** Waits for somebody who rings the bell. */
   called: boolean;
 }
@@ -165,6 +167,7 @@ export class Hazards {
               struck: new Set(),
             }
           : null,
+      dens: t.dens ?? [null, null],
       called: t.carts === 'called',
     }));
   }

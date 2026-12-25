@@ -4,6 +4,7 @@ import type { Rarity, Slot } from './items/types.ts';
 import type { QuestSpot } from './quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 import type { BlessingId } from './wonders.ts';
+import { barred } from './world/dens.ts';
 
 export type Spot = readonly [number, number];
 
@@ -25,6 +26,18 @@ export interface Track {
   points: readonly Spot[];
   /** Runaway carts use this track. `called`: only when somebody rings for them. */
   carts?: boolean | 'called';
+  /** The dark chambers in which it begins and ends. */
+  dens?: readonly [Den | null, Den | null];
+}
+
+/** A dark chamber in the rock, where carts come from and disappear. The point is the middle of its bars. */
+export interface Den {
+  x: number;
+  z: number;
+  /** Direction of the rails, in degrees. */
+  turn: number;
+  /** Last point of the rails. */
+  end: Spot;
 }
 
 /** Colour of the air in one place. All values are multiplied with or added to the normal look of the mine. */
@@ -280,7 +293,7 @@ export const roomMap = (t: RoomTemplate): GameMap => ({
   carve: [{ kind: 'room', x: 0, z: 0, map: t.map, reach: 6 }],
   props: t.props,
   lights: t.lights,
-  tracks: t.rails ? [{ points: t.rails, carts: t.traps?.carts ?? false }] : [],
+  tracks: t.rails ? [barred({ points: t.rails, carts: t.traps?.carts ?? false }, t.props)] : [],
   traps: t.traps,
   start: t.start,
   spawns: t.spawns,

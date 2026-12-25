@@ -6,6 +6,7 @@ import type { GameMap, Realm, Spot } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
 import { FORGOTTEN_TOMBS } from '../../content/origin/forgottenTombs.ts';
 import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
+import { GATE } from '../../content/realm.ts';
 import { buildLevel, type LayerPlan, type LevelPlan } from '../../content/world/compose.ts';
 import { RoomField } from '../room/field.ts';
 import { passable } from './passable.ts';
@@ -41,6 +42,15 @@ function build(plan: LevelPlan): Level | null {
   const cell = cells.find((c) => c.id === home.id);
   if (!made?.map.realm || !cell) return null;
   addBarriers(made.field, made.map.realm);
+  // Nobody ever gets behind these bars, on foot or in the air. Only carts fit under them.
+  made.map.tracks.forEach(({ dens }, track) => {
+    dens?.forEach((den, side) => {
+      if (!den) return;
+      const id = `den-${track}.${side}`;
+      made.field.addBarrier(id, { ...den, w: GATE.w, d: GATE.d });
+      made.field.setClosed(id, true);
+    });
+  });
   if (!passable(made.field, made.map.realm, made.map)) return null;
   return { layer, level, ...made, realm: made.map.realm, middle: [cell.x, cell.z] };
 }

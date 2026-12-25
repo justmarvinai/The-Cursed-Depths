@@ -11,10 +11,8 @@ import { groundHeight } from './ground.ts';
 
 /** Spikes, kegs and carts grow with the map. The rest is limited by the rules. */
 const COUNT = { bombs: 9, rocks: 6, potions: 6, fuses: 17 } as const;
-/** Metres from the end of a track to its bars. */
-const BARS_AT = 3;
-/** How far the bars of a tunnel rise for a cart, and how fast. */
-const BARS = { rise: 2.35, up: 5.5, down: 9 } as const;
+/** How far the bars of a tunnel rise for a cart, and how fast. High enough for a cart, but not for a hero. */
+const BARS = { rise: 1.42, up: 4.2, down: 7 } as const;
 const FALL_TIME = 0.34;
 /** How far spears shoot out of a wall. */
 const THRUST = 3;
@@ -213,15 +211,15 @@ export class TrapView {
       mesh.position.set(w.x, groundHeight(w.x, w.z), w.z);
       mesh.rotation.y = w.angle;
     });
-    const spot = { x: 0, z: 0, angle: 0 };
     lines.forEach((track, i) => {
       const line = this.lines[i];
       line.height = 0;
       line.bars.forEach((mesh, end) => {
-        track.rail.at(end === 0 ? BARS_AT : track.rail.length - BARS_AT, spot);
-        mesh.visible = true;
-        mesh.position.set(spot.x, 0, spot.z);
-        mesh.rotation.y = spot.angle;
+        const den = track.dens[end];
+        mesh.visible = den !== null;
+        if (!den) return;
+        mesh.position.set(den.x, 0, den.z);
+        mesh.rotation.y = (den.turn * Math.PI) / 180;
       });
       this.layBand(line, track);
     });

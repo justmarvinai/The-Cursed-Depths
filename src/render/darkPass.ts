@@ -5,7 +5,7 @@ import { damp } from '../shared/math.ts';
 import type { World } from '../sim/world.ts';
 
 /** How many clouds and candles the shader can look at. Both lists hold only what is near the hero. */
-const MOST = { clouds: 4, halls: 4, candles: 10 } as const;
+const MOST = { clouds: 4, halls: 4, candles: 10, dens: 6 } as const;
 const NEAR = 30;
 
 const fragment = /* glsl */ `
@@ -15,6 +15,7 @@ uniform mat4 uBack; uniform float uOn; uniform float uTime; uniform vec2 uHero;
 uniform vec4 uNight; uniform float uNightOn; uniform vec4 uCalm;
 uniform float uReach; uniform float uStarve; uniform vec4 uHalls[${MOST.halls}]; uniform float uTaken[${MOST.halls}];
 uniform vec4 uClouds[${MOST.clouds}]; uniform vec4 uCandles[${MOST.candles}];
+uniform vec4 uDens[${MOST.dens}]; uniform float uDenOn;
 float h(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){
@@ -73,6 +74,23 @@ void main(){
       c.rgb=mix(c.rgb,vec3(.012,.004,.03),claw*uStarve*.85*(1.-keep)); c.rgb+=vec3(.16,.04,.42)*claw*uStarve*.35;
     }
   }
+  if(uDenOn>.5){
+    /* The chambers where the carts live. Light ends at their bars: behind them only the tops of the rocks can be guessed. */
+    float depth=texture2D(uDepth,vUv).r;
+    vec4 w=uBack*vec4(vUv*2.-1.,depth*2.-1.,1.); vec3 p=w.xyz/w.w;
+    float dark=0.;
+    for(int i=0;i<${MOST.dens};i++){
+      vec2 way=uDens[i].zw-uDens[i].xy; float len=max(length(way),.01); way/=len;
+      vec2 q=p.xz-uDens[i].xy; float along=dot(q,way); float side=abs(dot(q,vec2(way.y,-way.x)));
+      dark=max(dark,smoothstep(-.7,1.5,along+(n(p.xz*1.7)-.5)*.5)*smoothstep(len+3.8,len+2.4,along)*smoothstep(3.3,2.1,side+(n(p.xz*1.3)-.5)*.6)*step(.5,len));
+    }
+    if(dark>.002){
+      float red=smoothstep(.08,.4,c.r-1.6*max(c.g*.9,c.b));
+      float rim=smoothstep(.7,2.9,p.y+(n(p.xz*2.3)-.5)*.7);
+      vec3 gone=c.rgb*(.012+rim*.5)+vec3(.0005,.0006,.0012);
+      c.rgb=mix(c.rgb,mix(gone,c.rgb,red*.7),dark);
+    }
+  }
   gl_FragColor=c;
 }`;
 
@@ -111,6 +129,8 @@ export class DarkPass extends ShaderPass {
       uTaken: { value: Array.from({ length: MOST.halls }, () => 0) },
       uClouds: { value: vectors(MOST.clouds) },
       uCandles: { value: vectors(MOST.candles) },
+      uDens: { value: vectors(MOST.dens) },
+      uDenOn: { value: 0 },
     };
     super(
       new THREE.ShaderMaterial({
@@ -153,6 +173,14 @@ export class DarkPass extends ShaderPass {
     if (gloom.night) (u.uNight.value as THREE.Vector4).set(...gloom.night);
     const near = (t: { x: number; z: number }, reach: number): boolean =>
       Math.abs(t.x - x) < NEAR + reach && Math.abs(t.z - z) < NEAR + reach;
+    const dens = u.uDens.value as THREE.Vector4[];
+    let d = 0;
+    for (const track of world.hazards.tracks)
+      for (const den of track.dens)
+        if (den && d < dens.length && near(den, 4)) dens[d++].set(den.x, den.z, den.end[0], den.end[1]);
+    u.uDenOn.value = d > 0 ? 1 : 0;
+    if (d > 0) this.look(camera);
+    for (; d < dens.length; d++) dens[d].set(0, 0, 0, 0);
     const clouds = u.uClouds.value as THREE.Vector4[];
     let n = 0;
     for (const c of gloom.clouds)
