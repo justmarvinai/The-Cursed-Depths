@@ -402,6 +402,31 @@ describe('twin hammers', () => {
     expect(p.heavyCooldown).toBeGreaterThan(p.weapon.heavyCooldown - 1.5);
   });
 
+  it('come back when the key is pressed again, and the pause begins at once', () => {
+    const w = held('legendary');
+    const p = w.player;
+    press(w, { heavy: true });
+    run(w, 0.32);
+    expect(p.orbit.active).toBe(true);
+    // A hasty double click throws nothing away.
+    press(w, { heavy: true });
+    expect(p.orbit.active).toBe(true);
+    run(w, 0.6);
+    w.drainEvents();
+    press(w, { heavy: true });
+    const events = w.drainEvents().map((e) => e.type);
+    expect(p.orbit.active).toBe(false);
+    expect(events).toContain('orbitEnds');
+    expect(events).not.toContain('heavyNotReady');
+    // The press only calls them back. It does not wait in the buffer for the next attack.
+    const pause = p.weapon.heavyCooldown;
+    expect(run(w, pause + 0.5).some((e) => e.type === 'orbit')).toBe(false);
+    expect(p.heavyCooldown).toBe(0);
+    press(w, { heavy: true });
+    run(w, 0.6);
+    expect(p.orbit.active).toBe(true);
+  });
+
   it('are gone with the hero, and with the weapon', () => {
     const w = held('legendary');
     const p = w.player;

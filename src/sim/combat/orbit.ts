@@ -67,9 +67,23 @@ export class Orbit {
     this.turned += step;
     for (const id of this.done) if (!this.touched.has(id)) this.touched.set(id, this.turned);
     this.left -= dt;
-    if (this.left > 0) return;
+    if (this.left <= 0) this.end(world, p);
+  }
+
+  /**
+   * The same key again calls the copies back, and the pause begins earlier. While they still fly out
+   * nothing happens, or a hasty double click would throw the whole attack away.
+   */
+  recall(world: World, p: Player): boolean {
+    if (!this.active || this.spread < 1) return false;
+    this.end(world, p);
+    return true;
+  }
+
+  private end(world: World, p: Player): void {
+    const { touch } = this;
     this.clear();
     world.emit({ type: 'orbitEnds', x: p.x, z: p.z, angle: this.angle });
-    p.afterOrbit(world, touch);
+    if (touch) p.afterOrbit(world, touch);
   }
 }

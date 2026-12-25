@@ -250,8 +250,11 @@ export class Player {
     this.bufferedDash = input.dash ? PLAYER.bufferTime : this.bufferedDash - dt;
     this.bufferedPotion = input.potion ? PLAYER.bufferTime : this.bufferedPotion - age;
 
-    // A press shortly before it is ready still counts.
-    if (input.heavy && this.heavyCooldown > PLAYER.bufferTime) world.emit({ type: 'heavyNotReady' });
+    // A press shortly before it is ready still counts. While copies circle it calls them back.
+    if (input.heavy && this.orbit.active) {
+      this.orbit.recall(world, this);
+      this.bufferedHeavy = 0;
+    } else if (input.heavy && this.heavyCooldown > PLAYER.bufferTime) world.emit({ type: 'heavyNotReady' });
 
     if (this.freeze > 0) {
       this.freeze -= dt;

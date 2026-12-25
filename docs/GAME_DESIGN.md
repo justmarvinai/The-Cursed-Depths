@@ -275,7 +275,7 @@ The hero suffers from them as well. Cold is the first: every icy blow makes the 
 
 - Slots: weapon, helmet, chest, gloves, trousers, boots, accessory 1, accessory 2.
 - Worn equipment is visible on the character. The red hood and cape always stay, so nobody loses sight of the hero.
-- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear, and twin hammers **[feedback after 0.6]**. Each has its own stance, combo and heavy attack. The twin hammers are quicker than a greatsword and slower than the small blades. Their heavy attack lets both hammers spin around the hero for 1 to 5 seconds, one second for each step of rarity.
+- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear, and twin hammers **[feedback after 0.6]**. Each has its own stance, combo and heavy attack. The twin hammers are quicker than a greatsword and slower than the small blades. Their heavy attack sends two copies of light around the hero for 1 to 5 seconds, one second for each step of rarity. The hero can fight on meanwhile. The same key again calls the copies back, and the pause begins at that moment **[feedback after 0.11]**.
 - Armour weights: leather (speed, critical chance), chain (health), plate (twice the armour, but every piece slows the dash by 3 %).
 - Affixes by rarity: Common 0, Uncommon 1, Rare 2, Epic 3, Legendary 3 plus a unique effect.
 - The bag holds 24 items. Potions, gold and keys do not use space. With a full bag, finds stay on the ground.
