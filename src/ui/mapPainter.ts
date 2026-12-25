@@ -28,6 +28,7 @@ export type MapMark =
   | 'soul'
   | 'errand'
   | 'ore'
+  | 'cart'
   | 'shrine'
   | 'well';
 /** `pinned` ones show their direction on the rim of the small map. */
@@ -37,7 +38,9 @@ export interface Sign {
   z: number;
   pinned?: boolean;
 }
-type Look = 'paper' | 'dark';
+/** Ink on paper, light on dark for the corner, and clear lines for the map that lies over the game. */
+type Look = 'paper' | 'dark' | 'glass';
+const LOOKS: readonly Look[] = ['paper', 'dark', 'glass'];
 
 /** The lamp of the world with everything it reveals, or null. */
 export const lampOf = (player: Player): Player | null =>
@@ -73,6 +76,7 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   shrine: 'M-10-5H10C10 0 6 3 3 3V7H7V11H-7V7H-3V3C-6 3-10 0-10-5ZM0-14L2.500-10 0-7-2.500-10Z',
   well: 'M-10-2C-10-6 10-6 10-2V8C10 12-10 12-10 8ZM-7-2C-7 .5 7 .5 7-2 7-4-7-4-7-2ZM-1-13H1V-6H-1Z',
   ore: 'M-5-9H5L11-2 0 11-11-2ZM-4-6L-6-3H-1L-2-6ZM2-6L1-3H6L4-6Z',
+  cart: 'M-11-7H11L7 4H-7ZM-4.500 5.500A2.700 2.700 0 1 1-4.500 10.900 2.700 2.700 0 1 1-4.500 5.500ZM4.500 5.500A2.700 2.700 0 1 1 4.500 10.900 2.700 2.700 0 1 1 4.500 5.500Z',
   exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
 };
 const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
@@ -94,6 +98,7 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   soul: ['#4d5a4a', '#f3ead2'],
   errand: ['#6a5a1e', '#fff3c4'],
   ore: ['#7a2f6b', '#ff9bd8'],
+  cart: ['#5a4a3e', '#c4b09a'],
   shrine: ['#8a4a14', '#ffd08a'],
   well: ['#1d5a6b', '#8fe6f0'],
 };
@@ -142,13 +147,17 @@ export class MapPainter {
     this.width = (x1 - x0) * DETAIL;
     this.height = (z1 - z0) * DETAIL;
     const { width: w, height: h } = this;
-    const make = (): Record<Look, HTMLCanvasElement> => ({ paper: canvas(w, h), dark: canvas(w, h) });
+    const make = (): Record<Look, HTMLCanvasElement> => ({
+      paper: canvas(w, h),
+      dark: canvas(w, h),
+      glass: canvas(w, h),
+    });
     this.full = make();
     this.known = make();
     this.fog = canvas(1, 1);
     this.paper = canvas(w, h);
     this.drawRock(0, 0, w, h);
-    for (const look of ['paper', 'dark'] as const) {
+    for (const look of LOOKS) {
       this.drawRails(map, look);
       this.drawPillars(look);
     }
@@ -165,7 +174,7 @@ export class MapPainter {
       const px = (cells: number): number => Math.floor(cells * FIELD_CELL * DETAIL);
       const [left, top, w, h] = [px(rock.c0), px(rock.r0), px(rock.w) + 1, px(rock.h) + 1];
       this.drawRock(left, top, w, h);
-      for (const look of ['paper', 'dark'] as const) {
+      for (const look of LOOKS) {
         const ctx = pen(this.full[look]);
         ctx.save();
         ctx.beginPath();
@@ -181,8 +190,9 @@ export class MapPainter {
   private drawRock(left: number, top: number, w: number, h: number): void {
     const { field } = this;
     const [x0, z0] = this.bounds;
-    const images = [this.full.paper, this.full.dark, this.paper].map((c) => pen(c).createImageData(w, h));
-    const [ink, dark, paper] = images.map((i) => i.data);
+    const sheets = [this.full.paper, this.full.dark, this.paper, this.full.glass];
+    const images = sheets.map((c) => pen(c).createImageData(w, h));
+    const [ink, dark, paper, glass] = images.map((i) => i.data);
     for (let py = top; py < top + h; py++)
       for (let px = left; px < left + w; px++) {
         const i = ((py - top) * w + px - left) * 4;
@@ -227,6 +237,12 @@ export class MapPainter {
           dark[i + 1] = dg + (214 - dg) * line;
           dark[i + 2] = db + (178 - db) * line;
           dark[i + 3] = Math.min(255, 74 + glow + edge * 40 + line * 150);
+          // A little darkness between the lines, so they can be read on bright ground as well.
+          const wet = glow > 0;
+          glass[i] = (wet ? dr : 16) + (255 - (wet ? dr : 16)) * line;
+          glass[i + 1] = (wet ? dg : 12) + (228 - (wet ? dg : 12)) * line;
+          glass[i + 2] = (wet ? db : 11) + (184 - (wet ? db : 11)) * line;
+          glass[i + 3] = Math.min(255, (wet ? 60 + glow : 88) + line * 190);
         } else {
           // Short strokes outside the walls, the way maps of caves are drawn.
           const far = Math.max(0, 1 + d / 2.1);
@@ -240,9 +256,14 @@ export class MapPainter {
           dark[i + 1] = 210;
           dark[i + 2] = 172;
           dark[i + 3] = line * 230;
+          const soft = Math.max(0, 1 + d / 1.5);
+          glass[i] = 255 * line;
+          glass[i + 1] = 228 * line;
+          glass[i + 2] = 184 * line;
+          glass[i + 3] = Math.max(line * 250, soft * 105);
         }
       }
-    [this.full.paper, this.full.dark, this.paper].forEach((c, n) => {
+    sheets.forEach((c, n) => {
       pen(c).putImageData(images[n], left, top);
     });
   }
@@ -296,7 +317,7 @@ export class MapPainter {
       const image = f.createImageData(fog.cols, fog.rows);
       for (let i = 0; i < fog.seen.length; i++) image.data[i * 4 + 3] = fog.seen[i] * 255;
       f.putImageData(image, 0, 0);
-      for (const l of ['paper', 'dark'] as const) {
+      for (const l of LOOKS) {
         const ctx = pen(this.known[l]);
         ctx.globalCompositeOperation = 'copy';
         ctx.imageSmoothingQuality = 'high';
@@ -351,6 +372,7 @@ export class MapPainter {
     for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
     for (const { spot, used, most } of realm.wonders.list)
       if (spot.kind !== 'gong' && used < most) put(spot.kind, spot.x, spot.z);
+    for (const c of world.carts.list) if (c.state === 'stands' && !c.stuck) put('cart', c.x, c.z);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
     const { forge } = realm;

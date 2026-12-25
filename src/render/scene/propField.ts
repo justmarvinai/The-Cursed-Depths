@@ -123,6 +123,7 @@ const FLAT = new Set([
   'tombSlab',
   'wreckWood',
   'wreckClay',
+  'wreckCart',
 ]);
 /** Kinds that are part of the floor. */
 const PAVED = new Set(['tombSlab']);

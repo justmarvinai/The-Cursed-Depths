@@ -185,6 +185,8 @@ export const TEXT = {
     forge: 'Use the forge',
     shrine: 'Lay your hands on the altar',
     well: 'Make a wish',
+    cart: 'Push the cart',
+    load: 'Search the cart',
   },
   /** Altars, wells and gongs. */
   wish: (price: number): string => `Throw in ${price} gold`,
@@ -446,6 +448,8 @@ export const TEXT = {
     door: 'Not while you are hunted.',
   },
   crack: 'Loose stones. A heavy blow might break them.',
+  /** In the village, where nobody pushes anything. */
+  lastLoad: 'The last load. Nobody has come to fetch it.',
   gold: (n: number): string => `${n} gold`,
   camp: {
     rested: 'You have rested. So have they.',
@@ -468,6 +472,9 @@ export const TEXT = {
   },
   map: {
     title: 'Map',
+    /** The second map, which stays over the game. */
+    wide: 'Clear map',
+    keep: 'Keep it in view',
     hint: 'What you have not seen is not drawn.',
     camp: 'Camp',
     coldCamp: 'Cold camp',
@@ -487,6 +494,7 @@ export const TEXT = {
     soul: 'Someone who needs help',
     errand: 'What you promised',
     ore: 'Gems in the rock',
+    cart: 'Mine cart to push',
     shrine: 'Altar with a gift',
     well: 'Wishing well',
     you: 'You',

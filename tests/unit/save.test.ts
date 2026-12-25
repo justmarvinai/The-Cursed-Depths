@@ -193,7 +193,7 @@ describe('older and strange saves', () => {
   });
 
   it('a game from version 0.10 goes on in its level, with doors, finds and a forge behind the beaten boss', () => {
-    const { shards, pick, quests, ores, shrines, smashed, ...old } = state(420);
+    const { shards, pick, quests, ores, shrines, smashed, carts, ...old } = state(420);
     const won = { tries: 3, won: true, time: 140, paid: true, taken: true };
     const { goals } = enter({ ...state(0), seed: 3, layer: 2, level: 4 }).realm ?? {};
     const to = openLevel(3, 2, 4);
@@ -216,6 +216,23 @@ describe('older and strange saves', () => {
     expect(world.player.health).toBe(world.player.maxHealth);
     // The Foreman fell before there was a smithy behind his hall.
     expect(enter({ ...saved, layer: 1, level: 10 }).realm?.forge).toBeTruthy();
+  });
+
+  it('a game from version 0.11.1 goes on where it was, and no cart has been touched yet', () => {
+    const { carts, ...old } = state(77);
+    store(7, { ...old, layer: 1, level: 4, x: 40, z: 60, shards: 5, ores: ['1.4.2-ore0'], camp: 'fire-1.4' });
+    const saved = loadRun(storage);
+    if (!saved) throw new Error('nothing loaded');
+    expect(saved).toMatchObject({
+      gold: 77,
+      level: 4,
+      x: 40,
+      z: 60,
+      shards: 5,
+      ores: ['1.4.2-ore0'],
+      carts: [],
+    });
+    expect(enter(saved).carts.list.every((c) => c.state === 'stands')).toBe(true);
   });
 
   it('knows how deep a game has been, so all models from there are loaded', () => {

@@ -89,6 +89,27 @@ const HEARD = 9;
 const PLAYER_ID = -1;
 const at = { x: 0, z: 0, angle: 0 };
 
+type Rolling = Pick<Cart, 'x' | 'z' | 'angle' | 'struck'>;
+
+/** Out of the way of a cart: forward and to the side. */
+const aside = (c: Rolling, x: number, z: number): number =>
+  c.angle + (Math.sign(angleDelta(c.angle, angleOf(x - c.x, z - c.z))) || 1) * 0.9;
+
+/** Whoever stands on the ground in front of a cart is hit once. */
+export function runOver(world: World, c: Rolling): void {
+  const count = world.enemies.length;
+  for (let i = 0; i < count; i++) {
+    const e = world.enemies[i];
+    if (e.def.flying || !e.targetable || c.struck.has(e.id)) continue;
+    if (Math.hypot(e.x - c.x, e.z - c.z) > CART.radius + e.radius * 0.8) continue;
+    c.struck.add(e.id);
+    const amount = e.crushedFor('cart') ?? CART.enemy * enemyHealthScale(world.layer, world.floor);
+    e.takeHit(world, Math.round(amount), false, hazardHit(CART.knockback), aside(c, e.x, e.z), 'hazard');
+    world.emit({ type: 'cartHit', x: e.x, z: e.z, angle: c.angle });
+    e.crushed(world, 'cart');
+  }
+}
+
 /** Everything in a room that hurts whoever is careless, player and enemy alike. */
 export class Hazards {
   readonly spikes: SpikeTrap[] = [];
@@ -393,27 +414,13 @@ export class Hazards {
     c.x = at.x;
     c.z = at.z;
     c.angle = c.dir === 1 ? at.angle : at.angle + Math.PI;
-    const push = (x: number, z: number): number => {
-      const side = Math.sign(angleDelta(c.angle, angleOf(x - c.x, z - c.z))) || 1;
-      return c.angle + side * 0.9;
-    };
     const p = world.player;
     if (!c.struck.has(PLAYER_ID) && Math.hypot(p.x - c.x, p.z - c.z) < CART.radius + PLAYER.radius * 0.6) {
       c.struck.add(PLAYER_ID);
-      if (this.hurtPlayer(world, CART.player, push(p.x, p.z)))
+      if (this.hurtPlayer(world, CART.player, aside(c, p.x, p.z)))
         world.emit({ type: 'cartHit', x: p.x, z: p.z, angle: c.angle });
     }
-    const count = world.enemies.length;
-    for (let i = 0; i < count; i++) {
-      const e = world.enemies[i];
-      if (e.def.flying || !e.targetable || c.struck.has(e.id)) continue;
-      if (Math.hypot(e.x - c.x, e.z - c.z) > CART.radius + e.radius * 0.8) continue;
-      c.struck.add(e.id);
-      const amount = e.crushedFor('cart') ?? CART.enemy * enemyHealthScale(world.layer, world.floor);
-      e.takeHit(world, Math.round(amount), false, hazardHit(CART.knockback), push(e.x, e.z), 'hazard');
-      world.emit({ type: 'cartHit', x: e.x, z: e.z, angle: c.angle });
-      e.crushed(world, 'cart');
-    }
+    runOver(world, c);
     this.light(world, c.x, c.z, CART.radius);
   }
 

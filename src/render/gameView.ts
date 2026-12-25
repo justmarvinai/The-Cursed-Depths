@@ -40,6 +40,7 @@ import { PLAIN_MOOD } from './scene/lights.ts';
 import { LootView } from './scene/lootView.ts';
 import { QuestView } from './scene/questView.ts';
 import { RealmView } from './scene/realmView.ts';
+import { RollingCarts } from './scene/rollingCarts.ts';
 import { SmithView } from './scene/smithView.ts';
 import { TombView } from './scene/tombView.ts';
 import { Toppling } from './scene/toppling.ts';
@@ -104,6 +105,7 @@ export class GameView {
   boss!: BossView;
   village!: VillageView;
   toppling!: Toppling;
+  carts!: RollingCarts;
   portraits!: Portraits;
   /** The end of the story, while it is told. */
   finale: FinalScene | null = null;
@@ -164,6 +166,7 @@ export class GameView {
     this.boss = new BossView(library, stage.look.sculpt, detail);
     this.village = new VillageView(library, detail, stage.look.sculpt);
     this.toppling = new Toppling(library, stage.look.sculpt);
+    this.carts = new RollingCarts(library, stage.look.sculpt);
     stage.scene.add(
       this.hero.group,
       this.traps.group,
@@ -177,6 +180,7 @@ export class GameView {
       this.boss.group,
       this.village.group,
       this.toppling.group,
+      this.carts.group,
       this.debug.mesh,
     );
     const crystal = new THREE.MeshStandardMaterial({
@@ -343,6 +347,11 @@ export class GameView {
       const broken = world.realm?.brittle.list.find((b) => b.prop === event.prop);
       if (broken) this.stage.world?.smash(broken);
     }
+    if (event.type === 'cart' && this.stage.world) {
+      if (event.phase === 'rolls') this.stage.world.show(event.cart, false);
+      else if (event.phase === 'crashes')
+        this.carts.break(this.stage.world, event.cart, event.x, event.z, event.angle);
+    }
     if (event.type === 'trader') this.trader.greet();
     else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
     this.quests.handle(event);
@@ -503,6 +512,7 @@ export class GameView {
 
     this.recall(world);
     this.toppling.update(world);
+    this.carts.update(world, this.stage.world, alpha, dt);
     this.traps.update(world, alpha, dt);
     this.heat.update(world, dt);
     this.realm.update(world, dt);

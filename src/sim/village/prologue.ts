@@ -77,14 +77,15 @@ export class Prologue {
     }
     const { speaker } = this;
     if (speaker && Math.hypot(p.x - speaker.x, p.z - speaker.z) > TALK.leave) this.hush(world);
-    this.near = this.nearest(p.x, p.z);
+    this.near = this.nearest(world);
     this.pressed = input.interact ? USE_WAITS : this.pressed - dt;
     if (this.pressed <= 0 || !this.near || p.state !== 'free') return;
     this.pressed = 0;
-    this.talk(world, this.near.id as VillagerId);
+    if (this.near.use === 'load') world.carts.use(world, this.near.id);
+    else this.talk(world, this.near.id as VillagerId);
   }
 
-  private nearest(x: number, z: number): Target | null {
+  private nearest({ player: { x, z }, carts }: World): Target | null {
     let best: Target | null = null;
     let near: number = TALK.reach;
     for (const v of this.data.villagers) {
@@ -93,8 +94,15 @@ export class Prologue {
       near = d;
       best = { use: 'talk', id: v.id, x: v.x, z: v.z };
     }
+    carts.offer((use, id, cx, cz, reach) => {
+      const d = Math.hypot(cx - x, cz - z);
+      if (d > reach || d > near) return;
+      near = d;
+      best = { use, id, x: cx, z: cz };
+    });
     // The same object as long as it is the same person.
-    return best?.id === this.near?.id ? this.near : best;
+    const now = best as Target | null;
+    return now?.id === this.near?.id ? this.near : now;
   }
 
   private talk(world: World, id: VillagerId): void {

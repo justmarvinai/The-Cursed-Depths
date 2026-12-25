@@ -11,7 +11,7 @@ import { cleanQuests } from './quests.ts';
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 7;
+export const RUN_VERSION = 8;
 
 type Raw = Record<string, unknown>;
 /** One step per old version. Each turns the data of that version into the next one. */
@@ -90,6 +90,10 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.shrines = [];
     // The owner of the pickaxe waits in the very first level. Whoever is far below keeps being able to go back.
     data.pick = false;
+  },
+  // 0.11.2 made the standing mine carts useful. Nobody has touched one yet.
+  7: (data) => {
+    data.carts = [];
   },
 };
 
@@ -191,6 +195,7 @@ function clean(raw: Raw): RunState | null {
     shards: Math.floor(num(raw.shards, 0, 0, 9999)),
     ores: words(raw.ores),
     shrines: words(raw.shrines),
+    carts: words(raw.carts),
     ...cleanBelongings(raw),
   };
 }

@@ -493,5 +493,6 @@ export function buildLevel(
   }
   if (!open(field, realm, full)) return null;
   const done: GameMap = { ...full, props: [...full.props, ...props], lights: [...full.lights, ...lights] };
-  return { map: done.tracks.length > 0 ? railed(done, realm, field) : done, field };
+  const last = done.tracks.length > 0 ? railed(done, realm, field) : done;
+  return { map: last, field };
 }

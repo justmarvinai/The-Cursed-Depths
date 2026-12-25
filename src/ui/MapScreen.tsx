@@ -3,6 +3,7 @@ import type { Game } from '../app/game.ts';
 import { levelName } from '../app/story.ts';
 import { TEXT } from '../content/text/en.ts';
 import type { Realm } from '../sim/realm/realm.ts';
+import type { World } from '../sim/world.ts';
 import { lampOf, type MapMark, type MapPainter } from './mapPainter.ts';
 import { Panel } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
@@ -29,6 +30,7 @@ const LEGEND: readonly MapMark[] = [
   'soul',
   'errand',
   'ore',
+  'cart',
   'shrine',
   'well',
 ];
@@ -45,7 +47,7 @@ function Sign({ kind, painter }: { kind: MapMark; painter: MapPainter }) {
 }
 
 /** Signs that mean nothing in this level only take up room. */
-function isHere(kind: MapMark, { data }: Realm, dark: boolean): boolean {
+function isHere(kind: MapMark, { data }: Realm, { gloom, carts }: World): boolean {
   switch (kind) {
     case 'boss':
       return data.bosses.length > 0;
@@ -53,7 +55,9 @@ function isHere(kind: MapMark, { data }: Realm, dark: boolean): boolean {
       return data.gates.length > 0;
     case 'candle':
     case 'flame':
-      return dark;
+      return gloom.halls.length > 0;
+    case 'cart':
+      return carts.list.some((c) => !c.stuck);
     case 'exit':
       return data.exit !== null;
     case 'door':
@@ -128,7 +132,7 @@ export function MapScreen({ game }: { game: Game }) {
         </div>
         <aside>
           <ul>
-            {LEGEND.filter((kind) => isHere(kind, realm, game.world.gloom.halls.length > 0)).map((kind) => (
+            {LEGEND.filter((kind) => isHere(kind, realm, game.world)).map((kind) => (
               <li key={kind}>
                 <Sign kind={kind} painter={painter} />
                 {TEXT.map[kind]}
@@ -146,8 +150,11 @@ export function MapScreen({ game }: { game: Game }) {
             )}
             {TEXT.map.chests(count(realm.chests), realm.chests.length)}
           </p>
+          <button type="button" className={ui.button} onClick={() => game.toggleMap()}>
+            {TEXT.map.keep} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
+          </button>
           <button type="button" className={ui.button} onClick={() => game.resume()}>
-            {TEXT.close} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
+            {TEXT.close} <kbd className={shared.key}>{TEXT.keyName('Escape')}</kbd>
           </button>
         </aside>
       </Panel>

@@ -895,10 +895,15 @@ export class Game {
     return true;
   }
 
-  /** Where the map can be opened, and what closes again with the same key. */
+  /**
+   * Three steps with one key: the sheet of paper, the clear map that lies over the game, and nothing.
+   */
   toggleMap(): boolean {
-    const { screen, set } = useUi.getState();
-    if (screen === 'map') this.resume();
+    const { screen, set, wideMap } = useUi.getState();
+    if (screen === 'map') {
+      this.resume();
+      set({ wideMap: true });
+    } else if (screen === 'playing' && wideMap) set({ wideMap: false });
     else if (screen === 'playing' && this.world.realm && this.world.player.state !== 'dead') {
       this.input.enabled = false;
       this.input.release();

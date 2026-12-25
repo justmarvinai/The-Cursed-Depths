@@ -70,6 +70,8 @@ await page.evaluate(
             act: () => realm.brittle.blast(world, b.place.x, b.place.z, 1),
           })),
           ...ores.map((o) => ({ ...o, act: again })),
+          // Pushed once, each of them rolls and breaks.
+          ...world.carts.list.map((c) => ({ x: c.x, z: c.z, id: c.id, act: again })),
           ...realm.wonders.list.map(({ spot }) => ({
             ...{ ...spot, id: `${spot.kind} ${spot.id}` },
             act: () => (spot.kind === 'gong' ? realm.wonders.strike(world, close, new Set()) : again()),

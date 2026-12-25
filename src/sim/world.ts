@@ -27,6 +27,7 @@ import { dressForStart, gainXp } from './items/actions.ts';
 import { Loot } from './items/loot.ts';
 import { Realm } from './realm/realm.ts';
 import { newRun, type RunState } from './realm/state.ts';
+import { Carts } from './room/carts.ts';
 import { Cold } from './room/cold.ts';
 import { RoomField } from './room/field.ts';
 import { Gloom } from './room/gloom.ts';
@@ -75,6 +76,7 @@ export class World {
   /** The way for those who walk through lava. The same one where there is none. */
   wadeFlow: FlowField;
   hazards: Hazards;
+  carts: Carts;
   cold: Cold;
   heat: Heat;
   wild: Wild;
@@ -107,6 +109,7 @@ export class World {
     this.flow = new FlowField(field);
     this.wadeFlow = field.perilous ? new FlowField(field, undefined, false) : this.flow;
     this.hazards = new Hazards(map);
+    this.carts = new Carts(map, field);
     this.cold = new Cold(map);
     this.heat = new Heat(map);
     this.wild = new Wild(map);
@@ -145,6 +148,7 @@ export class World {
     this.field = field;
     this.flow = this.wadeFlow = new FlowField(field);
     this.hazards = new Hazards(map);
+    this.carts = new Carts(map, field);
     this.cold = new Cold(map);
     this.heat = new Heat(map);
     this.wild = new Wild(map);
@@ -362,6 +366,7 @@ export class World {
     for (let i = 0; i < count; i++) this.enemies[i].step(this, pace);
     this.separate();
     this.hazards.step(this, pace);
+    this.carts.step(this, pace);
     this.bombs.step(this, pace);
     this.blows.step(this, STEP);
     this.shocks.step(this, pace);

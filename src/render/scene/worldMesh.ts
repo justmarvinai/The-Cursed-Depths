@@ -520,6 +520,12 @@ export class WorldMesh {
     this.props.refresh();
   }
 
+  /** Shows one thing of the map, or takes it away. */
+  show(prop: number, visible: boolean): void {
+    const piece = this.pieces.get(prop);
+    if (piece) this.props.hide(piece, !visible);
+  }
+
   /** Pieces on the ground that nobody trips over. */
   wreck(model: string, x: number, z: number, size: number, seed: number): Batch {
     const m = new THREE.Matrix4().makeRotationY(seed * 2.4).scale(new THREE.Vector3(size, size, size));

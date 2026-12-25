@@ -66,6 +66,8 @@ export type Consequence =
 /** Turns what happens in the open world into words for the player. */
 export function tell(e: SimEvent, world: World): Consequence {
   const { realm } = world;
+  // The village has no realm, only a cart that everybody has forgotten.
+  if (world.prologue && e.type === 'cart' && e.phase === 'searched') hint(TEXT.lastLoad);
   if (!realm) return null;
   switch (e.type) {
     case 'place':

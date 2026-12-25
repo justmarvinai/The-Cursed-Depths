@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DASH, PLAYER } from '../../content/balance.ts';
-import { ELEMENTS, type Element, POTION } from '../../content/hazards.ts';
+import { ELEMENTS, type Element, POTION, PUSH } from '../../content/hazards.ts';
 import { ORE } from '../../content/ores.ts';
 import type { WeaponClass } from '../../content/weapons.ts';
 import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
@@ -183,6 +183,11 @@ export class HeroActor {
       case 'drink':
         i.clip = 'drink';
         i.phase = clamp(t / POTION.time, 0, 1);
+        break;
+      case 'push':
+        i.clip = 'push';
+        i.phase = clamp(t / PUSH.time, 0, 1);
+        i.fade = 0.08;
         break;
       case 'dig':
         i.clip = 'dig';

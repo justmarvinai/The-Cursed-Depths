@@ -21,6 +21,8 @@ export const MARK = {
   web: 9,
   /** Ice that lies there for a while. */
   ice: 10,
+  /** The hero's own: the way that something would take if they pushed it. */
+  way: 11,
 } as const;
 
 export interface MarkOptions {
@@ -149,6 +151,10 @@ export class GroundMarks {
                   float hole=step(.16,h(vec2(floor(a),floor(sag*6.5)+uSeed)));
                   float env=smoothstep(0.,.02,uT)*smoothstep(1.,.86,uT);
                   c=uColor*(spoke*.9+turn_*hole*.62+smoothstep(.12,.0,d)*.8+.05)*smoothstep(1.,.93,sag)*env*uPower;
+                } else if(uKind>10.5){
+                  float along=vUv.y*.5+.5; float x=abs(vUv.x); float v=fract(along*uSize.y*1.5+x*.5-uAge*1.1);
+                  float chevron=smoothstep(.55,.68,v)*smoothstep(.96,.84,v)*smoothstep(.98,.8,x);
+                  c=uColor*chevron*smoothstep(1.,.35,along)*smoothstep(0.,.08,along)*smoothstep(0.,.25,uAge)*uPower;
                 } else {
                   float big=min(1.,uAge*3.2+.25); vec2 p=vUv*2.2+uSeed; float rag=f3(p*1.3);
                   float shape=smoothstep(big,big-.09,d+(rag-.5)*.34);

@@ -184,6 +184,15 @@ export type SimEvent =
   | { type: 'spikes'; trap: number; x: number; z: number; phase: 'click' | 'strike' | 'down' }
   | { type: 'cartWarn'; duration: number; x: number; z: number }
   | { type: 'cartHit'; x: number; z: number; angle: number }
+  /** A cart that stood around. `cart` is its place in the list of all things of the map. */
+  | {
+      type: 'cart';
+      phase: 'rings' | 'rolls' | 'crashes' | 'searched';
+      cart: number;
+      x: number;
+      z: number;
+      angle: number;
+    }
   | { type: 'rockWarn'; rock: number; x: number; z: number; radius: number; duration: number }
   | { type: 'rockFall'; rock: number; x: number; z: number; radius: number }
   | { type: 'mire'; x: number; z: number; radius: number; duration: number }

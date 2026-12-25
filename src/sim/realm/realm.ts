@@ -92,6 +92,9 @@ export type Use =
   | 'forge'
   | 'shrine'
   | 'well'
+  /** A cart to push, and one that can only be searched. */
+  | 'cart'
+  | 'load'
   | QuestUse;
 export interface Target {
   use: Use;
@@ -311,6 +314,7 @@ export class Realm {
     );
     this.errands = new Errands(data.quests, run, run.quests);
     this.veins = new Veins(data.ores, run.ores);
+    world.carts.recall(world.field, run.carts);
     this.brittle = new Breakables(world, map, run.smashed[map.id]);
     world.gloom.restore(world, run.freed);
     player.place(run.x, run.z);
@@ -458,6 +462,7 @@ export class Realm {
       shards: player.shards,
       ores: [...new Set([...before.ores, ...this.veins.done])],
       shrines: [...new Set([...before.shrines, ...this.wonders.done])],
+      carts: [...new Set([...before.carts, ...world.carts.done])],
     };
   }
 
@@ -589,6 +594,7 @@ export class Realm {
     // Nobody needs to be told what they are doing already.
     if (p.state !== 'dig') this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
     this.wonders.offer(offer);
+    if (p.state !== 'push') world.carts.offer(offer);
     const anvil = this.forge;
     if (anvil) offer('forge', anvil.id, anvil.x, anvil.z, FORGE.reach);
     return best;
@@ -635,6 +641,10 @@ export class Realm {
         break;
       case 'ore':
         this.veins.use(world, id);
+        break;
+      case 'cart':
+      case 'load':
+        world.carts.use(world, id);
         break;
       case 'forge':
         this.atForge(world, x, z);
@@ -1027,6 +1037,7 @@ export class Realm {
       if (Math.hypot(h.spot.x - x, h.spot.z - z) < radius + 1.2) h.hurt(world, BLOW.blast);
     this.errands.blast(world, (ox, oz, room) => Math.hypot(ox - x, oz - z) < radius + room);
     this.brittle.blast(world, x, z, radius);
+    world.carts.blast(world, x, z, radius);
   }
 
   private shatter(world: World, c: Thing<CrackSpot>, angle: number): void {
