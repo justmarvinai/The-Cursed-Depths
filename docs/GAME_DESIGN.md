@@ -84,6 +84,13 @@ A fall -> the last campfire. Nothing is lost except some gold.
 | Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                                                                        |
 | Seal         | In some of the great places. Touching one starts a **special fight**: bars close the place until all enemies are gone. It brings a strongbox, and nobody has to do it |
 
+### Things that break **[feedback after 0.10]**
+
+- Nearly everything that stands around breaks: wood under one or two quick blows, stones and ice under one heavy attack or three quick ones. Whatever carries a lamp or holds up the roof stays.
+- Crates, barrels and urns may hold something. Most are empty, so nobody has to break them all. The chances are in [BALANCE.md](BALANCE.md#loot).
+- **Cracked pillars** are a weapon: they fall away from the blow onto whoever stands there. The hero is never hurt by them.
+- Broken things open the way for everybody, enemies included, and offer no cover any more. They stay broken for good, so nobody can collect the same gold twice.
+
 ### Enemies in the world
 
 - Packs live at fixed spots. They wake up before they come into the picture and wait until they notice the hero: they see to the front, and hear what is close.

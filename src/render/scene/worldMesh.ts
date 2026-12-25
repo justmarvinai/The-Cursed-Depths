@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import type { Stuff } from '../../content/breakables.ts';
 import type { GameMap, Spot } from '../../content/map.ts';
 import { RAIL_HUB } from '../../content/rooms.ts';
 import { RailPath, type RailPoint } from '../../shared/rail.ts';
 import { Rng } from '../../shared/rng.ts';
+import type { Brittle } from '../../sim/realm/breakables.ts';
 import { FIELD_CELL, type RoomField } from '../../sim/room/field.ts';
 import { createFloorMaterial, createRockMaterial } from '../materials/floorMaterial.ts';
 import { createFrostFloorMaterial, createGlacierMaterial } from '../materials/frostMaterials.ts';
@@ -23,7 +25,7 @@ import { castSimpleShadow, markShadowRange } from '../models/shadowRange.ts';
 import type { ChunkFactory } from './chunkFactory.ts';
 import { CHUNK, type ChunkPart, type GroundPlan, STEP_SCALE } from './chunkMesher.ts';
 import { groundHeight } from './ground.ts';
-import { PropField } from './propField.ts';
+import { type Batch, type Piece, PropField } from './propField.ts';
 import { mergeStatic, railGeometry } from './staticMesh.ts';
 
 const RAIL_GAUGE = 0.42;
@@ -164,6 +166,18 @@ export const isWild = (map: GameMap): boolean => map.look === 4;
 /** The fifth layer is a tomb. */
 export const isTomb = (map: GameMap): boolean => map.look === 5;
 
+/** What lies on the ground when something is broken. Plants leave nothing behind. */
+const WRECK: Partial<Record<Stuff, string>> = {
+  wood: 'wreckWood',
+  root: 'wreckWood',
+  clay: 'wreckClay',
+  stone: 'wreckStone',
+  basalt: 'lavaWreck',
+  ash: 'lavaWreck',
+  ice: 'frostWreck',
+  marble: 'tombWreck',
+};
+
 let serial = 0;
 
 /**
@@ -173,6 +187,8 @@ let serial = 0;
 export class WorldMesh {
   readonly group = new THREE.Group();
   readonly props: PropField;
+  /** Name of the map that is shown here. */
+  readonly id: string;
   /** Kept in memory while the player is elsewhere. */
   readonly lasting: boolean;
   private readonly whole: boolean;
@@ -190,6 +206,9 @@ export class WorldMesh {
   private readonly ground: THREE.Material;
   private readonly rock: THREE.Material;
   private disposed = false;
+  /** Where every object of the map is kept, by its number. */
+  private readonly pieces = new Map<number, Piece>();
+  private readonly wrecks = new Map<number, Batch>();
 
   constructor(
     map: GameMap,
@@ -203,6 +222,7 @@ export class WorldMesh {
     this.factory = factory;
     this.key = `${map.id}#${++serial}`;
     [this.focusX, this.focusZ] = map.start;
+    this.id = map.id;
     this.lasting = map.realm !== undefined;
     this.whole = map.village !== undefined;
     this.group.name = 'world';
@@ -377,9 +397,9 @@ export class WorldMesh {
     const scale = new THREE.Vector3();
     const rad = Math.PI / 180;
     const moving = map.tracks.some((t) => t.carts);
-    for (const prop of map.props) {
+    map.props.forEach((prop, i) => {
       // Bars in front of running carts move, so the traps draw them.
-      if (prop.kind === 'bars' && moving) continue;
+      if (prop.kind === 'bars' && moving) return;
       if (prop.kind === 'pickaxeProp') e.set(Math.PI / 2, 0, (prop.tilt?.[1] ?? 0) * rad, 'YXZ');
       else if (prop.tilt) e.set(prop.tilt[0] * rad, prop.tilt[1] * rad, prop.tilt[2] * rad, 'YXZ');
       else e.set(0, (prop.turn ?? 0) * rad, 0, 'YXZ');
@@ -387,7 +407,7 @@ export class WorldMesh {
       const st = prop.stretch ?? [1, 1, 1];
       const y = prop.y ?? 0;
       const lift = y < 1.2 ? groundHeight(prop.x, prop.z) : 0;
-      this.props.put(
+      const piece = this.props.put(
         prop.kind === 'pickaxeProp' ? 'pickaxe' : prop.kind,
         m.compose(
           at.set(prop.x, y + lift, prop.z),
@@ -395,10 +415,49 @@ export class WorldMesh {
           scale.set(st[0] * s, st[1] * s, st[2] * s),
         ),
       );
-    }
+      this.pieces.set(i, piece);
+    });
     for (const l of map.lights)
       if (l.kind === 'lantern')
         this.props.put('lantern', m.makeScale(1.25, 1.25, 1.25).setPosition(l.x, l.y + 0.32, l.z));
+  }
+
+  /** What stood here is broken: only its remains lie on the ground. */
+  smash({ prop, riders, place, kind, radius }: Brittle): void {
+    for (const i of [prop, ...riders]) {
+      const piece = this.pieces.get(i);
+      if (piece) this.props.hide(piece, true);
+    }
+    const model = WRECK[kind.stuff];
+    if (!model) return;
+    const old = this.wrecks.get(prop);
+    if (old) old.hidden = undefined;
+    else this.wrecks.set(prop, this.wreck(model, place.x, place.z, Math.min(1.3, radius / 0.48), prop));
+    this.props.refresh();
+  }
+
+  /** Pieces on the ground that nobody trips over. */
+  wreck(model: string, x: number, z: number, size: number, seed: number): Batch {
+    const m = new THREE.Matrix4().makeRotationY(seed * 2.4).scale(new THREE.Vector3(size, size, size));
+    m.setPosition(x, groundHeight(x, z) + 0.004, z);
+    return this.props.add(model, new Float32Array(m.elements), new Float32Array([0.92]), 1);
+  }
+
+  /** Another game in the same level: everything is where that game left it. */
+  restore(list: readonly Brittle[]): void {
+    for (const b of list) {
+      if (b.broken) {
+        this.smash(b);
+        continue;
+      }
+      for (const i of [b.prop, ...b.riders]) {
+        const piece = this.pieces.get(i);
+        if (piece) this.props.hide(piece, false);
+      }
+      const wreck = this.wrecks.get(b.prop);
+      if (wreck) wreck.hidden = new Uint8Array([1]);
+    }
+    this.props.refresh();
   }
 
   private layRails(rail: RailPath): void {

@@ -58,6 +58,8 @@ export interface RunState {
   packs: Record<string, number[]>;
   /** Explored squares of each level, packed. */
   fogs: Record<string, string>;
+  /** What is broken in each level, packed like the fog. */
+  smashed: Record<string, string>;
   charLevel: number;
   xp: number;
   points: number;
@@ -119,6 +121,7 @@ export const newRun = (
   finished: false,
   packs: {},
   fogs: {},
+  smashed: {},
   charLevel: 1,
   xp: 0,
   points: 0,

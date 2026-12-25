@@ -22,6 +22,8 @@ export interface Kit {
   rubble: readonly PropKind[];
   /** Graves and statues that stand alone, with their back to a wall. */
   shells: readonly PropKind[];
+  /** What a heavy blow can bring down. */
+  pillar: PropKind;
   /** The shadow owns some of its halls. */
   shadow?: boolean;
 }
@@ -104,6 +106,7 @@ export const MINE: Kit = {
   shells: ['mineGrave'],
   caves: ['cavern', 'twins', 'ring', 'winding', 'gallery', 'rails', 'den', 'vault'],
   square: false,
+  pillar: 'minePillar',
   half: 2.6,
   pool: null,
   patches: null,
@@ -190,6 +193,7 @@ export const FROST: Kit = {
   shells: ['frostTombA', 'frostTombB'],
   caves: ['cavern', 'twins', 'ring', 'winding', 'gallery', 'den', 'vault'],
   square: false,
+  pillar: 'frostPillar',
   half: 2.6,
   pool: null,
   patches: 'ice',
@@ -253,6 +257,7 @@ export const FIRE: Kit = {
   shells: ['lavaKneeler', 'lavaKneeler', 'lavaStatue'],
   caves: ['cavern', 'twins', 'ring', 'winding', 'gallery', 'river', 'island', 'river', 'vault'],
   square: false,
+  pillar: 'lavaPillar',
   half: 2.6,
   pool: 'lava',
   patches: null,
@@ -293,6 +298,7 @@ export const WILD: Kit = {
   shells: ['jungleHeld', 'jungleHeld', 'jungleStatue'],
   caves: ['cavern', 'twins', 'ring', 'winding', 'river', 'island', 'den', 'cavern', 'vault'],
   square: false,
+  pillar: 'junglePillar',
   half: 2.6,
   pool: 'bog',
   patches: 'ponds',
@@ -336,6 +342,7 @@ export const TOMB: Kit = {
   shadow: true,
   caves: ['cavern', 'twins', 'ring', 'winding', 'gallery', 'river', 'island', 'den', 'vault'],
   square: true,
+  pillar: 'tombPillar',
   half: 2.4,
   pool: 'chasm',
   patches: null,

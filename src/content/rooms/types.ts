@@ -133,7 +133,13 @@ export type PropKind =
   | 'tombFloatA'
   | 'tombFloatB'
   | 'tombDoor'
-  | 'tombGrand';
+  | 'tombGrand'
+  // Cracked pillars that a heavy blow brings down, one for each layer
+  | 'minePillar'
+  | 'frostPillar'
+  | 'lavaPillar'
+  | 'junglePillar'
+  | 'tombPillar';
 
 export interface PropPlacement {
   kind: PropKind;
@@ -310,4 +316,9 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   tombGraveOpen: { w: 0.6, d: 1.05 },
   tombDoor: { w: 0.95, d: 0.24 },
   tombGrand: { w: 1.3, d: 2 },
+  minePillar: { r: 0.46 },
+  frostPillar: { r: 0.46 },
+  lavaPillar: { r: 0.46 },
+  junglePillar: { r: 0.46 },
+  tombPillar: { r: 0.46 },
 };

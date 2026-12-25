@@ -8,6 +8,7 @@ import type { Room } from './caves.ts';
 import { noTraps, type Scene } from './kits.ts';
 import type { Cell } from './layout.ts';
 import { LEVEL } from './numbers.ts';
+import { raise } from './pillars.ts';
 import { darken } from './shadows.ts';
 import { reachable, Site } from './site.ts';
 import { lull } from './sleepers.ts';
@@ -155,6 +156,9 @@ export function settle(task: Task): Extras | null {
     }
     if (cell.role === 'cave') kit.traps(site, level, traps);
   });
+  if (!bosses.length)
+    for (const cell of cells)
+      if (cell.role !== 'start') raise(new Site(rng, field, cell, can, taken), kit, out.props);
   if (kit.shadow && !bosses.length) darken(task, can, taken, out, traps);
   // A locked chamber is only fun if its lever is somewhere else.
   for (const { id, x, z, boss } of realm.gates) {

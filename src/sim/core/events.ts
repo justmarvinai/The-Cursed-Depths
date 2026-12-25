@@ -1,3 +1,4 @@
+import type { Stuff } from '../../content/breakables.ts';
 import type { ChampionId } from '../../content/champions.ts';
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
@@ -556,6 +557,23 @@ export type SimEvent =
   | { type: 'ascend' }
   | { type: 'locked'; x: number; z: number }
   | { type: 'crack'; crack: string; x: number; z: number; angle: number; broken: boolean }
+  /** A crate, a barrel, a stone or a pillar is struck. `riders` stood on it. Both are numbers in the list of props. */
+  | {
+      type: 'smash';
+      prop: number;
+      riders: readonly number[];
+      stuff: Stuff;
+      x: number;
+      z: number;
+      angle: number;
+      size: number;
+      broken: boolean;
+      falls: boolean;
+    }
+  /** A pillar has reached the ground. */
+  | { type: 'toppled'; x: number; z: number; angle: number }
+  /** Somebody had hidden a great weapon. */
+  | { type: 'treasure'; x: number; z: number }
   /** Somebody in a grave or a statue: a small sign, then it shakes, then it is open. */
   | {
       type: 'sleeper';

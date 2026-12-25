@@ -10,7 +10,7 @@ import { cleanBelongings } from './items.ts';
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 6;
+export const RUN_VERSION = 7;
 
 type Raw = Record<string, unknown>;
 /** One step per old version. Each turns the data of that version into the next one. */
@@ -74,6 +74,11 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.keepsakes = words(data.keepsakes).filter((k) => !again.has(k));
     data.camps = words(data.camps).filter((c) => depthOfCamp(c).layer < Number(data.layer));
   },
+  // 0.11 filled the levels with more people, with things that break, and with errands. Who lives where is new.
+  6: (data) => {
+    data.packs = {};
+    data.smashed = {};
+  },
 };
 
 interface Envelope {
@@ -96,6 +101,14 @@ const num = (v: unknown, or: number, lo = 0, hi = 1e9): number =>
 const words = (v: unknown): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((w): w is string => typeof w === 'string'))] : [];
 const flag = (v: unknown): boolean => v === true;
+
+/** A list of texts with names. */
+function texts(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (typeof raw !== 'object' || raw === null) return out;
+  for (const [id, text] of Object.entries(raw as Raw)) if (typeof text === 'string') out[id] = text;
+  return out;
+}
 
 function bosses(raw: unknown): RunState['bosses'] {
   const out: RunState['bosses'] = {};
@@ -122,9 +135,6 @@ function clean(raw: Raw): RunState | null {
   if (typeof raw.packs === 'object' && raw.packs !== null)
     for (const [id, list] of Object.entries(raw.packs as Raw))
       if (Array.isArray(list)) packs[id] = list.filter((n): n is number => Number.isInteger(n) && n >= 0);
-  const fogs: RunState['fogs'] = {};
-  if (typeof raw.fogs === 'object' && raw.fogs !== null)
-    for (const [id, f] of Object.entries(raw.fogs as Raw)) if (typeof f === 'string') fogs[id] = f;
   const layer = Math.floor(num(raw.layer, 1, 1, LAYERS));
   return {
     seed: num(raw.seed, 1),
@@ -161,7 +171,8 @@ function clean(raw: Raw): RunState | null {
     entered: flag(raw.entered),
     finished: flag(raw.finished),
     packs,
-    fogs,
+    fogs: texts(raw.fogs),
+    smashed: texts(raw.smashed),
     ...cleanBelongings(raw),
   };
 }

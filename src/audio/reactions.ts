@@ -1172,6 +1172,27 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play(e.broken ? 'crackOpen' : 'crackHit', { x: e.x });
       if (e.broken) out.push(0.6, 0.6);
       break;
+    case 'smash': {
+      const { x, stuff, broken } = e;
+      // The bigger, the deeper.
+      const pitch = Math.min(1.35, Math.max(0.75, 1.28 - e.size * 0.6));
+      if (e.falls && broken) out.play('pillarGives', { x });
+      else if (stuff === 'wood' || stuff === 'root')
+        out.play(broken ? 'woodBreaks' : 'woodHit', { x, pitch: stuff === 'root' ? 0.75 : pitch });
+      else if (stuff === 'clay') out.play('jarBreaks', { x, pitch });
+      else if (stuff === 'ash') out.play('ashFalls', { x });
+      else if (stuff === 'plant') out.play('plantCut', { x });
+      else if (stuff === 'ice' && broken) out.play('iceBurst', { x, gain: 0.55, pitch: pitch * 1.15 });
+      else out.play(broken ? 'stoneBreaks' : 'stoneHit', { x, pitch });
+      break;
+    }
+    case 'toppled':
+      out.play('pillarFalls', { x: e.x });
+      out.push(0.35, 0.3);
+      break;
+    case 'treasure':
+      out.play('treasureFound', { x: e.x, delay: 0.15 });
+      break;
     case 'sleeper': {
       const { shell, x } = e;
       const pitch = shell === 'ash' ? 1.35 : 1;

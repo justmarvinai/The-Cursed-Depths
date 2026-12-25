@@ -32,6 +32,7 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
   for (const a of realm.ambushes) {
     out.push([a.x, a.z, 5.4]);
     for (const [x, z] of a.bars) out.push([x, z, 3]);
+    for (const [x, z] of a.spawns) out.push([x, z, 1.3]);
   }
   for (const b of realm.bosses) for (const [x, z] of b.bars) out.push([x, z, 2.6]);
   for (const [x, z] of map.traps?.spikes ?? []) out.push([x, z, 2]);

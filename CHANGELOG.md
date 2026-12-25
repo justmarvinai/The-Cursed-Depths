@@ -6,6 +6,15 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
 
+### Added
+
+**Everything breaks**
+
+- Crates, barrels, benches, tables, stones, ice, basalt, roots, mushrooms, ferns, urns and marble break under the blows of the hero, and so do they when a strong enemy crashes into them or a keg goes off. Each stuff has its own pieces, its own dust, its own sound and its own remains on the ground
+- Crates and barrels sometimes hold gold, less often a weapon or a piece of armour, rarely a potion, and very rarely a hidden weapon that is better than anything the level gives otherwise
+- Cracked pillars stand in all layers. Four quick blows or one heavy attack and one quick blow bring one down. It falls away from the blow and buries everybody below it
+- What is broken stays broken, and saved games remember it
+
 ### Changed
 
 - **Twin hammers:** the heavy attack no longer turns the hero. Two copies made of pale light circle around them, both hammers stay in the hands, and the hero walks, strikes, drinks and dashes as always. A touch of a copy does less than half as much as before, and the pause is a second longer

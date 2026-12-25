@@ -54,6 +54,8 @@ export class Emitter {
   readonly camera: CameraRig;
   readonly debris: Debris;
   readonly shards: Debris;
+  readonly wood: Debris;
+  readonly clay: Debris;
   /** Splinters of ice. In the frozen world the ground breaks into them as well. */
   readonly ice: Debris;
   /** Leaves that whirl up. */
@@ -96,6 +98,8 @@ export class Emitter {
     this.camera = camera;
     this.amount = amount;
     this.debris = new Debris(library.get('pebbleA').geometry, material);
+    this.wood = new Debris(library.get('woodBit').geometry, material);
+    this.clay = new Debris(library.get('clayBit').geometry, material);
     this.shards = new Debris(new THREE.OctahedronGeometry(0.11, 0).scale(0.55, 1.5, 0.55), crystal);
     const clear = new THREE.MeshStandardMaterial({
       color: 0x9fd2ec,
@@ -120,6 +124,8 @@ export class Emitter {
       this.glow.mesh,
       this.solid.mesh,
       this.debris.mesh,
+      this.wood.mesh,
+      this.clay.mesh,
       this.shards.mesh,
       this.ice.mesh,
       this.leaves.mesh,
@@ -150,6 +156,8 @@ export class Emitter {
     this.glow.clear();
     this.solid.clear();
     this.debris.clear();
+    this.wood.clear();
+    this.clay.clear();
     this.shards.clear();
     this.ice.clear();
     this.leaves.clear();
@@ -160,6 +168,8 @@ export class Emitter {
     this.glow.update(dt);
     this.solid.update(dt);
     this.debris.update(dt, field);
+    this.wood.update(dt, field);
+    this.clay.update(dt, field);
     this.shards.update(dt, field);
     this.ice.update(dt, field);
     this.leaves.update(dt, field);

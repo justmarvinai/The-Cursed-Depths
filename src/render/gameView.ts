@@ -9,6 +9,7 @@ import { Gravedigger } from '../sim/entities/gravedigger.ts';
 import { UnquietOne } from '../sim/entities/unquietOne.ts';
 import { FrostWarden } from '../sim/entities/warden.ts';
 import type { BossFight } from '../sim/realm/bossFight.ts';
+import type { Breakables } from '../sim/realm/breakables.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
 import { CameraRig, WIDE } from './cameraRig.ts';
@@ -39,6 +40,7 @@ import { PLAIN_MOOD } from './scene/lights.ts';
 import { LootView } from './scene/lootView.ts';
 import { RealmView } from './scene/realmView.ts';
 import { TombView } from './scene/tombView.ts';
+import { Toppling } from './scene/toppling.ts';
 import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
@@ -84,6 +86,7 @@ export class GameView {
   trader!: TraderView;
   boss!: BossView;
   village!: VillageView;
+  toppling!: Toppling;
   portraits!: Portraits;
   /** The end of the story, while it is told. */
   finale: FinalScene | null = null;
@@ -109,6 +112,8 @@ export class GameView {
   private cold = 0;
   /** Layers whose shaders are ready. */
   private readonly warm = new Set<number>();
+  /** What the drawn world knows about broken things, and which one that is. */
+  private known: { mesh: WorldMesh; brittle: Breakables } | null = null;
   /** The place whose light and air are shown. */
   private place = '';
 
@@ -137,6 +142,7 @@ export class GameView {
     this.trader = new TraderView(library, detail, stage.lights);
     this.boss = new BossView(library, stage.look.sculpt, detail);
     this.village = new VillageView(library, detail, stage.look.sculpt);
+    this.toppling = new Toppling(library, stage.look.sculpt);
     stage.scene.add(
       this.hero.group,
       this.traps.group,
@@ -146,6 +152,7 @@ export class GameView {
       this.trader.group,
       this.boss.group,
       this.village.group,
+      this.toppling.group,
       this.debug.mesh,
     );
     const crystal = new THREE.MeshStandardMaterial({
@@ -230,6 +237,16 @@ export class GameView {
     this.stage.jump();
   }
 
+  /** Another game or another level: whatever is broken there is broken in the picture as well. */
+  private recall({ realm, map }: World): void {
+    const mesh = this.stage.world;
+    if (!realm || !mesh || mesh.id !== map.id) return;
+    const { brittle } = realm;
+    if (this.known?.mesh === mesh && this.known.brittle === brittle) return;
+    mesh.restore(brittle.list);
+    this.known = { mesh, brittle };
+  }
+
   private createActor(kind: EnemyKind): EnemyActor {
     const actor = createEnemyActor(kind, this.stage.library, this.stage.detail);
     actor.group.visible = false;
@@ -294,6 +311,10 @@ export class GameView {
     if (event.type === 'block') {
       const actor = this.active.get(event.enemy)?.actor;
       if (actor instanceof WardenActor) actor.knock();
+    }
+    if (event.type === 'smash' && event.broken) {
+      const broken = world.realm?.brittle.list.find((b) => b.prop === event.prop);
+      if (broken) this.stage.world?.smash(broken);
     }
     if (event.type === 'trader') this.trader.greet();
     else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
@@ -450,6 +471,8 @@ export class GameView {
       cursed.intensity = 7 * lamp.w;
     }
 
+    this.recall(world);
+    this.toppling.update(world);
     this.traps.update(world, alpha, dt);
     this.heat.update(world, dt);
     this.realm.update(world, dt);

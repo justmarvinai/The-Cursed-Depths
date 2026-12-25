@@ -93,7 +93,8 @@ describe('from level to level', () => {
   it('leaves a hero alone who only walks against a wall', () => {
     const world = enter(level(2, 1), 3);
     const { player: p } = world;
-    run(world, 10, { moveX: -1 });
+    // Long enough to slide along the rock into the last corner
+    run(world, 18, { moveX: -1 });
     const { x, z } = p;
     run(world, 3, { moveX: -1 });
     expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(0.3);

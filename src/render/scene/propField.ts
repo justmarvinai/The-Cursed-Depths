@@ -2,11 +2,19 @@ import * as THREE from 'three';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
 
-interface Batch {
+export interface Batch {
   matrix: Float32Array;
   /** Brightness of each piece, or none if all are normal. */
   shade: Float32Array | null;
   count: number;
+  /** 1 for every piece that is not there any more. */
+  hidden?: Uint8Array;
+}
+
+/** A single object that was put somewhere, so it can be taken away again. */
+export interface Piece {
+  model: string;
+  index: number;
 }
 
 /** One kind of object that stands in many places. */
@@ -74,6 +82,7 @@ class Kind {
     let n = 0;
     for (const b of this.batches)
       for (let i = 0; i < b.count; i++) {
+        if (b.hidden?.[i] === 1) continue;
         const o = i * 16;
         const x = b.matrix[o + 12];
         const z = b.matrix[o + 14];
@@ -112,6 +121,8 @@ const FLAT = new Set([
   'jungleMoss',
   'junglePads',
   'tombSlab',
+  'wreckWood',
+  'wreckClay',
 ]);
 /** Kinds that are part of the floor. */
 const PAVED = new Set(['tombSlab']);
@@ -137,6 +148,8 @@ export class PropField {
   readonly group = new THREE.Group();
   private readonly kinds = new Map<string, Kind>();
   private readonly loose = new Map<string, { matrix: number[]; shade: number[] }>();
+  /** Everything that `put` has brought here, by its model. */
+  private readonly singles = new Map<string, Batch>();
   private readonly library: ModelLibrary;
   private readonly material: THREE.Material;
   private readonly leaves: THREE.Material;
@@ -161,7 +174,7 @@ export class PropField {
   }
 
   /** Adds a single object. Call `seal` when all are in place. */
-  put(model: string, matrix: THREE.Matrix4, shade = 1): void {
+  put(model: string, matrix: THREE.Matrix4, shade = 1): Piece {
     let list = this.loose.get(model);
     if (!list) {
       list = { matrix: [], shade: [] };
@@ -169,18 +182,38 @@ export class PropField {
     }
     list.matrix.push(...matrix.elements);
     list.shade.push(shade);
+    return { model, index: list.shade.length - 1 };
+  }
+
+  /** Takes a single object away, or brings it back. */
+  hide({ model, index }: Piece, hidden: boolean): void {
+    const batch = this.singles.get(model);
+    if (!batch) return;
+    batch.hidden ??= new Uint8Array(batch.count);
+    batch.hidden[index] = hidden ? 1 : 0;
+    this.refresh();
   }
 
   seal(): void {
-    for (const [model, { matrix, shade }] of this.loose)
-      this.add(model, new Float32Array(matrix), new Float32Array(shade), shade.length);
+    for (const [model, { matrix, shade }] of this.loose) {
+      const count = shade.length;
+      const batch = { matrix: new Float32Array(matrix), shade: new Float32Array(shade), count };
+      this.kind(model).batches.push(batch);
+      this.singles.set(model, batch);
+    }
     this.loose.clear();
   }
 
-  add(model: string, matrix: Float32Array, shade: Float32Array | null, count: number): void {
-    if (count === 0) return;
-    this.kind(model).batches.push({ matrix, shade, count });
-    // The next picture shows it.
+  add(model: string, matrix: Float32Array, shade: Float32Array | null, count: number): Batch {
+    const batch: Batch = { matrix, shade, count };
+    if (count === 0) return batch;
+    this.kind(model).batches.push(batch);
+    this.refresh();
+    return batch;
+  }
+
+  /** Something has changed. The next picture shows it. */
+  refresh(): void {
     this.lastX = Number.NaN;
   }
 

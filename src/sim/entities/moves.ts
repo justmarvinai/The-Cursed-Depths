@@ -189,5 +189,7 @@ export function crash(world: World, e: Enemy, seconds: number): void {
     z: e.z + dirZ(e.facing) * 0.2,
     angle: e.facing,
   });
+  // Whatever stands there breaks.
+  world.realm?.brittle.blast(world, e.x + dirX(e.facing) * 0.6, e.z + dirZ(e.facing) * 0.6, 0.7);
   e.daze(world, seconds);
 }

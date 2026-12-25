@@ -12,14 +12,23 @@ export function widen(text: string, rows: number, from: number, to: number): str
   return pack(seen);
 }
 
-/** Six squares in one letter. */
-function pack(seen: Uint8Array): string {
+/** Many yes or no answers as a short text: six in one letter. */
+export function pack(seen: Uint8Array): string {
   let out = '';
   for (let i = 0; i < seen.length; i += 6) {
     let v = 0;
     for (let b = 0; b < 6; b++) if (seen[i + b] === 1) v |= 1 << b;
     out += ALPHABET[v];
   }
+  return out;
+}
+
+/** The other way round. Nothing if the text belongs to a list of another length. */
+export function unpack(text: string, length: number): Uint8Array | null {
+  if (text.length !== Math.ceil(length / 6)) return null;
+  const out = new Uint8Array(length);
+  for (let i = 0; i < length; i++)
+    out[i] = (Math.max(0, ALPHABET.indexOf(text[Math.floor(i / 6)])) >> (i % 6)) & 1;
   return out;
 }
 
@@ -72,12 +81,9 @@ export class Fog {
   }
 
   load(text: string): void {
-    this.seen.fill(0);
-    if (text.length === Math.ceil(this.seen.length / 6))
-      for (let i = 0; i < text.length; i++) {
-        const v = Math.max(0, ALPHABET.indexOf(text[i]));
-        for (let b = 0; b < 6 && i * 6 + b < this.seen.length; b++) this.seen[i * 6 + b] = (v >> b) & 1;
-      }
+    const seen = unpack(text, this.seen.length);
+    if (seen) this.seen.set(seen);
+    else this.seen.fill(0);
     this.version++;
   }
 }

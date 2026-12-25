@@ -27,6 +27,15 @@ interface BarrierSlot extends Barrier {
   sky: Float32Array;
 }
 
+/** Something solid that stands on the ground. */
+interface Placed {
+  box: Barrier;
+  round: boolean;
+  reach: number;
+  /** Broken: nobody runs into it any more. */
+  gone: boolean;
+}
+
 const boxDistance = (b: Barrier, x: number, z: number): number => {
   const a = (b.turn * Math.PI) / 180;
   const cos = Math.cos(a);
@@ -88,6 +97,7 @@ export class RoomField {
   /** The same for bodies in the air: rock and closed barriers. */
   private air: Float32Array;
   private readonly barriers = new Map<string, BarrierSlot>();
+  private readonly placed = new Map<PropPlacement, Placed>();
   /** Stuck bodies are pushed this way. */
   private readonly home: readonly [number, number];
 
@@ -123,11 +133,47 @@ export class RoomField {
       const [w, d] = round ? [shape.r * scale, shape.r * scale] : [shape.w * scale, shape.d * scale];
       const box: Barrier = { x: p.x, z: p.z, turn: p.turn ?? 0, w, d };
       const reach = Math.hypot(w, d) + RANGE;
+      this.placed.set(p, { box, round, reach, gone: false });
       this.each(p.x - reach, p.z - reach, p.x + reach, p.z + reach, (i, x, z) => {
         const far = round ? Math.hypot(x - p.x, z - p.z) - w : boxDistance(box, x, z);
         if (far < this.solid[i]) this.solid[i] = far;
       });
     }
+  }
+
+  /** Takes a solid thing out of the way, or puts it back. The same object that `addProps` was given. */
+  setGone(prop: PropPlacement, gone: boolean): void {
+    const it = this.placed.get(prop);
+    if (!it || it.gone === gone) return;
+    it.gone = gone;
+    const { x: px, z: pz } = it.box;
+    const { reach } = it;
+    const near = [...this.placed.values()].filter(
+      (o) => !o.gone && Math.abs(o.box.x - px) < o.reach + reach && Math.abs(o.box.z - pz) < o.reach + reach,
+    );
+    const [c0, r0, c1, r1] = this.cells(px - reach, pz - reach, px + reach, pz + reach);
+    const doors = [...this.barriers.values()].filter(
+      (o) => o.c0 <= c1 && o.c1 >= c0 && o.r0 <= r1 && o.r1 >= r0,
+    );
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++) {
+        const i = r * this.cols + c;
+        const x = this.x0 + c * FIELD_CELL;
+        const z = this.z0 + r * FIELD_CELL;
+        let far = Math.min(this.walls[i], this.clearing?.[i] ?? 1e9);
+        for (const o of near)
+          far = Math.min(
+            far,
+            o.round ? Math.hypot(x - o.box.x, z - o.box.z) - o.box.w : boxDistance(o.box, x, z),
+          );
+        for (const d of doors) {
+          if (c < d.c0 || c > d.c1 || r < d.r0 || r > d.r1) continue;
+          d.ground[(r - d.r0) * (d.c1 - d.c0 + 1) + c - d.c0] = far;
+        }
+        // Doors that are shut stay shut, even where their maps end.
+        for (const d of doors) if (d.closed) far = Math.min(far, boxDistance(d, x, z));
+        this.solid[i] = far;
+      }
   }
 
   /** Announces a door. It starts open. Call this after all props are in place. */

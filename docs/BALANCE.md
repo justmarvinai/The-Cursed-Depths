@@ -188,14 +188,14 @@ Nearly everybody who loses falls in the last phase.
 
 Lava and fire are in `src/content/fire.ts`, the enemies in `lavaEnemies.ts`, the boss in `colossus.ts`. Damage is before layer scaling.
 
-| Thing            | Value                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| Lava             | 13 damage every 0.5 s, half speed. Enemies thrown in take 34 once and climb out                    |
-| Burning ground   | 3.4 damage every 0.5 s, for 1 to 3.4 s. Harmless for the first 0.18 s                              |
-| Burning clothes  | 2.4 damage a second for 2.2 s. A dash puts them out                                                |
-| Flames of a wall | Every 3.9 s: warns 0.85 s, blows 1.15 s over 4.7 m, 13 damage. Enemies take 26                     |
-| Geyser           | Rests 2.4 to 4.4 s, warns 1.2 s, then 17 damage within 1.5 m. Enemies take 40                      |
-| Slab             | Holds 0.95 s after the first step, comes back after 4.5 s                                          |
+| Thing            | Value                                                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lava             | 13 damage every 0.5 s, half speed. Enemies thrown in take 34 once and climb out                                                                                                                          |
+| Burning ground   | 3.4 damage every 0.5 s, for 1 to 3.4 s. Harmless for the first 0.18 s                                                                                                                                    |
+| Burning clothes  | 2.4 damage a second for 2.2 s. A dash puts them out                                                                                                                                                      |
+| Flames of a wall | Every 3.9 s: warns 0.85 s, blows 1.15 s over 4.7 m, 13 damage. Enemies take 26                                                                                                                           |
+| Geyser           | Rests 2.4 to 4.4 s, warns 1.2 s, then 17 damage within 1.5 m. Enemies take 40                                                                                                                            |
+| Slab             | Holds 0.95 s after the first step, comes back after 4.5 s                                                                                                                                                |
 | Twin hammers     | 14 damage, four blows. Two copies circle for 1 to 5 s by rarity: 1.5 turns a second, a third of a blow for every touch (before 0.11 two thirds, and the hero could do nothing else), then a pause of 6 s |
 
 **The Flame Colossus** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 3`):
@@ -239,10 +239,10 @@ Careless players fall in the second phase, when the green water rises, and every
 Darkness, shadow, candles, the void, cracks and wells are in `src/content/tomb.ts`, the enemies in `tombEnemies.ts`, the boss in `gravedigger.ts`. Damage is before layer scaling.
 
 | Thing         | Value                                                                                                                                                                                          |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- | ------------------------------------------------------- |
 | The void      | Whoever walks on at its edge falls after 0.2 s. A fall costs 14 % of all health and never kills. 1.1 s of mercy. Ordinary enemies are gone, elites lose 30 % and champions 7 %, then climb out |
 | Crack         | Warns 0.8 s, stays open for 1.5 s, 21 damage. Enemies take 62                                                                                                                                  |
-| Gravity well  | Warns 1 s, pulls for 2.3 s over 5 m, then 22 damage within 1.85 m. Enemies take 58. A run is just faster than its pull                        . Enemies who stand on their feet walk around it |
+| Gravity well  | Warns 1 s, pulls for 2.3 s over 5 m, then 22 damage within 1.85 m. Enemies take 58. A run is just faster than its pull . Enemies who stand on their feet walk around it                        |
 | Darkness      | Clouds that move with 1.5 m/s and rest 2.5 s at each end of their way                                                                                                                          |
 | Candle        | Burns 16 s. Light over 4.6 m. The dead take 1.25 times the damage in it                                                                                                                        |
 | Shadowed hall | Leaves for good when 3 candles burn at once, 4 from level 5 on. Candles in it burn 38 s over 5.8 m. 1 hall in levels 1 and 2, 2 up to level 6, then 3                                          |
@@ -296,6 +296,14 @@ Small rooms with endless waves, in the title menu.
 | Boss          | 100 %, 3 items | 0 / 0 / 35 / 45 / 20                        | one from the boss reward pool |
 | Merchant      |        5 goods | 10 / 35 / 35 / 17 / 3, one at least Epic    | up to 2 potions, 25 gold each |
 
+| What breaks   | Gold         | Equipment | Potion | Hidden weapon |
+| ------------- | ------------ | --------: | -----: | ------------: |
+| Crate, barrel | 26 %, 2 to 6 |     5.5 % |    3 % |        0.45 % |
+| Urn, mushroom | 20 %, 2 to 5 |     2.8 % |  1.4 % |        0.25 % |
+| Stone, basalt | 3 %, 2 to 5  |         - |      - |             - |
+
+- A level has about 40 crates and barrels in the mine and 60 urns in the tomb. The hidden weapon is Epic, 12 % Legendary, and two places ahead of where it lies. It turns up about once in six levels.
+- A falling pillar does 34 damage at the first depth, which grows like a weapon does, over 2.9 m.
 - Enemies and chests give less than in 0.9, because a layer has about four times as many of them. An automatic player finds 90 to 110 pieces in each layer.
 - About one fifth of rolls on Rare and better favour the current layer's element.
 - Bad-luck protection: after 12 pieces without a Rare or better, the next one is at least Rare.

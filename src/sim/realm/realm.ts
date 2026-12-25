@@ -42,6 +42,7 @@ import type { RoomField } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { Ambush, barId } from './ambush.ts';
 import { addHall, BossFight, freshBoss } from './bossFight.ts';
+import { Breakables } from './breakables.ts';
 import { Fog } from './fog.ts';
 import { hash, Pack } from './packs.ts';
 import { addShell, Sleeper } from './sleepers.ts';
@@ -161,6 +162,8 @@ export class Realm {
   readonly sleepers: Sleeper[];
   readonly ambushes: Ambush[];
   readonly bosses: BossFight[];
+  /** Crates, stones and pillars. */
+  readonly brittle: Breakables;
   readonly coins: Coin[] = [];
   readonly upgrades: Record<Upgrade, number>;
   readonly trader: Trader | null;
@@ -185,7 +188,7 @@ export class Realm {
   /** Last place where nobody was after the player. Loading continues here. */
   private safeX: number;
   private safeZ: number;
-  private readonly seed: number;
+  readonly seed: number;
   /** The game as it was loaded. What happened in other layers is only kept, never read. */
   private readonly before: RunState;
   private readonly mapId: string;
@@ -260,6 +263,7 @@ export class Realm {
           ...run.bosses[b.id],
         }),
     );
+    this.brittle = new Breakables(world, map, run.smashed[map.id]);
     world.gloom.restore(world, run.freed);
     player.place(run.x, run.z);
     player.gold = run.gold;
@@ -326,6 +330,7 @@ export class Realm {
   snapshot(world: World): RunState {
     const { player } = world;
     const { before } = this;
+    const smashed = this.brittle.save();
     const packs: RunState['packs'] = {};
     for (const p of this.packs) if (p.survivors.length < p.members.length) packs[p.spot.id] = p.survivors;
     return {
@@ -374,6 +379,7 @@ export class Realm {
       finished: this.finished,
       packs,
       fogs: { ...before.fogs, [this.mapId]: this.fog.save() },
+      smashed: { ...before.smashed, ...(smashed && { [this.mapId]: smashed }) },
       charLevel: player.growth.charLevel,
       xp: player.growth.xp,
       points: player.growth.points,
@@ -444,6 +450,7 @@ export class Realm {
     for (const s of this.sleepers) s.step(world, dt);
     for (const a of this.ambushes) a.step(world, dt);
     for (const b of this.bosses) b.step(world, dt);
+    this.brittle.step(world, dt);
     this.stepCoins(world, dt);
     if (p.state === 'dead') {
       this.near = null;
@@ -868,7 +875,7 @@ export class Realm {
       any = true;
       s.struck(world, weight === 'heavy');
     });
-    return any;
+    return this.brittle.strike(world, x, z, facing, reach, lo, hi, weight, done) || any;
   }
 
   blast(world: World, x: number, z: number, radius: number): void {
@@ -877,6 +884,7 @@ export class Realm {
         this.shatter(world, c, angleOf(c.spot.x - x, c.spot.z - z));
     for (const s of this.sleepers)
       if (Math.hypot(s.spot.x - x, s.spot.z - z) < radius + 0.6) s.struck(world, true);
+    this.brittle.blast(world, x, z, radius);
   }
 
   private shatter(world: World, c: Thing<CrackSpot>, angle: number): void {
@@ -918,6 +926,14 @@ export class Realm {
     world.emit({ type: 'champion', champion, x: e.x, z: e.z, left: foes - beaten });
     world.dropPotion(e.x, e.z + 0.8);
     this.ask(world);
+  }
+
+  /** A little gold on the ground. */
+  scatter(world: World, x: number, z: number, gold: number): void {
+    const { depth } = this.placeAt(x, z);
+    const amount = Math.max(1, Math.round(gold * this.riches(depth) * world.player.stats.goldFound));
+    this.coins.push({ id: this.nextCoin++, x, z, amount, t: 0 });
+    world.emit({ type: 'coins', x, z, amount });
   }
 
   /** So much gold that it falls in several heaps. */
