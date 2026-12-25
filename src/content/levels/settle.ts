@@ -6,6 +6,7 @@ import type { Extras, LayerPlan } from '../world/compose.ts';
 import { clearings, DEG } from '../world/furnish.ts';
 import type { Room } from './caves.ts';
 import { crowd } from './crowd.ts';
+import { hide } from './hollows.ts';
 import { noTraps, type Scene } from './kits.ts';
 import type { Cell } from './layout.ts';
 import { LEVEL } from './numbers.ts';
@@ -79,7 +80,7 @@ export function settle(task: Task): Extras | null {
   const traps = noTraps();
   const levers = new Map<string, readonly [number, number, number]>();
   const out: Extras = {
-    ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], levers },
+    ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], hollows: [], levers },
     ...{ traps, props: [], lights: [] },
   };
   const groups = crowds(plan, level);
@@ -179,5 +180,6 @@ export function settle(task: Task): Extras | null {
   if (guards > 0) return null;
   crowd(task, groups, taken, out);
   lull(task, can, taken, out);
+  hide(task, can, taken, out);
   return out;
 }

@@ -24,6 +24,10 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
   for (const k of realm.keepsakes) out.push([k.x, k.z, 1.5]);
   for (const t of realm.traders) out.push([t.x, t.z + 0.6, 3.1]);
   for (const c of realm.cracks) out.push([c.x, c.z, 3]);
+  for (const h of realm.hollows) {
+    const [dx, dz] = [Math.sin(h.turn / DEG), Math.cos(h.turn / DEG)];
+    out.push([h.x + dx * 0.6, h.z + dz * 0.6, 1.9]);
+  }
   for (const s of realm.sleepers) out.push([s.x, s.z, 1.6]);
   for (const g of realm.gates) {
     out.push([g.x, g.z, 3.2]);

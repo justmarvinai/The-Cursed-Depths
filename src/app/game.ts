@@ -92,6 +92,8 @@ const FIRST_SIGHT: Where = { seed: 7, layer: 1, level: 1 };
 interface Where extends Depth {
   seed: number;
   scene?: boolean;
+  /** Hidden rooms that were found in this game. */
+  hollows?: readonly string[];
 }
 
 interface Point {
@@ -290,6 +292,9 @@ export class Game {
   /** Makes one level the current one. */
   private choose(where: Where): void {
     const known = this.dig(where);
+    const { field, realm } = known.level;
+    // The rock has to be right before it is drawn.
+    for (const { id } of realm.hollows) field.setBuried(id, !where.hollows?.includes(id));
     if (this.mine === known.level) return;
     this.mine = known.level;
     this.painter = known.painter;

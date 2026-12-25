@@ -50,6 +50,7 @@ export function reach(
 export function doors({ field, realm }: Level, closed: boolean): void {
   for (const d of [...realm.gates, ...realm.cracks, ...(realm.door ? [realm.door] : [])])
     field.setClosed(d.id, closed);
+  for (const h of realm.hollows) field.setBuried(h.id, closed);
   for (const a of realm.ambushes) for (const i of a.bars.keys()) field.setClosed(barId(a.id, i), false);
   for (const b of realm.bosses) for (const i of b.bars.keys()) field.setClosed(bossBar(b.id, i), false);
 }
@@ -78,6 +79,7 @@ const everyId = ({ realm: r }: Level): string[] =>
     ...r.keepsakes,
     ...r.gates,
     ...r.cracks,
+    ...r.hollows,
     ...r.ambushes,
     ...r.bosses,
     ...r.traders,

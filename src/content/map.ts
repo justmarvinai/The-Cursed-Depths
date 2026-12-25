@@ -77,6 +77,8 @@ export interface ChestSpot extends Marked {
   ambush?: string;
   /** Always holds this, so everybody understands early what chests are for. */
   gift?: { slot: Slot; rarity: Rarity };
+  /** Stands in this hidden room. */
+  hollow?: string;
 }
 
 /** Where the trader may stand with his cart. */
@@ -98,6 +100,16 @@ export interface GateSpot extends Marked {
 /** Loose stones in front of a secret. A heavy attack or an explosion breaks them. */
 export interface CrackSpot extends Marked {
   turn: number;
+}
+
+export type HollowKind = 'hoard' | 'lair';
+
+/** A room behind whole rock. The point is the middle of its false wall. */
+export interface HollowSpot extends Marked {
+  kind: HollowKind;
+  /** From the wall out into the cave, in degrees. */
+  turn: number;
+  room: { x: number; z: number; r: number };
 }
 
 /** A grave, a statue or a block of ice with somebody in it. */
@@ -153,6 +165,7 @@ export interface Realm {
   traders: readonly TraderSpot[];
   gates: readonly GateSpot[];
   cracks: readonly CrackSpot[];
+  hollows: readonly HollowSpot[];
   sleepers: readonly SleeperSpot[];
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];

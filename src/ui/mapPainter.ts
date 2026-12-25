@@ -3,7 +3,7 @@ import type { GameMap, Realm as RealmData } from '../content/map.ts';
 import { fbm, noise3 } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
 import type { Realm } from '../sim/realm/realm.ts';
-import type { RoomField } from '../sim/room/field.ts';
+import { FIELD_CELL, type RoomField } from '../sim/room/field.ts';
 import type { World } from '../sim/world.ts';
 
 /** Pixels of the drawing for each metre of the world. */
@@ -102,9 +102,17 @@ export class MapPainter {
   private realm: Realm | null = null;
   private readonly paths = new Map<MapMark, Path2D>();
 
+  private readonly map: GameMap;
+  private readonly field: RoomField;
+  /** Hidden rooms that are drawn as rock. */
+  private readonly buried = new Map<string, boolean>();
+
   constructor(map: GameMap, data: RealmData, field: RoomField) {
+    this.map = map;
+    this.field = field;
     this.bounds = map.bounds;
     this.data = data;
+    for (const { id } of data.hollows) this.buried.set(id, field.isBuried(id));
     const [x0, z0, x1, z1] = map.bounds;
     this.width = (x1 - x0) * DETAIL;
     this.height = (z1 - z0) * DETAIL;
@@ -114,21 +122,45 @@ export class MapPainter {
     this.known = make();
     this.fog = canvas(1, 1);
     this.paper = canvas(w, h);
-    this.drawRock(map, field);
+    this.drawRock(0, 0, w, h);
     for (const look of ['paper', 'dark'] as const) {
       this.drawRails(map, look);
       this.drawPillars(look);
     }
   }
 
-  private drawRock(map: GameMap, field: RoomField): void {
-    const { width: w, height: h } = this;
-    const [x0, z0] = map.bounds;
+  /** A hidden room was found, or this game does not know it yet. */
+  private dig(): void {
+    const { field } = this;
+    for (const [id, was] of this.buried) {
+      const buried = field.isBuried(id);
+      const rock = buried === was ? null : field.hollowRock(id);
+      if (!rock) continue;
+      this.buried.set(id, buried);
+      const px = (cells: number): number => Math.floor(cells * FIELD_CELL * DETAIL);
+      const [left, top, w, h] = [px(rock.c0), px(rock.r0), px(rock.w) + 1, px(rock.h) + 1];
+      this.drawRock(left, top, w, h);
+      for (const look of ['paper', 'dark'] as const) {
+        const ctx = pen(this.full[look]);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, top, w, h);
+        ctx.clip();
+        this.drawRails(this.map, look);
+        ctx.restore();
+      }
+      this.version = -1;
+    }
+  }
+
+  private drawRock(left: number, top: number, w: number, h: number): void {
+    const { field } = this;
+    const [x0, z0] = this.bounds;
     const images = [this.full.paper, this.full.dark, this.paper].map((c) => pen(c).createImageData(w, h));
     const [ink, dark, paper] = images.map((i) => i.data);
-    for (let py = 0; py < h; py++)
-      for (let px = 0; px < w; px++) {
-        const i = (py * w + px) * 4;
+    for (let py = top; py < top + h; py++)
+      for (let px = left; px < left + w; px++) {
+        const i = ((py - top) * w + px - left) * 4;
         const x = x0 + (px + 0.5) / DETAIL;
         const z = z0 + (py + 0.5) / DETAIL;
         const d = field.wallDistance(x, z) + noise3(x * 1.3, z * 1.3, 4) * 0.14;
@@ -186,7 +218,7 @@ export class MapPainter {
         }
       }
     [this.full.paper, this.full.dark, this.paper].forEach((c, n) => {
-      pen(c).putImageData(images[n], 0, 0);
+      pen(c).putImageData(images[n], left, top);
     });
   }
 
@@ -229,6 +261,7 @@ export class MapPainter {
   /** The drawing, limited to what the player has seen. */
   view(realm: Realm, look: Look): HTMLCanvasElement {
     const { fog } = realm;
+    this.dig();
     if (this.version !== fog.version || this.realm !== realm) {
       this.version = fog.version;
       this.realm = realm;
@@ -265,7 +298,12 @@ export class MapPainter {
     };
     for (const g of realm.gates) if (!g.done) put('gate', g.spot.x, g.spot.z);
     for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z, true);
-    for (const c of realm.chests) if (!c.done) put('chest', c.spot.x, c.spot.z, true);
+    for (const c of realm.chests)
+      if (!c.done && !world.field.isBuried(c.spot.hollow ?? '')) put('chest', c.spot.x, c.spot.z, true);
+    // Only the lamp of the world knows them.
+    for (const h of realm.hollows)
+      if (!h.found && lamp && Math.hypot(h.spot.x - lamp.x, h.spot.z - lamp.z) < POWERS.lamp.reach)
+        out.push({ kind: 'crack', x: h.spot.x, z: h.spot.z });
     for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true, true);
     for (const b of realm.bosses)
       if (b.phase !== 'won')

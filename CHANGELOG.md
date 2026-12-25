@@ -19,6 +19,11 @@ Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.
 - Cracked pillars stand in all layers. Four quick blows or one heavy attack and one quick blow bring one down. It falls away from the blow and buries everybody below it
 - What is broken stays broken, and saved games remember it
 
+**Rooms that nobody has marked**
+
+- Nearly every second level hides a room behind rock that looks whole. It is not on the map, and no crack shows it. A few grains trickle down the wall now and then, a little grit lies at its foot, and it sounds hollow when a blade meets it. The next blow brings it down
+- Behind it stands a strongbox: among crates and barrels, or between two sleepers who watch over it. The Miner's Last Lamp shows these rooms on the map when they are near
+
 ### Changed
 
 - **Twin hammers:** the heavy attack no longer turns the hero. Two copies made of pale light circle around them, both hammers stay in the hands, and the hero walks, strikes, drinks and dashes as always. A touch of a copy does less than half as much as before, and the pause is a second longer

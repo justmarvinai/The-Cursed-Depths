@@ -1,7 +1,10 @@
-import { ChunkMesher, type ChunkPart, type GroundPlan } from './chunkMesher.ts';
+import { ChunkMesher, type ChunkPart, type GroundPlan, type RockChange } from './chunkMesher.ts';
 
-/** Either a new map, or one square of a map that is already known. */
-export type ChunkOrder = { map: string; plan: GroundPlan } | { map: string; cx: number; cz: number };
+/** Either a new map, or a change in its rock, or one square of a map that is already known. */
+export type ChunkOrder =
+  | { map: string; plan: GroundPlan }
+  | { map: string; change: RockChange }
+  | { map: string; cx: number; cz: number };
 export interface ChunkReply {
   map: string;
   cx: number;
@@ -20,9 +23,14 @@ scope.onmessage = ({ data }) => {
     maps.set(data.map, new ChunkMesher(data.plan));
     return;
   }
-  const { map, cx, cz } = data;
+  const { map } = data;
   const mesher = maps.get(map);
   if (!mesher) throw new Error(`Unknown map "${map}"`);
+  if ('change' in data) {
+    mesher.change(data.change);
+    return;
+  }
+  const { cx, cz } = data;
   const part = mesher.build(cx, cz);
   const transfer: ArrayBufferLike[] = [part.pebbles.matrix.buffer, part.pebbles.shade.buffer];
   if (part.rock)

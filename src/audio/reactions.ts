@@ -1186,6 +1186,15 @@ export function react(out: Player, e: SimEvent, world: World): void {
       else out.play(broken ? 'stoneBreaks' : 'stoneHit', { x, pitch });
       break;
     }
+    case 'hollow':
+      if (e.phase === 'trickles') out.play('gritTrickles', { x: e.x });
+      else if (e.phase === 'cracks') out.play('wallHollow', { x: e.x });
+      else if (e.phase === 'falls') {
+        out.play('wallHollow', { x: e.x, pitch: 0.8 });
+        out.play('crackOpen', { x: e.x, delay: 0.12 });
+        out.push(0.6, 0.6);
+      } else out.play('secretOpens', { x: e.x, delay: 0.2 });
+      break;
     case 'toppled':
       out.play('pillarFalls', { x: e.x });
       out.push(0.35, 0.3);

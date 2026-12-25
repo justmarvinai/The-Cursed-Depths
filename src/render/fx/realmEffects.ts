@@ -107,6 +107,9 @@ export class RealmEffects {
       case 'smash':
         this.smash(e);
         break;
+      case 'hollow':
+        this.hollow(e);
+        break;
       case 'toppled':
         this.toppled(e.x, e.z, e.angle);
         break;
@@ -179,6 +182,49 @@ export class RealmEffects {
     fx.motes(x, 0.8, z, 24, 1.2, 1.2, CURSE, 1.2, 0.05);
     fx.lights.flash(x, 1.4, z, 0xffc890, 20, 0.35);
     fx.camera.shake(0.65);
+    fx.camera.hit(0.03);
+  }
+
+  /** A false wall. The angle leads from the wall into the cave. */
+  private hollow({ x, z, angle, phase }: Extract<SimEvent, { type: 'hollow' }>): void {
+    const { fx } = this;
+    const [dx, dz] = [dirX(angle), dirZ(angle)];
+    const along = (side: number, out: number): readonly [number, number] => [
+      x + dz * side + dx * out,
+      z - dx * side + dz * out,
+    ];
+    if (phase === 'trickles') {
+      const [px, pz] = along(r(-1, 1), 0.25);
+      fx.dust(px, r(1, 1.7), pz, 3, 0.12, 0.25, 0.26, DUST, 0.42, 1.1);
+      fx.chunks(fx.debris, px, 1.5, pz, angle, 3, 0.7, 0.3);
+      return;
+    }
+    if (phase === 'cracks') {
+      const [px, pz] = along(0, 0.3);
+      fx.sparks(px, 1, pz, angle, 1, 8, 4, STEEL);
+      fx.dust(px, 1.1, pz, 12, 1.1, 0.8, 0.4, DUST, 0.5, 1.2);
+      fx.chunks(fx.debris, px, 1.4, pz, angle, 10, 2.2, 0.55);
+      fx.camera.shake(0.16);
+      return;
+    }
+    const opens = phase === 'opens';
+    for (let i = -2; i <= 2; i++) {
+      const [px, pz] = along(i * 0.6, opens ? r(0, 1.1) : 0.5);
+      // The rock would cut a large cloud in two, so it rolls out into the cave.
+      const [near, far] = opens ? [9, 7] : [6, 3];
+      const [ox, oz] = [px + dx * 0.4, pz + dz * 0.4];
+      fx.dust(ox, r(0.2, 1.1), oz, near, 0.6, opens ? 2.4 : 1.4, 0.5, DUST, 0.5, 1.4);
+      fx.dust(px + dx, 0.15, pz + dz, far, 0.7, opens ? 3.2 : 1.8, 0.62, DUST, 0.36, 1.9);
+      fx.chunks(fx.debris, px, r(0.6, 1.9), pz, angle, opens ? 9 : 4, opens ? 3.8 : 1.5, 1.3);
+    }
+    if (!opens) {
+      fx.camera.shake(0.35);
+      return;
+    }
+    const [ix, iz] = along(0, -2);
+    fx.motes(ix, 0.8, iz, 30, 1.4, 1.1, GOLD, 1.7, 0.045);
+    fx.lights.flash(ix, 1.5, iz, 0xffd090, 18, 0.9);
+    fx.camera.shake(0.7);
     fx.camera.hit(0.03);
   }
 

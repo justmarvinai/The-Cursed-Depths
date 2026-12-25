@@ -160,6 +160,7 @@ function clean(raw: Raw): RunState | null {
     chests: words(raw.chests),
     gates: words(raw.gates),
     cracks: words(raw.cracks),
+    hollows: words(raw.hollows),
     keepsakes: words(raw.keepsakes),
     ambushes: words(raw.ambushes),
     champions: words(raw.champions).filter((c): c is ChampionId => c in CHAMPIONS),

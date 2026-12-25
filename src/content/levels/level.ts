@@ -255,7 +255,7 @@ export function planPlace(plan: LayerPlan, level: number): LevelPlan {
     start: [x, z],
     ...{ exit: null, door: null, back: null },
     settle: (_map, _realm, _field, shells) => ({
-      ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], levers: new Map() },
+      ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], hollows: [], levers: new Map() },
       ...{ traps: {}, props: [...shells], lights: [] },
     }),
   };

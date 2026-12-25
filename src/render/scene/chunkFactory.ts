@@ -1,5 +1,5 @@
 import type { ChunkOrder, ChunkReply } from './chunk.worker.ts';
-import type { ChunkPart, GroundPlan } from './chunkMesher.ts';
+import type { ChunkPart, GroundPlan, RockChange } from './chunkMesher.ts';
 
 interface Job {
   map: string;
@@ -43,6 +43,11 @@ export class ChunkFactory {
 
   learn(map: string, plan: GroundPlan): void {
     for (const { worker } of this.workers) this.send(worker, { map, plan });
+  }
+
+  /** The rock of a map has changed. Squares that are ordered after this know about it. */
+  change(map: string, change: RockChange): void {
+    for (const { worker } of this.workers) this.send(worker, { map, change });
   }
 
   build(job: Job): void {

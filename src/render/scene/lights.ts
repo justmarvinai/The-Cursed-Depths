@@ -127,6 +127,7 @@ const MOON = new THREE.Color(0x8fa8e6);
 export class WorldLights {
   readonly group = new THREE.Group();
   sources: LightSource[] = [];
+  private readonly hidden: { hollow: string; source: LightSource }[] = [];
   readonly points: PointSlot[] = [];
   readonly hero = new THREE.PointLight(0xffc896, 15, 9, 1.7);
   /** Belongs to a lantern bearer. Dark while there is none. */
@@ -264,7 +265,15 @@ export class WorldLights {
         lit: true,
       };
     };
-    this.sources = map.lights.map((l) => make(l.kind, l.x, l.y, l.z, l.strength, l.shadow ?? false));
+    this.hidden.length = 0;
+    this.sources = map.lights.map((l) => {
+      const source = make(l.kind, l.x, l.y, l.z, l.strength, l.shadow ?? false);
+      if (l.hollow) {
+        source.lit = false;
+        this.hidden.push({ hollow: l.hollow, source });
+      }
+      return source;
+    });
     this.candles = this.sources.length;
     for (const [x, z] of map.traps?.candles ?? []) {
       const c = make('candle', x, 1.55, z, 1, true);
@@ -305,6 +314,11 @@ export class WorldLights {
   setFire(camp: number, count: number, lit: boolean): void {
     const fire = this.sources[this.sources.length - count + camp];
     if (fire) fire.lit = lit;
+  }
+
+  /** Lamps in a hidden room shine as soon as somebody has found it. */
+  setHollow(id: string, lit: boolean): void {
+    for (const { hollow, source } of this.hidden) if (hollow === id) source.lit = lit;
   }
 
   setCandle(id: number, lit: boolean): void {

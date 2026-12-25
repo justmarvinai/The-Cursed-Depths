@@ -36,14 +36,20 @@ describe('those who sleep in graves and statues', () => {
   it.each([1, 2, 3, 4, 5])('wait in every level of layer %i, away from fires and traders', (layer) => {
     for (let level = 1; level < 10; level += 2) {
       const { realm, map, field } = openLevel(2, layer, level);
-      expect(realm.sleepers.length).toBeGreaterThanOrEqual(SLEEPER.count(level) - 1);
-      expect(realm.sleepers.length).toBeLessThanOrEqual(SLEEPER.count(level));
+      // Those who guard a hidden room come on top.
+      const guards = realm.sleepers.filter((s) =>
+        realm.hollows.some(({ room }) => Math.hypot(room.x - s.x, room.z - s.z) < room.r),
+      );
+      expect([0, 2]).toContain(guards.length);
+      const usual = realm.sleepers.length - guards.length;
+      expect(usual).toBeGreaterThanOrEqual(SLEEPER.count(level) - 1);
+      expect(usual).toBeLessThanOrEqual(SLEEPER.count(level));
       for (const s of realm.sleepers) {
         expect(HIDINGS[s.model]?.kinds).toContain(s.kind);
         expect(ENEMIES[s.kind]).toBeDefined();
         for (const c of [...realm.camps, ...realm.traders, { x: map.start[0], z: map.start[1] }])
           expect(Math.hypot(c.x - s.x, c.z - s.z)).toBeGreaterThan(SLEEPER.calm);
-        expect(field.wallDistance(s.x, s.z)).toBeGreaterThan(-0.2);
+        if (!guards.includes(s)) expect(field.wallDistance(s.x, s.z)).toBeGreaterThan(-0.2);
       }
       expect(new Set(realm.sleepers.map((s) => s.id)).size).toBe(realm.sleepers.length);
     }

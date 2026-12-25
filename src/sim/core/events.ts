@@ -571,6 +571,15 @@ export type SimEvent =
       falls: boolean;
     }
   /** A pillar has reached the ground. */
+  /** A wall with a hidden room behind it. The angle leads from the wall into the cave. */
+  | {
+      type: 'hollow';
+      phase: 'trickles' | 'cracks' | 'falls' | 'opens';
+      hollow: string;
+      x: number;
+      z: number;
+      angle: number;
+    }
   | { type: 'toppled'; x: number; z: number; angle: number }
   /** Somebody had hidden a great weapon. */
   | { type: 'treasure'; x: number; z: number }

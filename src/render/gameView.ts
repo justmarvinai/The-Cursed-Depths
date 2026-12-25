@@ -238,9 +238,10 @@ export class GameView {
   }
 
   /** Another game or another level: whatever is broken there is broken in the picture as well. */
-  private recall({ realm, map }: World): void {
+  private recall({ realm, map, field }: World): void {
     const mesh = this.stage.world;
     if (!realm || !mesh || mesh.id !== map.id) return;
+    mesh.dig(field);
     const { brittle } = realm;
     if (this.known?.mesh === mesh && this.known.brittle === brittle) return;
     mesh.restore(brittle.list);

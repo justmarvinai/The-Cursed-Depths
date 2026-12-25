@@ -37,6 +37,8 @@ export interface RunState {
   chests: string[];
   gates: string[];
   cracks: string[];
+  /** Hidden rooms that were found. */
+  hollows: string[];
   keepsakes: string[];
   ambushes: string[];
   /** Named enemies that were beaten. */
@@ -109,6 +111,7 @@ export const newRun = (
   chests: [],
   gates: [],
   cracks: [],
+  hollows: [],
   keepsakes: [],
   ambushes: [],
   champions: [],

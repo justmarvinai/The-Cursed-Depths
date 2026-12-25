@@ -118,4 +118,8 @@
 - To compare with an older version, use `git worktree` in the scratchpad and start its preview server from there. Vite allows one per project.
 - The browser tests of the release: rebuild first, or they test the old `dist`.
 
+- Pages open slowly here: one alone takes 30 seconds, two at once 55, and a third runs into the time limit. Put many pictures of one place into one page.
+- `passable` throws away every level with something that nobody can reach. Whoever hides something has to tell it how to open it, or no level can be built at all.
+- Whether a cave can be reached has to be asked with leaps (last argument of `reachable`), or everything behind a river of lava counts as unreachable and stays empty.
+
 Add to these lists when you learn something that would cost the next session time.

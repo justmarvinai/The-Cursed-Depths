@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Stuff } from '../../content/breakables.ts';
+import { hollowAt } from '../../content/hollows.ts';
 import type { GameMap, Spot } from '../../content/map.ts';
 import { RAIL_HUB } from '../../content/rooms.ts';
 import { RailPath, type RailPoint } from '../../shared/rail.ts';
@@ -178,6 +179,14 @@ const WRECK: Partial<Record<Stuff, string>> = {
   marble: 'tombWreck',
 };
 
+interface Buried {
+  id: string;
+  buried: boolean;
+}
+
+/** Small stones of the same kind as the wall, in each layer. */
+const GRIT: Readonly<Record<number, string>> = { 2: 'frostWreck', 3: 'lavaWreck', 5: 'tombWreck' };
+
 let serial = 0;
 
 /**
@@ -209,6 +218,12 @@ export class WorldMesh {
   /** Where every object of the map is kept, by its number. */
   private readonly pieces = new Map<number, Piece>();
   private readonly wrecks = new Map<number, Batch>();
+  private readonly squares = new Map<string, { meshes: THREE.Mesh[]; pebbles: Batch[] }>();
+  /** Hidden rooms, and whether they are drawn as rock. */
+  private readonly hollows: Buried[];
+  /** What stands in them, by its number in the list of props. */
+  private readonly within = new Map<number, Buried>();
+  private readonly onError: (e: Error) => void;
 
   constructor(
     map: GameMap,
@@ -220,6 +235,8 @@ export class WorldMesh {
   ) {
     this.look = look;
     this.factory = factory;
+    this.onError = onError;
+    this.hollows = (map.realm?.hollows ?? []).map(({ id }) => ({ id, buried: field.isBuried(id) }));
     this.key = `${map.id}#${++serial}`;
     [this.focusX, this.focusZ] = map.start;
     this.id = map.id;
@@ -256,8 +273,20 @@ export class WorldMesh {
       ),
     );
     this.furnish(map);
+    // Grit at the foot of a wall. Whoever looks closely may wonder where it comes from.
+    for (const h of map.realm?.hollows ?? []) {
+      const a = (h.turn * Math.PI) / 180;
+      this.wreck(
+        GRIT[map.look ?? 1] ?? 'wreckStone',
+        h.x + Math.sin(a) * 0.45,
+        h.z + Math.cos(a) * 0.45,
+        0.62,
+        h.x,
+      );
+    }
     for (const rail of rails) this.layRails(rail);
     this.props.seal();
+    this.stow();
 
     const [x0, z0, x1, z1] = map.bounds;
     // Tunnels at the edge of a practice room go on for a few metres.
@@ -280,6 +309,42 @@ export class WorldMesh {
           failed: onError,
         });
       }
+  }
+
+  /** Rock is black, but not as thick as a crate is high: whatever is buried must not be drawn. */
+  private stow(only?: Buried): void {
+    for (const [i, hollow] of this.within) {
+      const piece = this.pieces.get(i);
+      if (piece && (!only || only === hollow)) this.props.hide(piece, hollow.buried);
+    }
+  }
+
+  /** The wall in front of a hidden room has fallen, or another game has not found it yet. */
+  dig(field: RoomField): void {
+    for (const h of this.hollows) {
+      const buried = field.isBuried(h.id);
+      if (h.buried === buried) continue;
+      h.buried = buried;
+      this.stow(h);
+      const rock = field.hollowRock(h.id);
+      if (!rock) continue;
+      const { c0, r0, w, h: rows, walls } = rock;
+      this.factory.change(this.key, { c0, r0, w, walls });
+      const square = (cells: number, from: number): number => Math.floor((from + cells * FIELD_CELL) / CHUNK);
+      const fresh: { cx: number; cz: number; part: ChunkPart }[] = [];
+      const wanted: [number, number][] = [];
+      for (let cz = square(r0, field.z0); cz <= square(r0 + rows, field.z0); cz++)
+        for (let cx = square(c0, field.x0); cx <= square(c0 + w, field.x0); cx++) wanted.push([cx, cz]);
+      for (const [cx, cz] of wanted)
+        this.factory.build({
+          ...{ map: this.key, cx, cz, urgency: () => -1000, failed: this.onError },
+          done: (part) => {
+            fresh.push({ cx, cz, part });
+            // All at once, or there would be a hole for a moment.
+            if (fresh.length === wanted.length && !this.disposed) for (const f of fresh) this.lay(f);
+          },
+        });
+    }
   }
 
   /** How soon a square is needed: close to the camera, or to a point somebody waits for. */
@@ -335,8 +400,29 @@ export class WorldMesh {
       nearest = i;
     }
     const [next] = this.arrived.splice(nearest, 1);
-    const { cx, cz, part } = next;
-    this.missing.delete(`${cx},${cz}`);
+    // Rock that has changed in the meantime is newer.
+    if (!this.squares.has(`${next.cx},${next.cz}`)) this.lay(next);
+    this.waiting = this.waiting.filter((w) => {
+      if (!this.covers(w.x, w.z)) return true;
+      w.done();
+      return false;
+    });
+  }
+
+  /** Puts a finished square in its place, and takes away what was there before. */
+  private lay({ cx, cz, part }: { cx: number; cz: number; part: ChunkPart }): void {
+    const id = `${cx},${cz}`;
+    const old = this.squares.get(id);
+    if (old) {
+      for (const mesh of old.meshes) {
+        this.group.remove(mesh);
+        mesh.geometry.dispose();
+      }
+      for (const batch of old.pebbles) batch.count = 0;
+    }
+    const square: { meshes: THREE.Mesh[]; pebbles: Batch[] } = { meshes: [], pebbles: [] };
+    this.squares.set(id, square);
+    this.missing.delete(id);
     if (part.rock) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(part.rock.position, 4, true));
@@ -356,6 +442,7 @@ export class WorldMesh {
       castSimpleShadow(rock);
       rock.name = 'rock';
       this.group.add(rock);
+      square.meshes.push(rock);
     }
     if (part.floor) {
       const count = part.floor.position.length / 3;
@@ -371,21 +458,14 @@ export class WorldMesh {
       floor.renderOrder = -10;
       floor.name = 'floor';
       this.group.add(floor);
+      square.meshes.push(floor);
     }
     let from = 0;
     part.pebbles.count.forEach((n, i) => {
-      this.props.add(
-        `pebble${'ABC'[i]}`,
-        part.pebbles.matrix.subarray(from * 16, (from + n) * 16),
-        part.pebbles.shade.subarray(from, from + n),
-        n,
-      );
+      const matrix = part.pebbles.matrix.subarray(from * 16, (from + n) * 16);
+      const shade = part.pebbles.shade.subarray(from, from + n);
+      square.pebbles.push(this.props.add(`pebble${'ABC'[i]}`, matrix, shade, n));
       from += n;
-    });
-    this.waiting = this.waiting.filter((w) => {
-      if (!this.covers(w.x, w.z)) return true;
-      w.done();
-      return false;
     });
   }
 
@@ -416,6 +496,9 @@ export class WorldMesh {
         ),
       );
       this.pieces.set(i, piece);
+      const room = hollowAt(map.realm?.hollows ?? [], prop.x, prop.z);
+      const hollow = room && this.hollows.find((h) => h.id === room.id);
+      if (hollow) this.within.set(i, hollow);
     });
     for (const l of map.lights)
       if (l.kind === 'lantern')
@@ -452,7 +535,7 @@ export class WorldMesh {
       }
       for (const i of [b.prop, ...b.riders]) {
         const piece = this.pieces.get(i);
-        if (piece) this.props.hide(piece, false);
+        if (piece) this.props.hide(piece, this.within.get(i)?.buried ?? false);
       }
       const wreck = this.wrecks.get(b.prop);
       if (wreck) wreck.hidden = new Uint8Array([1]);
@@ -538,6 +621,8 @@ function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): Grou
     chasm: field.chasm,
     ice: field.ice,
     roads: (map.village?.roads ?? []).flatMap(({ points, half }) => along(points, half)),
-    crystals: map.lights.filter((l) => l.kind === 'crystal').map((l) => [l.x, l.z, l.strength] as const),
+    crystals: map.lights
+      .filter((l) => l.kind === 'crystal' && !l.hollow)
+      .map((l) => [l.x, l.z, l.strength] as const),
   };
 }

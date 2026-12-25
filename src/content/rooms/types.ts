@@ -162,6 +162,8 @@ export interface RoomLight {
   strength: number;
   /** Only three lights per room may cast shadows. */
   shadow?: boolean;
+  /** Dark as long as this hidden room has not been found. */
+  hollow?: string;
 }
 
 /** Traps are part of the room. Positions in metres. */

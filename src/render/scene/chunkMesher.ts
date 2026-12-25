@@ -45,6 +45,14 @@ export interface GroundPlan {
   crystals: readonly (readonly [number, number, number])[];
 }
 
+/** New distances to the rock for a rectangle of the map: first column and row, and its width in cells. */
+export interface RockChange {
+  c0: number;
+  r0: number;
+  w: number;
+  walls: Float32Array;
+}
+
 export interface RockPart {
   position: Uint16Array;
   normal: Int8Array;
@@ -154,6 +162,12 @@ export class ChunkMesher {
 
   constructor(plan: GroundPlan) {
     this.plan = plan;
+  }
+
+  /** Rock has fallen, or somebody has put it back. */
+  change({ c0, r0, w, walls }: RockChange): void {
+    for (let i = 0; i < walls.length; i += w)
+      this.plan.walls.set(walls.subarray(i, i + w), (r0 + i / w) * this.plan.cols + c0);
   }
 
   build(cx: number, cz: number): ChunkPart {

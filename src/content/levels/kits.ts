@@ -24,6 +24,9 @@ export interface Kit {
   shells: readonly PropKind[];
   /** What a heavy blow can bring down. */
   pillar: PropKind;
+  /** What stands in the rooms that nobody has found yet, and what lights them. */
+  stash: readonly PropKind[];
+  glimmer: { prop: PropKind; light: RoomLight['kind']; y: number };
   /** The shadow owns some of its halls. */
   shadow?: boolean;
 }
@@ -107,6 +110,8 @@ export const MINE: Kit = {
   caves: ['cavern', 'twins', 'ring', 'winding', 'gallery', 'rails', 'den', 'vault'],
   square: false,
   pillar: 'minePillar',
+  stash: ['crate', 'barrel', 'crate'],
+  glimmer: { prop: 'crystals', light: 'crystal', y: 1 },
   half: 2.6,
   pool: null,
   patches: null,
@@ -194,6 +199,8 @@ export const FROST: Kit = {
   caves: ['cavern', 'twins', 'ring', 'winding', 'gallery', 'den', 'vault'],
   square: false,
   pillar: 'frostPillar',
+  stash: ['crate', 'barrel', 'frostSpiresA'],
+  glimmer: { prop: 'frostCrystals', light: 'ice', y: 1.2 },
   half: 2.6,
   pool: null,
   patches: 'ice',
@@ -258,6 +265,8 @@ export const FIRE: Kit = {
   caves: ['cavern', 'twins', 'ring', 'winding', 'gallery', 'river', 'island', 'river', 'vault'],
   square: false,
   pillar: 'lavaPillar',
+  stash: ['crate', 'barrel', 'lavaKneeler'],
+  glimmer: { prop: 'lavaBrazier', light: 'fire', y: 1.5 },
   half: 2.6,
   pool: 'lava',
   patches: null,
@@ -299,6 +308,8 @@ export const WILD: Kit = {
   caves: ['cavern', 'twins', 'ring', 'winding', 'river', 'island', 'den', 'cavern', 'vault'],
   square: false,
   pillar: 'junglePillar',
+  stash: ['jungleCapA', 'barrel', 'jungleStump'],
+  glimmer: { prop: 'jungleLantern', light: 'glow', y: 1 },
   half: 2.6,
   pool: 'bog',
   patches: 'ponds',
@@ -343,6 +354,8 @@ export const TOMB: Kit = {
   caves: ['cavern', 'twins', 'ring', 'winding', 'gallery', 'river', 'island', 'den', 'vault'],
   square: true,
   pillar: 'tombPillar',
+  stash: ['tombUrnA', 'tombUrnB', 'crate'],
+  glimmer: { prop: 'tombBrazier', light: 'soul', y: 1.5 },
   half: 2.4,
   pool: 'chasm',
   patches: null,

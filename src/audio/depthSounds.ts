@@ -152,6 +152,55 @@ export const DEPTH_SOUNDS = {
         [rubble(r, 1.5, 60, 200, 2200), 1, 0.04],
       ),
   },
+  /** A few grains run down the rock. */
+  gritTrickles: {
+    variants: 4,
+    gain: 0.3,
+    echo: 0.35,
+    make: (r) => blend(0.9, [rubble(r, 0.8, 9, 1800, 5200), 0.8], [swell(whiteNoise(0.5, r), 0.1, 2), 0.05]),
+  },
+  /** Rock with nothing behind it. */
+  wallHollow: {
+    variants: 3,
+    gain: 0.62,
+    echo: 0.75,
+    make: (r) => {
+      const out = silence(1.3);
+      mix(out, thud(0.7, 132 + r() * 14, 96, 0.4), 1.2);
+      mix(
+        out,
+        pluck(
+          tone(0.9, () => 264),
+          0.002,
+          0.34,
+        ),
+        0.3,
+      );
+      mix(out, knock(r, 230, 0.09), 0.8);
+      return mix(out, rubble(r, 0.9, 14, 700, 3200), 0.7, 0.06);
+    },
+  },
+  /** The wall lies on the ground, and behind it opens a room that nobody has seen for a long time. */
+  secretOpens: {
+    variants: 1,
+    gain: 0.6,
+    echo: 0.8,
+    make: (r) => {
+      const out = silence(3.2);
+      mix(out, chime(r, [392, 494, 587, 784, 988], 0.13, 1.4), 0.8, 0.25);
+      for (const [i, f] of [98, 147, 196].entries())
+        mix(
+          out,
+          swell(
+            tone(2.6, () => f),
+            0.3,
+            1.4,
+          ),
+          0.24 - i * 0.05,
+        );
+      return out;
+    },
+  },
   /** Somebody had hidden something very good in here. */
   treasureFound: {
     variants: 1,

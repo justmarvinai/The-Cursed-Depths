@@ -1,4 +1,5 @@
 import { PLAYER } from '../../content/balance.ts';
+import { BLOW } from '../../content/breakables.ts';
 import { CHAMPION, type ChampionId } from '../../content/champions.ts';
 import { POTION } from '../../content/hazards.ts';
 import { TRADER } from '../../content/items/loot.ts';
@@ -44,6 +45,7 @@ import { Ambush, barId } from './ambush.ts';
 import { addHall, BossFight, freshBoss } from './bossFight.ts';
 import { Breakables } from './breakables.ts';
 import { Fog } from './fog.ts';
+import { Hollow } from './hollow.ts';
 import { hash, Pack } from './packs.ts';
 import { addShell, Sleeper } from './sleepers.ts';
 import type { RunState, Threshold } from './state.ts';
@@ -162,6 +164,8 @@ export class Realm {
   readonly sleepers: Sleeper[];
   readonly ambushes: Ambush[];
   readonly bosses: BossFight[];
+  /** Rooms that nobody has marked. */
+  readonly hollows: Hollow[];
   /** Crates, stones and pillars. */
   readonly brittle: Breakables;
   readonly coins: Coin[] = [];
@@ -232,6 +236,8 @@ export class Realm {
     for (const g of this.gates) field.setClosed(g.spot.id, !g.done);
     for (const c of this.cracks) field.setClosed(c.spot.id, !c.done);
     if (this.door) field.setClosed(this.door.spot.id, !this.door.done);
+    this.hollows = data.hollows.map((h) => new Hollow(h, run.hollows.includes(h.id)));
+    for (const h of this.hollows) field.setBuried(h.spot.id, !h.found);
     this.sleepers = data.sleepers.map(
       (s) => new Sleeper(s, this.placeAt(s.x, s.z).depth, this.level, run.risen.includes(s.id)),
     );
@@ -354,6 +360,10 @@ export class Realm {
       chests: this.all(this.chests, before.chests),
       gates: this.all(this.door ? [...this.gates, this.door] : this.gates, before.gates),
       cracks: this.all(this.cracks, before.cracks),
+      hollows: this.all(
+        this.hollows.map((h) => ({ spot: h.spot, done: h.found, since: 0 })),
+        before.hollows,
+      ),
       keepsakes: this.found,
       ambushes: this.all(
         this.ambushes.map((a) => ({ spot: a.spot, done: a.phase === 'won', since: 0 })),
@@ -450,6 +460,7 @@ export class Realm {
     for (const s of this.sleepers) s.step(world, dt);
     for (const a of this.ambushes) a.step(world, dt);
     for (const b of this.bosses) b.step(world, dt);
+    for (const h of this.hollows) h.step(world, dt);
     this.brittle.step(world, dt);
     this.stepCoins(world, dt);
     if (p.state === 'dead') {
@@ -868,6 +879,13 @@ export class Realm {
       if (weight === 'heavy') this.shatter(world, c, angle);
       else world.emit({ type: 'crack', crack: c.spot.id, x: c.spot.x, z: c.spot.z, angle, broken: false });
     });
+    this.hollows.forEach((h, i) => {
+      const key = -3000 - i;
+      if (done.has(key) || !h.within(x, z, facing, reach, lo, hi)) return;
+      done.add(key);
+      any = true;
+      h.struck(world, weight);
+    });
     this.sleepers.forEach((s, i) => {
       const key = -5000 - i;
       if (done.has(key) || !s.within(x, z, facing, reach, lo, hi)) return;
@@ -884,6 +902,8 @@ export class Realm {
         this.shatter(world, c, angleOf(c.spot.x - x, c.spot.z - z));
     for (const s of this.sleepers)
       if (Math.hypot(s.spot.x - x, s.spot.z - z) < radius + 0.6) s.struck(world, true);
+    for (const h of this.hollows)
+      if (Math.hypot(h.spot.x - x, h.spot.z - z) < radius + 1.2) h.hurt(world, BLOW.blast);
     this.brittle.blast(world, x, z, radius);
   }
 

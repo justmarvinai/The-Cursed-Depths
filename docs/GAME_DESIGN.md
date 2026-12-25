@@ -84,6 +84,14 @@ A fall -> the last campfire. Nothing is lost except some gold.
 | Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                                                                        |
 | Seal         | In some of the great places. Touching one starts a **special fight**: bars close the place until all enemies are gone. It brings a strongbox, and nobody has to do it |
 
+### Hidden rooms **[feedback after 0.10]**
+
+- About 45 % of all levels have one, never two, and never the level of a boss. It lies behind rock that looks exactly like all other rock, and the map does not know it.
+- Three small signs: grit at the foot of the wall, grains that trickle down every few seconds while the hero is within 10 m, and a **hollow sound** when a blow lands on the wall. Once struck, it trickles more often.
+- Three points of toughness, as with stones: a heavy attack or two or three quick blows. Then the wall falls, and it stays open for good.
+- Inside there is always a strongbox. In two of three rooms it stands among things that break, in the third one two sleepers guard it.
+- Nothing that the door of a level asks for is ever in there.
+
 ### Things that break **[feedback after 0.10]**
 
 - Nearly everything that stands around breaks: wood under one or two quick blows, stones and ice under one heavy attack or three quick ones. Whatever carries a lamp or holds up the roof stays.

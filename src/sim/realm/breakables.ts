@@ -137,6 +137,8 @@ export class Breakables {
 
   /** Returns true if it broke. */
   private hurt(world: World, b: Brittle, power: number, angle: number): boolean {
+    // Whatever stands in a hidden room is safe behind its rock.
+    if (world.field.wallDistance(b.place.x, b.place.z) < -0.5) return false;
     b.tough -= power;
     const { x, z } = b.place;
     const broken = b.tough <= 0;
