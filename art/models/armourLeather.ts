@@ -269,25 +269,22 @@ function boots(wind: boolean): Sculpt {
       relief: (x, y, z) => sin(y * 95 + z * 20) * 0.0018 * smoothstep(0.04, 0.12, y) + leatherGrain(x, y, z),
       reliefMax: 0.005,
     });
-    upper.add(capsule(mix(knee, foot, 0.42), add(foot, [0, 0.03, 0]), 0.094, 0.071), `foot${tag}`, 0.02);
+    upper.add(capsule(mix(knee, foot, 0.42), add(foot, [0, 0.03, 0]), 0.094, 0.071), `knee${tag}`, 0.02);
     for (const u of b.upper) upper.add(u, `foot${tag}`, 0.03);
     s.layer(cuff, { bone: `knee${tag}`, stiff: true, relief: leatherGrain, reliefMax: 0.004 })
       .add(shell(capsule(mix(knee, foot, 0.36), mix(knee, foot, 0.48), 0.108, 0.102), 0.01), undefined, 0)
       .cut(halfSpace([0, 0.95, -0.25], 0.95 * mix(knee, foot, 0.22)[1]));
     s.layer(M.darkLeather, { bone: `foot${tag}`, stiff: true })
       .add(intersect(b.sole[0], box([foot[0], 0.02, 0.05], [0.2, 0.02, 0.4], 0.004)), undefined, 0)
-      .add(place(torus([0, 0, 0], 0.078, 0.009), add(foot, [0, 0.055, 0.004]), [0.12, 0, 0]), undefined, 0)
       .add(
         place(torus([0, 0, 0], 0.07, 0.009), add(foot, [0.008 * k, -0.012, 0.075]), [1.15, 0, 0]),
         undefined,
         0,
       );
-    s.layer(M.darkLeather, { bone: `knee${tag}`, stiff: true }).add(
-      band(knee, foot, 0.68, 0.09, 0.011, 0.006),
-      undefined,
-      0,
-    );
-    s.layer(metal, { bone: `foot${tag}`, stiff: true })
+    s.layer(M.darkLeather, { bone: `knee${tag}`, stiff: true })
+      .add(band(knee, foot, 0.68, 0.09, 0.011, 0.006), undefined, 0)
+      .add(place(torus([0, 0, 0], 0.078, 0.009), add(foot, [0, 0.055, 0.004]), [0.12, 0, 0]), undefined, 0);
+    s.layer(metal, { bone: `knee${tag}`, stiff: true })
       .add(buckle(add(foot, [0.07 * k, 0.055, 0.04]), [0, 1.1 * k, 0], 1.1), undefined, 0)
       .add(buckle(add(mix(knee, foot, 0.68), [0.078 * k, 0, 0.05]), [0, 1.0 * k, 0], 1.1), undefined, 0);
     if (!wind) continue;

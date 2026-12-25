@@ -272,7 +272,7 @@ function boots(): Sculpt {
       relief: (x, y, z) => sin(y * 95 + z * 20) * 0.0016 * smoothstep(0.04, 0.12, y) + leatherGrain(x, y, z),
       reliefMax: 0.005,
     });
-    upper.add(capsule(mix(knee, foot, 0.4), add(foot, [0, 0.03, 0]), 0.094, 0.071), `foot${tag}`, 0.02);
+    upper.add(capsule(mix(knee, foot, 0.4), add(foot, [0, 0.03, 0]), 0.094, 0.071), `knee${tag}`, 0.02);
     for (const u of b.upper) upper.add(u, `foot${tag}`, 0.03);
     const splint = s.layer(M.steel, { bone: `knee${tag}`, stiff: true });
     const nails = s.layer(M.gold, { bone: `knee${tag}`, stiff: true });

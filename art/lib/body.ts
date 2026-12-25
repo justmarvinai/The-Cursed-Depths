@@ -118,7 +118,8 @@ export function legs(
     const b = boot(f, k, shoe);
     upper.add(
       capsule(mix(n, f, 0.6), add(f, [0, 0.03, 0]), 0.092 * thick, 0.076 * thick),
-      `foot${tag}`,
+      // The shaft leans with the shin. Only what is below the ankle belongs to the foot.
+      `knee${tag}`,
       0.02,
     );
     for (const u of b.upper) upper.add(u, `foot${tag}`, 0.03);

@@ -49,10 +49,10 @@ export const worn = (
 
 /** A skirt hangs from the hips and follows both legs a little. */
 export const legWeights =
-  (share: number) =>
+  (share: number, low = 0.68, middle = 0.1) =>
   (x: number, y: number): [string, number][] => {
-    const leg = smoothstep(1.0, 0.68, y) * share;
-    const left = smoothstep(-0.1, 0.1, x);
+    const leg = smoothstep(1.0, low, y) * share;
+    const left = smoothstep(-middle, middle, x);
     return [
       ['hips', 1 - leg],
       ['legL', leg * left],

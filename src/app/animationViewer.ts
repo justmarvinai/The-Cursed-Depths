@@ -290,7 +290,7 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
     key.position.set(x - 3, 7, z + 4);
     key.target.position.set(x, 0, z);
     floor.position.set(0, groundHeight(x, z), 0);
-    const mid = kind === 'rat' ? 0.25 : 0.95;
+    const mid = Number(params.get('mid') ?? (kind === 'rat' ? 0.25 : 0.95));
     [1.08, 0.12].forEach((tilt, row) => {
       const yaw = row === 0 ? 0 : side;
       camera.position.set(

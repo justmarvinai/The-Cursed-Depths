@@ -1634,26 +1634,26 @@ const slam = (stance: Pose, jump: number, drawn: number): Clip => all(slamKeys(j
 
 const MAUL = variant({
   gripLength: 0.3,
-  // The head hangs behind the right shoulder
+  // In both hands in front of the body. The face looks at the enemy, the spike back at the hero.
   stance: {
     hipY: -0.09,
     hipYaw: -16,
     chestYaw: -12,
     chestPitch: 11,
-    handA: -36,
-    handR: 0.36,
-    handH: 1.1,
-    bladeA: -140,
+    handA: -30,
+    handR: 0.4,
+    handH: 1.12,
+    bladeA: -14,
     bladeE: 58,
-    bladeRoll: -94,
+    bladeRoll: -88,
     grip: 1,
     footRX: -0.21,
     footLX: 0.2,
     footRZ: -0.2,
     footLZ: 0.19,
   },
-  running: { chestPitch: 16, handA: -36, handR: 0.36, handH: 1.08, bladeA: -150, bladeE: 48 },
-  carried: { handA: -40, handR: 0.35, handH: 1.08, bladeA: -160, bladeE: 40, grip: 1 },
+  running: { chestPitch: 16, handA: -34, handR: 0.38, handH: 1.12, bladeA: -34, bladeE: 66 },
+  carried: { handA: -44, handR: 0.38, handH: 1.06, bladeA: -52, bladeE: 48, grip: 1 },
   resting: { handA: -44, handR: 0.44, handH: 0.72, bladeA: -30, bladeE: 86 },
   clips: (stance) => ({
     hammer1: sweep(stance, {
