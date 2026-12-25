@@ -1,6 +1,7 @@
 import type { ChampionId } from './champions.ts';
 import type { BossKind, EnemyKind } from './enemies.ts';
 import type { Rarity, Slot } from './items/types.ts';
+import type { QuestSpot } from './quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 
 export type Spot = readonly [number, number];
@@ -50,7 +51,7 @@ export interface Place {
 }
 
 /** What several kinds of marked spots have in common. The id is written into saved games: never change it. */
-interface Marked {
+export interface Marked {
   id: string;
   x: number;
   z: number;
@@ -68,6 +69,13 @@ export interface PackSpot extends Marked {
   champion?: ChampionId;
   /** A strong one leads them. The door stays shut until it is beaten, and it never comes back. */
   guard?: boolean;
+}
+
+/** A vein of gems. It needs a pickaxe. */
+export interface OreSpot extends Marked {
+  turn: number;
+  /** The first one of a game, beside the one who shows how it is done. */
+  first?: true;
 }
 
 export interface ChestSpot extends Marked {
@@ -166,6 +174,9 @@ export interface Realm {
   gates: readonly GateSpot[];
   cracks: readonly CrackSpot[];
   hollows: readonly HollowSpot[];
+  /** Sidequests, and gems in the rock. */
+  quests: readonly QuestSpot[];
+  ores: readonly OreSpot[];
   sleepers: readonly SleeperSpot[];
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];

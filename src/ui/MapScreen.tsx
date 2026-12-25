@@ -25,6 +25,9 @@ const LEGEND: readonly MapMark[] = [
   'door',
   'back',
   'exit',
+  'soul',
+  'errand',
+  'ore',
 ];
 
 function Sign({ kind, painter }: { kind: MapMark; painter: MapPainter }) {
@@ -60,6 +63,11 @@ function isHere(kind: MapMark, { data }: Realm, dark: boolean): boolean {
       return data.door !== null;
     case 'crack':
       return data.cracks.length > 0;
+    case 'soul':
+    case 'errand':
+      return data.quests.length > 0;
+    case 'ore':
+      return data.ores.length > 0;
     default:
       return true;
   }

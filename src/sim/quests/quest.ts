@@ -1,0 +1,223 @@
+import { QUEST } from '../../content/quests/rules.ts';
+import { linesOf, taleOf } from '../../content/quests/tales.ts';
+import type { QuestRecord, QuestSpot, Tale } from '../../content/quests/types.ts';
+import type { AttackWeight } from '../../content/weapons.ts';
+import { angleDelta, angleOf, damp } from '../../shared/math.ts';
+import type { World } from '../world.ts';
+import { reward } from './rewards.ts';
+
+export type SoulMood = 'stands' | 'walks' | 'cowers' | 'sits' | 'stunned';
+
+/** Somebody who has something to ask. Souls are not solid, and nobody can hurt them. */
+export interface Soul {
+  x: number;
+  z: number;
+  facing: number;
+  /** Metres per second, for the legs. */
+  speed: number;
+  mood: SoulMood;
+  /** 0 nobody is there, 1 can be seen. */
+  seen: number;
+}
+
+/** Things to use with the key: the soul itself, or something that belongs to its tale. */
+export type QuestUse = 'soul' | 'thing';
+export type Offer = (use: QuestUse, id: string, x: number, z: number, reach: number) => void;
+export type QuestSign = 'soul' | 'errand';
+export type Mark = (kind: QuestSign, x: number, z: number, pinned: boolean) => void;
+
+/** What the line below the map shows. */
+export interface Progress {
+  tale: string;
+  done: number;
+  /** 0 if there is nothing to count. */
+  all: number;
+  /** Seconds that are left, or null. */
+  left: number | null;
+}
+
+export const newRecord = (): QuestRecord => ({ phase: 'new', got: [] });
+
+/** One tale in one level. */
+export abstract class Quest {
+  readonly spot: QuestSpot;
+  readonly tale: Tale;
+  readonly record: QuestRecord;
+  soul: Soul | null;
+  /** Everything is done, and somebody wants to say thank you. */
+  ready: boolean;
+  /** Seconds since the soul has begun to go home, or -1. */
+  home = -1;
+  /** The line that was said last. */
+  protected line = -1;
+  private talks = false;
+
+  constructor(spot: QuestSpot, record: QuestRecord) {
+    this.spot = spot;
+    this.tale = taleOf(spot.tale);
+    this.record = record;
+    this.ready = record.ready === true;
+    this.soul = this.stays() ? this.person(spot.x, spot.z) : null;
+  }
+
+  /** Is somebody still there when the level is entered? */
+  protected stays(): boolean {
+    return this.record.phase !== 'done' || this.tale.alive === true;
+  }
+
+  protected person(x: number, z: number): Soul {
+    const turn = ((this.spot.turn ?? 0) * Math.PI) / 180;
+    return { x, z, facing: turn, speed: 0, mood: 'stands', seen: 0 };
+  }
+
+  get open(): boolean {
+    return this.record.phase === 'open';
+  }
+
+  step(world: World, dt: number): void {
+    const { soul } = this;
+    if (soul) this.live(world, soul, dt);
+    this.run(world, dt);
+  }
+
+  /** Whatever this kind of tale does all the time. */
+  protected run(_world: World, _dt: number): void {}
+
+  private live(world: World, soul: Soul, dt: number): void {
+    const p = world.player;
+    const d = Math.hypot(p.x - soul.x, p.z - soul.z);
+    if (this.home >= 0) {
+      this.home += dt;
+      soul.seen = Math.max(0, 1 - this.home / QUEST.goes);
+      if (soul.seen === 0) this.soul = null;
+      return;
+    }
+    soul.seen += ((d < QUEST.shows ? 1 : 0) - soul.seen) * damp(this.tale.alive ? 20 : 2.4, dt);
+    if (d < QUEST.leave * 1.4 && soul.mood !== 'walks')
+      soul.facing += angleDelta(soul.facing, angleOf(p.x - soul.x, p.z - soul.z)) * damp(3, dt);
+    if (this.talks && d > QUEST.leave) this.hush(world);
+  }
+
+  protected hush(world: World): void {
+    if (!this.talks) return;
+    this.talks = false;
+    world.emit({ type: 'talkEnd' });
+  }
+
+  /** What the hero could do here now. */
+  offer(offer: Offer): void {
+    const { soul } = this;
+    if (soul && this.home < 0 && this.speaks()) offer('soul', this.spot.id, soul.x, soul.z, QUEST.talk);
+  }
+
+  /** Everything is over, and somebody is still here. */
+  protected get after(): boolean {
+    return this.record.phase === 'done';
+  }
+
+  /** Nobody chats in the middle of a fight that they have asked for. */
+  protected speaks(): boolean {
+    return true;
+  }
+
+  use(world: World, use: QuestUse, id: string): void {
+    if (use === 'thing') {
+      this.take(world, id);
+      return;
+    }
+    const { soul } = this;
+    if (!soul) return;
+    const list = this.after ? 'after' : this.ready ? 'thanks' : this.record.phase === 'new' ? 'ask' : 'wait';
+    const last = list === 'ask' || list === 'thanks' ? linesOf(this.tale.id, list) - 1 : 0;
+    this.line = Math.min(last, this.line + 1);
+    this.talks = true;
+    const { x, z } = soul;
+    world.emit({
+      type: 'tell',
+      tale: this.tale.id,
+      part: this.spot.part,
+      list,
+      line: this.line,
+      more: this.line < last,
+      ...{ x, z },
+    });
+    if (this.line < last) return;
+    this.line = -1;
+    if (list === 'ask') {
+      this.record.phase = 'open';
+      world.emit({ type: 'quest', phase: 'begins', tale: this.tale.id, x, z });
+      this.begin(world);
+    } else if (list === 'wait') this.begin(world);
+    else if (list === 'thanks') this.finish(world);
+  }
+
+  /** Something that belongs to the tale was used. */
+  protected take(_world: World, _id: string): void {}
+
+  /** The last word of the request has been said, or somebody wants to try again. */
+  protected begin(_world: World): void {}
+
+  /** Somebody comes to say thank you, a few steps away from the hero. */
+  protected arrive(world: World): void {
+    if (this.ready) return;
+    this.ready = this.record.ready = true;
+    this.line = -1;
+    const p = world.player;
+    if (!this.soul) this.soul = this.person(this.spot.x, this.spot.z);
+    const { soul } = this;
+    if (Math.hypot(soul.x - p.x, soul.z - p.z) > 6) {
+      for (let i = 0; i < 12; i++) {
+        const a = p.facing + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.55;
+        const at = { x: p.x + Math.sin(a) * 2.3, z: p.z + Math.cos(a) * 2.3 };
+        if (world.field.distance(at.x, at.z) < 0.4) continue;
+        Object.assign(soul, at);
+        break;
+      }
+      soul.facing = angleOf(p.x - soul.x, p.z - soul.z);
+      soul.seen = 0;
+    }
+    world.emit({ type: 'quest', phase: 'ready', tale: this.tale.id, x: soul.x, z: soul.z });
+  }
+
+  protected finish(world: World): void {
+    this.record.phase = 'done';
+    this.ready = false;
+    delete this.record.ready;
+    const { soul } = this;
+    const at = soul ?? this.spot;
+    if (soul && !this.tale.alive) this.home = 0;
+    reward(world, this.tale, at.x, at.z);
+    world.emit({ type: 'quest', phase: 'done', tale: this.tale.id, x: at.x, z: at.z });
+  }
+
+  /** The hero is suddenly somewhere else. Whatever was going on is over. */
+  leave(world: World): void {
+    this.hush(world);
+  }
+
+  /** A swing of the hero. Returns whether it met something that belongs to this tale. */
+  strike(_world: World, _within: Within, _weight: AttackWeight): boolean {
+    return false;
+  }
+
+  /** Something heavy has hit the ground. */
+  blast(_world: World, _within: Within): void {}
+
+  marks(mark: Mark): void {
+    const { soul } = this;
+    if (soul && this.home < 0 && this.record.phase !== 'done') mark('soul', soul.x, soul.z, this.ready);
+  }
+
+  /** Nothing if there is nothing to tell. */
+  progress(): Progress | null {
+    if (!this.open) return null;
+    return { tale: this.tale.id, ...this.count() };
+  }
+
+  protected count(): Omit<Progress, 'tale'> {
+    return { done: 0, all: 0, left: null };
+  }
+}
+
+/** Does the present swing reach this point? `room` is the size of what stands there. */
+export type Within = (x: number, z: number, room: number) => boolean;

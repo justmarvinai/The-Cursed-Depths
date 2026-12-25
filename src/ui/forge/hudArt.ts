@@ -1,4 +1,4 @@
-import { AMBER, BONE, COAL, DARK_IRON, GOLD, IRON, Piece, type V2 } from './metal.ts';
+import { AMBER, BONE, COAL, DARK_IRON, GOLD, IRON, Piece, type Stuff, type V2 } from './metal.ts';
 import { skull } from './skull.ts';
 import { diamond, gem, inset, ngon, plate, rim, rod, thorn } from './solids.ts';
 
@@ -33,6 +33,19 @@ export function coin(): string {
   const p = new Piece(-20, -20, 40, 40);
   plate(p, ngon(0, 0, 17, 14), 3, GOLD);
   p.path('M-9-4C-5-9 5-9 9-4 4-6 2-6 1-5.6V10H-1V-5.6C-2-6-4-6-9-4Z', '#6e4412');
+  return p.svg(1.2);
+}
+
+const ROSE: Stuff = { color: [232, 96, 168], dark: 0.4, under: 0.5, gloss: 0.6 };
+const TEAL: Stuff = { color: [70, 196, 178], dark: 0.4, under: 0.4, gloss: 0.6 };
+const VIOLET: Stuff = { color: [140, 110, 236], dark: 0.4, under: 0.4, gloss: 0.6 };
+
+/** Three splinters of different gems: what the pouch is filled with. */
+export function shards(): string {
+  const p = new Piece(-20, -20, 40, 40);
+  gem(p, -8, 4, 8.5, TEAL, 13);
+  gem(p, 9, 5, 8, VIOLET, 12);
+  gem(p, 0, -3, 10, ROSE, 19);
   return p.svg(1.2);
 }
 

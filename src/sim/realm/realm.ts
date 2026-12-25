@@ -39,6 +39,8 @@ import { touchGold } from '../combat/firePowers.ts';
 import type { PlayerInput } from '../core/input.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import { gainXp } from '../items/actions.ts';
+import { Errands } from '../quests/errands.ts';
+import type { QuestUse, Within } from '../quests/quest.ts';
 import type { RoomField } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { Ambush, barId } from './ambush.ts';
@@ -50,6 +52,7 @@ import { hash, Pack } from './packs.ts';
 import { addShell, Sleeper } from './sleepers.ts';
 import type { RunState, Threshold } from './state.ts';
 import { Trader } from './trader.ts';
+import { Veins } from './veins.ts';
 
 export interface Thing<T> {
   readonly spot: T;
@@ -68,7 +71,19 @@ export interface Coin {
 }
 
 export type Use =
-  'camp' | 'chest' | 'lever' | 'gate' | 'keepsake' | 'trader' | 'seal' | 'exit' | 'door' | 'back' | 'talk';
+  | 'camp'
+  | 'chest'
+  | 'lever'
+  | 'gate'
+  | 'keepsake'
+  | 'trader'
+  | 'seal'
+  | 'exit'
+  | 'door'
+  | 'back'
+  | 'talk'
+  | 'ore'
+  | QuestUse;
 export interface Target {
   use: Use;
   id: string;
@@ -166,6 +181,9 @@ export class Realm {
   readonly bosses: BossFight[];
   /** Rooms that nobody has marked. */
   readonly hollows: Hollow[];
+  /** Sidequests of this level, and gems in the rock. */
+  readonly errands: Errands;
+  readonly veins: Veins;
   /** Crates, stones and pillars. */
   readonly brittle: Breakables;
   readonly coins: Coin[] = [];
@@ -269,10 +287,14 @@ export class Realm {
           ...run.bosses[b.id],
         }),
     );
+    this.errands = new Errands(data.quests, world.layer, run.quests);
+    this.veins = new Veins(data.ores, run.ores);
     this.brittle = new Breakables(world, map, run.smashed[map.id]);
     world.gloom.restore(world, run.freed);
     player.place(run.x, run.z);
     player.gold = run.gold;
+    player.pick = run.pick;
+    player.shards = run.shards;
     this.dress(world, run);
     this.strengthen(world);
     const stock = hash(`${run.seed}/${run.layer}.${run.level}`);
@@ -409,6 +431,11 @@ export class Realm {
       dry: world.loot.dry,
       known: [...world.loot.known],
       trader: this.trader?.save() ?? null,
+      quests: this.errands.save(),
+      pick: player.pick,
+      shards: player.shards,
+      ores: [...new Set([...before.ores, ...this.veins.done])],
+      shrines: before.shrines,
     };
   }
 
@@ -461,6 +488,8 @@ export class Realm {
     for (const a of this.ambushes) a.step(world, dt);
     for (const b of this.bosses) b.step(world, dt);
     for (const h of this.hollows) h.step(world, dt);
+    this.errands.step(world, dt);
+    this.veins.step(dt);
     this.brittle.step(world, dt);
     this.stepCoins(world, dt);
     if (p.state === 'dead') {
@@ -528,6 +557,8 @@ export class Realm {
     if (this.door && !this.door.done)
       offer('door', this.door.spot.id, this.door.spot.x, this.door.spot.z, DOOR.reach);
     if (back) offer('back', back.id, back.x, back.z, DOOR.reach);
+    this.errands.offer(offer);
+    this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
     return best;
   }
 
@@ -564,6 +595,14 @@ export class Realm {
       case 'back':
         if (this.threatened(world)) world.emit({ type: 'locked', x, z });
         else world.emit({ type: 'ascend' });
+        break;
+      case 'soul':
+      case 'thing':
+        if (target.use === 'soul' && this.threatened(world)) world.emit({ type: 'locked', x, z });
+        else this.errands.use(world, target.use, id);
+        break;
+      case 'ore':
+        this.veins.use(world, id);
         break;
       default:
         break;
@@ -687,6 +726,7 @@ export class Realm {
     p.grace = true;
     p.potions = Math.max(p.potions, POTION.most);
     this.night++;
+    this.errands.leave(world);
     world.dismiss(() => true);
     for (const pack of this.packs) pack.gather(this.seed, this.night);
     for (const s of this.sleepers) s.rest();
@@ -710,6 +750,7 @@ export class Realm {
     world.dismiss(() => true);
     world.allies.clear();
     for (const pack of this.packs) pack.awake = false;
+    this.errands.leave(world);
     world.player.place(at.x, at.z);
     this.camp = id;
     this.safeX = at.x;
@@ -773,6 +814,7 @@ export class Realm {
   /** The hero is suddenly somewhere else. Every special fight ends, and starts from the beginning next time. */
   abandon(world: World): void {
     world.shocks.clear();
+    this.errands.leave(world);
     for (const a of this.ambushes) a.reset(world);
     for (const b of this.bosses) b.reset(world);
   }
@@ -893,6 +935,15 @@ export class Realm {
       any = true;
       s.struck(world, weight === 'heavy');
     });
+    this.veins.strike(world, x, z, facing, reach, lo, hi, done);
+    const within: Within = (ox, oz, room) => {
+      const d = Math.hypot(ox - x, oz - z);
+      if (d > reach + room) return false;
+      const rel = angleDelta(facing, angleOf(ox - x, oz - z));
+      const slack = d < room ? Math.PI : Math.asin(room / d);
+      return rel > lo - slack && rel < hi + slack;
+    };
+    if (this.errands.strike(world, within, weight, done)) any = true;
     return this.brittle.strike(world, x, z, facing, reach, lo, hi, weight, done) || any;
   }
 
@@ -904,6 +955,7 @@ export class Realm {
       if (Math.hypot(s.spot.x - x, s.spot.z - z) < radius + 0.6) s.struck(world, true);
     for (const h of this.hollows)
       if (Math.hypot(h.spot.x - x, h.spot.z - z) < radius + 1.2) h.hurt(world, BLOW.blast);
+    this.errands.blast(world, (ox, oz, room) => Math.hypot(ox - x, oz - z) < radius + room);
     this.brittle.blast(world, x, z, radius);
   }
 

@@ -9,6 +9,7 @@ export const DRAWINGS = {
   healthFrame: hud.healthFrame,
   mapRing: hud.mapRing,
   coin: hud.coin,
+  shards: hud.shards,
   flask: () => flask(true),
   flaskEmpty: () => flask(false),
   twigEnd: hud.twigEnd,

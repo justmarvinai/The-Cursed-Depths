@@ -7,6 +7,7 @@ import type { Enemy } from '../sim/entities/enemy.ts';
 import { isBetter } from '../sim/items/actions.ts';
 import type { Target, Use } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
+import { keyWords } from './errandText.ts';
 import { nameOf } from './itemText.ts';
 import { MoveRings } from './moveRings.ts';
 
@@ -109,6 +110,9 @@ const PROMPT: Record<Use, number> = {
   door: 3,
   back: 3,
   talk: 2.05,
+  soul: 2.15,
+  thing: 1.3,
+  ore: 1.5,
 };
 
 /** What an elite is called. A champion has its name at the top of the screen, so here it says what it can do. */
@@ -268,6 +272,9 @@ export class Overlay {
       case 'gold':
         this.number(`+${e.amount}`, 'gold', e.x, 1.6, e.z, 1.05, 1);
         break;
+      case 'shards':
+        this.number(TEXT.shardsFound(e.amount), 'gem', e.x, 1.9, e.z, 1.05, 1.2);
+        break;
       case 'heavyNotReady':
         this.moves.refuse('heavy');
         break;
@@ -282,8 +289,7 @@ export class Overlay {
     const near = world.realm?.near ?? (world.prologue?.speaker ? null : world.prologue?.near) ?? null;
     const shown = near !== null && world.player.state !== 'dead';
     if (near && near !== this.target) {
-      const cold = near.use === 'camp' && !world.realm?.camps.find((c) => c.spot.id === near.id)?.done;
-      this.promptText.textContent = cold ? TEXT.use.light : TEXT.use[near.use];
+      this.promptText.textContent = keyWords(world, near);
       this.promptKey.textContent = TEXT.keyName(this.useKey);
       this.target = near;
     }

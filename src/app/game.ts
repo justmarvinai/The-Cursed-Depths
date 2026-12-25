@@ -38,6 +38,7 @@ import { RoomField } from '../sim/room/field.ts';
 import { burning } from '../sim/room/gloom.ts';
 import { openAshfold } from '../sim/village/ashfold.ts';
 import { STEP, World } from '../sim/world.ts';
+import { errandLine, taleSpeech } from '../ui/errandText.ts';
 import { MapPainter } from '../ui/mapPainter.ts';
 import { Overlay } from '../ui/overlay.ts';
 import {
@@ -1321,8 +1322,11 @@ export class Game {
     else if (e.type === 'talk') {
       const { records } = useUi.getState();
       const words = speech(e.who, e.line, fame(records.games, records.bosses));
-      useUi.getState().set({ talk: { who: e.who, line: e.line, ...words } });
-    } else if (e.type === 'talkEnd' || e.type === 'enterMine') useUi.getState().set({ talk: null });
+      const { names, roles } = VILLAGE_TEXT;
+      const talk = { name: names[e.who], role: roles[e.who], key: `${e.who}${e.line}`, ...words };
+      useUi.getState().set({ talk });
+    } else if (e.type === 'tell') useUi.getState().set({ talk: taleSpeech(e) });
+    else if (e.type === 'talkEnd' || e.type === 'enterMine') useUi.getState().set({ talk: null });
     else if (e.type === 'swallowed') this.swallowed();
     else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
     else if (e.type === 'gameOver') {
@@ -1406,6 +1410,8 @@ export class Game {
       place: world.realm?.place.id ?? (world.prologue ? world.map.id : ''),
       level: world.realm && levelsOf(world.layer) > 1 ? world.realm.level : 0,
       goals: world.realm?.door ? world.realm.goals : null,
+      errands: world.realm?.errands.open.map(errandLine).join('\n') ?? '',
+      shards: p.pick || p.shards > 0 ? p.shards : null,
       charLevel: p.growth.charLevel,
       xp: Math.round((p.growth.xp / p.growth.needed) * 200) / 200,
       points: p.growth.points,

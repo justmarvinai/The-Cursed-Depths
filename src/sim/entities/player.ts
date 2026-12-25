@@ -3,6 +3,7 @@ import { LAVA } from '../../content/fire.ts';
 import { CHILL, ICE } from '../../content/frost.ts';
 import { type Element, POTION } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
+import { ORE } from '../../content/ores.ts';
 import { VOID } from '../../content/tomb.ts';
 import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
 import { BOG, HOLD } from '../../content/wild.ts';
@@ -26,7 +27,7 @@ import { Growth } from './growth.ts';
 import { Hold } from './hold.ts';
 import { Venom } from './venom.ts';
 
-export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'stagger' | 'fall' | 'dead';
+export type PlayerState = 'free' | 'attack' | 'dash' | 'drink' | 'dig' | 'stagger' | 'fall' | 'dead';
 
 /** What a blow is made of. Some equipment protects against only one kind. */
 export interface Cause {
@@ -90,6 +91,12 @@ export class Player {
   private brink = 0;
   potions: number = POTION.start;
   gold = 0;
+  /** Gems in the pouch, and whether a pickaxe hangs on the belt. */
+  shards = 0;
+  pick = false;
+  /** The vein that the hero digs at. */
+  private vein = '';
+  private dug = false;
   /** Extra attack speed from an unbroken combo, and how long it still holds. */
   rage = 0;
   private rageTime = 0;
@@ -310,6 +317,9 @@ export class Player {
       case 'drink':
         this.stepDrink(world, input, dt);
         break;
+      case 'dig':
+        this.stepDig(world, input, dt);
+        break;
       case 'stagger':
         this.glide(world, dt);
         if (this.t >= PLAYER.heavyStagger) this.enter('free');
@@ -390,6 +400,31 @@ export class Player {
     if (this.bufferedPotion > 0) this.startDrink(world);
     else this.tryAttack(world, input);
     this.walk(world, input, dt, this.attack?.walk ?? 1);
+  }
+
+  /** Starts to work at a vein. It goes on until the vein is empty, or until something else is more important. */
+  dig(vein: string): void {
+    this.vein = vein;
+    this.dug = false;
+    this.comboIndex = 0;
+    this.enter('dig');
+  }
+
+  private stepDig(world: World, input: PlayerInput, dt: number): void {
+    this.glide(world, dt);
+    if (!this.dug && this.t >= ORE.hit) {
+      this.dug = true;
+      if (!world.realm?.veins.hit(world, this.vein)) this.vein = '';
+    }
+    const moves = Math.hypot(input.moveX, input.moveZ) > 0.3 && this.t > ORE.hit + 0.08;
+    if (this.bufferedAttack > 0 || this.bufferedHeavy > 0 || moves) {
+      this.enter('free');
+      return;
+    }
+    if (this.t < ORE.swing) return;
+    this.t -= ORE.swing;
+    this.dug = false;
+    if (this.vein === '') this.enter('free');
   }
 
   private startDrink(world: World): void {

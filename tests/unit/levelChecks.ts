@@ -5,6 +5,9 @@ import { CORRUPTED, ENEMIES, type EnemyKind, kindsOf } from '../../src/content/e
 import { LAVA } from '../../src/content/fire.ts';
 import { LEVEL, LEVELS } from '../../src/content/levels/numbers.ts';
 import type { Spot } from '../../src/content/map.ts';
+import { ORE } from '../../src/content/ores.ts';
+import { errandsOf } from '../../src/content/quests/deal.ts';
+import { QUEST } from '../../src/content/quests/rules.ts';
 import { CAMP, DOOR, EXIT_REACH, KEEPSAKE, LEVER } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { barId } from '../../src/sim/realm/ambush.ts';
@@ -83,6 +86,8 @@ const everyId = ({ realm: r }: Level): string[] =>
     ...r.ambushes,
     ...r.bosses,
     ...r.traders,
+    ...r.quests,
+    ...r.ores,
     ...(r.door ? [r.door] : []),
     ...(r.back ? [r.back] : []),
   ].map((t) => t.id);
@@ -113,6 +118,13 @@ export function checkLevels(layer: number): void {
       expect(strong.length).toBeGreaterThan(0);
       expect(strong.length).toBeLessThan(6);
       expect(realm.chests.length).toBeGreaterThan(2);
+      // Every part of every tale has found its place, and some dead ends have gems.
+      expect(realm.quests.map((q) => `${q.tale}${q.part}`).sort()).toEqual(
+        errandsOf(1, layer, n)
+          .map((e) => `${e.tale.id}${e.part}`)
+          .sort(),
+      );
+      expect(realm.ores.length).toBeLessThan(8);
       expect(new Set(everyId(level(layer, n))).size).toBe(everyId(level(layer, n)).length);
     });
 
@@ -165,6 +177,11 @@ export function checkLevels(layer: number): void {
       const all = reach(to, to.map.start, true);
       for (const c of to.realm.chests) expect(all(c, 1.5), c.id).toBe(true);
       for (const p of to.realm.packs) expect(all(p, 1.7), p.id).toBe(true);
+      for (const o of to.realm.ores) expect(all(o, ORE.reach - 0.3), o.id).toBe(true);
+      for (const q of to.realm.quests) {
+        expect(all(q, QUEST.talk - 0.6), q.id).toBe(true);
+        for (const [x, z] of q.points) expect(all({ x, z }, 1.7), q.id).toBe(true);
+      }
       const { exit, bosses } = to.realm;
       if (!exit) return;
       to.field.cooled = bosses[0].lake ?? null;

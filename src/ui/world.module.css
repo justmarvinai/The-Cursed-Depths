@@ -82,6 +82,9 @@
 .goals .light {
   color: #b9a3e6;
 }
+.goals .errand {
+  color: #efe6cf;
+}
 .goals .done::before {
   background: currentColor;
 }

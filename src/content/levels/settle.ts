@@ -6,10 +6,12 @@ import type { Extras, LayerPlan } from '../world/compose.ts';
 import { clearings, DEG } from '../world/furnish.ts';
 import type { Room } from './caves.ts';
 import { crowd } from './crowd.ts';
+import { settleErrands } from './errands.ts';
 import { hide } from './hollows.ts';
 import { noTraps, type Scene } from './kits.ts';
 import type { Cell } from './layout.ts';
 import { LEVEL } from './numbers.ts';
+import { veins } from './ores.ts';
 import { raise } from './pillars.ts';
 import { darken } from './shadows.ts';
 import { reachable, Site } from './site.ts';
@@ -19,6 +21,8 @@ export interface Task {
   plan: LayerPlan;
   level: number;
   prefix: string;
+  /** Of the whole game. It decides which tales happen in which level. */
+  seed: number;
   cells: readonly Cell[];
   /** Wide places of the caves that were dug for this game. */
   rooms: ReadonlyMap<Cell, readonly Room[]>;
@@ -80,7 +84,17 @@ export function settle(task: Task): Extras | null {
   const traps = noTraps();
   const levers = new Map<string, readonly [number, number, number]>();
   const out: Extras = {
-    ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], hollows: [], levers },
+    ...{
+      packs: [],
+      chests: [],
+      camps: [],
+      traders: [],
+      sleepers: [],
+      hollows: [],
+      quests: [],
+      ores: [],
+      levers,
+    },
     ...{ traps, props: [], lights: [] },
   };
   const groups = crowds(plan, level);
@@ -158,6 +172,8 @@ export function settle(task: Task): Extras | null {
     }
     if (cell.role === 'cave') kit.traps(site, level, traps);
   });
+  if (!settleErrands(task, can, taken, out)) return null;
+  veins(task, can, taken, out);
   if (!bosses.length)
     for (const cell of cells)
       if (cell.role !== 'start') raise(new Site(rng, field, cell, can, taken), kit, out.props);

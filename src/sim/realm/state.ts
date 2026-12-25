@@ -1,6 +1,7 @@
 import type { ChampionId } from '../../content/champions.ts';
 import type { Item } from '../../content/items/types.ts';
 import type { GameMap, Realm } from '../../content/map.ts';
+import type { QuestRecord } from '../../content/quests/types.ts';
 import type { Upgrade } from '../../content/realm.ts';
 import { type Attributes, noAttributes, type Worn } from '../items/stats.ts';
 import type { BossRecord } from './bossFight.ts';
@@ -75,6 +76,14 @@ export interface RunState {
   dry: number;
   known: string[];
   trader: TraderState | null;
+  /** What happened in each errand, by the id of its tale. */
+  quests: Record<string, QuestRecord>;
+  /** Owns a pickaxe, gems in the pouch, and veins that are empty. */
+  pick: boolean;
+  shards: number;
+  ores: string[];
+  /** Shrines whose blessing was used, and other things that work only once. */
+  shrines: string[];
 }
 
 /** Where a new hero stands: the beginning of a level. */
@@ -135,4 +144,9 @@ export const newRun = (
   dry: 0,
   known: [],
   trader: null,
+  quests: {},
+  pick: false,
+  shards: 0,
+  ores: [],
+  shrines: [],
 });

@@ -235,7 +235,7 @@ export function planLevel(plan: LayerPlan, level: number, seed: number, attempt:
     dress: plan.dress,
     settle: (map, realm, field, shells) =>
       settle({
-        ...{ plan, level, prefix, cells, rooms, map, realm, field, shells },
+        ...{ plan, level, prefix, cells, rooms, map, realm, field, shells, seed },
         rng: new Rng(seed + plan.layer * 31 + level * 577, 60 + attempt),
       }),
   };
@@ -255,7 +255,17 @@ export function planPlace(plan: LayerPlan, level: number): LevelPlan {
     start: [x, z],
     ...{ exit: null, door: null, back: null },
     settle: (_map, _realm, _field, shells) => ({
-      ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], hollows: [], levers: new Map() },
+      ...{
+        packs: [],
+        chests: [],
+        camps: [],
+        traders: [],
+        sleepers: [],
+        hollows: [],
+        quests: [],
+        ores: [],
+        levers: new Map(),
+      },
       ...{ traps: {}, props: [...shells], lights: [] },
     }),
   };

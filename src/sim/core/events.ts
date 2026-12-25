@@ -597,6 +597,48 @@ export type SimEvent =
   | { type: 'keepsake'; keepsake: string; x: number; z: number; found: number }
   | { type: 'ambush'; ambush: string; x: number; z: number; phase: 'start' | 'won' | 'reset' }
   | { type: 'upgrade'; upgrade: 'blade' | 'armour'; step: number }
+  // Errands
+  /** Somebody says one line of their tale. */
+  | {
+      type: 'tell';
+      tale: string;
+      part: number;
+      list: 'ask' | 'wait' | 'thanks' | 'after';
+      line: number;
+      more: boolean;
+      x: number;
+      z: number;
+    }
+  | { type: 'quest'; phase: 'begins' | 'hunted' | 'ready' | 'done'; tale: string; x: number; z: number }
+  | { type: 'soulFeels'; tale: string; x: number; z: number; afraid: boolean }
+  | { type: 'soulDigs'; x: number; z: number }
+  | { type: 'hold'; phase: 'starts' | 'wave' | 'won' | 'lost'; tale: string; x: number; z: number }
+  | { type: 'thing'; phase: 'hums' | 'taken' | 'falls'; tale: string; x: number; z: number }
+  /** `n` lamps burn now. */
+  | { type: 'soulLamp'; phase: 'lit' | 'out'; x: number; z: number; n: number }
+  | { type: 'note'; x: number; z: number; voice: number; thing: string; own: boolean }
+  | { type: 'melody'; right: boolean; x: number; z: number }
+  | { type: 'wager'; phase: 'starts' | 'won' | 'lost'; tale: string; x: number; z: number }
+  | {
+      type: 'thief';
+      phase: 'comes' | 'gives-up' | 'laughs' | 'bolts' | 'loses' | 'hit' | 'caught';
+      x: number;
+      z: number;
+      left: number;
+    }
+  | { type: 'stolen'; tale: string; x: number; z: number; gold: number; potions: number; item: Item | null }
+  /** An enemy that came because of an errand leaves with it. */
+  | { type: 'mobGone'; x: number; z: number; size: number }
+  // Gems
+  | {
+      type: 'ore';
+      phase: 'needs' | 'clinks' | 'hit' | 'breaks';
+      ore: string;
+      x: number;
+      z: number;
+      left: number;
+    }
+  | { type: 'shards'; amount: number; x: number; z: number }
   // The village
   | { type: 'talk'; who: VillagerId; line: number; x: number; z: number }
   | { type: 'talkEnd' }

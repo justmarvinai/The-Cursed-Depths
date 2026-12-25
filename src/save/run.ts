@@ -6,6 +6,7 @@ import { widen } from '../sim/realm/fog.ts';
 import { depthOfCamp, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { RunState } from '../sim/realm/state.ts';
 import { cleanBelongings } from './items.ts';
+import { cleanQuests } from './quests.ts';
 
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
@@ -74,10 +75,21 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.keepsakes = words(data.keepsakes).filter((k) => !again.has(k));
     data.camps = words(data.camps).filter((c) => depthOfCamp(c).layer < Number(data.layer));
   },
-  // 0.11 filled the levels with more people, with things that break, and with errands. Who lives where is new.
+  // 0.11 filled the levels with more people, with things that break, and with errands. The caves are not the same
+  // any more, so the hero goes on at the first fire of their level.
   6: (data) => {
+    data.camp = '';
+    data.x = data.z = 0;
+    data.loot = [];
+    data.fogs = {};
     data.packs = {};
     data.smashed = {};
+    data.quests = {};
+    data.shards = 0;
+    data.ores = [];
+    data.shrines = [];
+    // The owner of the pickaxe waits in the very first level. Whoever is far below keeps being able to go back.
+    data.pick = false;
   },
 };
 
@@ -174,6 +186,11 @@ function clean(raw: Raw): RunState | null {
     packs,
     fogs: texts(raw.fogs),
     smashed: texts(raw.smashed),
+    quests: cleanQuests(raw.quests),
+    pick: flag(raw.pick),
+    shards: Math.floor(num(raw.shards, 0, 0, 9999)),
+    ores: words(raw.ores),
+    shrines: words(raw.shrines),
     ...cleanBelongings(raw),
   };
 }

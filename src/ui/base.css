@@ -100,6 +100,9 @@ body {
 .number.gold {
   color: #ffd37c;
 }
+.number.gem {
+  color: #ff9bd8;
+}
 /* What a key does here. It hangs in the world, above the thing it belongs to. */
 .use-prompt {
   position: absolute;

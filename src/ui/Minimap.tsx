@@ -13,13 +13,23 @@ const REACH = 26;
 function Goals() {
   const goals = useUi((s) => s.hud.goals);
   const candles = useUi((s) => s.hud.candles);
-  if (!goals) return null;
+  const errands = useUi((s) => s.hud.errands);
+  if (!goals && !errands) return null;
+  const own = errands
+    ? errands.split('\n').map((line) => (
+        <li key={line.split(' · ')[0]} className={css.errand}>
+          {line}
+        </li>
+      ))
+    : null;
+  if (!goals) return <ul className={css.goals}>{own}</ul>;
   const light = candles && <li className={css.light}>{TEXT.goals.candles(candles)}</li>;
   if (goals.ready)
     return (
       <ul className={css.goals}>
         <li className={css.done}>{goals.open ? TEXT.goals.open : TEXT.goals.ready}</li>
         {light}
+        {own}
       </ul>
     );
   const { keepsake, beaten, foes } = goals;
@@ -28,6 +38,7 @@ function Goals() {
       {keepsake !== null && <li className={keepsake ? css.done : ''}>{TEXT.goals.keepsake}</li>}
       <li className={beaten === foes ? css.done : ''}>{TEXT.goals.foes(beaten, foes)}</li>
       {light}
+      {own}
     </ul>
   );
 }
@@ -38,6 +49,7 @@ export function Minimap({ game }: { game: Game }) {
   const place = useUi((s) => s.hud.place);
   const level = useUi((s) => s.hud.level);
   const gold = useUi((s) => s.hud.gold);
+  const shards = useUi((s) => s.hud.shards);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
@@ -74,7 +86,9 @@ export function Minimap({ game }: { game: Game }) {
         const far = Math.hypot(m.x - p.x, m.z - p.z);
         // The door that waits shows its direction on the rim. So does everything that a shut door has asked for.
         const pinned =
-          (m.kind === 'door' && ready) || (realm.wanting && (m.kind === 'strong' || m.kind === 'keepsake'));
+          m.pinned ||
+          (m.kind === 'door' && ready) ||
+          (realm.wanting && (m.kind === 'strong' || m.kind === 'keepsake'));
         if (far > REACH && !pinned) continue;
         const k = pinned ? Math.min(1, (REACH * 0.9) / far) : 1;
         const [x, y] = at(p.x + (m.x - p.x) * k, p.z + (m.z - p.z) * k);
@@ -98,6 +112,12 @@ export function Minimap({ game }: { game: Game }) {
         <Art name="coin" />
         {gold}
       </span>
+      {shards !== null && (
+        <span className={css.purse} role="img" aria-label={TEXT.shards(shards)}>
+          <Art name="shards" />
+          {shards}
+        </span>
+      )}
     </div>
   );
 }

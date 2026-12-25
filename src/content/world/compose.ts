@@ -11,6 +11,7 @@ import type {
   DoorSpot,
   GameMap,
   HollowSpot,
+  OreSpot,
   PackSpot,
   Realm,
   SleeperSpot,
@@ -18,6 +19,7 @@ import type {
   Track,
   TraderSpot,
 } from '../map.ts';
+import type { QuestSpot } from '../quests/types.ts';
 import {
   type GloomPath,
   PROP_COLLIDERS,
@@ -77,6 +79,8 @@ export interface Extras {
   traders: TraderSpot[];
   sleepers: SleeperSpot[];
   hollows: HollowSpot[];
+  quests: QuestSpot[];
+  ores: OreSpot[];
   /** Where the levers of the locked chambers are, by the name of their gate. */
   levers: ReadonlyMap<string, readonly [number, number, number]>;
   traps: Partial<RoomTraps>;
@@ -236,6 +240,8 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     cracks: all((p) => p.cracks),
     sleepers: [],
     hollows: [],
+    quests: [],
+    ores: [],
     gates: plans.flatMap((p) =>
       move(p.gates, p.x, p.z).map((g) =>
         g.lever ? { ...g, lever: [g.lever[0] + p.x, g.lever[1] + p.z, g.lever[2]] as const } : g,
@@ -416,6 +422,8 @@ export function buildLevel(
     traders: [...empty.traders, ...more.traders],
     sleepers: more.sleepers,
     hollows: more.hollows,
+    quests: more.quests,
+    ores: more.ores,
     gates: empty.gates.map((g) => ({ ...g, lever: more.levers.get(g.id) ?? g.lever })),
   };
   const traps = joined(map.traps ?? {}, more.traps);

@@ -23,7 +23,17 @@ export type MapMark =
   | 'flame'
   | 'door'
   | 'back'
-  | 'exit';
+  | 'exit'
+  | 'soul'
+  | 'errand'
+  | 'ore';
+/** `pinned` ones show their direction on the rim of the small map. */
+export interface Sign {
+  kind: MapMark;
+  x: number;
+  z: number;
+  pinned?: boolean;
+}
 type Look = 'paper' | 'dark';
 
 /** The lamp of the world with everything it reveals, or null. */
@@ -54,6 +64,9 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   flame: 'M-3 0H3V10H-3ZM0-13C4-8 5-5 0-2-5-5-4-8 0-13Z',
   door: 'M-9 10V-3C-9-9-4-12 0-12S9-9 9-3V10H5V-2C5-5 3-7 0-7S-5-5-5-2V10ZM-2-4H2V2H5L0 9-5 2H-2Z',
   back: 'M-9 10V-3C-9-9-4-12 0-12S9-9 9-3V10H5V-2C5-5 3-7 0-7S-5-5-5-2V10ZM-2 9V3H-5L0-4 5 3H2V9Z',
+  soul: 'M0-11C6-11 8-7 8-2V10L5 7 2.5 10 0 7-2.5 10-5 7-8 10V-2C-8-7-6-11 0-11ZM-4-4V0H-1.5V-4ZM1.5-4V0H4V-4Z',
+  errand: 'M0-12L3-3 12 0 3 3 0 12-3 3-12 0-3-3Z',
+  ore: 'M-5-9H5L11-2 0 11-11-2ZM-4-6L-6-3H-1L-2-6ZM2-6L1-3H6L4-6Z',
   exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
 };
 const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
@@ -71,6 +84,9 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   door: ['#6b4a12', '#ffd27a'],
   back: ['#5b4632', '#a89a86'],
   exit: ['#3c1a66', '#b777ff'],
+  soul: ['#4d5a4a', '#f3ead2'],
+  errand: ['#6a5a1e', '#fff3c4'],
+  ore: ['#7a2f6b', '#ff9bd8'],
 };
 
 type Rgb = readonly [number, number, number];
@@ -288,10 +304,10 @@ export class MapPainter {
    * Everything worth marking that the player has seen. `lamp` is a point from where hidden things nearby
    * show up as well: the gift of the Miner's Last Lamp.
    */
-  marks(world: World, lamp: { x: number; z: number } | null): { kind: MapMark; x: number; z: number }[] {
+  marks(world: World, lamp: { x: number; z: number } | null): Sign[] {
     const { realm, gloom, player } = world;
     if (!realm) return [];
-    const out: { kind: MapMark; x: number; z: number }[] = [];
+    const out: Sign[] = [];
     const put = (kind: MapMark, x: number, z: number, hidden = false, wanted = false): void => {
       const near = hidden && lamp !== null && Math.hypot(x - lamp.x, z - lamp.z) < POWERS.lamp.reach;
       if (near || (wanted && realm.wanting) || realm.fog.at(x, z)) out.push({ kind, x, z });
@@ -319,6 +335,11 @@ export class MapPainter {
     // Once nothing is missing any more, everybody knows where to go.
     if (realm.door && (realm.goals.ready || realm.fog.at(realm.door.spot.x, realm.door.spot.z + 1)))
       out.push({ kind: 'door', x: realm.door.spot.x, z: realm.door.spot.z });
+    realm.errands.marks((kind, x, z, pinned) => {
+      if (pinned) out.push({ kind, x, z, pinned });
+      else put(kind, x, z);
+    });
+    for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
     if (this.data.exit) put('exit', this.data.exit[0], this.data.exit[1]);

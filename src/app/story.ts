@@ -1,10 +1,12 @@
 import type { VillagerId } from '../content/map.ts';
+import { taleOf } from '../content/quests/tales.ts';
 import { SEAL_COUNT } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { depthOfCamp, homeOf, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
+import { nameOf } from '../ui/itemText.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 
 /** What the village knows about those who came before this hero. */
@@ -35,6 +37,17 @@ export const fireName = (camp: string): string =>
 /** The last layer has only one level, and nobody has to count to one. */
 export const levelName = (layer: number, level: number): string =>
   levelsOf(layer) > 1 ? TEXT.level(level) : '';
+
+function errand(e: Extract<SimEvent, { type: 'quest' }>): Consequence {
+  if (e.phase === 'begins') hint(TEXT.errand.begins);
+  if (e.phase === 'hunted') hint(TEXT.errand.hunted);
+  if (e.phase === 'done') {
+    // The first tool of the game is worth more than a line.
+    if (taleOf(e.tale).kind === 'pickaxe') announce(TEXT.pick.title, 'cleared', TEXT.pick.sub);
+    else hint(TEXT.errand.done);
+  }
+  return e.phase === 'hunted' ? null : 'save';
+}
 
 /** What the game has to do after an event, beyond showing a message. */
 export type Consequence =
@@ -145,6 +158,41 @@ export function tell(e: SimEvent, world: World): Consequence {
       return e.type;
     case 'peace':
       return 'peace';
+    case 'quest':
+      return errand(e);
+    case 'hold':
+      if (e.phase === 'lost') hint(TEXT.errand.holdLost);
+      return null;
+    case 'soulFeels':
+      if (e.afraid) hint(TEXT.errand.afraid);
+      return null;
+    case 'melody':
+      hint(e.right ? TEXT.errand.right : TEXT.errand.wrong);
+      return null;
+    case 'wager':
+      if (e.phase === 'lost') hint(TEXT.errand.betLost);
+      return null;
+    case 'thing':
+      return e.phase === 'taken' ? 'save' : null;
+    case 'stolen':
+      announce(
+        TEXT.errand.thief,
+        'danger',
+        e.item
+          ? TEXT.errand.stolenItem(nameOf(e.item))
+          : e.gold > 0
+            ? TEXT.errand.stolenGold(e.gold)
+            : TEXT.errand.stolenPotions,
+      );
+      return 'save';
+    case 'thief':
+      if (e.phase === 'hit') hint(TEXT.errand.thiefLeft(e.left));
+      if (e.phase === 'caught') hint(TEXT.errand.thiefCaught);
+      return e.phase === 'caught' ? 'save' : null;
+    case 'ore':
+      if (e.phase === 'needs') hint(TEXT.noPick);
+      if (e.phase === 'clinks') hint(TEXT.clinks);
+      return e.phase === 'breaks' ? 'save' : null;
     case 'upgrade': {
       const { set, changes } = useUi.getState();
       set({ changes: changes + 1 });
