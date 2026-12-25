@@ -1,10 +1,11 @@
 import type { Rarity } from './types.ts';
 
-export type LootSource = 'enemy' | 'chest' | 'elite' | 'champion' | 'rich' | 'boss' | 'trader';
+export type LootSource = 'enemy' | 'crate' | 'chest' | 'elite' | 'champion' | 'rich' | 'boss' | 'trader';
 
 /** Out of 100: common, uncommon, rare, epic, legendary. */
 export const ODDS: Readonly<Record<LootSource, Readonly<Record<Rarity, number>>>> = {
   enemy: { common: 60, uncommon: 25, rare: 10, epic: 4, legendary: 1 },
+  crate: { common: 66, uncommon: 26, rare: 7, epic: 1, legendary: 0 },
   chest: { common: 60, uncommon: 25, rare: 10, epic: 4, legendary: 1 },
   elite: { common: 25, uncommon: 38, rare: 25, epic: 10, legendary: 2 },
   champion: { common: 0, uncommon: 0, rare: 74, epic: 20, legendary: 6 },
@@ -14,7 +15,9 @@ export const ODDS: Readonly<Record<LootSource, Readonly<Record<Rarity, number>>>
 };
 /** Chance for a piece at all, and how many. */
 export const EQUIPMENT: Readonly<Record<Exclude<LootSource, 'trader'>, { chance: number; count: number }>> = {
-  enemy: { chance: 0.02, count: 1 },
+  enemy: { chance: 0.015, count: 1 },
+  /** Whether anything is in it is decided in `breakables.ts`. */
+  crate: { chance: 1, count: 1 },
   chest: { chance: 0.6, count: 1 },
   elite: { chance: 0.5, count: 1 },
   champion: { chance: 1, count: 2 },

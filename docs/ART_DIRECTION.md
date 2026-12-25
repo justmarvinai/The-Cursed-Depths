@@ -51,6 +51,15 @@ Danger markers always combine colour with shape and motion, for colour-blind pla
 | Red edge on a barrel         | Powder keg, not an ordinary barrel                       |
 | Blue bubble around an enemy  | Shield, takes the damage first                           |
 
+Since 0.11 there is a second language for people and things that mean well:
+
+| Colour                             | Meaning                                                                       |
+| ---------------------------------- | ----------------------------------------------------------------------------- |
+| Pale blue, a little transparent    | A soul that wants to talk. The hero's own powers have the same blue           |
+| Gold ring on the ground, clockwise | A place that belongs to a sidequest: stand in it, fight in it                 |
+| Pink, blue and violet splinters    | Gems. Veins sparkle on their own, so they can be seen from the end of a cave  |
+| Coloured sign that floats          | A small altar. The shape tells its blessing: hammer, gust, shield, gem, heart |
+
 Elites wear a coloured outline for their modifier. White is kept for hits: big enemies flash weaker, because a fully white giant hides its own next attack.
 
 ## The layers
@@ -115,6 +124,7 @@ Textures are written by shaders at start: cracked stone, wet rock, wood grain, r
 - Hits: spark or splinter by material, a flash, a decal. Blood is dark and restrained **[Q13]**.
 - Deaths: curse energy leaves the body and it crumbles to dust, so the floor stays readable.
 - Post-processing: ambient occlusion, bloom only on real light sources, colour grading per layer, light vignette, light grain.
+- Everything that breaks has pieces of its own stuff, dust in its colour, and remains on the ground that stay.
 - Effects never cover a danger marker. Markers are drawn on top.
 
 ## Interface

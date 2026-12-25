@@ -35,7 +35,7 @@
 
 - The first picture after a room change redraws the shadows of all lamps at once. Measure the load only after several pictures.
 - A hidden mesh compiles its shader when it first appears, which stutters. `GameView.warmUp` draws everything once while loading, so new effects need no extra work as long as they are in the scene from the start.
-- An empty `BufferGeometry` is not drawn by `warmUp`, so its shader comes too late. Give such a mesh a shape from the start, with exactly the attributes of the real one (three.js prepares another shader with normals than without). The same happened to plants that only one far corner of a level has. The tool has to be tried with a level as the very first one, because later levels profit from the earlier ones. `node tests/tools/shaders.ts <layer>` finds this.
+- An empty `BufferGeometry` is not drawn by `warmUp`, so its shader comes too late. Give such a mesh a shape from the start, with exactly the attributes of the real one (three.js prepares another shader with normals than without). The same happened to plants that only one far corner of a level has. The tool has to be tried with a level as the very first one, because later levels profit from the earlier ones. `node tests/tools/shaders.ts <layer>` finds this. Whatever new thing can be used or broken has to be added to its `things`.
 - The browser empties the drawing buffer at every pause. Draw again before `readPixels` after an `await`.
 - `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops. `await cd.begin()` starts a new game, `await cd.go(x, z)` jumps in the open world, `await cd.visit(room)` opens a practice room, `cd.use()` presses F.
 - After a jump, lamps must let go of their old source first, or they stay dark (`lights.ts`).
@@ -44,7 +44,7 @@
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
 - The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
-- The first download has to stay under 10 MB (9.3 in version 0.10). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The first download has to stay under 10 MB (9.9 in version 0.11, so the next thing for the first level has to replace something). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - White effects cannot be seen on snow. Draw wind and cold in blue, and look at every effect in both layers.
 - `npm run build` bakes again, and the dev server then reloads all its pages. Do not build while pictures are taken.
@@ -67,9 +67,12 @@
 - A lane on the ground gets `until`, then it is measured again while the enemy turns (`freeWay` in `groundMarks.ts`).
 - Dark plants become black holes on the screen. A glow of 0.1 in their own colour is enough.
 - The dev server reloads its pages after every change of a source file. A film that runs then breaks. Wait two seconds, and delete the old picture first: a failed film leaves it lying there.
+- Flat things seen from above need to lean towards the camera (the disc of the gong, signs above altars), or only their edge is visible.
+- A lamp close to a white glowing thing makes it a white blot. Hang it higher and in front, with half the strength.
 - A strong blow moves everybody without `rooted`. The Ancient Root wandered through its clearing for one version, and no test noticed.
 - In scenes the hero is somewhere else. Everything that is only drawn or heard near the hero (villagers, sounds) must get the place of the camera.
 - A scene that has ended still holds the picture. Whoever leaves it needs a passage, and `stepScene` must not fight against its darkness. The buttons after the ending did nothing for that reason.
+- Nothing that only waits for its shader may lie "far below" the level: under the void of a boss hall everybody sees it. `visible = false` is enough, `warmUp` draws it anyway.
 - Several three.js figures that glow through each other look like fog. Draw their depth first (`veil` in `procession.ts`).
 
 **Interface facts learned so far:**
@@ -105,6 +108,15 @@
 - Travellers must cross everything on their own. A helper that carries them over obstacles hides real mistakes, here an enemy that never attacked. If one stands still for minutes, look at what its enemies do.
 - After changes in layer 4 the files `4.*` in `cursed-heroes` have to go, and those of all deeper layers.
 
+- The files in `cursed-heroes` are complete saved games. Before you delete them for a new version, keep a copy: 40 real games of the old version, loaded through `loadRun` with the old number, are the best test of a migration.
+- If a level suddenly takes twice as long, count the kills before you look for a mistake. Every rest brought all groups back, and with twice as many groups a traveller fought 560 enemies in one level. `packs.ts` lets small groups stay beaten.
+- Two groups in one cave fight as one. When a traveller falls again and again at a strong enemy, print the survivors of all groups nearby at each fall. That showed at once that the second group came back whole every time.
+- Whoever carries something for a tale needs hands. Look at the kind of enemy that a seed gives it (`bearer` in `PackSpot`), once it was a rat with a pickaxe.
+- `node tests/shots/tales.ts` photographs whoever asks for something, in the level where the seed has put them. Look at one tale of each kind in each layer after a change.
+- Unit tests and pages with pictures never at the same time: both run into their time limits. One page beside three travellers works.
+- Everything that is added to a finished level needs its own random stream and comes after everything else (`settle.ts`). Otherwise all old saved games get other levels.
+- Things placed along a wall are asked with `site.foot` or a cheap search of their own. Asking for much free ground around them places almost nothing. Count how many a level really has, for several seeds and all layers.
+
 **Sound facts learned so far:**
 
 - `cd.begin(hard, seed, layer, level)` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.
@@ -117,5 +129,10 @@
 - Changing the quality takes 20 seconds without a graphics card, in 0.9 as in 0.10. A click that starts such work needs a longer limit of its own.
 - To compare with an older version, use `git worktree` in the scratchpad and start its preview server from there. Vite allows one per project.
 - The browser tests of the release: rebuild first, or they test the old `dist`.
+
+- Pages open slowly here: one alone takes 30 seconds, two at once 55, and a third runs into the time limit. Put many pictures of one place into one page.
+- `passable` throws away every level with something that nobody can reach. Whoever hides something has to tell it how to open it, or no level can be built at all.
+- Doors, fires and people do nothing for somebody who is hunted (`realm.threatened`). A browser test that jumps there with `cd.go` has to fight first.
+- Whether a cave can be reached has to be asked with leaps (last argument of `reachable`), or everything behind a river of lava counts as unreachable and stays empty.
 
 Add to these lists when you learn something that would cost the next session time.

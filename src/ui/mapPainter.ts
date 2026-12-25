@@ -3,7 +3,7 @@ import type { GameMap, Realm as RealmData } from '../content/map.ts';
 import { fbm, noise3 } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
 import type { Realm } from '../sim/realm/realm.ts';
-import type { RoomField } from '../sim/room/field.ts';
+import { FIELD_CELL, type RoomField } from '../sim/room/field.ts';
 import type { World } from '../sim/world.ts';
 
 /** Pixels of the drawing for each metre of the world. */
@@ -13,6 +13,7 @@ export type MapMark =
   | 'camp'
   | 'coldCamp'
   | 'trader'
+  | 'forge'
   | 'chest'
   | 'gate'
   | 'crack'
@@ -23,7 +24,19 @@ export type MapMark =
   | 'flame'
   | 'door'
   | 'back'
-  | 'exit';
+  | 'exit'
+  | 'soul'
+  | 'errand'
+  | 'ore'
+  | 'shrine'
+  | 'well';
+/** `pinned` ones show their direction on the rim of the small map. */
+export interface Sign {
+  kind: MapMark;
+  x: number;
+  z: number;
+  pinned?: boolean;
+}
 type Look = 'paper' | 'dark';
 
 /** The lamp of the world with everything it reveals, or null. */
@@ -43,6 +56,7 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   coldCamp: 'M0-10C5-5 7-1 6 3 5 8 2 10 0 10S-5 8-6 3C-6 0-4-2-3-4-2-2-1-1 0 0 1-3 1-7 0-10Z',
   trader:
     'M-10-3L-7-9H7L10-3H7V5H-7V-3ZM-6 6A2.6 2.6 0 1 1-6 11.2 2.6 2.6 0 1 1-6 6ZM6 6A2.6 2.6 0 1 1 6 11.2 2.6 2.6 0 1 1 6 6Z',
+  forge: 'M-11-6H-4V-8H9V-3C6-3 4-1 4 2H7V5H-6V2H-3C-3-1-5-3-7-3ZM-7 7H8V10H-7Z',
   chest: 'M-9-1V8H9V-1ZM-9-3C-9-7-7-8-5-8H5C7-8 9-7 9-3ZM-2-2H2V3H-2Z',
   gate: 'M-9-9H9V-6H7V9H4V-6H1.5V9H-1.5V-6H-4V9H-7V-6H-9Z',
   crack: 'M-9 7L-5-4 0 1 3-9 9 7 4 3 0 8-4 3Z',
@@ -54,12 +68,18 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   flame: 'M-3 0H3V10H-3ZM0-13C4-8 5-5 0-2-5-5-4-8 0-13Z',
   door: 'M-9 10V-3C-9-9-4-12 0-12S9-9 9-3V10H5V-2C5-5 3-7 0-7S-5-5-5-2V10ZM-2-4H2V2H5L0 9-5 2H-2Z',
   back: 'M-9 10V-3C-9-9-4-12 0-12S9-9 9-3V10H5V-2C5-5 3-7 0-7S-5-5-5-2V10ZM-2 9V3H-5L0-4 5 3H2V9Z',
+  soul: 'M0-11C6-11 8-7 8-2V10L5 7 2.5 10 0 7-2.5 10-5 7-8 10V-2C-8-7-6-11 0-11ZM-4-4V0H-1.5V-4ZM1.5-4V0H4V-4Z',
+  errand: 'M0-12L3-3 12 0 3 3 0 12-3 3-12 0-3-3Z',
+  shrine: 'M-10-5H10C10 0 6 3 3 3V7H7V11H-7V7H-3V3C-6 3-10 0-10-5ZM0-14L2.500-10 0-7-2.500-10Z',
+  well: 'M-10-2C-10-6 10-6 10-2V8C10 12-10 12-10 8ZM-7-2C-7 .5 7 .5 7-2 7-4-7-4-7-2ZM-1-13H1V-6H-1Z',
+  ore: 'M-5-9H5L11-2 0 11-11-2ZM-4-6L-6-3H-1L-2-6ZM2-6L1-3H6L4-6Z',
   exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
 };
 const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   camp: ['#c9441a', '#ffa54e'],
   coldCamp: ['#5b4632', '#8f8375'],
   trader: ['#1f6b57', '#7fe0bd'],
+  forge: ['#8a3512', '#ffb27a'],
   chest: ['#8a5a14', '#e8b45c'],
   gate: ['#3a2a1e', '#b9aea2'],
   crack: ['#4d3a29', '#a89a86'],
@@ -71,6 +91,11 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   door: ['#6b4a12', '#ffd27a'],
   back: ['#5b4632', '#a89a86'],
   exit: ['#3c1a66', '#b777ff'],
+  soul: ['#4d5a4a', '#f3ead2'],
+  errand: ['#6a5a1e', '#fff3c4'],
+  ore: ['#7a2f6b', '#ff9bd8'],
+  shrine: ['#8a4a14', '#ffd08a'],
+  well: ['#1d5a6b', '#8fe6f0'],
 };
 
 type Rgb = readonly [number, number, number];
@@ -102,9 +127,17 @@ export class MapPainter {
   private realm: Realm | null = null;
   private readonly paths = new Map<MapMark, Path2D>();
 
+  private readonly map: GameMap;
+  private readonly field: RoomField;
+  /** Hidden rooms that are drawn as rock. */
+  private readonly buried = new Map<string, boolean>();
+
   constructor(map: GameMap, data: RealmData, field: RoomField) {
+    this.map = map;
+    this.field = field;
     this.bounds = map.bounds;
     this.data = data;
+    for (const { id } of data.hollows) this.buried.set(id, field.isBuried(id));
     const [x0, z0, x1, z1] = map.bounds;
     this.width = (x1 - x0) * DETAIL;
     this.height = (z1 - z0) * DETAIL;
@@ -114,21 +147,45 @@ export class MapPainter {
     this.known = make();
     this.fog = canvas(1, 1);
     this.paper = canvas(w, h);
-    this.drawRock(map, field);
+    this.drawRock(0, 0, w, h);
     for (const look of ['paper', 'dark'] as const) {
       this.drawRails(map, look);
       this.drawPillars(look);
     }
   }
 
-  private drawRock(map: GameMap, field: RoomField): void {
-    const { width: w, height: h } = this;
-    const [x0, z0] = map.bounds;
+  /** A hidden room was found, or this game does not know it yet. */
+  private dig(): void {
+    const { field } = this;
+    for (const [id, was] of this.buried) {
+      const buried = field.isBuried(id);
+      const rock = buried === was ? null : field.hollowRock(id);
+      if (!rock) continue;
+      this.buried.set(id, buried);
+      const px = (cells: number): number => Math.floor(cells * FIELD_CELL * DETAIL);
+      const [left, top, w, h] = [px(rock.c0), px(rock.r0), px(rock.w) + 1, px(rock.h) + 1];
+      this.drawRock(left, top, w, h);
+      for (const look of ['paper', 'dark'] as const) {
+        const ctx = pen(this.full[look]);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, top, w, h);
+        ctx.clip();
+        this.drawRails(this.map, look);
+        ctx.restore();
+      }
+      this.version = -1;
+    }
+  }
+
+  private drawRock(left: number, top: number, w: number, h: number): void {
+    const { field } = this;
+    const [x0, z0] = this.bounds;
     const images = [this.full.paper, this.full.dark, this.paper].map((c) => pen(c).createImageData(w, h));
     const [ink, dark, paper] = images.map((i) => i.data);
-    for (let py = 0; py < h; py++)
-      for (let px = 0; px < w; px++) {
-        const i = (py * w + px) * 4;
+    for (let py = top; py < top + h; py++)
+      for (let px = left; px < left + w; px++) {
+        const i = ((py - top) * w + px - left) * 4;
         const x = x0 + (px + 0.5) / DETAIL;
         const z = z0 + (py + 0.5) / DETAIL;
         const d = field.wallDistance(x, z) + noise3(x * 1.3, z * 1.3, 4) * 0.14;
@@ -186,7 +243,7 @@ export class MapPainter {
         }
       }
     [this.full.paper, this.full.dark, this.paper].forEach((c, n) => {
-      pen(c).putImageData(images[n], 0, 0);
+      pen(c).putImageData(images[n], left, top);
     });
   }
 
@@ -229,6 +286,7 @@ export class MapPainter {
   /** The drawing, limited to what the player has seen. */
   view(realm: Realm, look: Look): HTMLCanvasElement {
     const { fog } = realm;
+    this.dig();
     if (this.version !== fog.version || this.realm !== realm) {
       this.version = fog.version;
       this.realm = realm;
@@ -255,17 +313,22 @@ export class MapPainter {
    * Everything worth marking that the player has seen. `lamp` is a point from where hidden things nearby
    * show up as well: the gift of the Miner's Last Lamp.
    */
-  marks(world: World, lamp: { x: number; z: number } | null): { kind: MapMark; x: number; z: number }[] {
+  marks(world: World, lamp: { x: number; z: number } | null): Sign[] {
     const { realm, gloom, player } = world;
     if (!realm) return [];
-    const out: { kind: MapMark; x: number; z: number }[] = [];
+    const out: Sign[] = [];
     const put = (kind: MapMark, x: number, z: number, hidden = false, wanted = false): void => {
       const near = hidden && lamp !== null && Math.hypot(x - lamp.x, z - lamp.z) < POWERS.lamp.reach;
       if (near || (wanted && realm.wanting) || realm.fog.at(x, z)) out.push({ kind, x, z });
     };
     for (const g of realm.gates) if (!g.done) put('gate', g.spot.x, g.spot.z);
     for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z, true);
-    for (const c of realm.chests) if (!c.done) put('chest', c.spot.x, c.spot.z, true);
+    for (const c of realm.chests)
+      if (!c.done && !world.field.isBuried(c.spot.hollow ?? '')) put('chest', c.spot.x, c.spot.z, true);
+    // Only the lamp of the world knows them.
+    for (const h of realm.hollows)
+      if (!h.found && lamp && Math.hypot(h.spot.x - lamp.x, h.spot.z - lamp.z) < POWERS.lamp.reach)
+        out.push({ kind: 'crack', x: h.spot.x, z: h.spot.z });
     for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true, true);
     for (const b of realm.bosses)
       if (b.phase !== 'won')
@@ -281,8 +344,17 @@ export class MapPainter {
     // Once nothing is missing any more, everybody knows where to go.
     if (realm.door && (realm.goals.ready || realm.fog.at(realm.door.spot.x, realm.door.spot.z + 1)))
       out.push({ kind: 'door', x: realm.door.spot.x, z: realm.door.spot.z });
+    realm.errands.marks((kind, x, z, pinned) => {
+      if (pinned) out.push({ kind, x, z, pinned });
+      else put(kind, x, z);
+    });
+    for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
+    for (const { spot, used, most } of realm.wonders.list)
+      if (spot.kind !== 'gong' && used < most) put(spot.kind, spot.x, spot.z);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
+    const { forge } = realm;
+    if (forge) put('forge', forge.x, forge.z);
     if (this.data.exit) put('exit', this.data.exit[0], this.data.exit[1]);
     for (const c of realm.camps) put(c.done ? 'camp' : 'coldCamp', c.spot.x, c.spot.z);
     return out;

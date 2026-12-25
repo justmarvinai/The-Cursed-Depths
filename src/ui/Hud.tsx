@@ -6,7 +6,9 @@ import { POTION } from '../content/hazards.ts';
 import type { Rarity } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
 import { LANTERN } from '../content/tomb.ts';
+import type { BlessingId } from '../content/wonders.ts';
 import { Art } from './art.tsx';
+import type { ArtName } from './forge/drawings.ts';
 import css from './hud.module.css';
 import { rarityStyle } from './Item.tsx';
 import { nameOf } from './itemText.ts';
@@ -174,6 +176,38 @@ function Potions() {
       <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
       <Lantern />
       <Candle />
+      <Gift />
+    </div>
+  );
+}
+
+const GIFTS: Readonly<Record<BlessingId, { art: ArtName; ring: string }>> = {
+  hammer: { art: 'giftHammer', ring: '#ff9a4a' },
+  wind: { art: 'giftWind', ring: '#9fd8ff' },
+  stone: { art: 'giftStone', ring: '#cfdcea' },
+  vein: { art: 'giftVein', ring: '#ff9bd0' },
+  hearth: { art: 'giftHearth', ring: '#ff8a5a' },
+};
+
+/** The gift of an altar. Its ring runs out. */
+function Gift() {
+  const id = useUi((s) => s.hud.gift);
+  const left = useUi((s) => s.hud.giftLeft);
+  const holds = useUi((s) => s.hud.giftHolds);
+  if (!id) return null;
+  const { art, ring } = GIFTS[id];
+  return (
+    <div
+      key={id}
+      className={`${css.move} ${css.gift}`}
+      data-gift={id}
+      role="img"
+      aria-label={TEXT.gifts[id].name}
+      style={{ ...level(left), ['--ring' as string]: ring }}
+    >
+      <Art name="medallion" />
+      <Art name={art} className={css.sign} />
+      {holds > 0 && <b className={css.holds}>{holds}</b>}
     </div>
   );
 }
@@ -294,8 +328,11 @@ function Banner() {
 
 function Toast() {
   const toast = useUi((s) => s.toast);
+  // While somebody speaks, news has to wait.
+  const talking = useUi((s) => s.talk !== null);
   return (
-    toast && (
+    toast &&
+    !talking && (
       <p key={toast.id} className={world.toast} role="status">
         {toast.text}
       </p>

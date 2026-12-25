@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 9 are done. Milestone 9.1 (ten levels in every layer, and everything from the playtest of 0.9) is finished and waits for your test. The next one starts after your approval.**
+**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished and waits for your test. The next one starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -15,12 +15,13 @@ Each milestone ends with a playable version, a pull request and a stop. The next
 |     7 | Lava Chambers       | 0.7     | Layer 3 complete, twin hammers                    | done          |
 |     8 | Enchanted Jungle    | 0.8     | Layer 4 complete                                  | done          |
 |     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending                       | done          |
-|   9.1 | Ten Levels Deep     | 0.10    | Ten levels in every layer, new boss of the tombs  | ready to test |
-|   9.2 | Layer 6             | 0.11    | Ten levels, a boss, the sixth miner               | planned       |
-|   9.3 | Layer 7             | 0.12    | Ten levels, a boss, the seventh miner             | planned       |
-|   9.4 | Layer 8             | 0.13    | Ten levels, a boss, the eighth miner              | planned       |
-|   9.5 | Layer 9             | 0.14    | Ten levels, a boss, the ninth miner               | planned       |
-|   9.6 | The Last Layer      | 0.15    | Layer 10: the way to the grave, the ending        | planned       |
+|   9.1 | Ten Levels Deep     | 0.10    | Ten levels in every layer, new boss of the tombs  | done          |
+|   9.2 | Living Depths       | 0.11    | Sidequests, gems and a forge, things that break   | ready to test |
+|   9.3 | Layer 6             | 0.12    | Ten levels, a boss, the sixth miner               | planned       |
+|   9.4 | Layer 7             | 0.13    | Ten levels, a boss, the seventh miner             | planned       |
+|   9.5 | Layer 8             | 0.14    | Ten levels, a boss, the eighth miner              | planned       |
+|   9.6 | Layer 9             | 0.15    | Ten levels, a boss, the ninth miner               | planned       |
+|   9.7 | The Last Layer      | 0.16    | Layer 10: the way to the grave, the ending        | planned       |
 |    10 | Release             | 1.0     | Balance, polish, performance, launch              | planned       |
 | later | Windows version     | -       | Electron. Not part of this plan                   | after 1.0     |
 
@@ -151,13 +152,31 @@ Changed on request of your friend: no random floors with locked rooms and no los
 
 **Done when:** the way from the first door to the last grave can be played without a break.
 
-## Milestones 9.2 to 9.5: four more layers (0.11 to 0.14)
+## Milestone 9.2: Living Depths (0.11)
+
+**Goal:** the wishes from the playtest of 0.10. Every corner of a level has something in it.
+
+- About 80 % more enemies, no empty rooms
+- The first mission: bring Runa her pickaxe back. With it the hero digs gems out of the rock, and behind every beaten boss a smithy makes a weapon out of them
+- 36 sidequests of ten kinds, one or two in every level, and some that lead through several levels. One of them is a thief who has to be caught
+- Crates, barrels, stones, statues and cracked pillars break. Sometimes there is something in them
+- Rooms behind rock that nobody has marked
+- Altars, wishing wells, gongs, crystals that sing, small animals, plants that bend
+- The twin hammers send out copies made of light instead of turning the hero, and hit a little less hard
+- The left shoulder no longer swings while the hero runs
+
+**Please test:** do you want to help the people down there, or do you walk past? Which kind of sidequest is boring, which one unfair? Is there too much going on in one level now? Do you collect enough gems for a weapon at the forge, and is that weapon worth it?
+
+**Done when:** no room is empty, and every sidequest can be finished in every level where it can happen.
+
+## Milestones 9.3 to 9.6: four more layers (0.12 to 0.15)
 
 **Goal for each:** a new world with its own way of fighting, like frost, lava and jungle before.
 
 - Ten levels: nine handmade places with random caves around them, and a boss with arena, music and reward
 - Six enemies, three to four traps, champions, eight uniques, the look of the layer for all armour
 - One of the nine miners, whose life is told by nine keepsakes
+- Seven sidequests with their people, and what breaks, sings and lives there
 
 Nothing is decided yet. The Abandoned Temple and the Shadow World come from the friend's first design, the other two are suggestions:
 
@@ -168,7 +187,7 @@ Nothing is decided yet. The Abandoned Temple and the Shadow World come from the 
 |     8 | The Sunken City      | Water that rises and falls, currents, bells under water                  | the youngest woman, who drew the maps |
 |     9 | The Shadow World     | The village once more, upside down and without light. Everything listens | the lamplighter, the father of Lene   |
 
-## Milestone 9.6: The Last Layer (0.15)
+## Milestone 9.7: The Last Layer (0.16)
 
 **Goal:** the curse is sealed where it began.
 

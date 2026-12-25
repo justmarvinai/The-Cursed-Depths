@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { LessonId } from '../app/lessons.ts';
 import type { Item } from '../content/items/types.ts';
-import type { VillagerId } from '../content/map.ts';
+import type { BlessingId } from '../content/wonders.ts';
 import { storage } from '../platform/storage.ts';
 import { loadRecords, type Records } from '../save/records.ts';
 import { type Action, loadSettings, type Settings, saveSettings } from '../save/settings.ts';
@@ -21,6 +21,7 @@ export type Screen =
   /** Equipment and character. */
   | 'hero'
   | 'trader'
+  | 'forge'
   /** A keepsake was picked up. */
   | 'found'
   | 'ending'
@@ -76,6 +77,14 @@ export interface Hud {
   level: number;
   /** What the door to the next level asks for. */
   goals: Goals | null;
+  /** Promises to others, one per line. */
+  errands: string;
+  /** Gems in the pouch, or null before anybody can dig for them. */
+  shards: number | null;
+  /** What an altar has given, the share of its time that is left, and blows that still do nothing. */
+  gift: BlessingId | null;
+  giftLeft: number;
+  giftHolds: number;
   charLevel: number;
   /** Share of the experience for the next level, 0 to 1. */
   xp: number;
@@ -104,6 +113,15 @@ export interface Saved {
   hard: boolean;
 }
 
+/** One line that somebody says. `key` changes with every line. */
+export interface Speech {
+  name: string;
+  role: string;
+  key: string;
+  text: string;
+  more: boolean;
+}
+
 export type BannerKind = 'wave' | 'cleared' | 'room' | 'place' | 'danger';
 
 /** The caption of the opening scene. `out` while the black bars leave. */
@@ -126,7 +144,7 @@ interface UiState {
   /** Where the way through the dark leads. Between two layers there are some words as well. */
   descent: { layer: number; level: number; name: string; words: string | null } | null;
   /** Somebody is speaking. `more` says whether there is something else to hear. */
-  talk: { who: VillagerId; line: number; text: string; more: boolean } | null;
+  talk: Speech | null;
   /** What the player learns now. */
   lesson: { id: LessonId; keys: readonly Action[] } | null;
   /** Counts up when the player wants to drink but has nothing left. */
@@ -174,6 +192,11 @@ export const useUi = create<UiState>()((set, get) => ({
     place: '',
     level: 0,
     goals: null,
+    errands: '',
+    shards: null,
+    gift: null,
+    giftLeft: 0,
+    giftHolds: 0,
     charLevel: 1,
     xp: 0,
     points: 0,

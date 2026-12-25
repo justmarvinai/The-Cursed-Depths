@@ -6,11 +6,12 @@ import { widen } from '../sim/realm/fog.ts';
 import { depthOfCamp, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { RunState } from '../sim/realm/state.ts';
 import { cleanBelongings } from './items.ts';
+import { cleanQuests } from './quests.ts';
 
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 6;
+export const RUN_VERSION = 7;
 
 type Raw = Record<string, unknown>;
 /** One step per old version. Each turns the data of that version into the next one. */
@@ -74,6 +75,22 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.keepsakes = words(data.keepsakes).filter((k) => !again.has(k));
     data.camps = words(data.camps).filter((c) => depthOfCamp(c).layer < Number(data.layer));
   },
+  // 0.11 filled the levels with more people, with things that break, and with errands. The caves are not the same
+  // any more, so the hero goes on at the first fire of their level.
+  6: (data) => {
+    data.camp = '';
+    data.x = data.z = 0;
+    data.loot = [];
+    data.fogs = {};
+    data.packs = {};
+    data.smashed = {};
+    data.quests = {};
+    data.shards = 0;
+    data.ores = [];
+    data.shrines = [];
+    // The owner of the pickaxe waits in the very first level. Whoever is far below keeps being able to go back.
+    data.pick = false;
+  },
 };
 
 interface Envelope {
@@ -96,6 +113,14 @@ const num = (v: unknown, or: number, lo = 0, hi = 1e9): number =>
 const words = (v: unknown): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((w): w is string => typeof w === 'string'))] : [];
 const flag = (v: unknown): boolean => v === true;
+
+/** A list of texts with names. */
+function texts(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (typeof raw !== 'object' || raw === null) return out;
+  for (const [id, text] of Object.entries(raw as Raw)) if (typeof text === 'string') out[id] = text;
+  return out;
+}
 
 function bosses(raw: unknown): RunState['bosses'] {
   const out: RunState['bosses'] = {};
@@ -122,9 +147,6 @@ function clean(raw: Raw): RunState | null {
   if (typeof raw.packs === 'object' && raw.packs !== null)
     for (const [id, list] of Object.entries(raw.packs as Raw))
       if (Array.isArray(list)) packs[id] = list.filter((n): n is number => Number.isInteger(n) && n >= 0);
-  const fogs: RunState['fogs'] = {};
-  if (typeof raw.fogs === 'object' && raw.fogs !== null)
-    for (const [id, f] of Object.entries(raw.fogs as Raw)) if (typeof f === 'string') fogs[id] = f;
   const layer = Math.floor(num(raw.layer, 1, 1, LAYERS));
   return {
     seed: num(raw.seed, 1),
@@ -150,6 +172,7 @@ function clean(raw: Raw): RunState | null {
     chests: words(raw.chests),
     gates: words(raw.gates),
     cracks: words(raw.cracks),
+    hollows: words(raw.hollows),
     keepsakes: words(raw.keepsakes),
     ambushes: words(raw.ambushes),
     champions: words(raw.champions).filter((c): c is ChampionId => c in CHAMPIONS),
@@ -161,7 +184,13 @@ function clean(raw: Raw): RunState | null {
     entered: flag(raw.entered),
     finished: flag(raw.finished),
     packs,
-    fogs,
+    fogs: texts(raw.fogs),
+    smashed: texts(raw.smashed),
+    quests: cleanQuests(raw.quests),
+    pick: flag(raw.pick),
+    shards: Math.floor(num(raw.shards, 0, 0, 9999)),
+    ores: words(raw.ores),
+    shrines: words(raw.shrines),
     ...cleanBelongings(raw),
   };
 }

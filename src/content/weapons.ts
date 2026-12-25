@@ -32,8 +32,8 @@ export interface AttackDef {
   impact?: { ahead: number; radius: number /** Share of the attack's damage. */; damage: number };
   /** The weapon leaves the hands and comes back. */
   throws?: { count: number; spread: number; range: number; speed: number };
-  /** Both arms are stretched out and the hero turns, so many times in a second. Every weapon hits whoever it passes. */
-  whirl?: { turns: number };
+  /** Copies of the weapons fly around the hero, so many times in a second. Each of them hits whoever it passes. */
+  orbit?: { turns: number };
 }
 
 export type WeaponClass =
@@ -60,8 +60,8 @@ export interface WeaponDef {
   heavy: AttackDef;
   /** Seconds after a heavy attack until the next one. Attack speed does not change it. */
   heavyCooldown: number;
-  /** Seconds that the heavy attack goes on. Better pieces are balanced better. The pause begins after it. */
-  whirls?: Readonly<Record<Rarity, number>>;
+  /** Seconds that the copies stay. The better the piece, the longer. The pause begins when they are gone. */
+  orbits?: Readonly<Record<Rarity, number>>;
 }
 
 export const LONGSWORD: WeaponDef = {
@@ -424,12 +424,15 @@ export const HAMMER: WeaponDef = {
   }),
 };
 
+/** The copies of the twin hammers: metres from the hero, metres above the ground, and seconds until they are there. */
+export const HAMMER_ORBIT = { radius: 1.75, height: 1.05, flies: 0.24 } as const;
+
 /** A hammer in each hand: quicker than a greatsword, heavier than any small blade. */
 export const TWIN_HAMMERS: WeaponDef = {
   id: 'twinhammers',
   baseDamage: 14,
-  heavyCooldown: 5,
-  whirls: { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 },
+  heavyCooldown: 6,
+  orbits: { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 },
   comboReset: 0.75,
   combo: [
     light('twin1', {
@@ -487,20 +490,23 @@ export const TWIN_HAMMERS: WeaponDef = {
       impact: { ahead: 1.35, radius: 1.5, damage: 0.4 },
     }),
   ],
-  heavy: strong('twinWhirl', {
-    windup: 0.3,
-    active: 1,
-    recovery: 0.34,
-    damage: 0.7,
+  // The hands are free again at once. What the copies touch counts as a small part of a blow.
+  heavy: strong('twinCall', {
+    windup: 0.24,
+    active: 0.08,
+    recovery: 0.26,
+    chainAt: 0.45,
+    moveAt: 0.45,
+    damage: 0.32,
     sweepFrom: -180 * DEG,
     sweepTo: 180 * DEG,
     reach: 2.35,
     lunge: 0,
-    walk: 0.82,
+    walk: 0.8,
     // Whoever is touched should stay within reach.
-    knockback: 0.7,
-    poise: 14,
-    whirl: { turns: 1.9 },
+    knockback: 0.6,
+    poise: 8,
+    orbit: { turns: 1.5 },
   }),
 };
 
@@ -563,21 +569,6 @@ export const WEAPONS: Readonly<Record<WeaponClass, WeaponDef>> = {
   twinhammers: TWIN_HAMMERS,
   spear: SPEAR,
 };
-
-const whirling = new Map<string, WeaponDef>();
-
-/** A weapon as it lies in the hand. The same piece always gives the same object, so a change can be noticed. */
-export function weaponOf(id: WeaponClass, rarity: Rarity = 'common'): WeaponDef {
-  const def = WEAPONS[id];
-  if (!def.whirls) return def;
-  const key = `${id}-${rarity}`;
-  let own = whirling.get(key);
-  if (!own) {
-    own = { ...def, heavy: { ...def.heavy, active: def.whirls[rarity] } };
-    whirling.set(key, own);
-  }
-  return own;
-}
 
 /** One in each hand. */
 export const isPair = (id: WeaponClass | undefined): boolean => id === 'daggers' || id === 'twinhammers';

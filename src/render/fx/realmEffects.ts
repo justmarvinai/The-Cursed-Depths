@@ -1,3 +1,4 @@
+import { type Stuff, TOPPLE } from '../../content/breakables.ts';
 import { CRACK, GATE } from '../../content/realm.ts';
 import { SLEEPER } from '../../content/sleepers.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
@@ -12,6 +13,18 @@ const FIRE: Rgb = [1.35, 0.36, 0.06];
 const EMBER: Rgb = [1.7, 0.72, 0.17];
 const SPARK: Rgb = [5, 2.2, 0.5];
 const SMOKE: Rgb = [0.24, 0.27, 0.34];
+/** What flies when something breaks, and the colour of its dust. */
+const PIECES: Record<Stuff, { bits: 'debris' | 'wood' | 'clay' | 'ice' | 'leaves'; tint: Rgb }> = {
+  wood: { bits: 'wood', tint: [0.42, 0.33, 0.24] },
+  root: { bits: 'wood', tint: [0.36, 0.33, 0.22] },
+  stone: { bits: 'debris', tint: DUST },
+  basalt: { bits: 'debris', tint: SMOKE },
+  marble: { bits: 'debris', tint: [0.6, 0.56, 0.58] },
+  ice: { bits: 'ice', tint: [0.7, 0.82, 0.92] },
+  clay: { bits: 'clay', tint: [0.5, 0.43, 0.36] },
+  ash: { bits: 'debris', tint: SMOKE },
+  plant: { bits: 'leaves', tint: DUST },
+};
 /** Farther away than this nothing can be seen. */
 const FAR = 21;
 
@@ -91,6 +104,20 @@ export class RealmEffects {
         lights.flash(door.x, 2, door.z + 0.9, 0xbfd4ff, 24, 1.6);
         break;
       }
+      case 'smash':
+        this.smash(e);
+        break;
+      case 'hollow':
+        this.hollow(e);
+        break;
+      case 'toppled':
+        this.toppled(e.x, e.z, e.angle);
+        break;
+      case 'treasure':
+        fx.motes(e.x, 0.4, e.z, 70, 0.5, 2.6, GOLD, 1.8, 0.055);
+        marks.add(MARK.ring, e.x, e.z, 2.4, 0.9, 0xffc060, { power: 1.2 });
+        lights.flash(e.x, 1.4, e.z, 0xffc060, 30, 1.2);
+        break;
       case 'crack':
         this.crack(e.x, e.z, e.angle, e.broken);
         break;
@@ -156,6 +183,100 @@ export class RealmEffects {
     fx.lights.flash(x, 1.4, z, 0xffc890, 20, 0.35);
     fx.camera.shake(0.65);
     fx.camera.hit(0.03);
+  }
+
+  /** A false wall. The angle leads from the wall into the cave. */
+  private hollow({ x, z, angle, phase }: Extract<SimEvent, { type: 'hollow' }>): void {
+    const { fx } = this;
+    const [dx, dz] = [dirX(angle), dirZ(angle)];
+    const along = (side: number, out: number): readonly [number, number] => [
+      x + dz * side + dx * out,
+      z - dx * side + dz * out,
+    ];
+    if (phase === 'trickles') {
+      const [px, pz] = along(r(-1, 1), 0.25);
+      fx.dust(px, r(1, 1.7), pz, 3, 0.12, 0.25, 0.26, DUST, 0.42, 1.1);
+      fx.chunks(fx.debris, px, 1.5, pz, angle, 3, 0.7, 0.3);
+      return;
+    }
+    if (phase === 'cracks') {
+      const [px, pz] = along(0, 0.3);
+      fx.sparks(px, 1, pz, angle, 1, 8, 4, STEEL);
+      fx.dust(px, 1.1, pz, 12, 1.1, 0.8, 0.4, DUST, 0.5, 1.2);
+      fx.chunks(fx.debris, px, 1.4, pz, angle, 10, 2.2, 0.55);
+      fx.camera.shake(0.16);
+      return;
+    }
+    const opens = phase === 'opens';
+    for (let i = -2; i <= 2; i++) {
+      const [px, pz] = along(i * 0.6, opens ? r(0, 1.1) : 0.5);
+      // The rock would cut a large cloud in two, so it rolls out into the cave.
+      const [near, far] = opens ? [9, 7] : [6, 3];
+      const [ox, oz] = [px + dx * 0.4, pz + dz * 0.4];
+      fx.dust(ox, r(0.2, 1.1), oz, near, 0.6, opens ? 2.4 : 1.4, 0.5, DUST, 0.5, 1.4);
+      fx.dust(px + dx, 0.15, pz + dz, far, 0.7, opens ? 3.2 : 1.8, 0.62, DUST, 0.36, 1.9);
+      fx.chunks(fx.debris, px, r(0.6, 1.9), pz, angle, opens ? 9 : 4, opens ? 3.8 : 1.5, 1.3);
+    }
+    if (!opens) {
+      fx.camera.shake(0.35);
+      return;
+    }
+    const [ix, iz] = along(0, -2);
+    fx.motes(ix, 0.8, iz, 30, 1.4, 1.1, GOLD, 1.7, 0.045);
+    fx.lights.flash(ix, 1.5, iz, 0xffd090, 18, 0.9);
+    fx.camera.shake(0.7);
+    fx.camera.hit(0.03);
+  }
+
+  /** Something of the surroundings is struck. Each stuff has its own pieces and its own dust. */
+  private smash({ x, z, angle, size, broken, stuff, falls }: Extract<SimEvent, { type: 'smash' }>): void {
+    const { fx } = this;
+    const { bits, tint } = PIECES[stuff];
+    const target = fx[bits];
+    if (!broken || falls) {
+      // Only chips fly, and they fly back at whoever struck.
+      const [cx, cz] = [x - dirX(angle) * size, z - dirZ(angle) * size];
+      if (stuff !== 'ash') fx.sparks(cx, 0.8, cz, angle + Math.PI, 0.9, falls ? 14 : 7, 5, STEEL);
+      fx.chunks(target, cx, 0.7, cz, angle + Math.PI, falls ? 9 : 4, 2.6, 0.36);
+      fx.dust(cx, 0.6, cz, falls ? 14 : 4, 0.3, 0.8, 0.34, tint, 0.45, 0.9);
+      if (falls) fx.camera.shake(0.22);
+      return;
+    }
+    if (stuff === 'plant') {
+      fx.chunks(target, x, 0.5, z, angle, 9, 3, 0.9);
+      return;
+    }
+    const many = stuff === 'clay' ? 11 : 9;
+    for (let i = 0; i < 2; i++)
+      fx.chunks(
+        target,
+        x,
+        0.35 + i * 0.4,
+        z,
+        angle + (i === 0 ? 0 : 2.6),
+        many,
+        i === 0 ? 4.6 : 2.4,
+        stuff === 'wood' ? 1 : 0.7,
+      );
+    fx.dust(x, 0.3, z, 12, size, 1.7, 0.5, tint, 0.5, 1.1);
+    if (stuff === 'ash') fx.motes(x, 0.6, z, 14, 0.4, 1.4, EMBER, 1.1, 0.04);
+    fx.camera.kick(angle, 0.05);
+    fx.camera.shake(stuff === 'clay' || stuff === 'ash' ? 0.07 : 0.14);
+  }
+
+  /** A pillar has met the ground, all along its length. */
+  private toppled(x: number, z: number, angle: number): void {
+    const { fx } = this;
+    for (let i = 0; i < 5; i++) {
+      const far = (0.3 + i * 0.68) * (TOPPLE.length / 2.9);
+      const [px, pz] = [x + dirX(angle) * far, z + dirZ(angle) * far];
+      fx.dust(px, 0.1, pz, 13, 0.6, 2.8, 0.75, DUST, 0.65, 1.9);
+      fx.chunks(fx.debris, px, 0.4, pz, angle + (i % 2 === 0 ? 1.5 : -1.5), 8, 4, 1.25);
+    }
+    const end = [x + dirX(angle) * TOPPLE.length * 0.6, z + dirZ(angle) * TOPPLE.length * 0.6] as const;
+    fx.marks.add(MARK.ring, end[0], end[1], 2.6, 0.5, 0xd8c8b0, { power: 0.7 });
+    fx.camera.shake(0.6);
+    fx.camera.hit(0.025);
   }
 
   /** Grit trickles, then everything shakes, then somebody is there. */

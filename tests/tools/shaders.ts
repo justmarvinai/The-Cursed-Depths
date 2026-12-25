@@ -3,11 +3,13 @@ import { chromium } from 'playwright';
 /**
  * Is a shader ever prepared while somebody plays? Each one makes the picture stutter once.
  * Visits every group, chest, keepsake and fire of the levels 1 to 9 of a layer and prints what comes too late.
- * node tests/tools/shaders.ts [layer] [levels, for example 1,2,3]
+ * node tests/tools/shaders.ts [layer] [levels, for example 1,2,3] [things]
+ * With `things` it takes every sidequest, digs, prays, rings, breaks one of everything and uses the forge instead.
  * Needs a running server, like load.ts. The address can be given as SHOT_URL.
  */
 const layer = Number(process.argv[2] ?? 1);
 const levels = (process.argv[3] ?? '1,2,3,4,5,6,7,8,9').split(',').map(Number);
+const things = process.argv[4] === 'things';
 const base = process.env.SHOT_URL ?? 'http://localhost:5199/';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
@@ -18,7 +20,7 @@ await page.waitForFunction(() => window.__cd && window.__cd.ui.getState().screen
   timeout: 100_000,
 });
 await page.evaluate(
-  async ([of, list]) => {
+  async ([of, list, only]) => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
     const keys = (): Map<string, WebGLProgram> =>
@@ -34,11 +36,64 @@ await page.evaluate(
       const start = had.size;
       let late = 0;
       const { chests, keepsakes, camps } = realm.data;
-      const spots = [...realm.packs.map((p) => p.spot), ...chests, ...keepsakes, ...camps];
+      type Stop = { id: string; x: number; z: number; act?: () => void };
+      const spots: Stop[] = [...realm.packs.map((p) => p.spot), ...chests, ...keepsakes, ...camps];
+      if (only) {
+        const p = world.player;
+        p.pick = true;
+        p.gold = p.shards = 9999;
+        const close = (x: number, z: number, room: number): boolean =>
+          Math.hypot(x - p.x, z - p.z) < room + 2.5;
+        const again = (): void => {
+          for (let k = 0; k < 6; k++) {
+            cd.use();
+            cd.bot(0.4, { fight: false });
+            cd.draw();
+          }
+          cd.game.resume();
+        };
+        const seen = new Set<string>();
+        const kinds = realm.brittle.list.filter((b) => !seen.has(b.place.kind) && seen.add(b.place.kind));
+        const { quests, ores, forges } = realm.data;
+        const [den] = realm.bosses;
+        if (den) {
+          await cd.go(den.spot.x, den.spot.z + 5);
+          world.cheats.oneHitKills = true;
+          cd.bot(240, { until: () => den.phase === 'won' });
+          cd.bot(8, { fight: false });
+        }
+        spots.length = 0;
+        spots.push(
+          { ...world.player, id: 'copies', act: () => p.orbit.start(world, p, p.weapon.heavy, 3) },
+          ...kinds.map((b) => ({
+            ...{ x: b.place.x, z: b.place.z, id: `break ${b.place.kind}` },
+            act: () => realm.brittle.blast(world, b.place.x, b.place.z, 1),
+          })),
+          ...ores.map((o) => ({ ...o, act: again })),
+          ...realm.wonders.list.map(({ spot }) => ({
+            ...{ ...spot, id: `${spot.kind} ${spot.id}` },
+            act: () => (spot.kind === 'gong' ? realm.wonders.strike(world, close, new Set()) : again()),
+          })),
+          ...realm.chimes.list.slice(0, 3).map((c) => ({
+            ...{ x: c.x, z: c.z, id: 'chime' },
+            act: () => realm.chimes.strike(world, close, new Set()),
+          })),
+          ...realm.hollows
+            .filter((h) => !h.sealed)
+            .map((h) => ({ x: h.spot.x, z: h.spot.z, id: 'hollow', act: () => h.reveal(world) })),
+          ...quests.flatMap((q) => [
+            { x: q.x, z: q.z, id: `${q.tale} asks`, act: again },
+            ...q.points.map(([x, z]) => ({ x, z, id: `${q.tale} place`, act: again })),
+            { x: q.x, z: q.z, id: `${q.tale} ends`, act: again },
+          ]),
+          ...forges.map((f) => ({ ...f, id: 'forge', act: again })),
+        );
+      }
       for (const s of spots) {
-        await cd.go(s.x, s.z + 1.5);
+        await cd.go(s.x, s.z + (only ? 1 : 1.5));
         cd.draw();
-        cd.bot(0.4);
+        s.act?.();
+        cd.bot(0.4, { fight: !only });
         cd.draw();
         const now = keys();
         for (const [key, program] of now) {
@@ -70,6 +125,6 @@ await page.evaluate(
       console.log(`late ${of}.${level} ${start} shaders, ${late} too late, ${spots.length} places`);
     }
   },
-  [layer, levels] as const,
+  [layer, levels, things] as const,
 );
 await browser.close();

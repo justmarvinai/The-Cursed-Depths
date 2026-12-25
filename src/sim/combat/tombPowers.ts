@@ -100,7 +100,7 @@ export function stepShadow(world: World, p: Player, dt: number): void {
     world.blows.throwBlades(world, a, x, z, facing);
     return;
   }
-  const whole = a.whirl !== undefined;
+  const whole = a.orbit !== undefined;
   const lo = whole ? -Math.PI : Math.min(a.sweepFrom, a.sweepTo);
   const hi = whole ? Math.PI : Math.max(a.sweepFrom, a.sweepTo);
   const done = new Set<number>();
@@ -114,7 +114,7 @@ export function stepShadow(world: World, p: Player, dt: number): void {
     const margin = d < 0.9 ? Math.PI : Math.asin(clamp(e.radius / d, 0, 1)) + 0.1;
     if (rel < lo - margin || rel > hi + margin) continue;
     done.add(e.id);
-    hitEnemy(world, e, a, d > 0.05 ? angle : facing, damage * (whole ? POWERS.echo.whirl : 1));
+    hitEnemy(world, e, a, d > 0.05 ? angle : facing, damage * (whole ? POWERS.echo.orbit : 1));
   }
   if (a.impact) {
     const { ahead, radius, damage: shake } = a.impact;

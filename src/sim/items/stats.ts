@@ -6,7 +6,7 @@ import { WORN_SLOTS } from '../../content/items/types.ts';
 import { POWERS, uniqueOf } from '../../content/items/uniques.ts';
 import { type Attribute, armourShare, CAPS, PER_POINT, SOFT, SOFT_LIMIT } from '../../content/progress.ts';
 import { KEEPSAKE, upgradeGain } from '../../content/realm.ts';
-import { WEAPONS, type WeaponDef, weaponOf } from '../../content/weapons.ts';
+import { WEAPONS, type WeaponDef } from '../../content/weapons.ts';
 
 export type Worn = Record<WornSlot, Item | null>;
 export type Attributes = Record<Attribute, number>;
@@ -101,10 +101,7 @@ export function deriveStats({ worn, attributes, blade, armour, keepsakes }: Buil
   }
   const get = (id: StatId, own = 0, cap = Number.POSITIVE_INFINITY): number =>
     Math.min(cap, (sum[id] ?? 0) + own) + (free[id] ?? 0);
-  const weapon = weaponOf(
-    (worn.weapon ? baseOf(worn.weapon.base).weapon : null) ?? 'longsword',
-    worn.weapon?.rarity,
-  );
+  const weapon = WEAPONS[(worn.weapon ? baseOf(worn.weapon.base).weapon : null) ?? 'longsword'];
   const bare = worn.weapon ? hitOf(worn.weapon) : weapon.baseDamage * 0.7;
   const of = (id: Attribute): number => attributeBonus(id, attributes[id]);
   const perElement = (name: (e: Element) => StatId, cap?: number): Record<Element, number> =>

@@ -27,6 +27,23 @@ interface BarrierSlot extends Barrier {
   sky: Float32Array;
 }
 
+/** A room that is dug, but still behind whole rock. */
+interface Hollow {
+  area: readonly [number, number, number, number];
+  whole: Float32Array;
+  open: Float32Array;
+  buried: boolean;
+}
+
+/** Something solid that stands on the ground. */
+interface Placed {
+  box: Barrier;
+  round: boolean;
+  reach: number;
+  /** Broken: nobody runs into it any more. */
+  gone: boolean;
+}
+
 const boxDistance = (b: Barrier, x: number, z: number): number => {
   const a = (b.turn * Math.PI) / 180;
   const cos = Math.cos(a);
@@ -70,6 +87,8 @@ export class RoomField {
   readonly rows: number;
   /** Distance to rock only. Used to build the walls. */
   readonly walls: Float32Array;
+  /** Rooms that somebody has yet to find, and the rock in this area with and without them. */
+  private readonly hollows = new Map<string, Hollow>();
   /** Distance to rock, props and closed barriers. Used for collision. */
   readonly solid: Float32Array;
   /** Outdoors: distance to the edge of the woods. Nobody walks further, but there is no rock. */
@@ -88,6 +107,7 @@ export class RoomField {
   /** The same for bodies in the air: rock and closed barriers. */
   private air: Float32Array;
   private readonly barriers = new Map<string, BarrierSlot>();
+  private readonly placed = new Map<PropPlacement, Placed>();
   /** Stuck bodies are pushed this way. */
   private readonly home: readonly [number, number];
 
@@ -123,11 +143,112 @@ export class RoomField {
       const [w, d] = round ? [shape.r * scale, shape.r * scale] : [shape.w * scale, shape.d * scale];
       const box: Barrier = { x: p.x, z: p.z, turn: p.turn ?? 0, w, d };
       const reach = Math.hypot(w, d) + RANGE;
+      this.placed.set(p, { box, round, reach, gone: false });
       this.each(p.x - reach, p.z - reach, p.x + reach, p.z + reach, (i, x, z) => {
         const far = round ? Math.hypot(x - p.x, z - p.z) - w : boxDistance(box, x, z);
         if (far < this.solid[i]) this.solid[i] = far;
       });
     }
+  }
+
+  /** Takes a solid thing out of the way, or puts it back. The same object that `addProps` was given. */
+  setGone(prop: PropPlacement, gone: boolean): void {
+    const it = this.placed.get(prop);
+    if (!it || it.gone === gone) return;
+    it.gone = gone;
+    const { x, z } = it.box;
+    const { reach } = it;
+    this.refresh(...this.cells(x - reach, z - reach, x + reach, z + reach));
+  }
+
+  /** Works out the map of collisions again for some cells. */
+  private refresh(c0: number, r0: number, c1: number, r1: number): void {
+    const [left, top] = [this.x0 + c0 * FIELD_CELL, this.z0 + r0 * FIELD_CELL];
+    const [right, bottom] = [this.x0 + c1 * FIELD_CELL, this.z0 + r1 * FIELD_CELL];
+    const near = [...this.placed.values()].filter(
+      ({ gone, box, reach }) =>
+        !gone &&
+        box.x + reach > left &&
+        box.x - reach < right &&
+        box.z + reach > top &&
+        box.z - reach < bottom,
+    );
+    const doors = [...this.barriers.values()].filter(
+      (o) => o.c0 <= c1 && o.c1 >= c0 && o.r0 <= r1 && o.r1 >= r0,
+    );
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++) {
+        const i = r * this.cols + c;
+        const x = this.x0 + c * FIELD_CELL;
+        const z = this.z0 + r * FIELD_CELL;
+        let far = Math.min(this.walls[i], this.clearing?.[i] ?? 1e9);
+        for (const o of near)
+          far = Math.min(
+            far,
+            o.round ? Math.hypot(x - o.box.x, z - o.box.z) - o.box.w : boxDistance(o.box, x, z),
+          );
+        for (const d of doors) {
+          if (c < d.c0 || c > d.c1 || r < d.r0 || r > d.r1) continue;
+          const k = (r - d.r0) * (d.c1 - d.c0 + 1) + c - d.c0;
+          d.ground[k] = far;
+          d.sky[k] = this.walls[i];
+        }
+        // Doors that are shut stay shut, even where their maps end.
+        let shut = 1e9;
+        for (const d of doors) if (d.closed) shut = Math.min(shut, boxDistance(d, x, z));
+        this.solid[i] = Math.min(far, shut);
+        if (this.air !== this.walls) this.air[i] = Math.min(this.walls[i], shut);
+      }
+  }
+
+  /** Announces a room behind whole rock. As long as it is buried, everybody meets only rock. */
+  addHollow(id: string, shapes: readonly Carve[]): void {
+    const dug = this.outline(shapes);
+    let [c0, r0, c1, r1] = [this.cols, this.rows, 0, 0];
+    for (let r = 0, i = 0; r < this.rows; r++)
+      for (let c = 0; c < this.cols; c++, i++) {
+        if (dug[i] <= -RANGE + 0.01) continue;
+        c0 = Math.min(c0, c);
+        r0 = Math.min(r0, r);
+        c1 = Math.max(c1, c);
+        r1 = Math.max(r1, r);
+      }
+    const w = c1 - c0 + 1;
+    const whole = new Float32Array(w * (r1 - r0 + 1));
+    const open = new Float32Array(whole.length);
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++) {
+        const i = r * this.cols + c;
+        const k = (r - r0) * w + c - c0;
+        whole[k] = this.walls[i];
+        open[k] = Math.max(this.walls[i], dug[i]);
+      }
+    this.hollows.set(id, { area: [c0, r0, c1, r1], whole, open, buried: true });
+  }
+
+  isBuried(id: string): boolean {
+    return this.hollows.get(id)?.buried ?? false;
+  }
+
+  /** The rock around a hidden room as it is now: first column and row, width in cells, and the distances. */
+  hollowRock(id: string): { c0: number; r0: number; w: number; h: number; walls: Float32Array } | null {
+    const v = this.hollows.get(id);
+    if (!v) return null;
+    const [c0, r0, c1, r1] = v.area;
+    return { c0, r0, w: c1 - c0 + 1, h: r1 - r0 + 1, walls: v.buried ? v.whole : v.open };
+  }
+
+  /** Opens the way into a hidden room, or puts the rock back. */
+  setBuried(id: string, buried: boolean): void {
+    const v = this.hollows.get(id);
+    if (!v || v.buried === buried) return;
+    v.buried = buried;
+    const [c0, r0, c1, r1] = v.area;
+    const from = buried ? v.whole : v.open;
+    const w = c1 - c0 + 1;
+    for (let r = r0; r <= r1; r++)
+      this.walls.set(from.subarray((r - r0) * w, (r - r0 + 1) * w), r * this.cols + c0);
+    this.refresh(c0, r0, c1, r1);
   }
 
   /** Announces a door. It starts open. Call this after all props are in place. */

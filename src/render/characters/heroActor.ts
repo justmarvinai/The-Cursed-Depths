@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { DASH, PLAYER } from '../../content/balance.ts';
 import { ELEMENTS, type Element, POTION } from '../../content/hazards.ts';
+import { ORE } from '../../content/ores.ts';
 import type { WeaponClass } from '../../content/weapons.ts';
-import { clamp, lerp, lerpAngle, smoothstep, TAU } from '../../shared/math.ts';
+import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import type { Player } from '../../sim/entities/player.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
 import { Cape, type CapeBody } from './cape.ts';
-import { HERO_STYLE, HERO_STYLES, TRAIL } from './heroStyles.ts';
+import { DIG_STYLE, HERO_STYLE, HERO_STYLES, TRAIL } from './heroStyles.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
 import { type Outfit, Wardrobe } from './outfit.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
@@ -50,6 +51,9 @@ export class HeroActor {
   private dressed = -1;
   private time = 0;
   private readonly bottle: THREE.Mesh;
+  /** The pickaxe of Runa, in both hands while the hero digs. */
+  private readonly pick: THREE.Mesh;
+  private digging = false;
   private readonly cape: Cape;
   private readonly capeBody: CapeBody;
   private readonly chest = new THREE.Matrix4();
@@ -66,9 +70,7 @@ export class HeroActor {
     tremble: 0,
     striding: false,
   };
-  private readonly previous = { phase: 0, x: 0, z: 0, yaw: 0, turned: 0, attack: '' };
-  /** How far a whirl has turned. */
-  private turned = 0;
+  private readonly previous = { phase: 0, x: 0, z: 0, yaw: 0, attack: '' };
   private action = 0;
   private lastState = '';
   private flash = 0;
@@ -81,6 +83,10 @@ export class HeroActor {
     castSimpleShadow(this.bottle);
     this.bottle.matrixAutoUpdate = false;
     this.bottle.frustumCulled = false;
+    this.pick = new THREE.Mesh(library.get('runaPick').geometry, this.bottle.material);
+    this.pick.castShadow = true;
+    castSimpleShadow(this.pick);
+    this.pick.matrixAutoUpdate = this.pick.frustumCulled = this.pick.visible = false;
     const cloth = createSculptMaterial(detail, 0.5, this.material.u);
     cloth.side = THREE.DoubleSide;
     this.cape = new Cape(cloth, HERO_STYLE.scale);
@@ -100,12 +106,13 @@ export class HeroActor {
         capsule(0.12),
       ],
     };
-    this.group.add(this.wardrobe.group, this.bottle, this.cape.mesh);
+    this.group.add(this.wardrobe.group, this.bottle, this.pick, this.cape.mesh);
   }
 
   /** Shows other clothes and another weapon. */
   dress(outfit: Outfit, weapon: WeaponClass): void {
     this.wardrobe.dress(outfit);
+    this.digging = false;
     this.animator.change(HERO_STYLES[weapon]);
     this.dual = HERO_STYLES[weapon].dual ?? false;
   }
@@ -140,11 +147,14 @@ export class HeroActor {
       this.dressed = p.gear.version;
       this.dress(p.gear.worn, p.weapon.id);
     }
+    const digs = p.state === 'dig';
+    if (digs !== this.digging) {
+      this.digging = digs;
+      this.animator.change(digs ? DIG_STYLE : HERO_STYLES[p.weapon.id]);
+    }
     const x = lerp(p.px, p.x, alpha);
     const z = lerp(p.pz, p.z, alpha);
-    this.turned = p.attack?.whirl ? lerp(p.pturned, p.turned, alpha) : 0;
-    const facing = lerpAngle(p.pfacing, p.facing, alpha);
-    const yaw = facing + this.turned;
+    const yaw = lerpAngle(p.pfacing, p.facing, alpha);
     const t = smoothTime(p, alpha);
     const i = this.input;
     i.x = x;
@@ -163,7 +173,7 @@ export class HeroActor {
     switch (p.state) {
       case 'attack':
         i.clip = p.attack?.id ?? null;
-        i.phase = this.turned > 0 && p.attackPhase(t) < 2 ? 1 + ((this.turned / TAU) % 1) : p.attackPhase(t);
+        i.phase = p.attackPhase(t);
         i.fade = 0.055;
         if (i.striding && p.freeze <= 0) {
           i.vx = (p.x - p.px) * 60;
@@ -173,6 +183,10 @@ export class HeroActor {
       case 'drink':
         i.clip = 'drink';
         i.phase = clamp(t / POTION.time, 0, 1);
+        break;
+      case 'dig':
+        i.clip = 'dig';
+        i.phase = clamp(t / ORE.swing, 0, 1);
         break;
       case 'dash':
         i.clip = 'dash';
@@ -199,7 +213,7 @@ export class HeroActor {
     i.key = `${p.state}${p.attack?.id ?? ''}${this.action}${i.clip === 'rest' ? 'rest' : ''}`;
     this.animator.update(i, dt);
     const pose = this.animator.current;
-    this.sampleTrail(i, p, facing);
+    this.sampleTrail(i, p, yaw);
 
     placeRoot(
       this.root,
@@ -223,7 +237,12 @@ export class HeroActor {
     const { solver } = this.animator;
     wardrobe.place(this.root);
     // Hands that threw their blades are empty until the blades are gone.
-    const hide = this.emptyHands && this.dual ? 0 : 1;
+    const hide = (this.emptyHands && this.dual) || this.digging ? 0 : 1;
+    this.pick.visible = this.digging;
+    if (this.digging) {
+      this.pick.matrix.multiplyMatrices(this.root, solver.weapon);
+      this.pick.matrixWorldNeedsUpdate = true;
+    }
     wardrobe.weapon.matrix.multiplyMatrices(this.root, solver.weapon);
     wardrobe.offhand.matrix.multiplyMatrices(this.root, solver.offWeapon);
     for (const m of [wardrobe.weapon, wardrobe.offhand]) {
@@ -288,22 +307,20 @@ export class HeroActor {
     const last = this.previous;
     this.trailCount = 0;
     const cutting = p.state === 'attack' && i.clip !== null && i.phase > 0.96 && last.phase < 2.3;
-    const turns = Math.max(0, this.turned - last.turned);
-    if (cutting && i.clip && (i.phase > last.phase || turns > 0) && last.attack === i.clip) {
+    if (cutting && i.clip && i.phase > last.phase && last.attack === i.clip) {
       const pose = this.animator.current.slice();
-      const steps = turns > 0 ? turns * 6 : (i.phase - last.phase) * 9;
+      const steps = (i.phase - last.phase) * 9;
       const n = Math.min(this.trail.length, 2 + Math.ceil(steps));
       for (let k = 1; k <= n; k++) {
         const u = k / n;
-        const turned = last.turned + turns * u;
-        const phase = turns > 0 ? 1 + ((turned / TAU) % 1) : lerp(last.phase, i.phase, u);
+        const phase = lerp(last.phase, i.phase, u);
         if (phase < 0.96 || phase > 2.3) continue;
         this.animator.solveAt(i.clip, phase);
         placeRoot(
           this.root,
           lerp(last.x, i.x, u),
           lerp(last.z, i.z, u),
-          lerpAngle(last.yaw, facing, u) + turned + this.animator.spinAt() * RAD,
+          lerpAngle(last.yaw, facing, u) + this.animator.spinAt() * RAD,
           HERO_STYLE.scale,
           0,
           0,
@@ -324,7 +341,6 @@ export class HeroActor {
     last.x = i.x;
     last.z = i.z;
     last.yaw = facing;
-    last.turned = this.turned;
     last.attack = i.clip ?? '';
   }
 }

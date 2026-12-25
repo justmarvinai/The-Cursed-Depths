@@ -48,6 +48,8 @@ export function passable(field: RoomField, realm: Realm, { bounds, start }: Game
   if (!ready) return false;
 
   // Behind walls that break, gates with a lever and gaps for a dash nothing is lost for good either.
+  for (const h of realm.hollows) field.setBuried(h.id, false);
   const leap = reachable(field, bounds, start, [], [], WAY, true);
+  for (const h of realm.hollows) field.setBuried(h.id, true);
   return [...realm.chests, ...realm.packs].every((p) => near(leap, p, 1.5));
 }

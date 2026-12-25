@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { GameMap, Mood } from '../../content/map.ts';
+import { taleOf } from '../../content/quests/tales.ts';
 import type { RoomLight } from '../../content/rooms/types.ts';
 import { clamp, damp, smoothstep } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
@@ -15,6 +16,13 @@ const GLOW = new THREE.Color(0.2, 1, 0.74);
 const BLOOM = new THREE.Color(1, 0.24, 0.6);
 const SOUL = new THREE.Color(0.46, 0.42, 1);
 const WAX = new THREE.Color(1, 0.62, 0.27);
+
+/** Where she has put her lamp: on her right, a little in front. */
+export const besideRuna = ({ x, z, turn = 0 }: { x: number; z: number; turn?: number }): [number, number] => {
+  const a = (turn * Math.PI) / 180;
+  const [s, c] = [Math.sin(a), Math.cos(a)];
+  return [x - c * 0.85 + s * 0.45, z + s * 0.85 + c * 0.45];
+};
 
 /** Lamps that hang somewhere, and grave candles that only the hero can light. */
 export type LightKind = RoomLight['kind'] | 'candle';
@@ -127,6 +135,9 @@ const MOON = new THREE.Color(0x8fa8e6);
 export class WorldLights {
   readonly group = new THREE.Group();
   sources: LightSource[] = [];
+  private readonly hidden: { hollow: string; source: LightSource }[] = [];
+  /** Lamps that belong to a tale: they burn only for a while. */
+  private readonly wicks = new Map<string, LightSource>();
   readonly points: PointSlot[] = [];
   readonly hero = new THREE.PointLight(0xffc896, 15, 9, 1.7);
   /** Belongs to a lantern bearer. Dark while there is none. */
@@ -264,12 +275,39 @@ export class WorldLights {
         lit: true,
       };
     };
-    this.sources = map.lights.map((l) => make(l.kind, l.x, l.y, l.z, l.strength, l.shadow ?? false));
+    this.hidden.length = 0;
+    this.sources = map.lights.map((l) => {
+      const source = make(l.kind, l.x, l.y, l.z, l.strength, l.shadow ?? false);
+      if (l.hollow) {
+        source.lit = false;
+        this.hidden.push({ hollow: l.hollow, source });
+      }
+      return source;
+    });
     this.candles = this.sources.length;
     for (const [x, z] of map.traps?.candles ?? []) {
       const c = make('candle', x, 1.55, z, 1, true);
       c.lit = false;
       this.sources.push(c);
+    }
+    this.wicks.clear();
+    for (const q of map.realm?.quests ?? []) {
+      const { kind } = taleOf(q.tale);
+      if (kind === 'pickaxe') {
+        // Runa has a lamp beside her, and she will not give that one away.
+        const [lx, lz] = besideRuna(q);
+        const lamp = make('candle', lx, 0.85, lz, 0.9, false);
+        lamp.awayX = lamp.awayZ = 0;
+        this.sources.push(lamp);
+      }
+      if (kind !== 'lamps') continue;
+      q.points.forEach(([px, pz], i) => {
+        const wick = make('candle', px, 1.25, pz + 0.3, 0.8, false);
+        wick.awayX = wick.awayZ = 0;
+        wick.lit = false;
+        this.wicks.set(`${q.id}/${i}`, wick);
+        this.sources.push(wick);
+      });
     }
     // He carries his light with him, so its place is not known yet.
     this.peddler = make('lantern', 0, -50, 0, 0.85, false);
@@ -305,6 +343,17 @@ export class WorldLights {
   setFire(camp: number, count: number, lit: boolean): void {
     const fire = this.sources[this.sources.length - count + camp];
     if (fire) fire.lit = lit;
+  }
+
+  /** Lamps in a hidden room shine as soon as somebody has found it. */
+  setHollow(id: string, lit: boolean): void {
+    for (const { hollow, source } of this.hidden) if (hollow === id) source.lit = lit;
+  }
+
+  /** A lamp of a tale. */
+  setWick(id: string, n: number, lit: boolean): void {
+    const wick = this.wicks.get(`${id}/${n}`);
+    if (wick) wick.lit = lit;
   }
 
   setCandle(id: number, lit: boolean): void {

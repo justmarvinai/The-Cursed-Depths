@@ -70,7 +70,7 @@ export class MoveRings {
   update(world: World, view: GameView, dt: number): void {
     const { player: p } = world;
     const now: Record<Move, number> = {
-      heavy: whirlLeft(p) ?? ready(p.heavyCooldown, p.weapon.heavyCooldown),
+      heavy: orbitLeft(p) ?? ready(p.heavyCooldown, p.weapon.heavyCooldown),
       dash: ready(p.dashCooldown, p.stats.dashCooldown),
     };
     const busy = now.heavy < 1 || now.dash < 1;
@@ -113,10 +113,8 @@ export class MoveRings {
   }
 }
 
-/** While the hammers whirl, the arc runs empty with them. */
-const whirlLeft = (p: World['player']): number | null =>
-  p.state === 'attack' && p.attack?.whirl
-    ? Math.min(1, Math.max(0, 1 - (p.t - p.attack.windup) / p.attack.active))
-    : null;
+/** While the copies of the hammers circle, the arc runs empty with them. */
+export const orbitLeft = ({ orbit }: World['player']): number | null =>
+  orbit.active ? orbit.left / orbit.whole : null;
 
 const ready = (left: number, whole: number): number => (left > 0 && whole > 0 ? 1 - left / whole : 1);

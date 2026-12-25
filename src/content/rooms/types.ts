@@ -79,6 +79,13 @@ export type PropKind =
   | 'lavaEmber'
   | 'lavaAsh'
   | 'lavaBrazier'
+  | 'forgeHearth'
+  | 'forgeAnvil'
+  | 'forgeRack'
+  // Things that answer when somebody touches them
+  | 'shrine'
+  | 'wishWell'
+  | 'gongFrame'
   | 'lavaOven'
   | 'lavaIngots'
   | 'lavaMould'
@@ -133,7 +140,13 @@ export type PropKind =
   | 'tombFloatA'
   | 'tombFloatB'
   | 'tombDoor'
-  | 'tombGrand';
+  | 'tombGrand'
+  // Cracked pillars that a heavy blow brings down, one for each layer
+  | 'minePillar'
+  | 'frostPillar'
+  | 'lavaPillar'
+  | 'junglePillar'
+  | 'tombPillar';
 
 export interface PropPlacement {
   kind: PropKind;
@@ -156,6 +169,8 @@ export interface RoomLight {
   strength: number;
   /** Only three lights per room may cast shadows. */
   shadow?: boolean;
+  /** Dark as long as this hidden room has not been found. */
+  hollow?: string;
 }
 
 /** Traps are part of the room. Positions in metres. */
@@ -222,6 +237,9 @@ export interface RoomTemplate {
 /** Ground shapes that block movement: circle radius, or box half-width and half-depth. */
 export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: number; d: number }>> = {
   crate: { w: 0.5, d: 0.5 },
+  shrine: { r: 0.55 },
+  wishWell: { r: 0.98 },
+  gongFrame: { w: 1.0, d: 0.3 },
   barrel: { r: 0.46 },
   mineCart: { w: 0.82, d: 0.6 },
   rockA: { r: 0.5 },
@@ -273,6 +291,9 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   lavaRockB: { r: 0.48 },
   lavaEmber: { r: 0.55 },
   lavaBrazier: { r: 0.4 },
+  forgeHearth: { w: 1.2, d: 0.76 },
+  forgeAnvil: { r: 0.46 },
+  forgeRack: { w: 0.8, d: 0.26 },
   lavaOven: { w: 1.1, d: 0.72 },
   lavaIngots: { w: 0.55, d: 0.36 },
   lavaMould: { w: 0.82, d: 0.5 },
@@ -310,4 +331,9 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   tombGraveOpen: { w: 0.6, d: 1.05 },
   tombDoor: { w: 0.95, d: 0.24 },
   tombGrand: { w: 1.3, d: 2 },
+  minePillar: { r: 0.46 },
+  frostPillar: { r: 0.46 },
+  lavaPillar: { r: 0.46 },
+  junglePillar: { r: 0.46 },
+  tombPillar: { r: 0.46 },
 };

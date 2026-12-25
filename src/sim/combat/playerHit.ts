@@ -19,8 +19,8 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   const rng = world.combatRng;
   const crit = rng.chance(stats.critChance);
   const spread = 1 + rng.range(-PLAYER.damageSpread, PLAYER.damageSpread);
-  // A whirl touches lightly, but it is still the heavy attack.
-  const heavy = a.weight === 'heavy' || a.whirl !== undefined;
+  // The copies of the hammers touch lightly, but they are still the heavy attack.
+  const heavy = a.weight === 'heavy' || a.orbit !== undefined;
   const kind = heavy ? stats.heavyDamage : a.weight === 'finisher' ? stats.finisherDamage : 0;
   let main: Element | null = null;
   let extra = 0;
@@ -43,6 +43,7 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     (world.gloom.lit(e.x, e.z) ? CANDLE.weak : 1) *
     (p.unseen ? 1 + POWERS.whisper.damage : 1) *
     fervour(p) *
+    p.blessing.damage *
     (1 + (e.elite ? stats.eliteDamage : 0)) *
     (1 + extra) *
     spread *

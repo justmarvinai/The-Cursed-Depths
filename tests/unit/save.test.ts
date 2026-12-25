@@ -192,6 +192,32 @@ describe('older and strange saves', () => {
     expect(loadRun(storage)).toMatchObject({ layer: 1, level: 1 });
   });
 
+  it('a game from version 0.10 goes on in its level, with doors, finds and a forge behind the beaten boss', () => {
+    const { shards, pick, quests, ores, shrines, smashed, ...old } = state(420);
+    const won = { tries: 3, won: true, time: 140, paid: true, taken: true };
+    const { goals } = enter({ ...state(0), seed: 3, layer: 2, level: 4 }).realm ?? {};
+    const to = openLevel(3, 2, 4);
+    const guards = to.realm.packs.filter((p) => p.guard).map((p) => p.id);
+    const champions = to.realm.packs.flatMap((p) => p.champion ?? []);
+    const foes = guards.length + champions.length;
+    expect(foes).toBe(goals?.foes);
+    store(6, {
+      ...{ ...old, charLevel: 14, layer: 2, level: 4, x: 80, z: 40, camp: 'fire-2.4' },
+      ...{ bosses: { foreman: won }, guards, champions, fogs: { '2.4': 'AAAA' }, packs: { 'old-one': [1] } },
+      keepsakes: [...keepsakesOf(1), ...keepsakesOf(2).slice(0, 4)],
+    });
+    const saved = loadRun(storage);
+    if (!saved) throw new Error('nothing loaded');
+    expect(saved).toMatchObject({ gold: 420, charLevel: 14, layer: 2, level: 4, shards: 0, pick: false });
+    const world = enter(saved);
+    run(world, 2);
+    // What the door has asked for is still done.
+    expect(world.realm?.goals).toMatchObject({ keepsake: true, beaten: foes, ready: true });
+    expect(world.player.health).toBe(world.player.maxHealth);
+    // The Foreman fell before there was a smithy behind his hall.
+    expect(enter({ ...saved, layer: 1, level: 10 }).realm?.forge).toBeTruthy();
+  });
+
   it('knows how deep a game has been, so all models from there are loaded', () => {
     // The names of the maps once counted as numbers, and every game below the mine crashed when it was opened.
     for (const { id, layer } of PLANS) {

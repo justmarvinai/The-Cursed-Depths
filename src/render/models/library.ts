@@ -18,9 +18,23 @@ export const TREASURES = 0;
 /** The layer whose people come from everywhere. */
 const LAST = 5;
 
+/** Things that belong to the tales of a deeper layer. */
+const LATER: Readonly<Record<number, readonly string[]>> = {
+  // Nobody meets them in the very first level.
+  [TREASURES]: [
+    ...['magpie', 'soulWinch', 'tinSoldier', 'soulLamp'],
+    ...['forgeHearth', 'forgeAnvil', 'forgeRack'],
+  ],
+  2: ['critterHare', 'soulHearth', 'sledBell', 'songIce', 'bellPiece'],
+  3: ['critterNewt', 'glassBird', 'songAnvil'],
+  4: ['critterFrog', 'moonSeed', 'songFlower', 'soulBlossom', 'herbPage'],
+  5: ['critterBeetle', 'namePlate', 'soulShrine', 'crownPiece'],
+};
+
 /** The first download holds only what the first minutes need. The rest follows while somebody plays. */
 const groupOf = (name: string): number => {
   if (name === 'foremans-maul') return 1;
+  for (const [group, names] of Object.entries(LATER)) if (names.includes(name)) return Number(group);
   const layer = UNIQUES.find((u) => u.id === name)?.layer;
   if (layer) return layer === 1 ? TREASURES : layer;
   return /^frost/.test(name)
@@ -44,6 +58,13 @@ export class ModelLibrary {
     // Everything ends where it began: the tomb remembers all the other layers.
     if (layer === LAST) return this.all([2, 3, 4, LAST]);
     return this.group(layer, onProgress);
+  }
+
+  /** Everything that one level can show. The very first one is content with the first download. */
+  needFor(layer: number, level: number): Promise<void> {
+    if (layer === 1 && level === 1) return this.need(1);
+    // Some things of the tales are shared by neighbours.
+    return this.all([1, TREASURES, ...Array.from({ length: layer - 1 }, (_, i) => i + 2)]);
   }
 
   private async all(layers: readonly number[]): Promise<void> {

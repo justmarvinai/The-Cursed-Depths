@@ -251,6 +251,9 @@ const tour = (page: Page, layer: number, level: number) =>
       const { door } = realm.data;
       if (!door) throw new Error('no door');
       await cd.go(door.x, door.z + 1.8);
+      // No door opens for somebody who is hunted.
+      cd.bot(60, { until: () => !realm.threatened(world) });
+      await cd.go(door.x, door.z + 1.8);
       const squares = cd.game.view.stage.world?.covers(door.x, door.z + 1.8);
       cd.use();
       const { screen } = await (async () => {

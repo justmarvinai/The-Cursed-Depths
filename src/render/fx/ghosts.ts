@@ -44,6 +44,29 @@ export function ghostMaterial(color: THREE.ColorRepresentation, body = 0.03): Gh
   }) as unknown as GhostMaterial;
 }
 
+/** Somebody made of light who has kept a face: the folds of the clothes can be seen, and the floor hardly shines through. */
+export function soulMaterial(color: THREE.ColorRepresentation): GhostMaterial {
+  const base = ghostMaterial(color);
+  return new THREE.ShaderMaterial({
+    uniforms: base.uniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: base.vertexShader,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN; varying vec3 vV; uniform float uPower; uniform vec3 uColor;
+      void main(){
+        vec3 n=vN/max(length(vN),1e-4); vec3 v=normalize(vV);
+        float rim=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.4);
+        float lit=clamp(dot(n,normalize(vec3(-.45,.75,.5)))*.5+.5,0.,1.);
+        vec3 c=uColor*(.12+lit*lit*1.15+rim*1.2);
+        gl_FragColor=vec4(c*uPower,clamp(uPower,0.,1.)*(.55+rim*.25));
+      }`,
+  }) as unknown as GhostMaterial;
+}
+
 /** Pale after-images that a dash leaves behind. */
 export class Ghosts {
   readonly group = new THREE.Group();

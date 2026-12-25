@@ -156,7 +156,8 @@ describe('hordes', () => {
 
   it('are bigger further down', () => {
     const count = (to: typeof hub): number => {
-      const packs = open(to).realm?.packs ?? [];
+      // Without the small groups that only fill a corner
+      const packs = (open(to).realm?.packs ?? []).filter((p) => !p.spot.id.includes('-more'));
       return packs.reduce((n, p) => n + p.members.length, 0) / packs.length;
     };
     expect(count(hub)).toBeGreaterThan(4);

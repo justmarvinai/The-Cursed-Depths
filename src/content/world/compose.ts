@@ -1,6 +1,7 @@
 import { clamp } from '../../shared/math.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import { KEG } from '../hazards.ts';
+import { hollowCarve } from '../hollows.ts';
 import type { Kit } from '../levels/kits.ts';
 import { reachable } from '../levels/site.ts';
 import type {
@@ -8,14 +9,19 @@ import type {
   Carve,
   ChestSpot,
   DoorSpot,
+  ForgeSpot,
   GameMap,
+  HollowSpot,
+  OreSpot,
   PackSpot,
   Realm,
   SleeperSpot,
   Spot,
   Track,
   TraderSpot,
+  WonderSpot,
 } from '../map.ts';
+import type { QuestSpot } from '../quests/types.ts';
 import {
   type GloomPath,
   PROP_COLLIDERS,
@@ -74,6 +80,12 @@ export interface Extras {
   camps: CampSpot[];
   traders: TraderSpot[];
   sleepers: SleeperSpot[];
+  hollows: HollowSpot[];
+  quests: QuestSpot[];
+  ores: OreSpot[];
+  forges: ForgeSpot[];
+  wonders: WonderSpot[];
+  critters: Spot[];
   /** Where the levers of the locked chambers are, by the name of their gate. */
   levers: ReadonlyMap<string, readonly [number, number, number]>;
   traps: Partial<RoomTraps>;
@@ -232,6 +244,12 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     traders: all((p) => p.traders),
     cracks: all((p) => p.cracks),
     sleepers: [],
+    hollows: [],
+    quests: [],
+    ores: [],
+    forges: [],
+    wonders: [],
+    critters: [],
     gates: plans.flatMap((p) =>
       move(p.gates, p.x, p.z).map((g) =>
         g.lever ? { ...g, lever: [g.lever[0] + p.x, g.lever[1] + p.z, g.lever[2]] as const } : g,
@@ -411,6 +429,12 @@ export function buildLevel(
     camps: [...more.camps, ...empty.camps],
     traders: [...empty.traders, ...more.traders],
     sleepers: more.sleepers,
+    hollows: more.hollows,
+    quests: more.quests,
+    ores: more.ores,
+    forges: more.forges,
+    wonders: more.wonders,
+    critters: more.critters,
     gates: empty.gates.map((g) => ({ ...g, lever: more.levers.get(g.id) ?? g.lever })),
   };
   const traps = joined(map.traps ?? {}, more.traps);
@@ -428,6 +452,7 @@ export function buildLevel(
     lights: [...map.lights, ...more.lights, ...doorLamps(realm)],
   };
   field.addProps(more.props);
+  for (const h of realm.hollows) field.addHollow(h.id, hollowCarve(h));
   const { props: loose, lights } = plan.dress(full, realm, plan.cells, field);
   const props = fixtures(realm, field);
   field.addProps(props);

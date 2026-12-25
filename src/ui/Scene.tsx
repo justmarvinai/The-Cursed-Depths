@@ -34,16 +34,15 @@ export function Talk() {
   const talk = useUi((s) => s.talk);
   const key = useUi((s) => s.settings.keys.interact);
   if (!talk) return null;
-  const { names, roles, next } = VILLAGE_TEXT;
   return (
     <div className={css.talk} role="status">
       <h3>
-        {names[talk.who]} <small>{roles[talk.who]}</small>
+        {talk.name} <small>{talk.role}</small>
       </h3>
-      <p key={`${talk.who}${talk.line}`}>{talk.text}</p>
+      <p key={talk.key}>{talk.text}</p>
       {talk.more && (
         <span>
-          {next} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
+          {VILLAGE_TEXT.next} <kbd className={shared.key}>{TEXT.keyName(key)}</kbd>
         </span>
       )}
     </div>

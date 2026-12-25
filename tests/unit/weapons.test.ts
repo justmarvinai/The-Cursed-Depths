@@ -65,8 +65,8 @@ describe('seven weapon classes', () => {
       const swings = (events: SimEvent[]): number =>
         events.filter((e) => e.type === 'swing' && e.weight === 'heavy').length;
       press(w, { heavy: true });
-      // The pause of a whirl begins when it is over.
-      const lasts = WEAPONS[id].whirls ? 1.7 : 0;
+      // The pause begins when the copies of the hammers are gone.
+      const lasts = WEAPONS[id].orbits ? 1.7 : 0;
       expect(swings(run(w, 1.6 + lasts))).toBe(1);
       press(w, { heavy: true });
       const early = [...w.drainEvents(), ...run(w, 0.3)];
@@ -334,17 +334,16 @@ describe('twin hammers', () => {
     ['rare', 3],
     ['epic', 4],
     ['legendary', 5],
-  ] as const)('%s: whirl around the hero for %i seconds and end where they began', (rarity, seconds) => {
+  ] as const)('%s: copies circle around the hero for %i seconds', (rarity, seconds) => {
     const w = held(rarity);
-    const p = w.player;
+    const { orbit } = w.player;
     press(w, { heavy: true });
-    let whirling = 0;
+    let circling = 0;
     for (let t = 0; t < 7; t += 1 / 60) {
       run(w, 1 / 60);
-      if (p.whirling) whirling += 1 / 60;
+      if (orbit.active) circling += 1 / 60;
     }
-    expect(whirling).toBeCloseTo(seconds, 1);
-    expect(p.turned % (Math.PI * 2)).toBeCloseTo(0, 5);
+    expect(circling).toBeCloseTo(seconds, 1);
   });
 
   it('touch everybody around again and again, and nobody more than twice in a turn', () => {
@@ -359,8 +358,10 @@ describe('twin hammers', () => {
     ];
     const far = target(w, 0, 4.5);
     press(w, { heavy: true });
-    const landed = hits(run(w, 3.7));
-    const turns = w.player.turned / (Math.PI * 2);
+    const first = hits(run(w, 0.6));
+    const from = w.player.facing;
+    const landed = [...first, ...hits(run(w, 3))];
+    const turns = 3 * (WEAPONS.twinhammers.heavy.orbit?.turns ?? 0);
     expect(turns).toBeGreaterThan(4);
     for (const e of all) {
       const count = landed.filter((h) => h.enemy === e.id).length;
@@ -368,26 +369,53 @@ describe('twin hammers', () => {
       expect(count).toBeLessThanOrEqual(turns * 2 + 1);
     }
     expect(landed.some((h) => h.enemy === far.id)).toBe(false);
+    // The hammers turn, not the hero.
+    expect(w.player.facing).toBe(from);
   });
 
-  it('cannot be stopped by a heavy blow, but the hero can walk and dash out of the whirl', () => {
-    const w = held('epic');
+  it('leave the hands free: the hero fights, drinks and dashes while the copies circle', () => {
+    const w = held('legendary');
     const p = w.player;
-    p.health = p.maxHealth;
     press(w, { heavy: true });
-    run(w, 0.8);
-    expect(p.whirling).toBe(true);
-    p.takeHit(w, 5, 0, true);
-    run(w, 0.3);
-    expect(p.whirling).toBe(true);
-    const z = p.z;
-    run(w, 0.6, { moveZ: 1 });
-    expect(p.z - z).toBeGreaterThan(1.5);
+    run(w, 0.6);
+    expect(p.orbit.active).toBe(true);
+    expect(p.state).toBe('free');
+    expect(run(w, 1, { holdAttack: true }).some((e) => e.type === 'swing' && e.weight === 'light')).toBe(
+      true,
+    );
     press(w, { dash: true });
-    run(w, 0.1);
-    expect(p.whirling).toBe(false);
-    // Now the pause begins.
-    expect(p.heavyCooldown).toBeGreaterThan(p.weapon.heavyCooldown - 0.3);
+    run(w, 0.3, { moveZ: 1 });
+    p.health = 40;
+    press(w, { potion: true });
+    run(w, 0.4);
+    expect(p.state).toBe('drink');
+    expect(p.orbit.active).toBe(true);
+    // Not even a heavy blow drives them away.
+    p.mercy = p.invulnerable = 0;
+    p.takeHit(w, 5, 0, true);
+    run(w, 0.2);
+    expect(p.orbit.active).toBe(true);
+    // They cannot be called twice, and the pause begins when they are gone.
+    expect(p.heavyCooldown).toBe(p.weapon.heavyCooldown);
+    run(w, 3.6);
+    expect(p.orbit.active).toBe(false);
+    expect(p.heavyCooldown).toBeGreaterThan(p.weapon.heavyCooldown - 1.5);
+  });
+
+  it('are gone with the hero, and with the weapon', () => {
+    const w = held('legendary');
+    const p = w.player;
+    press(w, { heavy: true });
+    run(w, 0.6);
+    p.gear.worn.weapon = null;
+    p.refresh();
+    expect(p.orbit.active).toBe(false);
+    const v = held('legendary');
+    press(v, { heavy: true });
+    run(v, 0.6);
+    v.player.takeHit(v, 9999, 0, true);
+    expect(v.player.state).toBe('dead');
+    expect(v.player.orbit.active).toBe(false);
   });
 
   it('do not cost the whole pause when a hard blow breaks them off before they land', () => {

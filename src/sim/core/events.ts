@@ -1,14 +1,16 @@
+import type { Stuff } from '../../content/breakables.ts';
 import type { ChampionId } from '../../content/champions.ts';
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
-import type { Item, Rarity, Slot } from '../../content/items/types.ts';
+import type { BaseId, Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
 import type { Shell } from '../../content/sleepers.ts';
 import type { EchoJob } from '../../content/unquietOne.ts';
 import type { Cue } from '../../content/village/finale.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
+import type { BlessingId, CritterKind, Voice, WishId } from '../../content/wonders.ts';
 import type { SpearShape } from '../combat/spears.ts';
 
 /** Who caused damage: the player's weapon, a trap or explosion, or a lasting effect. */
@@ -42,8 +44,10 @@ export type SimEvent =
   /** The ground shakes under a blow of the player. */
   /** `ice`: spikes of ice instead of dust. */
   | { type: 'quake'; x: number; z: number; radius: number; heavy: boolean; ice: boolean }
-  /** Another half turn of a whirl. */
+  /** Copies of the hammers leave the hands, make another half turn, and are gone. */
+  | { type: 'orbit'; x: number; z: number; duration: number }
   | { type: 'whirl'; x: number; z: number; half: number }
+  | { type: 'orbitEnds'; x: number; z: number; angle: number }
   | { type: 'throwBlade'; blade: number; x: number; z: number; angle: number }
   | { type: 'bladeGone'; blade: number; x: number; z: number }
   | { type: 'windBlade'; blade: number; x: number; z: number; angle: number }
@@ -70,6 +74,25 @@ export type SimEvent =
   | { type: 'equip'; slot: Slot; rarity: Rarity; off: boolean }
   | { type: 'broken'; count: number; gold: number }
   | { type: 'trader'; x: number; z: number; first: boolean }
+  | { type: 'forge'; x: number; z: number }
+  | { type: 'anvil'; x: number; z: number }
+  | { type: 'shrine'; x: number; z: number; gift: BlessingId }
+  | { type: 'blessing'; id: BlessingId; phase: 'begins' | 'ends'; x: number; z: number }
+  /** A blow that did nothing. `left`: how many more. */
+  | { type: 'warded'; x: number; z: number; angle: number; left: number }
+  | {
+      type: 'wish';
+      phase: 'poor' | 'coin' | 'answers';
+      x: number;
+      z: number;
+      wish: WishId | null;
+      /** Gold or gems. */
+      amount: number;
+    }
+  | { type: 'gong'; x: number; z: number; loud: boolean }
+  | { type: 'chime'; x: number; z: number; voice: Voice; note: number; prop: number; loud: number }
+  | { type: 'critter'; kind: CritterKind; x: number; z: number }
+  | { type: 'forged'; x: number; z: number; rarity: Rarity; base: BaseId }
   | { type: 'bought'; price: number; rarity: Rarity | null }
   | { type: 'sold'; price: number }
   // Enemies
@@ -554,6 +577,32 @@ export type SimEvent =
   | { type: 'ascend' }
   | { type: 'locked'; x: number; z: number }
   | { type: 'crack'; crack: string; x: number; z: number; angle: number; broken: boolean }
+  /** A crate, a barrel, a stone or a pillar is struck. `riders` stood on it. Both are numbers in the list of props. */
+  | {
+      type: 'smash';
+      prop: number;
+      riders: readonly number[];
+      stuff: Stuff;
+      x: number;
+      z: number;
+      angle: number;
+      size: number;
+      broken: boolean;
+      falls: boolean;
+    }
+  /** A pillar has reached the ground. */
+  /** A wall with a hidden room behind it. The angle leads from the wall into the cave. */
+  | {
+      type: 'hollow';
+      phase: 'trickles' | 'cracks' | 'falls' | 'opens';
+      hollow: string;
+      x: number;
+      z: number;
+      angle: number;
+    }
+  | { type: 'toppled'; x: number; z: number; angle: number }
+  /** Somebody had hidden a great weapon. */
+  | { type: 'treasure'; x: number; z: number }
   /** Somebody in a grave or a statue: a small sign, then it shakes, then it is open. */
   | {
       type: 'sleeper';
@@ -568,6 +617,48 @@ export type SimEvent =
   | { type: 'keepsake'; keepsake: string; x: number; z: number; found: number }
   | { type: 'ambush'; ambush: string; x: number; z: number; phase: 'start' | 'won' | 'reset' }
   | { type: 'upgrade'; upgrade: 'blade' | 'armour'; step: number }
+  // Errands
+  /** Somebody says one line of their tale. */
+  | {
+      type: 'tell';
+      tale: string;
+      part: number;
+      list: 'ask' | 'wait' | 'thanks' | 'after';
+      line: number;
+      more: boolean;
+      x: number;
+      z: number;
+    }
+  | { type: 'quest'; phase: 'begins' | 'hunted' | 'ready' | 'done'; tale: string; x: number; z: number }
+  | { type: 'soulFeels'; tale: string; x: number; z: number; afraid: boolean }
+  | { type: 'soulDigs'; x: number; z: number }
+  | { type: 'hold'; phase: 'starts' | 'wave' | 'won' | 'lost'; tale: string; x: number; z: number }
+  | { type: 'thing'; phase: 'hums' | 'taken' | 'falls'; tale: string; x: number; z: number }
+  /** `n` lamps burn now. */
+  | { type: 'soulLamp'; phase: 'lit' | 'out'; x: number; z: number; n: number }
+  | { type: 'note'; x: number; z: number; voice: number; thing: string; own: boolean }
+  | { type: 'melody'; right: boolean; x: number; z: number }
+  | { type: 'wager'; phase: 'starts' | 'won' | 'lost'; tale: string; x: number; z: number }
+  | {
+      type: 'thief';
+      phase: 'comes' | 'gives-up' | 'laughs' | 'bolts' | 'loses' | 'hit' | 'caught';
+      x: number;
+      z: number;
+      left: number;
+    }
+  | { type: 'stolen'; tale: string; x: number; z: number; gold: number; potions: number; item: Item | null }
+  /** An enemy that came because of an errand leaves with it. */
+  | { type: 'mobGone'; x: number; z: number; size: number }
+  // Gems
+  | {
+      type: 'ore';
+      phase: 'needs' | 'clinks' | 'hit' | 'breaks';
+      ore: string;
+      x: number;
+      z: number;
+      left: number;
+    }
+  | { type: 'shards'; amount: number; x: number; z: number }
   // The village
   | { type: 'talk'; who: VillagerId; line: number; x: number; z: number }
   | { type: 'talkEnd' }

@@ -685,6 +685,34 @@ export const LENE: HumanProportions = {
   foot: [0.08, 0.075, -0.012],
 };
 
+/** A woman who swings a pickaxe for a living. */
+export const RUNA: HumanProportions = {
+  hips: [0, 0.92, 0],
+  spine: [0, 1.04, 0],
+  chest: [0, 1.2, 0.005],
+  head: [0, 1.47, 0.03],
+  arm: [0.2, 1.36, 0],
+  elbow: [0.35, 1.12, -0.01],
+  hand: [0.46, 0.89, 0.055],
+  leg: [0.105, 0.89, 0],
+  knee: [0.12, 0.49, 0.02],
+  foot: [0.13, 0.09, -0.02],
+};
+
+/** A thin man who has never walked upright through a door. */
+export const MAGPIE: HumanProportions = {
+  hips: [0, 0.86, -0.02],
+  spine: [0, 0.98, 0],
+  chest: [0, 1.14, 0.06],
+  head: [0, 1.36, 0.17],
+  arm: [0.17, 1.29, 0.05],
+  elbow: [0.31, 1.04, 0.02],
+  hand: [0.42, 0.79, 0.1],
+  leg: [0.09, 0.84, -0.02],
+  knee: [0.12, 0.47, 0.04],
+  foot: [0.13, 0.09, -0.02],
+};
+
 /** The giant in the burning lake, in metres. Its feet are never seen. */
 export const COLOSSUS_BODY = {
   root: [0, 0, 0],
@@ -834,6 +862,8 @@ export const RIGS = {
   odo: humanRig('odo', ODO),
   karin: humanRig('karin', KARIN),
   lene: humanRig('lene', LENE),
+  runa: humanRig('runa', RUNA),
+  magpie: humanRig('magpie', MAGPIE),
   bat: {
     name: 'bat',
     bones: [

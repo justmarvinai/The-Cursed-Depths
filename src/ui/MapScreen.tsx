@@ -14,6 +14,7 @@ const LEGEND: readonly MapMark[] = [
   'camp',
   'coldCamp',
   'trader',
+  'forge',
   'chest',
   'keepsake',
   'gate',
@@ -25,6 +26,11 @@ const LEGEND: readonly MapMark[] = [
   'door',
   'back',
   'exit',
+  'soul',
+  'errand',
+  'ore',
+  'shrine',
+  'well',
 ];
 
 function Sign({ kind, painter }: { kind: MapMark; painter: MapPainter }) {
@@ -55,11 +61,21 @@ function isHere(kind: MapMark, { data }: Realm, dark: boolean): boolean {
       return data[kind] !== null;
     case 'trader':
       return data.traders.length > 0;
+    case 'forge':
+      return data.forges.length > 0;
     case 'strong':
     case 'keepsake':
       return data.door !== null;
     case 'crack':
       return data.cracks.length > 0;
+    case 'soul':
+    case 'errand':
+      return data.quests.length > 0;
+    case 'ore':
+      return data.ores.length > 0;
+    case 'shrine':
+    case 'well':
+      return data.wonders.some((w) => w.kind === kind);
     default:
       return true;
   }

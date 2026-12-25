@@ -3,8 +3,11 @@ import { PLAYER } from '../../src/content/balance.ts';
 import { CHAMPIONS } from '../../src/content/champions.ts';
 import { CORRUPTED, ENEMIES, type EnemyKind, kindsOf } from '../../src/content/enemies.ts';
 import { LAVA } from '../../src/content/fire.ts';
-import { LEVELS } from '../../src/content/levels/numbers.ts';
+import { LEVEL, LEVELS } from '../../src/content/levels/numbers.ts';
 import type { Spot } from '../../src/content/map.ts';
+import { ORE } from '../../src/content/ores.ts';
+import { errandsOf } from '../../src/content/quests/deal.ts';
+import { QUEST } from '../../src/content/quests/rules.ts';
 import { CAMP, DOOR, EXIT_REACH, KEEPSAKE, LEVER } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { barId } from '../../src/sim/realm/ambush.ts';
@@ -50,6 +53,7 @@ export function reach(
 export function doors({ field, realm }: Level, closed: boolean): void {
   for (const d of [...realm.gates, ...realm.cracks, ...(realm.door ? [realm.door] : [])])
     field.setClosed(d.id, closed);
+  for (const h of realm.hollows) field.setBuried(h.id, closed);
   for (const a of realm.ambushes) for (const i of a.bars.keys()) field.setClosed(barId(a.id, i), false);
   for (const b of realm.bosses) for (const i of b.bars.keys()) field.setClosed(bossBar(b.id, i), false);
 }
@@ -78,9 +82,12 @@ const everyId = ({ realm: r }: Level): string[] =>
     ...r.keepsakes,
     ...r.gates,
     ...r.cracks,
+    ...r.hollows,
     ...r.ambushes,
     ...r.bosses,
     ...r.traders,
+    ...r.quests,
+    ...r.ores,
     ...(r.door ? [r.door] : []),
     ...(r.back ? [r.back] : []),
   ].map((t) => t.id);
@@ -111,6 +118,13 @@ export function checkLevels(layer: number): void {
       expect(strong.length).toBeGreaterThan(0);
       expect(strong.length).toBeLessThan(6);
       expect(realm.chests.length).toBeGreaterThan(2);
+      // Every part of every tale has found its place, and some dead ends have gems.
+      expect(realm.quests.map((q) => `${q.tale}${q.part}`).sort()).toEqual(
+        errandsOf(1, layer, n)
+          .map((e) => `${e.tale.id}${e.part}`)
+          .sort(),
+      );
+      expect(realm.ores.length).toBeLessThan(8);
       expect(new Set(everyId(level(layer, n))).size).toBe(everyId(level(layer, n)).length);
     });
 
@@ -137,12 +151,37 @@ export function checkLevels(layer: number): void {
       },
     );
 
+    // Feedback after 0.10: "way too many empty rooms"
+    it.each(numbers.filter((n) => n < LEVELS))('level %i has no empty rooms', (n) => {
+      const to = level(layer, n);
+      const { realm, map, field } = to;
+      doors(to, true);
+      const calm = [{ x: map.start[0], z: map.start[1] }, ...realm.camps, ...realm.traders];
+      const busy = [...realm.packs, ...realm.ambushes];
+      const can = reach(to, map.start);
+      let [all, empty] = [0, 0];
+      for (let x = map.bounds[0]; x < map.bounds[2]; x += 3)
+        for (let z = map.bounds[1]; z < map.bounds[3]; z += 3) {
+          if (field.wallDistance(x, z) < 1.8 || !can({ x, z }, 0.6)) continue;
+          if (calm.some((c) => Math.hypot(c.x - x, c.z - z) < LEVEL.calm + 1)) continue;
+          all++;
+          if (!busy.some((p) => Math.hypot(p.x - x, p.z - z) < LEVEL.reach(n))) empty++;
+        }
+      expect(all).toBeGreaterThan(20);
+      expect(empty / all).toBeLessThan(0.04);
+    });
+
     it.each(numbers)('level %i keeps nothing out of reach for good', (n) => {
       const to = level(layer, n);
       doors(to, false);
       const all = reach(to, to.map.start, true);
       for (const c of to.realm.chests) expect(all(c, 1.5), c.id).toBe(true);
       for (const p of to.realm.packs) expect(all(p, 1.7), p.id).toBe(true);
+      for (const o of to.realm.ores) expect(all(o, ORE.reach - 0.3), o.id).toBe(true);
+      for (const q of to.realm.quests) {
+        expect(all(q, QUEST.talk - 0.6), q.id).toBe(true);
+        for (const [x, z] of q.points) expect(all({ x, z }, 1.7), q.id).toBe(true);
+      }
       const { exit, bosses } = to.realm;
       if (!exit) return;
       to.field.cooled = bosses[0].lake ?? null;

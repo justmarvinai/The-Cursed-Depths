@@ -183,3 +183,40 @@ Darkness everywhere that costs health would only make people hurry. So it happen
 
 _Accepted, 2026-12-24._
 Ten levels have twice as many enemies as one large world. Instead of fewer enemies there is less in each of them. Prices of the steps are one formula, `40 x step ^ 1.25`, and a hero ends the first layer with level 11, the fifth with 33 and the last with 50. Every new layer only needs its own factor.
+
+## D37. One more milestone before the sixth layer
+
+_Accepted, 2026-12-25. Feedback after 0.10._
+The wishes of this playtest change what every level is made of. Built first, the layers 6 to 9 get all of it for nothing: their people, their veins, their things that break. So "Living Depths" became 9.2, and the layers move by one. The release stays milestone 10.
+
+## D38. Sidequests are ways of playing, not lists
+
+_Accepted, 2026-12-25._
+"Interesting, non-repetitive" does not come from more text. So there are ten rules that feel different under the fingers (lead, defend, search, race, song, bet, letter, pieces, thief, and the mission), and 36 small stories told with them. Each layer uses its people only once per game, and the seed decides who lives in which level. None of them can be lost for good, and no door waits for them: help that is demanded is work.
+
+## D39. The forge belongs to every layer
+
+_Accepted, 2026-12-25. The friend asked for it behind the first boss._
+Gems lie in all layers, so they need a place in all layers where they are worth something. The weapon is made for the fourth level of the next layer: strong at its beginning, overtaken by good finds at its end. Otherwise nobody would look at weapons on the ground any more.
+
+## D40. Runa is alive, and the pickaxe is never lost
+
+_Accepted, 2026-12-25._
+Everybody else down there is dead. One living person makes the first level kinder and gives the smithy a face. Whoever walks past her can come back at any time, and the first strong miner of the mine waits with the pickaxe until then.
+
+## D41. Breaking things is a game of its own, not a duty
+
+_Accepted, 2026-12-25._
+If every crate paid well, everybody would have to break every crate. So most are empty, the average is small, and the great weapon is so rare that it becomes a story. What is broken stays broken, also after a rest, or somebody would break the same twenty crates forever.
+
+## D42. A ghost may take equipment, but never for good
+
+_Accepted, 2026-12-25._
+The friend's idea was that the thief steals "gold, equipment or something else". Being robbed of a favourite ring hurts, so it comes back unchanged: what he has taken is part of the saved game, he waits for the hero with it, and three hits are enough. He never touches the weapon in the hand, because that would leave the hero helpless.
+
+## D43. Corners stay clean
+
+_Accepted, 2026-12-25._
+With twice as many groups, an automatic player needed 17 minutes for a level that took 7 before, and most of that was fighting the same people again after every rest. "No empty rooms" was meant for somebody who sees a room for the first time. So the small groups of the corners stay beaten until the hero leaves the level. Now it is 9 minutes, and nothing is missing on the first visit.
+
+The same goes for the group that shares a cave with a strong enemy. Two groups of giants fought there as one, and an automatic player with daggers fell up to 27 times in one level because each fall brought all of them back. Nobody heavy stands beside a strong enemy any more, and every single one who is beaten there stays beaten.

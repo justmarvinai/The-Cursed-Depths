@@ -1,6 +1,7 @@
 import type { ChampionId } from '../../content/champions.ts';
 import type { Item } from '../../content/items/types.ts';
 import type { GameMap, Realm } from '../../content/map.ts';
+import type { QuestRecord } from '../../content/quests/types.ts';
 import type { Upgrade } from '../../content/realm.ts';
 import { type Attributes, noAttributes, type Worn } from '../items/stats.ts';
 import type { BossRecord } from './bossFight.ts';
@@ -37,6 +38,8 @@ export interface RunState {
   chests: string[];
   gates: string[];
   cracks: string[];
+  /** Hidden rooms that were found. */
+  hollows: string[];
   keepsakes: string[];
   ambushes: string[];
   /** Named enemies that were beaten. */
@@ -54,10 +57,12 @@ export interface RunState {
   entered: boolean;
   /** Has seen the end of what there is so far. */
   finished: boolean;
-  /** Enemies that are gone until the next rest: how many of each pack still live. */
+  /** Enemies that are gone until the next rest: who of each pack still lives. Small groups stay beaten. */
   packs: Record<string, number[]>;
   /** Explored squares of each level, packed. */
   fogs: Record<string, string>;
+  /** What is broken in each level, packed like the fog. */
+  smashed: Record<string, string>;
   charLevel: number;
   xp: number;
   points: number;
@@ -71,6 +76,14 @@ export interface RunState {
   dry: number;
   known: string[];
   trader: TraderState | null;
+  /** What happened in each errand, by the id of its tale. */
+  quests: Record<string, QuestRecord>;
+  /** Owns a pickaxe, gems in the pouch, and veins that are empty. */
+  pick: boolean;
+  shards: number;
+  ores: string[];
+  /** Shrines whose blessing was used, and other things that work only once. */
+  shrines: string[];
 }
 
 /** Where a new hero stands: the beginning of a level. */
@@ -107,6 +120,7 @@ export const newRun = (
   chests: [],
   gates: [],
   cracks: [],
+  hollows: [],
   keepsakes: [],
   ambushes: [],
   champions: [],
@@ -119,6 +133,7 @@ export const newRun = (
   finished: false,
   packs: {},
   fogs: {},
+  smashed: {},
   charLevel: 1,
   xp: 0,
   points: 0,
@@ -129,4 +144,9 @@ export const newRun = (
   dry: 0,
   known: [],
   trader: null,
+  quests: {},
+  pick: false,
+  shards: 0,
+  ores: [],
+  shrines: [],
 });

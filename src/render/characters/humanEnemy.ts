@@ -96,7 +96,7 @@ export class HumanEnemyActor implements EnemyActor {
   readonly trail?: WeaponSample;
   readonly look: EnemyLook;
   protected readonly weapon: THREE.Mesh;
-  protected readonly root = new THREE.Matrix4();
+  readonly root = new THREE.Matrix4();
   private readonly spec: HumanSpec;
   private readonly body: THREE.SkinnedMesh;
   private readonly input: HumanInput = {

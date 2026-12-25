@@ -2,6 +2,7 @@ import { ANCIENT_SOUNDS } from './ancientSounds.ts';
 import { BOSS_SOUNDS } from './bossSounds.ts';
 import { COLOSSUS_SOUNDS } from './colossusSounds.ts';
 import { DANGER_SOUNDS } from './dangerSounds.ts';
+import { DEPTH_SOUNDS } from './depthSounds.ts';
 import {
   drive,
   filter,
@@ -27,10 +28,12 @@ import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
 import { MINE_SOUNDS } from './mineSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
+import { TALE_SOUNDS } from './taleSounds.ts';
 import { TOMB_SOUNDS } from './tombSounds.ts';
 import { UNQUIET_SOUNDS } from './unquietSounds.ts';
 import { VILLAGE_SOUNDS } from './villageSounds.ts';
 import { WARDEN_SOUNDS } from './wardenSounds.ts';
+import { WONDER_SOUNDS } from './wonderSounds.ts';
 import { WORLD_SOUNDS } from './worldSounds.ts';
 
 export type { SoundDef };
@@ -52,6 +55,9 @@ export const SOUNDS = {
   ...LOOT_SOUNDS,
   ...VILLAGE_SOUNDS,
   ...HOME_SOUNDS,
+  ...DEPTH_SOUNDS,
+  ...TALE_SOUNDS,
+  ...WONDER_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

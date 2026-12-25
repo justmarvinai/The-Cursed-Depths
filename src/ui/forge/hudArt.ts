@@ -1,4 +1,4 @@
-import { AMBER, BONE, COAL, DARK_IRON, GOLD, IRON, Piece, type V2 } from './metal.ts';
+import { AMBER, BONE, COAL, DARK_IRON, GOLD, IRON, Piece, type Stuff, type V2 } from './metal.ts';
 import { skull } from './skull.ts';
 import { diamond, gem, inset, ngon, plate, rim, rod, thorn } from './solids.ts';
 
@@ -34,6 +34,102 @@ export function coin(): string {
   plate(p, ngon(0, 0, 17, 14), 3, GOLD);
   p.path('M-9-4C-5-9 5-9 9-4 4-6 2-6 1-5.6V10H-1V-5.6C-2-6-4-6-9-4Z', '#6e4412');
   return p.svg(1.2);
+}
+
+const ROSE: Stuff = { color: [232, 96, 168], dark: 0.4, under: 0.5, gloss: 0.6 };
+const TEAL: Stuff = { color: [70, 196, 178], dark: 0.4, under: 0.4, gloss: 0.6 };
+const VIOLET: Stuff = { color: [140, 110, 236], dark: 0.4, under: 0.4, gloss: 0.6 };
+
+/** Three splinters of different gems: what the pouch is filled with. */
+export function shards(): string {
+  const p = new Piece(-20, -20, 40, 40);
+  gem(p, -8, 4, 8.5, TEAL, 13);
+  gem(p, 9, 5, 8, VIOLET, 12);
+  gem(p, 0, -3, 10, ROSE, 19);
+  return p.svg(1.2);
+}
+
+const LEATHER: Stuff = { color: [134, 88, 54], dark: 0.3, under: 0.45, gloss: 0.12 };
+
+/** The leather pouch at the belt. When there is something in it, the gems look out at the top. */
+export function pouch(full: boolean): string {
+  const p = new Piece(-50, -50, 100, 100);
+  p.path('M-15-19C-20-27-21-31-17-35-6-29 6-29 17-35 21-31 20-27 15-19Z', '#2a1810');
+  if (full) {
+    gem(p, -9, -26, 8, TEAL, 13);
+    gem(p, 10, -25, 8, VIOLET, 12);
+    gem(p, 1, -30, 9, ROSE, 15);
+  }
+  // Round and heavy below, tight where the cord goes around
+  const body: V2[] = [
+    ...([
+      [-13, -17],
+      [13, -17],
+      [20, -8],
+      [30, 8],
+      [33, 24],
+      [25, 37],
+      [10, 42],
+    ] as V2[]),
+    ...([
+      [-10, 42],
+      [-25, 37],
+      [-33, 24],
+      [-30, 8],
+      [-20, -8],
+    ] as V2[]),
+  ];
+  plate(p, body, 15, LEATHER);
+  for (const [x, bend] of [
+    [-13, -7],
+    [-3, -2],
+    [9, 5],
+  ])
+    p.stroke(
+      [
+        [x * 0.7, -13],
+        [x + bend * 0.5, 0],
+        [x + bend * 1.2, 16],
+      ],
+      '#3a2214',
+      1.8,
+      0.6,
+    );
+  // The collar opens like a flower above the cord
+  plate(
+    p,
+    [
+      [-14, -14],
+      [-22, -26],
+      [-9, -22],
+      [0, -25],
+      [9, -22],
+      [22, -26],
+      [14, -14],
+    ],
+    4,
+    LEATHER,
+  );
+  rod(
+    p,
+    [
+      [-16, -15, 6],
+      [16, -15, 6],
+    ],
+    [2.6, 2.6],
+    GOLD,
+  );
+  rod(
+    p,
+    [
+      [9, -14, 8],
+      [18, 4, 16],
+    ],
+    [1.5, 1.2],
+    GOLD,
+  );
+  gem(p, 19, 8, 4.4, AMBER);
+  return p.svg(1.8);
 }
 
 /** Long iron frame of the health bar. Three parts: 30 units left, 44 units right. */

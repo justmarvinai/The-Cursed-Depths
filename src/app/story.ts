@@ -1,10 +1,12 @@
 import type { VillagerId } from '../content/map.ts';
+import { taleOf } from '../content/quests/tales.ts';
 import { SEAL_COUNT } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { depthOfCamp, homeOf, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
+import { nameOf } from '../ui/itemText.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 
 /** What the village knows about those who came before this hero. */
@@ -36,9 +38,30 @@ export const fireName = (camp: string): string =>
 export const levelName = (layer: number, level: number): string =>
   levelsOf(layer) > 1 ? TEXT.level(level) : '';
 
+function errand(e: Extract<SimEvent, { type: 'quest' }>): Consequence {
+  if (e.phase === 'begins') hint(TEXT.errand.begins);
+  if (e.phase === 'hunted') hint(TEXT.errand.hunted);
+  if (e.phase === 'done') {
+    // The first tool of the game is worth more than a line.
+    if (taleOf(e.tale).kind === 'pickaxe') announce(TEXT.pick.title, 'cleared', TEXT.pick.sub);
+    else hint(TEXT.errand.done);
+  }
+  return e.phase === 'hunted' ? null : 'save';
+}
+
 /** What the game has to do after an event, beyond showing a message. */
 export type Consequence =
-  'camp' | 'trader' | 'found' | 'descend' | 'ascend' | 'save' | 'victory' | 'triumph' | 'peace' | null;
+  | 'camp'
+  | 'trader'
+  | 'forge'
+  | 'found'
+  | 'descend'
+  | 'ascend'
+  | 'save'
+  | 'victory'
+  | 'triumph'
+  | 'peace'
+  | null;
 
 /** Turns what happens in the open world into words for the player. */
 export function tell(e: SimEvent, world: World): Consequence {
@@ -55,6 +78,15 @@ export function tell(e: SimEvent, world: World): Consequence {
       return 'camp';
     case 'trader':
       return 'trader';
+    case 'forge':
+      return 'forge';
+    case 'forged':
+      return 'save';
+    case 'hollow':
+      // Nobody has found this room. It has been opened for them.
+      if (e.phase !== 'opens' || !realm.forge) return null;
+      announce(TEXT.forge.title, 'cleared', TEXT.forge.revealed);
+      return 'save';
     case 'lootTaken':
     case 'levelUp':
     case 'bought':
@@ -145,6 +177,51 @@ export function tell(e: SimEvent, world: World): Consequence {
       return e.type;
     case 'peace':
       return 'peace';
+    case 'quest':
+      return errand(e);
+    case 'hold':
+      if (e.phase === 'lost') hint(TEXT.errand.holdLost);
+      return null;
+    case 'soulFeels':
+      if (e.afraid) hint(TEXT.errand.afraid);
+      return null;
+    case 'melody':
+      hint(e.right ? TEXT.errand.right : TEXT.errand.wrong);
+      return null;
+    case 'wager':
+      if (e.phase === 'lost') hint(TEXT.errand.betLost);
+      return null;
+    case 'thing':
+      return e.phase === 'taken' ? 'save' : null;
+    case 'stolen':
+      announce(
+        TEXT.errand.thief,
+        'danger',
+        e.item
+          ? TEXT.errand.stolenItem(nameOf(e.item))
+          : e.gold > 0
+            ? TEXT.errand.stolenGold(e.gold)
+            : TEXT.errand.stolenPotions,
+      );
+      return 'save';
+    case 'thief':
+      if (e.phase === 'hit') hint(TEXT.errand.thiefLeft(e.left));
+      if (e.phase === 'caught') hint(TEXT.errand.thiefCaught);
+      return e.phase === 'caught' ? 'save' : null;
+    case 'ore':
+      if (e.phase === 'needs') hint(TEXT.noPick);
+      if (e.phase === 'clinks') hint(TEXT.clinks);
+      return e.phase === 'breaks' ? 'save' : null;
+    case 'shrine':
+      return 'save';
+    case 'blessing':
+      if (e.phase === 'begins') hint(`${TEXT.gifts[e.id].name}. ${TEXT.gifts[e.id].what}.`);
+      return null;
+    case 'wish':
+      if (e.phase === 'poor') hint(TEXT.tooPoor(e.amount));
+      // What an altar gives speaks for itself.
+      if (e.phase === 'answers' && e.wish && e.wish !== 'blesses') hint(TEXT.wishes[e.wish]);
+      return e.phase === 'answers' ? 'save' : null;
     case 'upgrade': {
       const { set, changes } = useUi.getState();
       set({ changes: changes + 1 });

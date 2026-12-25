@@ -5,17 +5,25 @@ import type { PropPlacement, RoomLight } from '../rooms/types.ts';
 import type { Extras, LayerPlan } from '../world/compose.ts';
 import { clearings, DEG } from '../world/furnish.ts';
 import type { Room } from './caves.ts';
+import { crowd } from './crowd.ts';
+import { settleErrands } from './errands.ts';
+import { hide } from './hollows.ts';
 import { noTraps, type Scene } from './kits.ts';
 import type { Cell } from './layout.ts';
 import { LEVEL } from './numbers.ts';
+import { veins } from './ores.ts';
+import { raise } from './pillars.ts';
 import { darken } from './shadows.ts';
 import { reachable, Site } from './site.ts';
 import { lull } from './sleepers.ts';
+import { SHRINE_LIGHTS, WONDER_PROPS, wonders } from './wonders.ts';
 
 export interface Task {
   plan: LayerPlan;
   level: number;
   prefix: string;
+  /** Of the whole game. It decides which tales happen in which level. */
+  seed: number;
   cells: readonly Cell[];
   /** Wide places of the caves that were dug for this game. */
   rooms: ReadonlyMap<Cell, readonly Room[]>;
@@ -77,7 +85,20 @@ export function settle(task: Task): Extras | null {
   const traps = noTraps();
   const levers = new Map<string, readonly [number, number, number]>();
   const out: Extras = {
-    ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], levers },
+    ...{
+      packs: [],
+      chests: [],
+      camps: [],
+      traders: [],
+      sleepers: [],
+      hollows: [],
+      quests: [],
+      ores: [],
+      forges: [],
+      wonders: [],
+      critters: [],
+      levers,
+    },
     ...{ traps, props: [], lights: [] },
   };
   const groups = crowds(plan, level);
@@ -124,14 +145,19 @@ export function settle(task: Task): Extras | null {
       }
     } else if (cell.role === 'end') {
       if (pack(site, wide[0], `${id}a`, { guard: true })) guards--;
-      pack(site, wide[rng.int(1, 2)], `${id}b`, {});
+      pack(site, wide[rng.int(1, 2)], `${id}b`, { beside: true });
     } else {
       const free = [...wide];
       rng.shuffle(free);
+      let beside = false;
       for (let n = 0; n < Math.min(LEVEL.packs, free.length); n++) {
         // The last one is left for the door.
         const guard = guards > 1 && n === 0;
-        if (pack(site, free[n], `${id}${'ab'[n]}`, guard ? { guard } : {}) && guard) guards--;
+        const more: Partial<PackSpot> = guard ? { guard } : beside ? { beside: true } : {};
+        if (pack(site, free[n], `${id}${'ab'[n]}`, more) && guard) {
+          guards--;
+          beside = true;
+        }
       }
     }
     // As far from the way through as possible
@@ -155,6 +181,11 @@ export function settle(task: Task): Extras | null {
     }
     if (cell.role === 'cave') kit.traps(site, level, traps);
   });
+  if (!settleErrands(task, can, taken, out)) return null;
+  veins(task, can, taken, out);
+  if (!bosses.length)
+    for (const cell of cells)
+      if (cell.role !== 'start') raise(new Site(rng, field, cell, can, taken), kit, out.props);
   if (kit.shadow && !bosses.length) darken(task, can, taken, out, traps);
   // A locked chamber is only fun if its lever is somewhere else.
   for (const { id, x, z, boss } of realm.gates) {
@@ -172,6 +203,22 @@ export function settle(task: Task): Extras | null {
     if (!levers.has(id)) return null;
   }
   if (guards > 0) return null;
+  crowd(task, groups, taken, out);
   lull(task, can, taken, out);
+  hide(task, can, taken, out);
+  wonders(task, can, taken, out);
+  for (const { id, kind, gift, x, z, turn } of out.wonders) {
+    out.props.push({ kind: WONDER_PROPS[kind], x, z, turn });
+    const [nx, nz] = [Math.sin(turn / DEG), Math.cos(turn / DEG)];
+    // The lamp of an altar goes out when somebody has taken its gift.
+    if (gift)
+      out.lights.push({
+        ...{ kind: SHRINE_LIGHTS[gift], x: x + nx * 0.9, y: 2.7, z: z + nz * 0.9 },
+        ...{ strength: 0.5, hollow: id },
+      });
+    else if (kind === 'well') out.lights.push({ kind: 'ice', x, y: 1.1, z, strength: 0.5 });
+    // Somebody has to see the brass shine.
+    else out.lights.push({ kind: 'lantern', x: x + nx * 1.1, y: 2.5, z: z + nz * 1.1, strength: 0.55 });
+  }
   return out;
 }

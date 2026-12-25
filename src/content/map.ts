@@ -1,7 +1,9 @@
 import type { ChampionId } from './champions.ts';
 import type { BossKind, EnemyKind } from './enemies.ts';
 import type { Rarity, Slot } from './items/types.ts';
+import type { QuestSpot } from './quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
+import type { BlessingId } from './wonders.ts';
 
 export type Spot = readonly [number, number];
 
@@ -50,7 +52,7 @@ export interface Place {
 }
 
 /** What several kinds of marked spots have in common. The id is written into saved games: never change it. */
-interface Marked {
+export interface Marked {
   id: string;
   x: number;
   z: number;
@@ -68,6 +70,19 @@ export interface PackSpot extends Marked {
   champion?: ChampionId;
   /** A strong one leads them. The door stays shut until it is beaten, and it never comes back. */
   guard?: boolean;
+  /** That one has to be one of these, because of what it carries. */
+  bearer?: EnemyKind;
+  /** A handful that only fills a corner. Beaten once, it stays beaten until the hero leaves the level. */
+  small?: true;
+  /** A strong one stands in the same cave with a group of its own. Nobody heavy lives here, and nobody comes back. */
+  beside?: true;
+}
+
+/** A vein of gems. It needs a pickaxe. */
+export interface OreSpot extends Marked {
+  turn: number;
+  /** The first one of a game, beside the one who shows how it is done. */
+  first?: true;
 }
 
 export interface ChestSpot extends Marked {
@@ -77,6 +92,8 @@ export interface ChestSpot extends Marked {
   ambush?: string;
   /** Always holds this, so everybody understands early what chests are for. */
   gift?: { slot: Slot; rarity: Rarity };
+  /** Stands in this hidden room. */
+  hollow?: string;
 }
 
 /** Where the trader may stand with his cart. */
@@ -98,6 +115,32 @@ export interface GateSpot extends Marked {
 /** Loose stones in front of a secret. A heavy attack or an explosion breaks them. */
 export interface CrackSpot extends Marked {
   turn: number;
+}
+
+export type HollowKind = 'hoard' | 'lair' | 'forge';
+
+/** A room behind whole rock. The point is the middle of its false wall. */
+export interface HollowSpot extends Marked {
+  kind: HollowKind;
+  /** From the wall out into the cave, in degrees. */
+  turn: number;
+  room: { x: number; z: number; r: number };
+}
+
+/** Something that answers when somebody touches it. */
+export interface WonderSpot extends Marked {
+  kind: 'shrine' | 'well' | 'gong';
+  turn: number;
+  /** What the altar gives. */
+  gift?: BlessingId;
+}
+
+/** An anvil behind the hall of a boss. */
+export interface ForgeSpot extends Marked {
+  /** The hidden room in which it stands. */
+  hollow: string;
+  /** Where somebody works, if somebody has come. */
+  smith: Spot;
 }
 
 /** A grave, a statue or a block of ice with somebody in it. */
@@ -153,6 +196,14 @@ export interface Realm {
   traders: readonly TraderSpot[];
   gates: readonly GateSpot[];
   cracks: readonly CrackSpot[];
+  hollows: readonly HollowSpot[];
+  /** Sidequests, and gems in the rock. */
+  quests: readonly QuestSpot[];
+  ores: readonly OreSpot[];
+  forges: readonly ForgeSpot[];
+  wonders: readonly WonderSpot[];
+  /** Holes in the rock in which small animals live. */
+  critters: readonly Spot[];
   sleepers: readonly SleeperSpot[];
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];

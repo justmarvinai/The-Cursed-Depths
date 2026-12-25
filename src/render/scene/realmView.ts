@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hollowAt } from '../../content/hollows.ts';
 import { CHEST, DOOR, LEVER } from '../../content/realm.ts';
 import { HIDINGS, SLEEPER } from '../../content/sleepers.ts';
 import { clamp, smoothstep } from '../../shared/math.ts';
@@ -51,6 +52,8 @@ export class RealmView {
   private sun: THREE.Mesh | null = null;
   private stones: THREE.Mesh[] = [];
   /** Graves and statues with somebody in them, and what is left of them. */
+  /** Those who sleep in a hidden room, and in which one. */
+  private guarded: (string | null)[] = [];
   private shells: { whole: THREE.Mesh; broken: THREE.Mesh | null }[] = [];
   private memories: THREE.Mesh[] = [];
   private hearts: (THREE.Mesh | null)[] = [];
@@ -127,6 +130,8 @@ export class RealmView {
           : null,
       };
     });
+    const rooms = realm.hollows.map((h) => h.spot);
+    this.guarded = realm.sleepers.map(({ spot: s }) => hollowAt(rooms, s.x, s.z)?.id ?? null);
     this.memories = realm.keepsakes.map(({ spot }) =>
       this.add(KEEPSAKE_MODEL[spot.id], spot.x, 0.34, spot.z, 12),
     );
@@ -185,6 +190,8 @@ export class RealmView {
       this.lights.setFire(i, realm.camps.length, c.done);
     });
     realm.chests.forEach((c, i) => {
+      const room = c.spot.hollow;
+      this.lids[i].visible = !room || this.known(realm, room);
       const t = c.done ? clamp(c.since / CHEST.open, 0, 1) : 0;
       // Swings a little too far and settles.
       const swing =
@@ -205,8 +212,15 @@ export class RealmView {
     realm.cracks.forEach((c, i) => {
       this.stones[i].visible = !c.done;
     });
+    for (const h of realm.hollows) this.lights.setHollow(h.spot.id, h.phase === 'open');
     realm.sleepers.forEach((s, i) => {
-      this.shake(s, this.shells[i]);
+      const room = this.guarded[i];
+      const { whole, broken } = this.shells[i];
+      if (!room || this.known(realm, room)) this.shake(s, this.shells[i]);
+      else {
+        whole.visible = false;
+        if (broken) broken.visible = false;
+      }
     });
     realm.keepsakes.forEach((k, i) => {
       // Still there while the player reads about it.
@@ -223,6 +237,11 @@ export class RealmView {
         groundHeight(a.spot.x, a.spot.z) + HEART_HEIGHT + Math.sin(this.time * 1.4 * Math.sqrt(wild)) * 0.07;
     });
     this.showCoins(realm);
+  }
+
+  /** Has somebody found this hidden room? */
+  private known(realm: Realm, id: string): boolean {
+    return realm.hollows.some((h) => h.spot.id === id && h.phase === 'open');
   }
 
   /** Trembles more and more, until there is nothing left to tremble. */

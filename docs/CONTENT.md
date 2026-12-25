@@ -27,7 +27,7 @@ Every layer also gets nine keepsakes, about 45 chests, a fire in every level and
 1. A grid of cells of 60 x 44 metres. One cell is the beginning (the door that has fallen shut, a fire, no enemies), one the end (the door to the next level and those who guard it).
 2. In between lies the handmade place that gives the level its name, sometimes mirrored, and one place that visits from a neighbouring level.
 3. The other cells are caves of six kinds, dug from the seed. Tunnels connect all of them, usually in a circle, so there are two ways.
-4. Lamps, crystals, debris, traps, packs, chests and sleepers follow, with the pieces of the layer. No gap of lava, water or void on the way is wider than a dash.
+4. Lamps, crystals, debris, traps, packs, chests and sleepers follow, with the pieces of the layer. At the end `crowd.ts` measures the way from every corner to the next group, and small groups move into whatever is still too empty. No gap of lava, water or void on the way is wider than a dash.
 5. The keepsake lies at the far end of the place that gives the level its name or of the caves behind it. The leaders of the guard stand in front of the door and at the great places.
 
 The tables "The ten places" below tell what the heart of each level looks like. What they call "seal" is a special fight for a strongbox. The levers and gates in them still open short ways.
@@ -41,6 +41,58 @@ The tables "The ten places" below tell what the heart of each level looks like. 
 |     3 | Kneeling figures of ash and statues with horns                           |
 |     4 | Somebody who sat down and was held by roots, and faces of stone          |
 |     5 | Open and closed graves, guards and mourners of stone                     |
+
+6. Hidden rooms, veins, sidequests, altars, wells, gongs and small animals come last. They have their own random streams, so none of them changes the level itself. The names inside a level (`fire-2.4`) stay as they were.
+
+| In one level, on average | Old Mine to Forgotten Tombs                                       |
+| ------------------------ | ----------------------------------------------------------------- |
+| Hidden room              | in 45 % of the levels                                             |
+| Veins of gems            | 3 to 4                                                            |
+| Sidequests               | 1 to 2                                                            |
+| Cracked pillars          | 1 to 3 in each cell                                               |
+| Small altar              | in 55 %, one of five blessings                                    |
+| Wishing well, gong       | in 34 %, in 42 %                                                  |
+| Animals                  | 8 to 11 holes: mice, snow hares, fire newts, frogs, grave beetles |
+
+## Sidequests
+
+`src/content/quests` has the rules, `src/content/text/tales.ts` the words, `src/sim/quests` what happens. `deal.ts` gives every tale of a layer a level. Most of the people are souls: pale blue, a little transparent, without a shadow. Runa and the mole are alive.
+
+| Layer | Who                      | Kind    | What they ask for                                                                       |
+| ----: | ------------------------ | ------- | --------------------------------------------------------------------------------------- |
+|     1 | **Runa**, prospector     | mission | Her pickaxe. A strong miner carries it                                                  |
+|     1 | Button, a mole           | rescue  | Wants to sit beside a fire. Finds a few things on the way                               |
+|     1 | Oren, lamp boy           | race    | Somebody who is faster than the dark                                                    |
+|     1 | Grete, winder            | defend  | Somebody beside the wheel while she winds up the pay of forty men                       |
+|     1 | Tobias, carpenter        | search  | Three tin soldiers for his boy                                                          |
+|     1 | Anselm, clerk            | letter  | His first letter, for Tilda at the pumps                                                |
+|     1 | Hannes, gambler          | bet     | Somebody who still bets                                                                 |
+|     2 | Mila, the best at hiding | rescue  | Nobody has found her, not even the spring                                               |
+|     2 | Jorunn, cook             | defend  | Eleven men may still see her fire                                                       |
+|     2 | Rasmus, sled driver      | search  | Three bells, so his dogs find him                                                       |
+|     2 | Sister Alma, organist    | song    | Somebody who plays the second part on her organ of ice                                  |
+|     2 | Ansgar, bell ringer      | pieces  | The bell of the chapel                                                                  |
+|     2 | Ingrid, skater           | bet     | A dance against the clock                                                               |
+|     3 | Old Veit, blind stoker   | rescue  | Somebody has moved the stones                                                           |
+|     3 | Ada, furnace girl        | defend  | One casting is still in the mould                                                       |
+|     3 | Kilian, glass blower     | search  | Three birds that he has hidden too well                                                 |
+|     3 | Master Brand, smith      | song    | An apprentice who can hold the beat, on four anvils                                     |
+|     3 | Deacon Pell              | race    | Five fires for those who died                                                           |
+|     3 | Captain Rook             | bet     | A decent fight to look at                                                               |
+|     3 | Livia                    | letter  | Her brother Marek. It was about a clock                                                 |
+|     4 | Fritz, a patient         | rescue  | He was told not to lie down. That was a long time ago                                   |
+|     4 | Marthe, midwife          | defend  | A flower that opens once in a hundred years                                             |
+|     4 | Ilse, gardener, nine     | search  | Three moon seeds                                                                        |
+|     4 | Jonas, beekeeper         | song    | Somebody who answers the flowers                                                        |
+|     4 | Klara, an apprentice     | pieces  | Three pages out of the herbal of Hanna Voss                                             |
+|     4 | Vera, a mother           | letter  | Lorenz. He has her eyes                                                                 |
+|     5 | Ysolde, handmaid         | rescue  | She has seen nothing but stone for a thousand years                                     |
+|     5 | Brother Malachai         | defend  | Time to finish one prayer                                                               |
+|     5 | Nobody                   | search  | Three pieces of a name                                                                  |
+|     5 | Albrecht, sexton         | race    | Five graves without a light, on his watch                                               |
+|     5 | Sir Odrik, undefeated    | bet     | Somebody who may have his title                                                         |
+|     5 | Minna the First, eight   | pieces  | Her crown. She was queen for four days                                                  |
+|   all | The Magpie               | thief   | Nothing. He takes it. In the fifth layer he gives something away: a legendary accessory |
 
 ## The nine miners
 
@@ -122,7 +174,7 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 
 **Before the mine: Ashfold** (`src/content/village`). A small village at night with three people: Odo, the tenth miner, who turned back; Karin, mother of Mats; and Lene, whose father promised to come up on Sunday. The boards in front of the mine take three blows or one heavy and one light blow. They say something else to a player who has been here before, and again after a victory.
 
-**Boss: The Cursed Foreman.** 3800 health, which level 10 turns into about 14,250. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
+**Boss: The Cursed Foreman.** 4700 health, which level 10 turns into about 17,600. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
 
 He never stands still for long. He runs after the hero, leaps at whoever keeps away or drinks, pushes away whoever stands too close, jumps back when he has lost much health, and joins blows to strings that differ from fight to fight. The openings are at the end of a string, after a leap, after a whirl and whenever he is dazed.
 
@@ -380,7 +432,7 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Sickle          | Blade Mantis   | Enraged, Splitting   | The Green Mire      |
 | The Hollow King | Rootwalker     | Vampiric, Commanding | The Court of Thorns |
 
-**Boss: The Ancient Root.** 2900 health, which level 10 turns into about 65,500. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
+**Boss: The Ancient Root.** 3500 health, which level 10 turns into about 79,000. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
 
 1. _Awakening (100 to 68 %)._ Roots as thick as barrels fall on the hero, alone or two in a row. The last one of a string stays on the ground for 2.7 seconds, and that is the moment to hit: its bark takes 62 % of the damage, the end of a fallen root 150 %. Spears run away from the trunk, three rings strike one after the other, one arm wipes around the whole clearing.
 2. _Growth (68 to 34 %)._ The heart closes. Walls of roots cut the clearing into three parts, and in each of them a node feeds the heart. Walls can be cut down. When all three nodes are gone, the heart lies open for 5.4 seconds.
@@ -494,7 +546,7 @@ Teaches: watching the ground, and using the enemy's own work against him.
 
 ## The last layer: Origin of the Curse
 
-One level so far: the burial chamber below the graves. Trader and fire at the beginning, one keepsake, the straw doll. Milestone 9.6 builds the way there.
+One level so far: the burial chamber below the graves. Trader and fire at the beginning, one keepsake, the straw doll. Milestone 9.7 builds the way there.
 
 **Boss: The Unquiet One.** Arena: the burial chamber, with an open tomb in the middle, eight candles around it and empty places for the seals.
 
@@ -546,15 +598,15 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 
 ## Weapon classes
 
-| Class        | Speed     | Reach      | Damage per hit | Signature                                                                                                               |
-| ------------ | --------- | ---------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.                                                               |
-| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                                                                                  |
-| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.                                                                    |
-| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return.                                                         |
-| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle.                                                         |
-| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.                                                                    |
-| Twin Hammers | medium    | short      | 14             | Four blows, the last one with both. Heavy: they spin around the hero for 1 to 5 seconds, a second more for each rarity. |
+| Class        | Speed     | Reach      | Damage per hit | Signature                                                                                                                                                                                                  |
+| ------------ | --------- | ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.                                                                                                                                                  |
+| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                                                                                                                                                                     |
+| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.                                                                                                                                                       |
+| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return.                                                                                                                                            |
+| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle.                                                                                                                                            |
+| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.                                                                                                                                                       |
+| Twin Hammers | medium    | short      | 14             | Four blows, the last one with both. Heavy: two copies made of pale light circle around the hero for 1 to 5 seconds, a second more for each rarity. Both hammers stay in the hands, and the hero fights on. |
 
 ## Armour and accessories
 
@@ -631,7 +683,7 @@ Uniques are Legendary, with one fixed effect plus three random affixes. The eigh
 |     4 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                                                   |
 |     4 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.                                   |
 |     4 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                                           |
-|     4 | Thunderhorn                | twin hammers | The whirl ends in thunder that throws everybody off balance.                                                  |
+|     4 | Thunderhorn                | twin hammers | When the copies fade, thunder throws everybody off balance.                                                   |
 |     5 | Shadow Blade **G**         | shortsword   | One blow in five is struck a second time by a blade of shadow, for 80 % of your normal hit.                   |
 |     5 | Hollow Mantle              | chest        | The dash becomes a teleport, through enemies and over the void. Whoever stands in its way is hurt and marked. |
 |     5 | Echo Ring                  | accessory    | Every fifth blow is repeated by your shadow, for 80 % of its damage.                                          |

@@ -9,6 +9,7 @@ import { Gravedigger } from '../sim/entities/gravedigger.ts';
 import { UnquietOne } from '../sim/entities/unquietOne.ts';
 import { FrostWarden } from '../sim/entities/warden.ts';
 import type { BossFight } from '../sim/realm/bossFight.ts';
+import type { Breakables } from '../sim/realm/breakables.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
 import { CameraRig, WIDE } from './cameraRig.ts';
@@ -28,7 +29,7 @@ import { WardenActor } from './characters/wardenActor.ts';
 import { DebugShapes } from './debugShapes.ts';
 import { Effects } from './fx/effects.ts';
 import { type FinalScene, HomeEffects } from './fx/homeEffects.ts';
-import { createSculptMaterial, SPYHOLE } from './materials/sculptMaterial.ts';
+import { createSculptMaterial, SPYHOLE, TREADS } from './materials/sculptMaterial.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { Portraits } from './portraits.ts';
 import type { Quality } from './quality.ts';
@@ -37,12 +38,16 @@ import { groundHeight } from './scene/ground.ts';
 import { HeatView } from './scene/heatView.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
 import { LootView } from './scene/lootView.ts';
+import { QuestView } from './scene/questView.ts';
 import { RealmView } from './scene/realmView.ts';
+import { SmithView } from './scene/smithView.ts';
 import { TombView } from './scene/tombView.ts';
+import { Toppling } from './scene/toppling.ts';
 import { TraderView } from './scene/traderView.ts';
 import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
 import { behind, WITHERS, WildView } from './scene/wildView.ts';
+import { WonderView } from './scene/wonderView.ts';
 import { isFrozen, type WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
@@ -55,6 +60,17 @@ const RAGE: readonly Partial<Mood>[] = [
   { sky: 0x6b4a8c, ground: 0x5a2420, mist: 1.3 },
   { sky: 0x7c3a6a, ground: 0x7a2016, light: 0.95, mist: 1.6 },
 ];
+
+/** Everybody who stands in the plants bends them. */
+function tread(world: World, x: number, z: number): void {
+  const { value: feet } = TREADS;
+  feet[0].set(x, z, 1);
+  let n = 1;
+  for (const e of world.enemies)
+    if (n < feet.length && e.state !== 'dead' && Math.abs(e.x - x) < 12 && Math.abs(e.z - z) < 9)
+      feet[n++].set(e.x, e.z, Math.min(1, e.def.radius * 2));
+  for (; n < feet.length; n++) feet[n].z = 0;
+}
 
 /** The camera follows everywhere except in the small practice rooms. */
 const roomy = (map: GameMap): boolean => map.realm !== undefined || map.village !== undefined;
@@ -82,8 +98,12 @@ export class GameView {
   realm!: RealmView;
   loot!: LootView;
   trader!: TraderView;
+  quests!: QuestView;
+  smith!: SmithView;
+  wonders!: WonderView;
   boss!: BossView;
   village!: VillageView;
+  toppling!: Toppling;
   portraits!: Portraits;
   /** The end of the story, while it is told. */
   finale: FinalScene | null = null;
@@ -109,6 +129,8 @@ export class GameView {
   private cold = 0;
   /** Layers whose shaders are ready. */
   private readonly warm = new Set<number>();
+  /** What the drawn world knows about broken things, and which one that is. */
+  private known: { mesh: WorldMesh; brittle: Breakables } | null = null;
   /** The place whose light and air are shown. */
   private place = '';
 
@@ -135,8 +157,13 @@ export class GameView {
     this.realm = new RealmView(library, stage.look.sculpt, stage.lights);
     this.loot = new LootView(library, detail);
     this.trader = new TraderView(library, detail, stage.lights);
+    this.quests = new QuestView(library, stage.look.sculpt, detail, stage.lights);
+    this.wonders = new WonderView(library, stage.look.sculpt, stage.lights);
+    this.smith = new SmithView(library, stage.look.sculpt, detail);
+    this.smith.onStrike = (x, y, z) => this.effects.anvil(x, y, z);
     this.boss = new BossView(library, stage.look.sculpt, detail);
     this.village = new VillageView(library, detail, stage.look.sculpt);
+    this.toppling = new Toppling(library, stage.look.sculpt);
     stage.scene.add(
       this.hero.group,
       this.traps.group,
@@ -144,8 +171,12 @@ export class GameView {
       this.realm.group,
       this.loot.group,
       this.trader.group,
+      this.quests.group,
+      this.smith.group,
+      this.wonders.group,
       this.boss.group,
       this.village.group,
+      this.toppling.group,
       this.debug.mesh,
     );
     const crystal = new THREE.MeshStandardMaterial({
@@ -230,6 +261,17 @@ export class GameView {
     this.stage.jump();
   }
 
+  /** Another game or another level: whatever is broken there is broken in the picture as well. */
+  private recall({ realm, map, field }: World): void {
+    const mesh = this.stage.world;
+    if (!realm || !mesh || mesh.id !== map.id) return;
+    mesh.dig(field);
+    const { brittle } = realm;
+    if (this.known?.mesh === mesh && this.known.brittle === brittle) return;
+    mesh.restore(brittle.list);
+    this.known = { mesh, brittle };
+  }
+
   private createActor(kind: EnemyKind): EnemyActor {
     const actor = createEnemyActor(kind, this.stage.library, this.stage.detail);
     actor.group.visible = false;
@@ -275,6 +317,8 @@ export class GameView {
     if (this.camera.focus) this.jump(0, 0);
   }
 
+  private readonly carrier = (id: number): unknown => this.active.get(id)?.actor ?? null;
+
   private release(id: number, a: { actor: EnemyActor; kind: EnemyKind }): void {
     a.actor.group.visible = false;
     this.free.get(a.kind)?.push(a.actor);
@@ -295,8 +339,15 @@ export class GameView {
       const actor = this.active.get(event.enemy)?.actor;
       if (actor instanceof WardenActor) actor.knock();
     }
+    if (event.type === 'smash' && event.broken) {
+      const broken = world.realm?.brittle.list.find((b) => b.prop === event.prop);
+      if (broken) this.stage.world?.smash(broken);
+    }
     if (event.type === 'trader') this.trader.greet();
     else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
+    this.quests.handle(event);
+    this.smith.handle(event);
+    this.wonders.handle(event);
     this.effects.handle(event, world);
   }
 
@@ -450,10 +501,22 @@ export class GameView {
       cursed.intensity = 7 * lamp.w;
     }
 
+    this.recall(world);
+    this.toppling.update(world);
     this.traps.update(world, alpha, dt);
     this.heat.update(world, dt);
     this.realm.update(world, dt);
     this.trader.update(world, dt);
+    this.quests.update(world, this.carrier, dt);
+    this.smith.update(world, dt);
+    this.wonders.update(world, dt);
+    const soul = this.quests.lamp;
+    // A soul only shines where no enemy needs the light.
+    if (soul.w > 0 && cursed.intensity === 0) {
+      cursed.color.copy(this.quests.lampColor);
+      cursed.position.set(soul.x, soul.y + 0.4, soul.z + 0.5);
+      cursed.intensity = 10 * soul.w;
+    }
     this.village.update(world, dt, this.camera.focus);
     this.effects.beams.begin(dt);
     this.loot.update(world, this.effects.beams, this.stage.time.value);
@@ -476,6 +539,7 @@ export class GameView {
     this.camera.foe = !this.camera.stand && fight && fight.phase !== 'intro' ? fight.body : null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.stage.spy(SPYHOLE.value, x, z);
+    tread(world, x, z);
     this.hurt = Math.max(0, this.hurt - dt * 2.2);
     const share = p.health / p.maxHealth;
     this.stage.post.set('uHurt', this.hurt * this.flashScale);

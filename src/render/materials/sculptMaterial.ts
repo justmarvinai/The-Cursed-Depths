@@ -40,6 +40,12 @@ export interface SculptUniforms {
 }
 
 /** Where the hero is in the picture, for everything that must not hide them: x, y and radius in pixels. */
+/** How many bodies at once can push plants aside. The hero is always the first. */
+export const FEET = 6;
+/** Place and strength of whoever walks through the plants: x, z, 0 to 1. */
+export const TREADS: THREE.IUniform<THREE.Vector3[]> = {
+  value: Array.from({ length: FEET }, () => new THREE.Vector3(0, 0, 0)),
+};
 export const SPYHOLE: THREE.IUniform<THREE.Vector3> = { value: new THREE.Vector3(0, 0, 1) };
 
 export type SculptMaterial = THREE.MeshStandardMaterial & { u: SculptUniforms };
@@ -82,7 +88,13 @@ const WIND = /* glsl */ `
 #ifdef USE_INSTANCING
   { vec2 at=vec2(instanceMatrix[3].x,instanceMatrix[3].z); float h=position.y*length(instanceMatrix[1].xyz); h*=h;
     float gust=sin(uTime*.8+at.x*.2+at.y*.16)*.65+sin(uTime*2.3+at.x*.9-at.y*.7)*.35;
-    transformed.xz+=vec2(1.,.45)*gust*h*.24/(1.+h*3.2); }
+    transformed.xz+=vec2(1.,.45)*gust*h*.24/(1.+h*3.2);
+    /* Whoever walks through pushes it aside and down. The push is in the world, the leaf is turned. */
+    vec3 way=(instanceMatrix*vec4(position,1.)).xyz; vec2 push=vec2(0.); float down=0.;
+    for(int i=0;i<FEET;i++){ vec2 d=way.xz-uFeet[i].xy; float l=length(d); float k=uFeet[i].z*(1.-smoothstep(.15,1.,l)); push+=d/max(l,.05)*k; down+=k; }
+    float up=min(1.,way.y*2.2); float s=max(1e-4,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz));
+    vec3 to=vec3(push.x,-.55*min(1.,down),push.y)*up*.5;
+    transformed+=vec3(dot(instanceMatrix[0].xyz,to),dot(instanceMatrix[1].xyz,to)*min(1.,way.y*1.4),dot(instanceMatrix[2].xyz,to))/s; }
 #endif`;
 
 /**
@@ -125,11 +137,11 @@ export function createSculptMaterial(
       s.uniforms,
       u,
       { uDetail: { value: detail }, uSpyhole: SPYHOLE },
-      wind ? { uTime: wind } : {},
+      wind ? { uTime: wind, uFeet: TREADS } : {},
     );
     s.vertexShader =
       VERTEX_HEAD +
-      (wind ? 'uniform float uTime;\n' : '') +
+      (wind ? `#define FEET ${FEET}\nuniform float uTime; uniform vec3 uFeet[FEET];\n` : '') +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>

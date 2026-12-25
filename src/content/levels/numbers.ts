@@ -17,6 +17,15 @@ export const LEVEL = {
   /** Groups in one cave, and in a handmade place that visits this level. */
   packs: 2,
   guests: 2,
+  /** Nobody walks farther than this along the ground without meeting somebody. */
+  reach: (level: number): number => 17 - 0.4 * level,
+  /** Around the beginning, a fire and the trader nobody lives this close. */
+  calm: 15,
+  /** Share of the budget for a group that only fills a corner, and how many of them there can be. */
+  few: [0.45, 0.8],
+  most: 24,
+  /** Cracked pillars in one cell. */
+  pillars: [1, 3],
   /** Every so many levels the trader waits behind the door. */
   trader: 2,
 } as const;
