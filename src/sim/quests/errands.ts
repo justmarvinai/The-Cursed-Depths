@@ -175,7 +175,7 @@ export class Errands {
       if ((kind !== 'parts' && kind !== 'letter') || this.where(id, r) < this.level) continue;
       out.push({
         ...{ tale: id, done: r.got.length, all: kind === 'parts' ? PARTS.count : 0 },
-        ...{ left: null, ready: false },
+        ...{ left: null, next: null },
       });
     }
     return out.slice(0, LINES);

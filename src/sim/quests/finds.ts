@@ -49,7 +49,7 @@ export class SearchQuest extends Quest {
     world.emit({ type: 'thing', phase: 'taken', tale: this.tale.id, x, z });
   }
 
-  protected override count(): Omit<Progress, 'tale' | 'ready'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     return { done: this.record.got.length, all: SEARCH.count, left: null };
   }
 }
@@ -106,7 +106,7 @@ export class LampsQuest extends Quest {
       });
   }
 
-  protected override count(): Omit<Progress, 'tale' | 'ready'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     const burning = this.burns.filter((b) => b > 0);
     return {
       done: this.lit ? LAMPS.count : burning.length,
@@ -162,7 +162,7 @@ export class PartsQuest extends Quest {
     if (this.lies) mark('errand', this.spot.x, this.spot.z, false);
   }
 
-  protected override count(): Omit<Progress, 'tale' | 'ready'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     return { done: this.record.got.length, all: PARTS.count, left: null };
   }
 }

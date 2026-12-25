@@ -443,39 +443,43 @@ const fur = (x: number, y: number, z: number): number =>
 function mole(): Sculpt {
   const s = new Sculptor();
   s.layer(PELT, { relief: fur, reliefMax: 0.022 })
-    .add(ellipsoid([0, 0.36, -0.12], [0.33, 0.33, 0.46]))
-    .add(ellipsoid([0, 0.34, 0.24], [0.28, 0.28, 0.32]), undefined, 0.12)
-    .add(ellipsoid([0.2, 0.17, -0.38], [0.13, 0.14, 0.17]), undefined, 0.06)
-    .add(ellipsoid([-0.2, 0.17, -0.38], [0.13, 0.14, 0.17]), undefined, 0.06);
+    .add(ellipsoid([0, 0.36, -0.12], [0.33, 0.33, 0.46]), 'body', 0.12)
+    .add(ellipsoid([0, 0.34, 0.24], [0.28, 0.28, 0.32]), 'chest', 0.12)
+    .add(ellipsoid([0.2, 0.17, -0.38], [0.13, 0.14, 0.17]), 'legL', 0.06)
+    .add(ellipsoid([-0.2, 0.17, -0.38], [0.13, 0.14, 0.17]), 'legR', 0.06);
   const skin = s.layer(PINK, {
     relief: (x, y, z) => sin(z * 90) * 0.002 + noise3(x * 20, y * 20, z * 20) * 0.003,
     reliefMax: 0.005,
   });
-  skin.add(capsule([0, 0.24, -0.55], [0.05, 0.1, -0.74], 0.04, 0.014), undefined, 0.02);
+  skin
+    .add(capsule([0, 0.24, -0.53], [0.026, 0.17, -0.65], 0.04, 0.026), 'tail1', 0.03)
+    .add(capsule([0.026, 0.17, -0.65], [0.05, 0.1, -0.76], 0.026, 0.013), 'tail2', 0.03);
   const claw = s.layer(M.bone);
   for (const k of [1, -1]) {
+    const tag = k > 0 ? 'L' : 'R';
     // Shovels for hands
     skin
-      .add(capsule([0.24 * k, 0.2, 0.3], [0.36 * k, 0.1, 0.42], 0.08, 0.06), undefined, 0.03)
+      .add(capsule([0.24 * k, 0.2, 0.3], [0.36 * k, 0.1, 0.42], 0.08, 0.06), `arm${tag}`, 0.03)
       .add(
         place(ellipsoid([0, 0, 0], [0.095, 0.038, 0.115]), [0.4 * k, 0.065, 0.48], [0.1, 0.35 * k, 0.1 * k]),
-        undefined,
+        `hand${tag}`,
         0.03,
       )
-      .add(ellipsoid([0.23 * k, 0.045, -0.24], [0.06, 0.035, 0.12]), undefined, 0.02);
+      .add(capsule([0.2 * k, 0.19, -0.36], [0.225 * k, 0.07, -0.31], 0.06, 0.045), `leg${tag}`, 0.03)
+      .add(ellipsoid([0.23 * k, 0.045, -0.24], [0.06, 0.035, 0.12]), `foot${tag}`, 0.03);
     for (let i = 0; i < 5; i++) {
       const a = (i - 2) * 0.3 + 0.35 * k;
       const from: Vec3 = [0.4 * k + sin(a) * 0.09, 0.065, 0.48 + cos(a) * 0.09];
       claw.add(
         capsule(from, [from[0] + sin(a) * 0.1, 0.022, from[2] + cos(a) * 0.1], 0.019, 0.004),
-        undefined,
+        `hand${tag}`,
         0,
       );
     }
     for (let i = 0; i < 3; i++)
       claw.add(
         capsule([(0.2 + i * 0.03) * k, 0.03, -0.14], [(0.2 + i * 0.035) * k, 0.014, -0.08], 0.012, 0.003),
-        undefined,
+        `foot${tag}`,
         0,
       );
   }
@@ -484,7 +488,7 @@ function mole(): Sculpt {
   strap
     .add(
       place(stretch(torus([0, 0, 0], 0.29, 0.03), [1.02, 1, 1.02]), [0, 0.34, 0.2], [PI / 2 - 0.12, 0, 0]),
-      undefined,
+      'chest',
       0,
     )
     .add(
@@ -497,13 +501,13 @@ function mole(): Sculpt {
         [0, 0.36, -0.2],
         0.42,
       ),
-      undefined,
+      'body',
       0,
     );
   const bell = s.layer(M.gold);
   for (let i = -2; i <= 2; i++) {
     const a = i * 0.42;
-    bell.add(sphere([sin(a) * 0.32, 0.34 + cos(a) * 0.32, 0.17 - cos(a) * 0.036], 0.028), undefined, 0);
+    bell.add(sphere([sin(a) * 0.32, 0.34 + cos(a) * 0.32, 0.17 - cos(a) * 0.036], 0.028), 'chest', 0);
   }
   // A small blanket and a bag on its back
   s.layer(vary(M.redCloth, { color: hex('#5e1a1c') }), {
@@ -520,13 +524,14 @@ function mole(): Sculpt {
       [0, 0.5, -0.14],
       0.42,
     ),
-    undefined,
+    'body',
     0,
   );
   return {
     name: 'mole',
+    rig: RIGS.mole,
     layers: s.layers,
-    min: [-0.58, -0.01, -0.78],
+    min: [-0.58, -0.01, -0.8],
     max: [0.58, 0.75, 0.72],
     cell: 0.0095,
     vertices: 9400,

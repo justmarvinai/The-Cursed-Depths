@@ -18,6 +18,10 @@ export class LeadQuest extends Quest {
   private way = 1;
   private hunts = 0;
   private walked = 0;
+  /** They are there, but the fire does not burn yet. */
+  private cold = false;
+  /** Seconds that a mole still digs. */
+  private digs = 0;
   private wasClear = true;
 
   /** They have reached the fire, and nothing brings them away from it. */
@@ -51,6 +55,16 @@ export class LeadQuest extends Quest {
     return { x, z };
   }
 
+  private burns(world: World): boolean {
+    const { x, z } = this.fire;
+    const camp = world.realm?.camps.find((c) => Math.hypot(c.spot.x - x, c.spot.z - z) < 1);
+    return !camp || camp.done;
+  }
+
+  protected override get next(): Progress['next'] {
+    return this.cold ? 'light' : null;
+  }
+
   protected override run(world: World, dt: number): void {
     this.mob.step(world, dt, world.player.x, world.player.z);
     const { soul } = this;
@@ -81,10 +95,18 @@ export class LeadQuest extends Quest {
       this.following = false;
       return;
     }
-    this.follow(world, soul, far, dt);
+    if (this.digs > 0) this.dig(world, soul, dt);
+    else if (!this.cold) this.follow(world, soul, far, dt);
     this.hunt(world, soul);
     const { fire } = this;
+    this.cold = false;
     if (Math.hypot(soul.x - fire.x, soul.z - fire.z) > LEAD.home) return;
+    // Nobody gets warm beside cold ashes. They wait until it burns.
+    if (!this.burns(world)) {
+      this.cold = true;
+      this.rest(soul);
+      return;
+    }
     this.rest(soul);
     this.following = false;
     soul.mood = 'sits';
@@ -130,9 +152,27 @@ export class LeadQuest extends Quest {
     this.walked += step;
     if (this.tale.body === 'mole' && this.walked > LEAD.digs) {
       this.walked = 0;
-      world.realm?.scatter(world, soul.x + dz / d, soul.z - dx / d, 7);
-      world.emit({ type: 'soulDigs', x: soul.x, z: soul.z });
+      this.digs = LEAD.dig;
+      soul.mood = 'works';
+      soul.speed = 0;
     }
+  }
+
+  /** It has smelt something in the ground. */
+  private dig(world: World, soul: Soul, dt: number): void {
+    const before = this.digs;
+    this.digs = before - dt;
+    // Earth flies twice, and what was in it comes with the second load.
+    const half = LEAD.dig / 2;
+    if ((before > half && this.digs <= half) || this.digs <= 0)
+      world.emit({
+        type: 'soulDigs',
+        x: soul.x + Math.sin(soul.facing) * 0.6,
+        z: soul.z + Math.cos(soul.facing) * 0.6,
+      });
+    if (this.digs > 0) return;
+    this.rest(soul);
+    world.realm?.scatter(world, soul.x + Math.sin(soul.facing), soul.z + Math.cos(soul.facing), 7);
   }
 
   /** The curse does not like to let go of anybody. */
@@ -156,6 +196,7 @@ export class LeadQuest extends Quest {
     super.leave(world);
     this.mob.clear(world);
     this.following = false;
+    this.digs = 0;
     if (this.soul && !this.ready) this.rest(this.soul);
   }
 
@@ -243,7 +284,7 @@ export class HoldQuest extends Quest {
     if (this.running) this.fail(world);
   }
 
-  protected override count(): Omit<Progress, 'tale' | 'ready'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     return { done: Math.round(this.meter * 100), all: 100, left: null };
   }
 }

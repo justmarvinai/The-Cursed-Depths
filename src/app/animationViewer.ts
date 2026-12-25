@@ -8,9 +8,11 @@ import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
 import { GravediggerActor } from '../render/characters/gravediggerActor.ts';
 import { HeroActor } from '../render/characters/heroActor.ts';
+import { MOODS, MoleBody } from '../render/characters/moleBody.ts';
 import { UnquietActor, type UnquietShape } from '../render/characters/unquietActor.ts';
 import { WardenActor } from '../render/characters/wardenActor.ts';
 import { createReflections } from '../render/environment.ts';
+import { createSculptMaterial } from '../render/materials/sculptMaterial.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
 import { ModelLibrary, TREASURES } from '../render/models/library.ts';
 import { groundHeight } from '../render/scene/ground.ts';
@@ -195,6 +197,21 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
       }
     }
     step = advance;
+  } else if (kind === 'mole') {
+    // `clip` is what it does. `length` and `habit` show what it does out of boredom.
+    const actor = new MoleBody(library, createSculptMaterial(detail, 0.25), Number(params.get('habit') ?? 0));
+    scene.add(actor.group);
+    const mood = MOODS.find((m) => m === clip) ?? 'stands';
+    length = Number(params.get('length') ?? 0.8);
+    actor.begin(mood);
+    for (let i = 0; i < 30; i++) actor.update(mood, 0, dt);
+    if (clip === 'cheer') actor.cheer();
+    step = () => {
+      const v = mood === 'walks' ? speed : 0;
+      actor.update(mood, v, dt);
+      z += v * dt;
+      actor.group.position.set(0, groundHeight(0, z), z);
+    };
   } else {
     const known = (Object.keys(ENEMIES) as EnemyKind[]).find((k) => k === kind);
     if (!known) throw new Error(`Unknown enemy "${kind}"`);

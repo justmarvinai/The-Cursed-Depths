@@ -4,6 +4,7 @@ import { noise3 } from '../../shared/noise.ts';
 import { TRADER as BODY } from '../../shared/rigs.ts';
 import type { World } from '../../sim/world.ts';
 import { HumanSolver } from '../characters/humanSolver.ts';
+import { MoleBody } from '../characters/moleBody.ts';
 import { makePose, mixPose, P, type Pose } from '../characters/pose.ts';
 import { createSkinned } from '../characters/skinnedModel.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
@@ -62,8 +63,7 @@ export class TraderView {
   private readonly man: THREE.SkinnedMesh;
   private readonly solver = new HumanSolver(BODY, 0.1);
   private readonly pose: Pose = makePose({});
-  private readonly mole: THREE.Mesh;
-  private readonly head: THREE.Mesh;
+  private readonly mole: MoleBody;
   private readonly material: SculptMaterial;
   private readonly lights: WorldLights;
   private readonly lamp = new THREE.Vector3();
@@ -87,11 +87,10 @@ export class TraderView {
       return mesh;
     };
     add('traderCart', CART[0], CART[1], 0);
-    this.mole = add('mole', MOLE[0], MOLE[1], Math.PI / 2);
-    this.head = add('moleHead', 0, 0.4, 0);
-    this.head.position.set(0, 0.4, 0.47);
-    this.head.rotation.order = 'YXZ';
-    this.mole.add(this.head);
+    this.mole = new MoleBody(library, this.material, 3);
+    this.mole.group.position.set(MOLE[0], 0, MOLE[1]);
+    this.mole.group.rotation.y = Math.PI / 2;
+    this.group.add(this.mole.group);
     this.man = createSkinned(library.get('trader'), this.material, this.solver.matrices);
     this.man.position.set(MAN[0], 0, MAN[1]);
     this.group.add(this.man);
@@ -106,6 +105,7 @@ export class TraderView {
 
   /** Something changed hands. */
   deal(): void {
+    this.mole.cheer();
     this.offer = 0;
     this.count = 1.8;
   }
@@ -168,14 +168,6 @@ export class TraderView {
     footL.x = pose[P.footLX];
     this.solver.solve(pose);
 
-    // The mole breathes, sniffs, and now and then shakes its head so that the bells ring.
-    this.mole.scale.set(1 + breath * 0.012, 1 + Math.sin(t * 1.3) * 0.014, 1);
-    const sniff = Math.max(0, noise3(t * 0.35, 21, 0)) * 2.2;
-    const shake = Math.max(0, noise3(t * 0.21, 41, 0) - 0.38) * 4;
-    this.head.rotation.set(
-      0.12 - sniff * 0.3 + Math.sin(t * 17) * sniff * 0.04,
-      noise3(t * 0.3, 31, 0) * 0.7 + Math.sin(t * 22) * shake * 0.25,
-      Math.sin(t * 22 + 1) * shake * 0.2,
-    );
+    this.mole.update('stands', 0, dt);
   }
 }

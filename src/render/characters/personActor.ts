@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { angleDelta, clamp, damp } from '../../shared/math.ts';
+import { angleDelta, clamp, damp, smoothstep } from '../../shared/math.ts';
 import { noise3 } from '../../shared/noise.ts';
 import type { Soul } from '../../sim/quests/quest.ts';
 import { type GhostMaterial, ghostMaterial, soulMaterial } from '../fx/ghosts.ts';
@@ -8,6 +8,7 @@ import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
 import { groundHeight } from '../scene/ground.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
+import { MoleBody, type MoleMood } from './moleBody.ts';
 import { PERSON, PERSON_MODEL, type PersonBody } from './personStyles.ts';
 import { placeRoot } from './placement.ts';
 import { P } from './pose.ts';
@@ -171,72 +172,67 @@ export class HumanPerson implements PersonActor {
 
 const VEIL = Object.assign(ghostMaterial(0), { depthWrite: true, colorWrite: false });
 
+/** Where the lantern of its old cart hangs. */
+const LANTERN = [0.3, 0.52, 0.36] as const;
+/** Before it lies down it turns around three times, as moles do. */
+const CIRCLES = { times: 3, lasts: 4.2 } as const;
+
 /** A mole that has pulled one cart too many. */
 export class MolePerson implements PersonActor {
-  readonly group = new THREE.Group();
+  readonly group: THREE.Group;
   readonly light = new THREE.Vector4();
-  private readonly body: THREE.Mesh;
-  private readonly head: THREE.Mesh;
+  private readonly body: MoleBody;
+  private readonly lamp: THREE.Mesh;
   private readonly at = new Follower();
+  private readonly shine = new THREE.Vector3();
   private yaw = 0;
-  private step = 0;
-  private low = 0;
-  private time = 0;
+  /** Seconds that it has been at the fire. */
+  private rests = 0;
+  private said = 0;
 
   constructor(library: ModelLibrary, material: SculptMaterial) {
-    const make = (name: string): THREE.Mesh => {
-      const mesh = new THREE.Mesh(library.get(name).geometry, material);
-      mesh.castShadow = mesh.receiveShadow = true;
-      castSimpleShadow(mesh);
-      return mesh;
-    };
-    this.body = make('mole');
-    this.head = make('moleHead');
-    this.head.position.set(0, 0.4, 0.47);
-    this.head.rotation.order = 'YXZ';
-    this.body.rotation.order = 'YXZ';
-    this.body.add(this.head);
-    // The lantern of the cart still hangs on its collar.
-    const lamp = make('lantern');
-    lamp.position.set(0.3, 0.52, 0.36);
-    lamp.scale.setScalar(0.8);
-    this.body.add(lamp);
-    this.group.add(this.body);
-    this.group.name = 'person-mole';
+    this.body = new MoleBody(library, material);
+    this.group = this.body.group;
+    this.lamp = new THREE.Mesh(library.get('lantern').geometry, material);
+    this.lamp.castShadow = this.lamp.receiveShadow = true;
+    castSimpleShadow(this.lamp);
+    this.lamp.scale.setScalar(0.8);
+    this.group.add(this.lamp);
   }
 
   begin({ soul }: PersonState): void {
     this.at.begin(soul);
     this.yaw = soul.facing;
+    this.said = 0;
+    // Whoever finds it here later finds it asleep.
+    const asleep = soul.mood === 'sits';
+    this.rests = asleep ? CIRCLES.lasts : 0;
+    this.body.begin(asleep ? 'sleeps' : 'stands');
+  }
+
+  private mood({ mood, speed }: Soul): MoleMood {
+    if (mood === 'sits') return this.rests < CIRCLES.lasts ? 'circles' : 'sleeps';
+    if (mood === 'cowers') return 'cowers';
+    if (mood === 'works') return 'digs';
+    return speed > 0.4 ? 'walks' : 'stands';
   }
 
   update({ soul, said }: PersonState, dt: number): void {
-    this.time += dt;
-    const { at, body, head, time: t } = this;
+    const { at, body, group } = this;
     at.update(soul, dt);
+    if (soul.mood === 'sits') this.rests += dt;
+    else this.rests = 0;
     this.yaw += angleDelta(this.yaw, soul.facing) * damp(8, dt);
-    this.step += soul.speed * dt * 4.6;
-    const run = Math.min(1, soul.speed / 3);
-    const hop = Math.abs(Math.sin(this.step)) * run;
-    this.low += ((soul.mood === 'cowers' ? 1 : 0) - this.low) * damp(9, dt);
-    const { low } = this;
-    const size = 0.86;
-    const breath = Math.sin(t * (2 + low * 7));
-    body.position.set(at.x, groundHeight(at.x, at.z) + hop * 0.09 - low * 0.08, at.z);
-    body.rotation.set(Math.sin(this.step * 2) * 0.05 * run, this.yaw, Math.sin(this.step) * 0.09 * run);
-    body.scale.set(
-      size * (1 + breath * 0.014 + low * 0.08),
-      size * (1 - low * 0.26),
-      size * (1 - low * 0.08),
-    );
-    const sniff = Math.max(0, noise3(t * 0.5, 21, 0)) * 1.8;
-    const happy = said < 2 ? 1 - said / 2 : 0;
-    head.rotation.set(
-      0.1 - sniff * 0.3 + low * 0.5 + Math.sin(t * 17) * sniff * 0.04 - happy * 0.3,
-      noise3(t * 0.4, 31, 0) * 0.8 * (1 - low) + Math.sin(t * 20) * happy * 0.18,
-      Math.sin(t * 20 + 1) * happy * 0.2,
-    );
-    const [s, c] = [Math.sin(this.yaw), Math.cos(this.yaw)];
-    this.light.set(at.x + c * 0.3 + s * 0.4, 0.55, at.z - s * 0.3 + c * 0.4, 1);
+    if (said < this.said && soul.mood !== 'cowers' && soul.mood !== 'sits') body.cheer();
+    this.said = said;
+    const turns = smoothstep(0, 1, Math.min(1, this.rests / CIRCLES.lasts)) * CIRCLES.times * Math.PI * 2;
+    group.rotation.y = this.yaw + (soul.mood === 'sits' ? turns : 0);
+    body.update(this.mood(soul), soul.speed, dt);
+    // The size after the body has made itself small or tall
+    group.scale.multiplyScalar(0.86);
+    group.position.set(at.x, groundHeight(at.x, at.z), at.z);
+    body.hang(this.lamp, ...LANTERN);
+    this.shine.copy(this.lamp.position).multiplyScalar(0.86).applyEuler(group.rotation);
+    this.light.set(at.x + this.shine.x, 0.1 + this.shine.y, at.z + this.shine.z, 1);
   }
 }

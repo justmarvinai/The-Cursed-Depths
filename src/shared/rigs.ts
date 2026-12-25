@@ -571,6 +571,23 @@ export const SPIRIT: Readonly<Record<string, V3>> = {
   tail: [0, 0.9, -0.15],
 };
 
+/** A mole as big as a pony. Its head is a model of its own and follows the last bone. */
+export const MOLE: Readonly<Record<string, V3>> = {
+  body: [0, 0.34, -0.2],
+  chest: [0, 0.34, 0.1],
+  armR: [-0.22, 0.24, 0.27],
+  handR: [-0.35, 0.11, 0.41],
+  armL: [0.22, 0.24, 0.27],
+  handL: [0.35, 0.11, 0.41],
+  legR: [-0.2, 0.2, -0.36],
+  footR: [-0.225, 0.07, -0.31],
+  legL: [0.2, 0.2, -0.36],
+  footL: [0.225, 0.07, -0.31],
+  tail1: [0, 0.24, -0.53],
+  tail2: [0.026, 0.17, -0.65],
+  head: [0, 0.4, 0.47],
+};
+
 const chainRig = (name: string, joints: Readonly<Record<string, V3>>): Rig => ({
   name,
   bones: Object.entries(joints).map(([bone, at]) => ({ name: bone, at })),
@@ -818,6 +835,7 @@ const ancientArmRig = (): Rig => ({
 });
 
 export const RIGS = {
+  mole: chainRig('mole', MOLE),
   hero: humanRig('hero', HERO),
   miner: humanRig('miner', MINER),
   powderMan: humanRig('powderMan', POWDER),

@@ -202,6 +202,7 @@ describe('somebody who wants to go to the fire', () => {
     const [x, z] = q.spot.points[0];
     const way = findWay(w.field, w.player, { x, z });
     expect(way).not.toBeNull();
+    const arrived = (): boolean => w.realm?.errands.open[0]?.next === 'light';
     let hunted = 0;
     let afraid = 0;
     let steps = 0;
@@ -217,10 +218,17 @@ describe('somebody who wants to go to the fire', () => {
           if (o.type === 'soulFeels' && o.afraid) afraid++;
         }
         if (steps % 90 === 0) e.beat();
-        if (q.ready) break;
+        if (arrived()) break;
       }
-      if (q.ready) break;
+      if (arrived()) break;
     }
+    // Cold ashes warm nobody.
+    expect(q.ready).toBe(false);
+    expect(w.realm?.errands.open[0].next).toBe('light');
+    w.dismiss(() => true);
+    e.stand(x, z + 1.6);
+    expect(e.use().some((o) => o.type === 'camp')).toBe(true);
+    run(w, 0.2);
     expect(q.ready).toBe(true);
     expect(hunted).toBeGreaterThan(0);
     expect(hunted).toBeLessThanOrEqual(LEAD.hunts.length);

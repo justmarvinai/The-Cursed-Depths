@@ -74,8 +74,9 @@ export const LEAD = {
   /** The curse does not like to let go: shares of the way at which somebody comes for the soul. */
   hunts: [0.3, 0.68],
   budget: (level: number): number => 4 + 0.75 * level,
-  /** A mole finds something every so many metres. */
+  /** A mole finds something every so many metres, and digs it out in so many seconds. */
   digs: 13,
+  dig: 1.1,
 } as const;
 
 export const HOLD = {

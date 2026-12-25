@@ -17,11 +17,12 @@ export function taleSpeech(e: Extract<SimEvent, { type: 'tell' }>): Speech {
 }
 
 /** The line below the map, with what is still missing. */
-export function errandLine({ tale, done, all, left, ready }: Progress): string {
+export function errandLine({ tale, done, all, left, next }: Progress): string {
   const { errand } = TEXT;
   const count = all === 0 ? '' : all === 100 ? errand.percent(done) : errand.count(done, all);
   const { task, back } = TALE_TEXT[tale];
-  if (ready && back) return back;
+  if (next === 'back' && back) return back;
+  if (next === 'light') return errand.light;
   return [task, count, left === null ? '' : errand.seconds(left)].filter(Boolean).join(' · ');
 }
 

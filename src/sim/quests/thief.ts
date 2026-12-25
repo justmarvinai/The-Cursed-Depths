@@ -283,7 +283,7 @@ export class ThiefQuest extends Quest {
     if (soul && this.open && this.home < 0) mark('errand', soul.x, soul.z, true);
   }
 
-  protected override count(): Omit<Progress, 'tale' | 'ready'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     return { done: Math.min(this.hits, THIEF.hits), all: THIEF.hits, left: null };
   }
 }

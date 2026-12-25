@@ -242,6 +242,7 @@ export const TEXT = {
     betLost: 'The sand has run out. He would bet again.',
     wrong: 'That was not the song. Listen once more.',
     right: 'Yes. And now a longer one.',
+    light: 'Light the fire',
     lampOut: 'A lamp has gone out',
     thief: 'Thief!',
     stolenGold: (n: number): string => `Someone has taken ${n} gold. Catch them!`,

@@ -34,8 +34,8 @@ export interface Progress {
   all: number;
   /** Seconds that are left, or null. */
   left: number | null;
-  /** Nothing is missing, it only has to be brought back. */
-  ready: boolean;
+  /** The last step is another one: bring it back, or light the fire. */
+  next: 'back' | 'light' | null;
 }
 
 export const newRecord = (): QuestRecord => ({ phase: 'new', got: [] });
@@ -296,10 +296,14 @@ export abstract class Quest {
   progress(): Progress | null {
     // Whoever comes to say thank you does it at once. Nothing is left to do.
     if (!this.open || (this.ready && !this.wants)) return null;
-    return { tale: this.tale.id, ready: this.ready, ...this.count() };
+    return { tale: this.tale.id, next: this.next, ...this.count() };
   }
 
-  protected count(): Omit<Progress, 'tale' | 'ready'> {
+  protected get next(): Progress['next'] {
+    return this.ready ? 'back' : null;
+  }
+
+  protected count(): Omit<Progress, 'tale' | 'next'> {
     return { done: 0, all: 0, left: null };
   }
 }
