@@ -12,6 +12,7 @@ import { MapScreen } from './MapScreen.tsx';
 import { useMenuKeys } from './menuKeys.ts';
 import { Nine } from './Nine.tsx';
 import { Embers, Panel, Twig } from './Ornaments.tsx';
+import { QuestLog } from './QuestLog.tsx';
 import { Scene } from './Scene.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
 import { Found } from './Story.tsx';
@@ -86,6 +87,11 @@ function PauseMenu({ game, read }: { game: Game; read: () => void }) {
               {TEXT.nine.title}
             </button>
           )}
+          {!practice && (
+            <button type="button" className={css.button} onClick={() => game.toggleQuests()}>
+              {TEXT.log.title}
+            </button>
+          )}
           <button type="button" className={css.button} onClick={() => set({ settingsOpen: true })}>
             {TEXT.settings}
           </button>
@@ -139,6 +145,7 @@ export function App({ game }: { game: Game }) {
       {screen === 'forge' && <ForgePanel game={game} />}
       {screen === 'hero' && <HeroScreen game={game} />}
       {screen === 'map' && <MapScreen game={game} />}
+      {screen === 'quests' && <QuestLog game={game} />}
       {screen === 'found' && <Found game={game} />}
       {screen === 'ending' && <Ending game={game} />}
       {screen === 'dead' && <Death game={game} />}

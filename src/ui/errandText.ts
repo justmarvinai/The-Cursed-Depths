@@ -1,3 +1,4 @@
+import { wordsOf } from '../content/quests/tales.ts';
 import { TEXT } from '../content/text/en.ts';
 import { TALE_TEXT } from '../content/text/tales.ts';
 import type { SimEvent } from '../sim/core/events.ts';
@@ -10,22 +11,19 @@ import type { Speech } from './store.ts';
 /** What somebody down there says. Part 1 of a letter is said by whoever waits for it. */
 export function taleSpeech(e: Extract<SimEvent, { type: 'tell' }>): Speech {
   const text = TALE_TEXT[e.tale];
-  const other = e.part === 1 && text.other;
-  const words =
-    e.list === 'wait'
-      ? (other || text).wait
-      : e.list === 'after'
-        ? (text.after ?? text.wait)
-        : text[e.list][e.line];
-  const { name, role } = other || text;
-  return { name, role, key: `${e.tale}-${e.list}-${e.line}`, text: words, more: e.more };
+  const { name, role } = (e.part === 1 && text.other) || text;
+  const key = `${e.tale}-${e.list}-${e.line}`;
+  return { name, role, key, text: wordsOf(e.tale, e.part, e.list, e.line), more: e.more };
 }
 
 /** The line below the map, with what is still missing. */
-export function errandLine({ tale, done, all, left }: Progress): string {
+export function errandLine({ tale, done, all, left, next }: Progress): string {
   const { errand } = TEXT;
   const count = all === 0 ? '' : all === 100 ? errand.percent(done) : errand.count(done, all);
-  return [TALE_TEXT[tale].task, count, left === null ? '' : errand.seconds(left)].filter(Boolean).join(' · ');
+  const { task, back } = TALE_TEXT[tale];
+  if (next === 'back' && back) return back;
+  if (next === 'light') return errand.light;
+  return [task, count, left === null ? '' : errand.seconds(left)].filter(Boolean).join(' · ');
 }
 
 /** What the key does here. */

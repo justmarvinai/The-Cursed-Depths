@@ -398,7 +398,7 @@ function bootsTrim(): Sculpt {
           .add(capsule(p[j - 1], p[j], r * 0.8, j === p.length - 1 ? r * 0.35 : r * 0.72), undefined, 0.003)
           .add(sphere(p[j - 1], r * 1.12), undefined, 0.003);
     }
-    s.layer(TARNISH, { ...f, ...grain }).add(
+    s.layer(TARNISH, { ...o, ...grain }).add(
       band(foot, add(foot, [0, 0.16, 0]), 0.35, 0.082, 0.011, 0.009),
       undefined,
       0,

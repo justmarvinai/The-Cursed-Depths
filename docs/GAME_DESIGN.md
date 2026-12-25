@@ -113,7 +113,7 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 | Kind   | What the player does                                                                                                                                  |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rescue | Lead somebody to a fire. They follow, stop when somebody fights, and twice the curse sends enemies after them                                         |
+| Rescue | Lead somebody to a burning fire. They follow, stop when somebody fights, and twice the curse sends enemies after them                                 |
 | Defend | Stand in a circle of light for 34 seconds, in four waves. Outside of it everything runs backwards                                                     |
 | Search | Three small things lie somewhere. Each rattles or rings, louder the closer the hero comes                                                             |
 | Race   | Light five lamps before the first one goes out again                                                                                                  |
@@ -125,7 +125,9 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 - **Nobody has to.** The door of a level never waits for a sidequest. Whoever walks past loses nothing.
 - **Nobody can fail for good.** What went wrong can be tried again at once. Nobody who is led home can die.
-- A small line below the minimap tells what somebody has asked for, a sign on the map shows where.
+- A small line below the minimap tells what somebody has asked for, a sign on the map shows where. Only what can be done in this level or further down stands there.
+- **The quest log [feedback after 0.11]** opens with `J` or from the pause menu. It keeps every promise of the game: the active ones first, then the completed ones. Each page has the task with an explanation, the place, the story of the person, what was said, and at the end what became of them.
+- **Thanks come by themselves [feedback after 0.11].** When everything is done, nobody has to press a key: whoever is close to the hero says thank you. If the hero is far away, they come. Words disappear after the time that somebody needs to read them (1.6 seconds and 0.055 for every letter), and only one person speaks at a time.
 - The thief comes only when nobody fights. He can be heard: small bells and quick steps from behind. Whoever turns round in time and strikes him loses nothing. What he takes is saved, and he waits with it in his hiding place even after a fall.
 - The thanks are gold, experience, gem shards and usually a chest full of loot.
 
@@ -233,6 +235,7 @@ Afterwards it needs a pause **[feedback after 0.5]**: 3.2 seconds for the longsw
 | Interact     | E            | F           |
 | Inventory    | I            | E           |
 | Map          | not defined  | M           |
+| Quest log    | not defined  | J           |
 | Menu         | ESC          | ESC         |
 
 E for the equipment and F for traders, camps, chests and levers is the owner's wish from milestone 7. All keys can be rebound, and the GDD layout for mouse and space bar is a one-click preset. Opening the inventory or menu pauses the game.
@@ -275,7 +278,7 @@ The hero suffers from them as well. Cold is the first: every icy blow makes the 
 
 - Slots: weapon, helmet, chest, gloves, trousers, boots, accessory 1, accessory 2.
 - Worn equipment is visible on the character. The red hood and cape always stay, so nobody loses sight of the hero.
-- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear, and twin hammers **[feedback after 0.6]**. Each has its own stance, combo and heavy attack. The twin hammers are quicker than a greatsword and slower than the small blades. Their heavy attack lets both hammers spin around the hero for 1 to 5 seconds, one second for each step of rarity.
+- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear, and twin hammers **[feedback after 0.6]**. Each has its own stance, combo and heavy attack. The twin hammers are quicker than a greatsword and slower than the small blades. Their heavy attack sends two copies of light around the hero for 1 to 5 seconds, one second for each step of rarity. The hero can fight on meanwhile. The same key again calls the copies back, and the pause begins at that moment **[feedback after 0.11]**.
 - Armour weights: leather (speed, critical chance), chain (health), plate (twice the armour, but every piece slows the dash by 3 %).
 - Affixes by rarity: Common 0, Uncommon 1, Rare 2, Epic 3, Legendary 3 plus a unique effect.
 - The bag holds 24 items. Potions, gold and keys do not use space. With a full bag, finds stay on the ground.
@@ -336,7 +339,7 @@ The spirit is evil. There is no twist that excuses it.
 
 - HUD: health, dash, potions and the grave lantern in the lower left corner, minimap with the name of the place, the level, what its door still wants, and gold in the upper right corner. A thin line under the health shows the way to the next character level. Elites and bosses have a bar at the top.
 - Minimap and map show only what the hero has seen.
-- **Lessons:** nothing is explained before it is needed. A lesson is one line with the right keys, one at a time: walk, attack, heavy attack, dash, breaking a guard, potion, camp, map, bag. It disappears when the player has done it, and is never shown again. The first big blow of a miner comes in slow motion, so there is time to read. Lessons can be switched off or started again in the settings.
+- **Lessons:** nothing is explained before it is needed. A lesson is one line with the right keys, one at a time: walk, attack, heavy attack, dash, breaking a guard, potion, camp, map, quest log, bag. It disappears when the player has done it, and is never shown again. The first big blow of a miner comes in slow motion, so there is time to read. Lessons can be switched off or started again in the settings.
 - **Records** in the title menu: time, games, slain, deaths and highest level over all games, the best victories over each boss, and practice.
 - **The Nine** in the pause menu: every miner with the keepsakes that were found, and grey places for those that are missing.
 - **After each boss** a page sums up the journey. After the last one comes the ending.

@@ -424,7 +424,7 @@ function ashwalkers(): Sculpt {
       relief: (x, y, z) => fbm(x * 26, y * 26, z * 26, 2) * 0.006 + leatherGrain(x, y, z),
       reliefMax: 0.009,
     });
-    upper.add(capsule(mix(knee, foot, 0.4), add(foot, [0, 0.03, 0]), 0.094, 0.071), `foot${tag}`, 0.02);
+    upper.add(capsule(mix(knee, foot, 0.4), add(foot, [0, 0.03, 0]), 0.094, 0.071), `knee${tag}`, 0.02);
     for (const u of b.upper) upper.add(u, `foot${tag}`, 0.03);
     // The front is burnt open. Toes of ember look out.
     upper.cut(
@@ -450,7 +450,7 @@ function ashwalkers(): Sculpt {
         0.003,
       );
     toes.add(intersect(b.sole[0], box([foot[0], 0.014, 0.05], [0.2, 0.0085, 0.4], 0.004)), undefined, 0);
-    const wrap = s.layer(wraps, { bone: `foot${tag}`, stiff: true });
+    const wrap = s.layer(wraps, { bone: `knee${tag}`, stiff: true });
     for (let i = 0; i < 6; i++)
       wrap.add(
         place(
@@ -471,9 +471,9 @@ function ashwalkers(): Sculpt {
       ];
       const to = add(from, [sin(a) * 0.05, -0.1 - i * 0.014, cos(a) * 0.05 - 0.03]);
       wrap.add(capsule(from, to, 0.0105, 0.0055), undefined, 0);
-      toes.add(sphere(to, 0.0085), undefined, 0);
+      toes.add(sphere(to, 0.0085), `knee${tag}`, 0);
     }
-    s.layer(SCALED_IRON, { bone: `foot${tag}`, stiff: true }).add(
+    s.layer(SCALED_IRON, { bone: `knee${tag}`, stiff: true }).add(
       band(knee, foot, 0.38, 0.106, 0.015, 0.009),
       undefined,
       0,

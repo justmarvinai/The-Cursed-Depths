@@ -50,7 +50,7 @@ function cleats(): Sculpt {
       relief: (x, y, z) => sin(y * 88 + z * 24) * 0.0022 * smoothstep(0.04, 0.12, y) + leatherGrain(x, y, z),
       reliefMax: 0.006,
     });
-    upper.add(capsule(mix(knee, foot, 0.4), add(foot, [0, 0.03, 0]), 0.097, 0.074), `foot${tag}`, 0.02);
+    upper.add(capsule(mix(knee, foot, 0.4), add(foot, [0, 0.03, 0]), 0.097, 0.074), `knee${tag}`, 0.02);
     for (const u of b.upper) upper.add(u, `foot${tag}`, 0.03);
     // A thick roll of fur below the knee
     const fur = strands(0.024, 70);
@@ -60,7 +60,7 @@ function cleats(): Sculpt {
       0,
     );
     // Rope, wound around the shin again and again
-    const rope = s.layer(ROPE, { bone: `foot${tag}`, stiff: true });
+    const rope = s.layer(ROPE, { bone: `knee${tag}`, stiff: true });
     for (let i = 0; i < 5; i++)
       rope.add(
         place(torus([0, 0, 0], 0.088 - i * 0.0025, 0.0085), mix(knee, foot, 0.6 + i * 0.062), [

@@ -49,7 +49,7 @@ export class SearchQuest extends Quest {
     world.emit({ type: 'thing', phase: 'taken', tale: this.tale.id, x, z });
   }
 
-  protected override count(): Omit<Progress, 'tale'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     return { done: this.record.got.length, all: SEARCH.count, left: null };
   }
 }
@@ -106,7 +106,7 @@ export class LampsQuest extends Quest {
       });
   }
 
-  protected override count(): Omit<Progress, 'tale'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     const burning = this.burns.filter((b) => b > 0);
     return {
       done: this.lit ? LAMPS.count : burning.length,
@@ -162,7 +162,7 @@ export class PartsQuest extends Quest {
     if (this.lies) mark('errand', this.spot.x, this.spot.z, false);
   }
 
-  protected override count(): Omit<Progress, 'tale'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     return { done: this.record.got.length, all: PARTS.count, left: null };
   }
 }
@@ -181,11 +181,11 @@ export class LetterQuest extends Quest {
       return;
     }
     // Nobody has a letter yet.
-    const { x, z } = soul;
-    world.emit({
-      ...{ type: 'tell', tale: this.tale.id, part: 1, list: 'wait' },
-      ...{ line: 0, more: false, x, z },
-    });
+    this.say(world, 'wait', 0, false);
+  }
+
+  protected override get wants(): boolean {
+    return true;
   }
 
   override marks(mark: Parameters<Quest['marks']>[0]): void {
@@ -200,6 +200,11 @@ export class PickaxeQuest extends Quest {
   carrier: Enemy | null = null;
   /** Where it lies once he has fallen. */
   lies: { x: number; z: number } | null = null;
+
+  /** She has a broken leg, so she cannot come. */
+  protected override get wants(): boolean {
+    return true;
+  }
 
   /** The hero has it, but it is not theirs yet. */
   get borrowed(): boolean {

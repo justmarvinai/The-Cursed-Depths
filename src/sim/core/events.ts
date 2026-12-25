@@ -6,6 +6,7 @@ import type { Element } from '../../content/hazards.ts';
 import type { BaseId, Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { Attribute } from '../../content/progress.ts';
+import type { TaleList } from '../../content/quests/types.ts';
 import type { Shell } from '../../content/sleepers.ts';
 import type { EchoJob } from '../../content/unquietOne.ts';
 import type { Cue } from '../../content/village/finale.ts';
@@ -623,7 +624,7 @@ export type SimEvent =
       type: 'tell';
       tale: string;
       part: number;
-      list: 'ask' | 'wait' | 'thanks' | 'after';
+      list: TaleList;
       line: number;
       more: boolean;
       x: number;

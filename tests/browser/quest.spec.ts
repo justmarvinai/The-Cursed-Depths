@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { ORE } from '../../src/content/ores.ts';
 import type { PickaxeQuest } from '../../src/sim/quests/finds.ts';
-import { open } from './helpers.ts';
+import { open, playing } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
 
@@ -96,6 +96,21 @@ test('the pickaxe of Runa brings gems, and the forge behind the Foreman takes th
   const found = await errand(page);
   expect(found).toMatchObject({ asked: 'Find Runa’s pickaxe', borrowed: true, pick: true, left: 0 });
   expect(found.shards).toBeGreaterThanOrEqual(ORE.shards[0]);
+  // The quest log has her story, over the game and over the pause menu.
+  const log = page.getByRole('dialog', { name: 'Quest Log' });
+  await page.keyboard.press('KeyJ');
+  await expect(log.getByText('Promises kept: 1 / 37')).toBeVisible();
+  await expect(log.getByRole('heading', { name: 'Runa' })).toBeVisible();
+  await expect(log.getByText('What became of it')).toBeVisible();
+  await page.keyboard.press('KeyJ');
+  await expect(log).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Quest Log' }).click();
+  await expect(log).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await playing(page);
   // They have a pouch of their own.
   await page.evaluate(() => window.__cd?.ui.getState().set({ screen: 'hero' }));
   await expect(page.getByText(`Gem shards: ${found.shards}`)).toBeVisible();

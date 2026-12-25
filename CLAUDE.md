@@ -46,6 +46,9 @@
 - The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
 - The first download has to stay under 10 MB (9.9 in version 0.11, so the next thing for the first level has to replace something). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
+- Shafts of boots and greaves belong to the shin (`knee…`), only the shoe to the foot. A whole boot on the foot stands still while the leg walks through it. Cloth in front of the legs needs softer weights than trousers (`legWeights` in `armour.ts`), or the knees come through.
+- Look at how a weapon is held from the side and from the front, while standing, walking and carrying (`heroStyles.ts`). From above alone nobody noticed for five versions that the war hammer showed its side to the enemy.
+- Everything that somebody says closes by itself after `readingTime`. A way around `Quest.say` leaves words on the screen for good. Test with a hero who presses nothing at all.
 - White effects cannot be seen on snow. Draw wind and cold in blue, and look at every effect in both layers.
 - `npm run build` bakes again, and the dev server then reloads all its pages. Do not build while pictures are taken.
 - Models are stored as differences (`modelFormat.ts`). Vertices must be stored in the order in which the triangles use them. After a change of the format, run `npm run bake` before taking pictures: old files in the new reader give wild colours, not an error.
@@ -80,7 +83,7 @@
 - `z-index: -1` children cover the `border-image` of their parent. Put the background on the parent itself.
 - Vector pictures keep their proportions inside a stretched box. The forge writes `preserveAspectRatio="none"`, or frames get gaps.
 - Browser tests use a window of 640 x 360. If a click fails with "outside of the viewport", the layout does not fit small windows.
-- Setting `ui` and reading styles in the same script shows the old screen. Wait a moment first.
+- Setting `ui` and reading styles in the same script shows the old screen. Wait a moment first. Closing and opening a screen in one script does not open a new one.
 - Biome treats class methods called `use...` as React hooks. Choose another name.
 - Banners disappear after 2.3 seconds of real time. Photograph them in a step of their own.
 

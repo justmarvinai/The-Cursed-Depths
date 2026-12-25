@@ -249,7 +249,7 @@ function miner(): Sculpt {
     });
     upper.add(
       shell(capsule(mix(knee, foot, 0.62), add(foot, [0, 0.03, 0]), 0.092, 0.075), 0.012),
-      `foot${tag}`,
+      `knee${tag}`,
       0.02,
     );
     for (const u of b.upper) upper.add(u, `foot${tag}`, 0.03);

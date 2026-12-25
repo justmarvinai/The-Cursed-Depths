@@ -241,20 +241,19 @@ describe('champions', () => {
     }
   });
 
-  it('heavy ones do not become more in a crowd', () => {
-    for (let layer = 1; layer <= 5; layer++)
-      for (const seed of [1, 2, 3]) {
-        const { map, field } = openLevel(seed, layer, 9);
-        const w = new World(seed, map, field);
-        for (const { members, spot } of w.realm?.packs ?? []) {
-          const count = new Map<string, number>();
-          for (const { kind } of members) count.set(kind, (count.get(kind) ?? 0) + 1);
-          for (const { kind } of members) {
-            const { cost, most } = ENEMIES[kind];
-            if (cost >= HORDE.heavy) expect(count.get(kind), `${spot.id} ${kind}`).toBeLessThanOrEqual(most);
-          }
+  it.each([1, 2, 3, 4, 5])('heavy ones do not become more in a crowd, layer %i', (layer) => {
+    for (const seed of [1, 2, 3]) {
+      const { map, field } = openLevel(seed, layer, 9);
+      const w = new World(seed, map, field);
+      for (const { members, spot } of w.realm?.packs ?? []) {
+        const count = new Map<string, number>();
+        for (const { kind } of members) count.set(kind, (count.get(kind) ?? 0) + 1);
+        for (const { kind } of members) {
+          const { cost, most } = ENEMIES[kind];
+          if (cost >= HORDE.heavy) expect(count.get(kind), `${spot.id} ${kind}`).toBeLessThanOrEqual(most);
         }
       }
+    }
   });
 
   it('only call small enemies, who leave again when the player walks away', () => {

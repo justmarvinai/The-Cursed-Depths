@@ -177,7 +177,7 @@ export const ITEM_TEXT = {
     daggers: 'Fastest and shortest. The heavy attack throws both blades.',
     hammer: 'Slow. The ground shakes, and shields break.',
     twinhammers:
-      'One in each hand. The heavy attack calls copies of light that circle around you, longer with a rarer pair.',
+      'One in each hand. The heavy attack calls copies of light that circle around you, longer with a rarer pair. The same key calls them back early.',
     spear: 'Long, narrow thrusts. The heavy attack sweeps a full circle.',
   } satisfies Record<WeaponClass, string>,
   /** Words that a bonus adds to the name: before it, or after "of". */

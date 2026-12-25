@@ -9,6 +9,14 @@ export const QUEST = {
   shows: 15,
   /** Seconds in which it goes home when everything is done. */
   goes: 3.2,
+  /** Words stand there for this many seconds, and longer for every letter. */
+  reads: { least: 1.6, letter: 0.055 },
+  /** From here somebody says thank you, after this many seconds. */
+  hears: 6.4,
+  breath: 0.7,
+  /** So many times further away nobody hears them any more, and after so many seconds they come. */
+  further: 1.4,
+  follows: 3,
 } as const;
 
 /** What a finished tale is worth. Gold and experience grow with the layer like everything else. */
@@ -66,8 +74,9 @@ export const LEAD = {
   /** The curse does not like to let go: shares of the way at which somebody comes for the soul. */
   hunts: [0.3, 0.68],
   budget: (level: number): number => 4 + 0.75 * level,
-  /** A mole finds something every so many metres. */
+  /** A mole finds something every so many metres, and digs it out in so many seconds. */
   digs: 13,
+  dig: 1.1,
 } as const;
 
 export const HOLD = {

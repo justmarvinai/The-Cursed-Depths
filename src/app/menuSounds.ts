@@ -4,7 +4,16 @@ import { type Screen, useUi } from '../ui/store.ts';
 
 const TOUCHABLE = 'button, input, [role="option"], [role="slider"], a';
 /** Screens that open like a book and close again. */
-const BOOKS: ReadonlySet<Screen> = new Set(['paused', 'camp', 'map', 'hero', 'trader', 'forge', 'found']);
+const BOOKS: ReadonlySet<Screen> = new Set([
+  'paused',
+  'camp',
+  'map',
+  'quests',
+  'hero',
+  'trader',
+  'forge',
+  'found',
+]);
 
 /** Small sounds for every button, slider and page, without a word about it in the components. */
 export function menuSounds(ui: HTMLElement, audio: AudioEngine): void {

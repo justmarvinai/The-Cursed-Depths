@@ -26,6 +26,7 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   potion: { keys: ['potion'], stays: 7, urgent: true },
   camp: { keys: ['interact'], stays: 8, read: true },
   map: { keys: ['map'], stays: 7, read: true },
+  quests: { keys: ['quests'], stays: 8, read: true },
   inventory: { keys: ['inventory'], stays: 9, read: true },
   cold: { keys: [], stays: 6, read: true },
   struggle: { keys: ['dash'], stays: 2.5, urgent: true },
@@ -224,5 +225,6 @@ export class Lessons {
     if (world.field.chasmDistance(p.x, p.z) > -NEAR.edge) this.show('void');
     if (realm.camps.some((c) => Math.hypot(c.spot.x - p.x, c.spot.z - p.z) < NEAR.camp)) this.show('camp');
     if (realm.visited.size > 1) this.show('map');
+    if (realm.errands.promised && !realm.errands.talks) this.show('quests');
   }
 }

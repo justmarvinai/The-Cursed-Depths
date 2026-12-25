@@ -1,0 +1,189 @@
+/* The quest log: everybody on the left, one story on the right */
+.log {
+  width: min(98rem, 97vw);
+}
+.log > h2 {
+  margin-bottom: 0.7rem;
+}
+.kept {
+  position: absolute;
+  top: 3.6rem;
+  right: 3.2rem;
+  font: 700 1.2rem / 1.2 var(--caps);
+  color: var(--bone-dim);
+}
+.book {
+  display: grid;
+  grid-template-columns: 31rem 1fr;
+  gap: 2.4rem;
+  /* The same height for everybody, or the page jumps. */
+  height: 44rem;
+}
+
+/* ---- Everybody */
+.list {
+  overflow-y: auto;
+  padding: 0.2rem 0.9rem 2.4rem 0.2rem;
+  mask-image: linear-gradient(#000 calc(100% - 2.4rem), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 104, 70, 0.6) transparent;
+}
+.list h3 {
+  margin: 0.2rem 0 0.4rem;
+  font: 700 1.3rem / 1.2 var(--caps);
+  color: var(--gold);
+}
+.list h3:not(:first-child) {
+  margin-top: 1.3rem;
+}
+.list h3 small {
+  margin-left: 0.3rem;
+  color: var(--bone-dim);
+}
+.list > p {
+  font: italic 500 1.25rem / 1.3 var(--text);
+  color: var(--bone-dim);
+}
+.row {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  column-gap: 0.8rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.42rem 0.7rem 0.48rem;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid rgba(138, 104, 70, 0.2);
+}
+.row img {
+  grid-row: 1 / 3;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.row strong {
+  font: 600 1.42rem / 1.15 var(--text);
+  color: #f1e2c6;
+}
+.row small {
+  font: 500 1.08rem / 1.15 var(--text);
+  color: var(--bone-dim);
+}
+.row[data-done="true"] img {
+  filter: grayscale(0.8);
+  opacity: 0.55;
+}
+.row[data-done="true"] strong {
+  color: var(--bone-dim);
+}
+.row:is(:hover, :focus-visible) {
+  background: rgba(214, 170, 110, 0.08);
+}
+.row[aria-selected="true"] {
+  border-left-color: var(--gold);
+  background: linear-gradient(90deg, rgba(214, 170, 110, 0.2), rgba(214, 170, 110, 0.03));
+}
+.row[aria-selected="true"] strong {
+  color: #fff2da;
+}
+
+/* ---- One story */
+.page {
+  overflow-y: auto;
+  padding: 0.2rem 0.6rem 0.4rem 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 104, 70, 0.6) transparent;
+  animation: turn 0.18s ease-out;
+}
+.page header {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  column-gap: 1.1rem;
+  align-items: baseline;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid rgba(138, 104, 70, 0.45);
+}
+.sign {
+  grid-row: 1 / 3;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 5.6rem;
+  height: 5.6rem;
+  background: var(--art-medallion) center / 100% 100% no-repeat;
+}
+.sign img {
+  width: 2.7rem;
+  height: 2.7rem;
+}
+.page h3 {
+  font: 600 2.7rem / 1.05 var(--title);
+  color: var(--bone);
+}
+.page em {
+  font: italic 500 1.4rem / 1.2 var(--text);
+  color: var(--bone-dim);
+}
+.page header p {
+  grid-column: 2 / 4;
+  font: 500 1.3rem / 1.3 var(--text);
+  color: var(--bone-dim);
+}
+.page header b {
+  margin-left: 0.9rem;
+  font: 700 1.1rem / 1 var(--caps);
+  color: #a9cdf0;
+}
+.page section {
+  margin-top: 1.25rem;
+}
+.page h4 {
+  margin-bottom: 0.2rem;
+  font: 700 1.2rem / 1.2 var(--caps);
+  color: var(--gold);
+}
+.page section p {
+  font: 500 1.56rem / 1.36 var(--text);
+}
+.page .task {
+  font-weight: 600;
+  font-size: 1.76rem;
+  color: #fff2da;
+}
+.page .how {
+  color: var(--bone-dim);
+}
+.page blockquote {
+  margin: 0;
+  padding-left: 1.1rem;
+  border-left: 2px solid rgba(138, 104, 70, 0.5);
+}
+.page blockquote p {
+  font-style: italic;
+  color: #d9c8a8;
+}
+.page blockquote p + p {
+  margin-top: 0.3rem;
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    translate: 0.5rem 0;
+  }
+}
+
+.empty {
+  display: grid;
+  align-content: center;
+  gap: 0.7rem;
+  height: 22rem;
+  text-align: center;
+  font: 600 1.7rem / 1.3 var(--text);
+}
+.empty p + p {
+  justify-self: center;
+  max-width: 42rem;
+  font: italic 500 1.4rem / 1.35 var(--text);
+  color: var(--bone-dim);
+}

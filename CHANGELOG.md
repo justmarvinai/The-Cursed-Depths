@@ -2,6 +2,31 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
+## [0.11.1] - 2026-12-25
+
+A small update to "Living Depths" with the wishes from the playtest of 0.11.
+
+### Added
+
+- **Quest log.** `J` opens it: everybody who has asked for something, first the active sidequests, then the completed ones. It shows what to do and how it works, where it leads, how much is still missing, the story of that person, what was said, and in the end what became of them. The pause menu opens it as well, and the key can be changed in the settings
+- 37 short stories with an ending, one for everybody down there
+- **The mole is alive.** It walks on four paws, stops to dig things out with both hands, sniffs, scratches itself, stands up to listen, shakes itself, hides when somebody fights, turns around three times and lies down to sleep beside the fire. The mole in front of the trader's cart moves too, and is happy about every deal
+- The heavy attack key calls the circling twin hammers back early. The pause begins at that moment
+
+### Changed
+
+- When a sidequest is done, nobody has to press a key any more: whoever is helped says thank you by themselves as soon as the hero is close. Before, a sidequest stayed open until somebody talked to them once more, and this is why the text below the map stayed
+- Everybody stops talking after a while, long enough to read it without haste. Only one person speaks at a time
+- The lines below the map show only what can be done in this level or further down. Everything else is in the quest log
+- Whoever is led to a fire waits until it burns
+
+### Fixed
+
+- Words of a sidequest stayed on the screen after it was over, for example after the thief and the mole
+- Boots stood still while the leg moved through them. The shaft follows the shin now, for all boots of all layers and for the miners
+- The knees came through the red cloth in front of the legs when running
+- The war hammer was carried with its side to the enemy. The hero now holds it in front of the body, and its face looks at whoever will be hit
+
 ## [0.11.0] - 2026-12-25
 
 Milestone 9.2 "Living Depths". The wishes from the playtest of 0.10.

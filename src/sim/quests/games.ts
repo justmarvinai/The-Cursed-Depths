@@ -131,7 +131,7 @@ export class MelodyQuest extends Quest {
     this.phase = 'rests';
   }
 
-  protected override count(): Omit<Progress, 'tale'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     return { done: this.round, all: MELODY.rounds.length, left: null };
   }
 }
@@ -197,7 +197,7 @@ export class WagerQuest extends Quest {
     this.mob.clear(world);
   }
 
-  protected override count(): Omit<Progress, 'tale'> {
+  protected override count(): Omit<Progress, 'tale' | 'next'> {
     return this.running
       ? { done: Math.min(this.beaten, this.wanted), all: this.wanted, left: Math.ceil(this.sand) }
       : { done: 0, all: 0, left: null };

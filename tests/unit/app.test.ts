@@ -62,7 +62,14 @@ describe('settings', () => {
 
   it('old versions get the new keys, without using a key twice', () => {
     const old = (keys: object): string => JSON.stringify({ version: 1, data: { shake: 0.5, keys } });
-    const { potion: _, interact: __, map: ___, inventory: ____, ...before } = KEY_PRESETS.standard;
+    const {
+      potion: _,
+      interact: __,
+      map: ___,
+      inventory: ____,
+      quests: ______,
+      ...before
+    } = KEY_PRESETS.standard;
     const s = loadSettings(memory({ settings: old(before) }));
     expect(s.keys).toEqual(KEY_PRESETS.standard);
     expect(s.shake).toBe(0.5);
@@ -83,10 +90,12 @@ describe('settings', () => {
   });
 
   it('the equipment moved to E, but only for those who never chose keys of their own', () => {
+    // Nobody had a quest log then.
+    const { quests: _, ...known } = KEY_PRESETS.standard;
     const fifth = (keys: object) =>
       loadSettings(
         memory({
-          settings: JSON.stringify({ version: 5, data: { keys: { ...KEY_PRESETS.standard, ...keys } } }),
+          settings: JSON.stringify({ version: 5, data: { keys: { ...known, ...keys } } }),
         }),
       ).keys;
     const old = { interact: 'KeyE', inventory: 'KeyI' };
@@ -99,6 +108,14 @@ describe('settings', () => {
     });
     const own = { interact: 'KeyE', inventory: 'Tab' };
     expect(fifth(own)).toMatchObject(own);
+  });
+
+  it('the quest log opens with J, unless somebody already uses it for something else', () => {
+    const { quests: _, ...sixth } = KEY_PRESETS.standard;
+    const load = (keys: object) =>
+      loadSettings(memory({ settings: JSON.stringify({ version: 6, data: { keys } }) })).keys;
+    expect(load(sixth)).toEqual(KEY_PRESETS.standard);
+    expect(load({ ...sixth, map: 'KeyJ' })).toMatchObject({ map: 'KeyJ', quests: 'KeyL' });
   });
 
   it('every key preset covers every action without using a key twice', () => {

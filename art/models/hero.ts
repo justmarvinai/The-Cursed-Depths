@@ -51,7 +51,8 @@ function hero(): Sculpt {
     for (const l of limb(knee, foot, 0.066, 0.076, 0.05, [0, 0, -0.018])) suit.add(l, `knee${tag}`, 0.03);
   }
 
-  // ---- A long torn tabard, front and back
+  // ---- A long torn tabard, front and back. It lies on the thighs, or the knees come through while running.
+  const cloth = legWeights(1, 0.8, 0.08);
   const hem = (x: number, seed: number): number => 0.43 + noise3(x * 17, seed, 0) * 0.13 + abs(x) * 0.25;
   const panel = (dir: number, top: number) =>
     shape(
@@ -69,9 +70,7 @@ function hero(): Sculpt {
     );
   const front = panel(1, 1.02);
   const tail = panel(-1, 1.0);
-  s.layer(M.redCloth, { weights: legWeights(0.7) })
-    .add(front, 'hips', 0)
-    .add(tail, 'hips', 0);
+  s.layer(M.redCloth, { weights: cloth }).add(front, 'hips', 0).add(tail, 'hips', 0);
   const trim = (q: typeof front, dir: number) =>
     shape(
       (x, y, z) => {
@@ -82,7 +81,7 @@ function hero(): Sculpt {
       q.c,
       q.r,
     );
-  s.layer(vary(M.gold, { metal: 0.3, rough: 0.7, detail: 'cloth' }), { weights: legWeights(0.7) })
+  s.layer(vary(M.gold, { metal: 0.3, rough: 0.7, detail: 'cloth' }), { weights: cloth })
     .add(trim(front, 1), 'hips', 0)
     .add(trim(tail, -1), 'hips', 0);
 
@@ -138,7 +137,7 @@ function hero(): Sculpt {
       reliefMax: 0.004,
     });
     const b = boot(foot, k, 0.98);
-    rag.add(capsule(mix(knee, foot, 0.7), add(foot, [0, 0.03, 0]), 0.06, 0.06), `foot${tag}`, 0.02);
+    rag.add(capsule(mix(knee, foot, 0.7), add(foot, [0, 0.03, 0]), 0.06, 0.06), `knee${tag}`, 0.02);
     for (const u of b.upper) rag.add(u, `foot${tag}`, 0.03);
     s.layer(M.darkLeather, { bone: `foot${tag}`, stiff: true }).add(
       intersect(b.sole[0], box([foot[0], 0.018, 0.05], [0.2, 0.018, 0.4], 0.004)),

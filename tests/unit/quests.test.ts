@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { Lessons } from '../../src/app/lessons.ts';
 import { deal } from '../../src/content/quests/deal.ts';
 import { HOLD, LAMPS, LEAD, MELODY, QUEST, THIEF, WAGER } from '../../src/content/quests/rules.ts';
-import { TALES } from '../../src/content/quests/tales.ts';
+import { readingTime, TALES } from '../../src/content/quests/tales.ts';
+import { HOW, STORIES } from '../../src/content/text/stories.ts';
 import { TALE_TEXT } from '../../src/content/text/tales.ts';
 import { cleanQuests } from '../../src/save/quests.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
@@ -11,19 +13,36 @@ import type { ThiefQuest } from '../../src/sim/quests/thief.ts';
 import type { HoldQuest, LeadQuest } from '../../src/sim/quests/walks.ts';
 import { findWay } from '../../src/sim/quests/way.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
-import { run } from './helpers.ts';
-import { BLOW, Errand, taleFor } from './questLevels.ts';
+import { memory, run } from './helpers.ts';
+import { BLOW, Errand, levelOf, taleFor } from './questLevels.ts';
 
 const phases = (events: SimEvent[]): string[] =>
   events.filter((e): e is Extract<SimEvent, { type: 'quest' }> => e.type === 'quest').map((e) => e.phase);
-/** What is told at the end, and what the hero gets for it. */
+/** The longest that anybody needs to read all of their thanks. */
+const patience = (tale: string): number =>
+  TALE_TEXT[tale].thanks.reduce((s, line) => s + readingTime(line), QUEST.breath + 0.5);
+
+/** What is told at the end without any key, and what the hero gets for it. */
 function thanks(e: Errand): void {
   const { gold, shards } = e.w.player;
   const { xp, charLevel } = e.w.player.growth;
   expect(e.q.ready).toBe(true);
-  expect(phases(e.hear())).toEqual(['done']);
+  e.w.dismiss(() => true);
+  if (['pickaxe', 'letter'].includes(e.q.tale.kind)) e.visit();
+  const words = run(e.w, patience(e.tale));
+  const told = words.flatMap((o) => (o.type === 'tell' ? [`${o.list}${o.line}`] : []));
+  // The first line may have been said while the test was still counting.
+  const all = TALE_TEXT[e.tale].thanks.map((_, i) => `thanks${i}`);
+  expect(told.length).toBeGreaterThan(all.length - 2);
+  expect(told).toEqual(all.slice(all.length - told.length));
+  expect(phases(words).at(-1)).toBe('done');
   expect(e.q.record.phase).toBe('done');
-  run(e.w, 1);
+  // Nothing stays on the screen.
+  const types = words.map((o) => o.type);
+  expect(types.lastIndexOf('talkEnd')).toBeGreaterThan(types.lastIndexOf('tell'));
+  expect(e.q.talks).toBe(false);
+  expect(e.w.realm?.errands.open.some((o) => o.tale === e.tale)).toBe(false);
+  expect(e.w.realm?.errands.log.find((o) => o.tale === e.tale)?.done).toBe(true);
   const p = e.w.player;
   expect(p.gold + (e.w.realm?.coins.length ?? 0) + p.shards).toBeGreaterThan(gold + shards);
   expect(p.growth.charLevel * 1e6 + p.growth.xp).toBeGreaterThan(charLevel * 1e6 + xp);
@@ -185,6 +204,7 @@ describe('somebody who wants to go to the fire', () => {
     const [x, z] = q.spot.points[0];
     const way = findWay(w.field, w.player, { x, z });
     expect(way).not.toBeNull();
+    const arrived = (): boolean => w.realm?.errands.open[0]?.next === 'light';
     let hunted = 0;
     let afraid = 0;
     let steps = 0;
@@ -200,10 +220,17 @@ describe('somebody who wants to go to the fire', () => {
           if (o.type === 'soulFeels' && o.afraid) afraid++;
         }
         if (steps % 90 === 0) e.beat();
-        if (q.ready) break;
+        if (arrived()) break;
       }
-      if (q.ready) break;
+      if (arrived()) break;
     }
+    // Cold ashes warm nobody.
+    expect(q.ready).toBe(false);
+    expect(w.realm?.errands.open[0].next).toBe('light');
+    w.dismiss(() => true);
+    e.stand(x, z + 1.6);
+    expect(e.use().some((o) => o.type === 'camp')).toBe(true);
+    run(w, 0.2);
     expect(q.ready).toBe(true);
     expect(hunted).toBeGreaterThan(0);
     expect(hunted).toBeLessThanOrEqual(LEAD.hunts.length);
@@ -274,6 +301,148 @@ describe('lost things', () => {
     const last = w.player;
     expect(Math.hypot((q.soul?.x ?? 99) - last.x, (q.soul?.z ?? 99) - last.z)).toBeLessThan(4);
     thanks(e);
+  });
+});
+
+describe('words on the screen', () => {
+  const found = (): Errand => {
+    const e = new Errand(taleFor('search'));
+    e.hear();
+    for (const [x, z] of e.q.spot.points) {
+      e.stand(x, z);
+      e.use();
+    }
+    return e;
+  };
+  const ends = (events: SimEvent[]): boolean => events.some((o) => o.type === 'talkEnd');
+
+  it('disappear when there was time to read them', () => {
+    const e = new Errand(taleFor('search'));
+    e.visit();
+    e.use();
+    // The story goes on when the hero wants it to.
+    expect(ends(run(e.w, 20))).toBe(false);
+    expect(e.q.talks).toBe(true);
+    e.hear();
+    expect(ends(run(e.w, 12))).toBe(true);
+    // Somebody who has nothing to give yet
+    const early = new Errand(taleFor('letter'), 1);
+    early.hear();
+    expect(ends(run(early.w, 12))).toBe(true);
+  });
+
+  it('begin again if the hero walks away in the middle of a story', () => {
+    const e = new Errand(taleFor('search'));
+    e.visit();
+    e.use();
+    const { x, z } = e.w.player;
+    e.stand(e.q.spot.points[0][0], e.q.spot.points[0][1]);
+    expect(e.q.talks).toBe(false);
+    e.stand(x, z);
+    expect(e.use().find((o) => o.type === 'tell')).toMatchObject({ list: 'ask', line: 0 });
+  });
+
+  it('do not hold back somebody who has no time to be thanked', () => {
+    const e = found();
+    for (let i = 0; i < 40 && !e.q.talks; i++) run(e.w, 0.1);
+    expect(e.q.talks).toBe(true);
+    const [x, z] = e.q.spot.points[0];
+    e.w.drainEvents();
+    e.w.player.place(x, z);
+    const events = run(e.w, 0.2);
+    expect(phases(events)).toEqual(['done']);
+    expect(ends(events)).toBe(true);
+    expect(e.w.realm?.errands.open).toEqual([]);
+  });
+
+  it('wait for the end of a fight, and follow whoever has gone on', () => {
+    const e = found();
+    const { realm } = e.w;
+    if (!realm) throw new Error('No realm');
+    const hunted = vi.spyOn(realm, 'threatened').mockReturnValue(true);
+    run(e.w, 0.1);
+    e.q.leave(e.w);
+    const [x, z] = e.q.spot.points[0];
+    e.w.player.place(x, z);
+    expect(run(e.w, 8).some((o) => o.type === 'tell')).toBe(false);
+    hunted.mockRestore();
+    expect(run(e.w, QUEST.follows + QUEST.breath + 0.5).some((o) => o.type === 'tell')).toBe(true);
+    expect(Math.hypot((e.q.soul?.x ?? 99) - x, (e.q.soul?.z ?? 99) - z)).toBeLessThan(4);
+  });
+});
+
+describe('the list of all promises', () => {
+  it('knows where every one of them leads', () => {
+    const letter = taleFor('letter');
+    const parts = taleFor('parts');
+    const e = new Errand('tobias', 0, {
+      button: { phase: 'done', got: [] },
+      [letter]: { phase: 'open', got: [] },
+      [parts]: { phase: 'open', got: [1] },
+    });
+    const at = (tale: string) => e.w.realm?.errands.log.find((o) => o.tale === tale);
+    expect(at('tobias')).toBeUndefined();
+    e.hear();
+    expect(at('tobias')).toMatchObject({ done: false, layer: 1, level: levelOf('tobias').level });
+    expect(at('button')).toMatchObject({ done: true, level: levelOf('button').level });
+    expect(at(letter)).toMatchObject({ done: false, level: levelOf(letter, 1).level });
+    // The next piece, not the one that the hero has.
+    expect(at(parts)).toMatchObject({ layer: 2, got: 1, level: levelOf(parts, 2).level });
+    const order = e.w.realm?.errands.log.map((o) => o.layer * 100 + o.level) ?? [];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('knows what a thief still has', () => {
+    const { id } = TALES.find((t) => t.kind === 'thief' && t.layer === 1) ?? TALES[0];
+    const e = new Errand('tobias', 0, { [id]: { phase: 'open', got: [], gold: 85 } });
+    expect(e.w.realm?.errands.promised).toBe(true);
+    expect(e.w.realm?.errands.log).toMatchObject([{ tale: id, taken: { gold: 85 } }]);
+    expect(new Errand('tobias').w.realm?.errands.promised).toBe(false);
+  });
+
+  it('is explained after the first promise, once nobody speaks any more', () => {
+    const e = new Errand('tobias');
+    const lessons = new Lessons(memory());
+    for (const id of ['camp', 'map', 'attack', 'heavy'] as const) lessons.learn(id);
+    const wait = (seconds: number): void => {
+      for (let i = 0; i < seconds * 60; i++) lessons.update(e.w, 1 / 60);
+    };
+    wait(3);
+    expect(lessons.now).toBeNull();
+    e.hear();
+    run(e.w, 12);
+    wait(3);
+    expect(lessons.now?.id).toBe('quests');
+  });
+
+  it('has a story with an ending for everybody, and an explanation for every kind', () => {
+    expect(Object.keys(STORIES).sort()).toEqual(TALES.map((t) => t.id).sort());
+    for (const { id, kind } of TALES) {
+      const { lore, end } = STORIES[id];
+      // A page of the quest log has room for about this much.
+      expect(lore.length, id).toBeGreaterThan(90);
+      expect(lore.length, id).toBeLessThan(330);
+      expect(end.length, id).toBeGreaterThan(30);
+      expect(end.length, id).toBeLessThan(190);
+      expect(HOW[kind].length, kind).toBeGreaterThan(40);
+    }
+  });
+
+  it('shows below the map only what can be done here or further down', () => {
+    const letter = taleFor('letter');
+    const quests = {
+      [letter]: { phase: 'open' as const, got: [] },
+      oren: { phase: 'open' as const, got: [] },
+    };
+    const shown = (tale: string, part = 0) =>
+      new Errand(tale, part, quests).w.realm?.errands.open.map((o) => o.tale);
+    const to = levelOf(letter, 1).level;
+    for (const { id } of TALES.filter((t) => t.layer === 1 && t.id !== letter && t.id !== 'oren')) {
+      const { level } = levelOf(id);
+      const lines = shown(id) ?? [];
+      expect(lines.includes(letter), `${id} in level ${level}`).toBe(level <= to);
+      expect(lines.includes('oren')).toBe(level === levelOf('oren').level);
+    }
   });
 });
 

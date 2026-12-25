@@ -8,6 +8,9 @@ export type QuestKind =
 /** Whose body it is. */
 export type SoulBody = 'miner' | 'woman' | 'granny' | 'child' | 'boy' | 'elder' | 'thief' | 'runa' | 'mole';
 
+/** What somebody has to say at the beginning, in between, at the end, and later. */
+export type TaleList = 'ask' | 'wait' | 'thanks' | 'after';
+
 /** One small story: who asks, and for what. Its words are in `text/tales.ts`. */
 export interface Tale {
   id: string;

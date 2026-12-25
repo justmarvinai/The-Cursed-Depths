@@ -108,9 +108,11 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 
 - **Data.** `content/quests/tales.ts` lists all tales (kind, layer, whose body, which thing), `rules.ts` the numbers of each kind, `deal.ts` decides from the seed which tale happens in which level. `content/levels/errands.ts` finds the places for it: with the ways along the ground (`ways.ts`), not as the crow flies.
 - **Rules.** `sim/quests/quest.ts` is the base: a soul that appears, talks, waits and says thank you. `walks.ts` (rescue, letter), `finds.ts` (search, pieces, the pickaxe), `games.ts` (defend, race, song, bet) and `thief.ts` are the kinds. `errands.ts` keeps all of one level. They only talk to the rest through a few methods: `offers` (what can be used), `strike`, `step`, `marks` (signs on the map) and `progress` (the line below the minimap).
+- **Speech.** Every word goes through `Quest.say`. It closes by itself after `readingTime`, and `Errands.use` silences everybody else first. Thanks start in `thank()` as soon as the hero is near.
+- **The log.** `Errands.log` lists every promise of the whole game with the level it leads to. Levels come from the seed, so nothing new is saved. `ui/QuestLog.tsx` shows it, with the words from `text/stories.ts`.
 - **Saved** is a `QuestRecord` for each tale: new, open or done, which parts are found, and what a thief has in his pockets. Everything else starts again when a level is opened.
 - **Picture.** `render/scene/questView.ts` owns the people (`personActor.ts`: any body, as a soul or alive) and the things, `questEffects.ts` the rings, sparks and lights.
-- **A new tale** needs a line in `tales.ts`, its words in `text/tales.ts` and, if it is about a thing, a model. A new kind also needs a class, a place in `errands.ts`, and a line in `errandText.ts`.
+- **A new tale** needs a line in `tales.ts`, its words in `text/tales.ts`, its story in `text/stories.ts` and, if it is about a thing, a model. A new kind also needs a class, a place in `errands.ts`, a line in `errandText.ts`, an explanation in `HOW` and a sign in `QuestLog.tsx`.
 
 ### Things that break, ring and give
 

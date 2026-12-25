@@ -309,7 +309,7 @@ export class Realm {
           ...run.bosses[b.id],
         }),
     );
-    this.errands = new Errands(data.quests, world.layer, run.quests);
+    this.errands = new Errands(data.quests, run, run.quests);
     this.veins = new Veins(data.ores, run.ores);
     this.brittle = new Breakables(world, map, run.smashed[map.id]);
     world.gloom.restore(world, run.freed);
