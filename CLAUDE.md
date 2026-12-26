@@ -149,6 +149,13 @@
 - A few per cent more strength can double the falls of one stage, because fighters close to the enemy live just above the edge. Always look at all eight travellers, never at the first four that are finished.
 - A kind of machine that no level uses is easy to forget. Ladders were finished, drawn and had a sound for days before somebody noticed that nobody could find one. Count each kind over some seeds.
 
+- Look at whoever draws a thing before it is put somewhere else. Deep water belonged to the picture of the machines, and a cave without machines had a pool that nobody saw: the hero swam in dry air for days.
+- A shape for water, void or lava may reach further than the cave. Whatever is drawn from it is cut with `field.walls`, or it lies in the dark behind the rock. The camera looks over the near edge of every room: what is hidden from inside is seen from there (`lids` and `normal` in `chunkMesher.ts`, `surface` in `water.ts`).
+- A stone that is pushed needs free ground behind it for whoever pushes, also where the rock is crooked.
+- After changes to rooms run all unit tests, not only those of the levels. 17 of 2085 fell because a helper knew no ladders.
+- Bosses: look at each hero of the strongest skill. The Frost Warden was beaten by 16 of 32, but three of the eight heroes never won once.
+- Before work goes on, ask GitHub whether the last pull request has been merged. 0.11.4 went live in the middle of this work, so it became 0.11.5.
+
 **Sound facts learned so far:**
 
 - `cd.begin(hard, seed, layer, level)` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.

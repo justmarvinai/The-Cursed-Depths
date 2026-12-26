@@ -445,12 +445,9 @@ export class WorldMesh {
       square.meshes.push(rock);
     }
     if (part.floor) {
-      const count = part.floor.position.length / 3;
-      const up = new Int8Array(count * 4);
-      for (let i = 0; i < count; i++) up[i * 4 + 1] = 127;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(part.floor.position, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(up, 4, true));
+      g.setAttribute('normal', new THREE.BufferAttribute(part.floor.normal, 4, true));
       g.setAttribute('aZone', new THREE.BufferAttribute(part.floor.zone, 4, true));
       g.setAttribute('aLand', new THREE.BufferAttribute(part.floor.land, 2, true));
       g.setIndex(new THREE.BufferAttribute(part.floor.index, 1));

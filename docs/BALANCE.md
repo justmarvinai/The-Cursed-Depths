@@ -22,14 +22,14 @@ budget of a group     = 3.6 + 0.65 * level                LEVEL in content/level
 
 | Layer | Health: base, rise | from level 1 to 10 | Damage: base, rise | from level 1 to 10 |
 | ----: | ------------------ | ------------------ | ------------------ | ------------------ |
-|     1 | 1.00, 1.25         | 1.00 to 3.75       | 1.42, 1.28         | 1.42 to 5.42       |
-|     2 | 3.30, 0.67         | 3.30 to 8.16       | 5.40, 0.175        | 5.40 to 7.48       |
-|     3 | 8.20, 0.30         | 8.20 to 13.61      | 6.10, 0.11         | 6.10 to 7.58       |
-|     4 | 14.50, 0.255       | 14.50 to 22.63     | 10.70, 0.09        | 10.70 to 12.82     |
-|     5 | 24.50, 0.24        | 24.50 to 37.44     | 14.40, 0.06        | 14.40 to 16.30     |
+|     1 | 1.00, 1.2          | 1.00 to 3.64       | 1.50, 1.16         | 1.50 to 5.33       |
+|     2 | 3.30, 0.62         | 3.30 to 7.80       | 5.40, 0.15         | 5.40 to 7.18       |
+|     3 | 10.60, 0.3         | 10.60 to 17.60     | 9.60, 0.06         | 9.60 to 10.87      |
+|     4 | 14.20, 0.255       | 14.20 to 22.17     | 10.20, 0.06        | 10.20 to 11.55     |
+|     5 | 24.50, 0.24        | 24.50 to 37.44     | 13.80, 0.035       | 13.80 to 14.86     |
 |     6 | 37.50, 0.25        | boss only          | 18.40, 0.15        | boss only          |
 
-The beginnings are higher than in 0.9, because a hero now walks through ten levels before each boss and arrives stronger. In 0.11.4 the damage at the beginning of the first two layers went up by a fifth. At their end it stayed. The jungle hits 8 % harder everywhere. In the second half of the Lava Chambers (a sixth) and of the Tombs (6 %) the damage went down: with half as many enemies again, hordes of the old strength had become a wall.
+The beginnings are higher than in 0.9, because a hero now walks through ten levels before each boss and arrives stronger. In 0.11.5 the jungle became the second layer and the ice and the fire moved one down. Strength belongs to the place in this order, not to the look, so each stage was fitted to its new place. Compared to the layer that stood there in 0.11.4, damage at level 1 and at level 10: layer 1 6 % more and 2 % less; layer 2 as much as before and 4 % less; layer 3 57 % more and 43 % more; layer 4 5 % less and 10 % less; layer 5 4 % less and 9 % less. A hero reaches the jungle earlier now and the ice and the fire later, so most of these numbers had to move.
 
 Groups with an elite spend the budget on one elite (normal cost times 3) plus an escort. In a special fight at most 13 enemies are active at once, the rest arrives in later waves.
 
@@ -39,8 +39,8 @@ Groups with an elite spend the budget on one elite (normal cost times 3) plus an
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Caves                       | 5 in levels 1 and 2, then 6. The handmade places are among them                                                                                                       |
 | Strong ones per level       | 2 in level 1, 3 in levels 2 and 3, 4 in levels 4 to 6, 5 from level 7 on. Champions count                                                                             |
-| A strong one                | An elite with 1.45 to 2.8 times the health of an elite and 1.12 to 1.32 times its size. Light kinds gain more                                                         |
-| Their kind                  | By chance, the heavier the likelier, but never a rat, a frostling or somebody who only helps others                                                                   |
+| A strong one                | An elite with 1.15 to 2.8 times the health of an elite and 1.12 to 1.32 times its size. Light kinds gain more                                                         |
+| Their kind                  | By chance, the heavier the likelier (whoever costs more than 5 counts as 5), but never a rat, a frostling or somebody who only helps others                           |
 | Heavy kinds                 | Whoever costs 3.5 or more never becomes more in a crowd. Leaders call only kinds below 2.6 for help                                                                   |
 | Groups                      | 2 in each cave, 2 in a handmade place that visits the level                                                                                                           |
 | Small groups                | Until nobody walks farther than 17 - 0.4 \* level metres without meeting somebody, at most 24. 45 to 80 % of the usual budget. They stay beaten after a rest          |
@@ -122,26 +122,27 @@ Eight automatic players walk through all 45 levels (`node tests/tools/balance.ts
 | duelist     | shortsword | leather | strength, dexterity, vitality  |
 | executioner | greatsword | plate   | strength, vitality             |
 
-**Version 0.11.4 at skill 0.6**, minutes and deaths in each layer without its boss:
+**Version 0.11.5 at skill 0.6**, minutes and deaths in each layer without its boss:
 
-| Traveller    | Old Mine | Frost Caverns | Lava Chambers | Jungle  | Tombs    | together    |
-| ------------ | -------- | ------------- | ------------- | ------- | -------- | ----------- |
-| sword 1      | 57 / 3   | 64 / 4        | 65 / 3        | 54 / 3  | 67 / 1   | 5:07 h / 14 |
-| sword 2      | 58 / 2   | 54 / 0        | 61 / 6        | 69 / 6  | 84 / 5   | 5:26 h / 19 |
-| juggernaut 1 | 63 / 1   | 82 / 8        | 91 / 8        | 86 / 10 | 139 / 35 | 7:41 h / 62 |
-| juggernaut 2 | 67 / 5   | 68 / 6        | 106 / 14      | 97 / 12 | 99 / 10  | 7:16 h / 47 |
-| shadow 1     | 64 / 9   | 76 / 8        | 80 / 7        | 94 / 19 | 103 / 15 | 6:57 h / 58 |
-| shadow 2     | 63 / 6   | 83 / 13       | 79 / 9        | 68 / 7  | 100 / 11 | 6:32 h / 46 |
-| lancer 1     | 50 / 0   | 58 / 2        | 73 / 8        | 72 / 12 | 102 / 20 | 5:55 h / 42 |
-| lancer 2     | 58 / 1   | 55 / 1        | 70 / 9        | 66 / 13 | 87 / 20  | 5:36 h / 44 |
+| Traveller    | Old Mine | Jungle  | Frost Caverns | Lava Chambers | Tombs    | together    |
+| ------------ | -------- | ------- | ------------- | ------------- | -------- | ----------- |
+| sword 1      | 52 / 2   | 54 / 0  | 70 / 2        | 64 / 5        | 66 / 4   | 5:06 h / 13 |
+| sword 2      | 49 / 0   | 57 / 2  | 61 / 0        | 65 / 3        | 57 / 2   | 4:50 h / 7  |
+| juggernaut 1 | 60 / 3   | 79 / 13 | 100 / 13      | 78 / 7        | 97 / 20  | 6:54 h / 56 |
+| juggernaut 2 | 66 / 5   | 69 / 11 | 85 / 4        | 88 / 8        | 98 / 21  | 6:46 h / 49 |
+| shadow 1     | 62 / 6   | 68 / 8  | 92 / 8        | 78 / 14       | 100 / 31 | 6:40 h / 67 |
+| shadow 2     | 60 / 6   | 76 / 18 | 87 / 8        | 78 / 12       | 74 / 14  | 6:15 h / 58 |
+| lancer 1     | 58 / 4   | 56 / 1  | 70 / 2        | 55 / 3        | 72 / 9   | 5:11 h / 19 |
+| lancer 2     | 59 / 2   | 53 / 1  | 68 / 1        | 77 / 12       | 74 / 14  | 5:31 h / 30 |
 
-- They need 5:07 to 7:41 hours and fall 332 times together. The table of 0.11 had 4:19 to 6:11 hours and 199 falls. Compared level by level with 0.11.3 (189 levels of five travellers), they lose 1.41 times as much health and fall 146 times instead of 65 (D47).
-- Who falls most is a matter of luck with weapons and armour. The worst corner is level 9 of the Tombs, where the first juggernaut fell 13 times and the first lancer 11 times.
-- They leave the layers with level 11 to 12, 17 to 18, 22 to 23, 26 to 28 and 30 to 33. In 0.11 it was 11, 17 to 18, 23 to 24, 27 to 29 and 32 to 34, so about one level more from the third layer on.
+- They need 4:50 to 6:54 hours and fall 299 times together, 7 to 67 times each. Version 0.11.4, with caves in every level and the ice as the second layer, had 332 falls.
+- Falls in the five layers: 28, 54, 38, 64 and 115. Health lost, counted in whole bars for each traveller: 30, 35, 39, 46 and 57.
+- A level with a task takes 7.8 minutes and costs 3.7 bars of health and 0.69 falls. A level of caves takes 8.0 minutes, 6.7 bars and 1.18 falls. So the tasks are a change of pace, and the caves stay the hard part.
+- The hardest corners: level 9 of layer 5 (53 falls), level 6 of layer 5 (26 falls), level 8 of layer 5 (22 falls) and level 9 of layer 4 (20). The most falls of one traveller in one level: 13.
+- They leave the layers with level 11, 17 to 18, 22 to 23, 27 to 28 and 31 to 33.
 - They do no sidequests, dig for no gems and use no altars, wells or forges. Whoever does is stronger, and needs longer.
-- 166 of the 332 falls happen in the levels 8 and 9 of a layer. That is on purpose. But a corner can become a wall for one hero. So nobody heavy stands beside a strong enemy, whoever is beaten there stays beaten, and small groups call nobody. A person changes the plan after the third time, a bot never does.
-- Every layer is harder than the one before: 27, 42, 64, 82 and 117 falls.
-- A traveller knows every way and never looks around. A person needs clearly longer.
+- 137 of the 299 falls happen in the levels 8 and 9 of a layer. A corner can become a wall for one hero. So nobody heavy stands beside a strong enemy, whoever is beaten there stays beaten, and small groups call nobody. A person changes the plan after the third time, a bot never does.
+- A traveller knows every way and the answer to every riddle, and never looks around. A person needs clearly longer.
 
 The bosses are measured with these eight heroes, four fights each. A person learns between two attempts and a bot does not, so an average player should need a handful of attempts.
 
@@ -151,7 +152,7 @@ Everything is in `src/content/works/numbers.ts`. Damage is before layer scaling,
 
 | Thing            | Value                                                                                                                                                                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Groups           | 1.28 times the usual budget each, because there are fewer of them. Nobody in the rooms with riddles and jumps, except where somebody lies in wait                                                                                                 |
+| Groups           | 1.28 times the usual budget each, because there are fewer of them. The small ones have nobody heavy. Nobody in the rooms with riddles and jumps, except where somebody lies in wait                                                               |
 | Fires            | one in the middle and one at the door                                                                                                                                                                                                             |
 | Reward           | 170 experience and 320 gold for the whole task, shared among its steps. At the end two pieces (one of them a weapon): 10 % Uncommon, 52 % Rare, 31 % Epic, 7 % Legendary                                                                          |
 | Working          | Valve 1.6 s, box 1.8 s, somebody under stones or in ice 2.4 s. Moving or striking stops it                                                                                                                                                        |
@@ -192,9 +193,9 @@ All numbers are in `src/content/realm.ts`.
 
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
-|   0.3 | 2 of 32  | 2:04              |
-|   0.6 | 10 of 32 | 2:06              |
-|   0.9 | 27 of 32 | 2:38              |
+|   0.3 | 0 of 32  | -                 |
+|   0.6 | 7 of 32  | 2:07              |
+|   0.9 | 21 of 32 | 2:30              |
 
 Most attempts end in the last phase.
 
@@ -216,13 +217,13 @@ Poison, roots and everything that grows are in `src/content/wild.ts`, the enemie
 | Seeds          | Become thornlings after 3.4 s. One step crushes them                                                                                    |
 | Hidden enemies | Fade within 0.55 s, a blow keeps them visible for 2.1 s, leaves rustle every 1.5 m                                                      |
 
-**The Ancient Root** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 4`):
+**The Ancient Root** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 2`):
 
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
 |   0.3 | 0 of 32  | -                 |
-|   0.6 | 8 of 32  | 3:32              |
-|   0.9 | 27 of 32 | 4:01              |
+|   0.6 | 12 of 32 | 3:22              |
+|   0.9 | 24 of 32 | 4:12              |
 
 Careless players fall in the second phase, when the green water rises, and everybody else in the last one. Falling roots cost the most. Since 0.10 they stop following a little earlier, so that everybody can walk out from under them without a dash. For that its blows are 12 % harder. No blow takes more than 13 % of the health.
 
@@ -239,13 +240,13 @@ Ice and cold are in `src/content/frost.ts`, the enemies in `frostEnemies.ts`.
 | Ice of a wraith | Holds everything off for 11 s. One hit on the wraith or one heavy blow breaks it                             |
 | Frost vent      | Warns 0.95 s, blows 1.5 s over 5.4 m. Pushes with 3.4 m/s and freezes in a little over a second              |
 
-**The Frost Warden** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 2`):
+**The Frost Warden** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 3`):
 
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
-|   0.3 | 7 of 32  | 1:54              |
-|   0.6 | 18 of 32 | 2:09              |
-|   0.9 | 24 of 32 | 2:39              |
+|   0.3 | 8 of 32  | 1:54              |
+|   0.6 | 10 of 32 | 2:14              |
+|   0.9 | 20 of 32 | 3:13              |
 
 Nearly everybody who loses falls in the last phase.
 
@@ -263,13 +264,13 @@ Lava and fire are in `src/content/fire.ts`, the enemies in `lavaEnemies.ts`, the
 | Slab             | Holds 0.95 s after the first step, comes back after 4.5 s                                                                                                                                                |
 | Twin hammers     | 14 damage, four blows. Two copies circle for 1 to 5 s by rarity: 1.5 turns a second, a third of a blow for every touch (before 0.11 two thirds, and the hero could do nothing else), then a pause of 6 s |
 
-**The Flame Colossus** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 3`):
+**The Flame Colossus** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 4`):
 
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
-|   0.3 | 2 of 32  | 1:46              |
-|   0.6 | 13 of 32 | 2:27              |
-|   0.9 | 23 of 32 | 2:57              |
+|   0.3 | 4 of 32  | 1:59              |
+|   0.6 | 14 of 32 | 2:18              |
+|   0.9 | 27 of 32 | 2:36              |
 
 Most attempts end in the second phase, when the lake rises. Since 0.11.4 he throws lava at whoever stands on the bridge at the entrance. Fire and lava cost as much as the slams. The Salamander Hide makes this fight clearly easier, as it should.
 
@@ -294,9 +295,9 @@ Darkness, shadow, candles, the void, cracks and wells are in `src/content/tomb.t
 
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
-|   0.3 | 8 of 32  | 2:44              |
-|   0.6 | 16 of 32 | 3:04              |
-|   0.9 | 21 of 32 | 3:14              |
+|   0.3 | 4 of 32  | 3:18              |
+|   0.6 | 12 of 32 | 3:37              |
+|   0.9 | 21 of 32 | 3:43              |
 
 Careless players fall into open graves and stay too far from his lantern. Whoever watches lets him fall into his own graves six times in a fight.
 
@@ -308,9 +309,9 @@ One hall and one boss so far. The numbers of the boss are in `unquietOne.ts`.
 
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
-|   0.3 | 3 of 32  | 2:14              |
-|   0.6 | 16 of 32 | 2:55              |
-|   0.9 | 25 of 32 | 3:38              |
+|   0.3 | 7 of 32  | 2:49              |
+|   0.6 | 8 of 32  | 3:09              |
+|   0.9 | 23 of 32 | 4:00              |
 
 Careless players fall in the second phase, when they watch the spirit and not the floor. No blow takes more than 16 % of the health.
 
@@ -407,58 +408,63 @@ A well gives back less than it takes on average, if only gold counts: 0.51 times
 
 ## Change log
 
-| Version | Change                                                                                                            | Why                                                                                                                                              |
-| ------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Plan    | Start values                                                                                                      | GDD 0.4 and the model above                                                                                                                      |
-| 0.1     | Finisher hit-stop 65 ms, between light and heavy                                                                  | The end of a combo should feel stronger than its parts                                                                                           |
-| 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                                        | Otherwise fast clicking kept every miner from ever attacking                                                                                     |
-| 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers                     | Constant pressure without two hits at the same moment                                                                                            |
-| 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                                      | Dash and attack at once did nothing                                                                                                              |
-| 0.2     | Attacks keep 55 to 80 % of the running speed. Before, the hero almost stopped                                     | Feedback: fighting should flow while walking                                                                                                     |
-| 0.2     | Bat damage 8 to 7, at most 4 bats per wave instead of 6                                                           | Bats caused 31 to 39 % of all damage to the test bots, now 22 to 27 %                                                                            |
-| 0.3     | Enemy health per depth 16 to 25 %, damage 9 to 20 %                                                               | Blade, armour and full healing at camps make the hero stronger                                                                                   |
-| 0.3     | Potions are filled at camps, three instead of one at the start                                                    | Distances between camps are longer than one room                                                                                                 |
-| 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                                           | Careless test bots reach about wave 12, good ones about wave 19                                                                                  |
-| 0.4     | Leather 60 % armour with speed and critical chance, plate 200 % with a slower dash                                | Chain was the best choice for everybody                                                                                                          |
-| 0.4     | Practice: enemies grow by one depth per room of four waves, before every second wave                              | A better player no longer got further than a careless one                                                                                        |
-| 0.4     | An enemy without a way to the hero digs itself in and comes up near them                                          | Some got stuck in narrow gaps, and a wave never ended                                                                                            |
-| 0.5     | Boss phases at 68 and 36 % instead of 65 and 30 %                                                                 | The last phase was over before all pillars mattered                                                                                              |
-| 0.5     | A boss can be thrown off balance only every 9 seconds                                                             | Hammers and bombs kept him helpless                                                                                                              |
-| 0.6     | Heavy attacks: 220 to 270 % damage (longsword), but 2.6 to 4.6 s until the next one                               | Feedback: right click should have a cooldown                                                                                                     |
-| 0.6     | Health per depth +25 to 125 % of `f`, damage up to 160 %, armour counts less in the depths                        | Feedback: enemies die too fast with a few good pieces                                                                                            |
-| 0.6     | Groups 1.5 to 2 times larger, reserves climb out of the ground, up to 4 attackers at once                         | Feedback: "you really have to fight through hordes"                                                                                              |
-| 0.6     | From his second visit on the merchant brings a weapon of the kind the hero carries                                | A hero with an old greatsword lost to the Foreman ten times in a row                                                                             |
-| 0.6     | The Foreman: 12750 health instead of 6600, five new moves, strings, phases at 70 and 38 %                         | Feedback: beaten at the first try within two minutes                                                                                             |
-| 0.6     | Champions call only small helpers, and those leave when the champion is left alone                                | The Colossus called ice golems. 44 deaths of one traveller in one corner                                                                         |
-| 0.6     | The Frost Warden: damage 9 to 11.5                                                                                | Travellers beat her three times as often as the Foreman                                                                                          |
-| 0.7     | Burning clothes 3.4 to 2.4 damage a second, burning ground 6 to 4, pools a second shorter                         | Fire took almost half of all lost health. Blows should decide a fight                                                                            |
-| 0.7     | Lava Chambers: damage 6.5 to 6.1, smaller groups in the Slag Works, a seventh fire before it                      | Travellers fell there up to eight times in a row                                                                                                 |
-| 0.7     | The Colossus: health 3300 to 2700, damage 7.7 to 5.9, his slam no longer sets the hero on fire                    | Only heroes with the Salamander Hide could beat him                                                                                              |
-| 0.7     | Only one core goes out each time the Colossus lies there                                                          | A whirl of the twin hammers could have ended the last phase at once                                                                              |
-| 0.8     | Poison ends after 6.5 s and never holds more than 40 % of all health                                              | It should hurry the hero to clear water, not decide a fight alone                                                                                |
-| 0.8     | A Spitting Bloom digs itself closer from 10 m on instead of 12.5                                                  | Between the two it was never allowed to attack and could be shot for free                                                                        |
-| 0.9     | The Unquiet One: health 3000 to 4200, damage 7.6 to 6.9 on top of a stronger layer                                | He fell after two minutes. Four was the plan. With damage 8.5 he became a wall                                                                   |
-| 0.9     | Layer 5: health 22.6 to 23.5 and damage 11.8 to 12.6 at its beginning, both rise faster                           | The way through it was no harder than the jungle                                                                                                 |
-| 0.9     | The Ancient Root stays where it is                                                                                | Strong blows pushed the whole tree away                                                                                                          |
-| 0.8     | The Ancient Root: damage 6 to 7.5                                                                                 | Travellers beat it more often than the Colossus, though it lies a layer deeper                                                                   |
-| 0.10    | Ten levels in each layer instead of one world. Strength begins higher and rises more slowly                       | A hero arrives stronger, and level 1 must not feel empty                                                                                         |
-| 0.10    | Experience, gold and loot of one enemy about half, prices rise more evenly                                        | A layer has about four times as many enemies                                                                                                     |
-| 0.10    | The kind of weapon in the hand is found 4 times as often                                                          | A hero carried the hammer of layer 1 through all of layer 2                                                                                      |
-| 0.10    | Strong ones at the door are of many kinds, their escort is 30 % smaller                                           | Three golems in one group were a wall for heroes with a short reach                                                                              |
-| 0.10    | Leaders call only small enemies, heavy ones do not become more in a crowd                                         | A Tomb Guardian called six more. 25 deaths of one traveller at one door                                                                          |
-| 0.10    | Lava Chambers: burning ground 4 to 3.4, golems 8 % weaker and dearer, salamanders too                             | Fire took more health than all blows together                                                                                                    |
-| 0.10    | The Gravedigger: health 11200 to 7000, damage 12.4 to 7.6 before he was ever released                             | Nobody beat him, and one blow took 41 % of the health                                                                                            |
-| 0.10    | The Ancient Root: roots stop following after 60 % of the wind-up instead of 66 %, damage 7.5 to 8.4               | Who had no dash ready could hardly get out. Everybody can now, so mistakes may cost more                                                         |
-| 0.10    | The Foreman: health 3400 to 3800, damage 7.3 to 8.6. The Colossus: 2700 to 3000, 5.9 to 6.8                       | Heroes come to them stronger than before                                                                                                         |
-| 0.11    | About 80 % more enemies, small groups in every corner, which stay beaten after a rest                             | Feedback: "way too many empty rooms". With all of them back after each rest a level took twice as long                                           |
-| 0.11    | Experience 0.9 to 0.68 for each point, gold 35 to 27 %, equipment 2 to 1.5 %                                      | Heroes would have left the tombs with level 37 instead of 32                                                                                     |
-| 0.11    | Twin hammers: a touch does 32 % of a blow instead of two thirds, pause 5 to 6 s                                   | Feedback: a little too much damage. The hero can fight on now while the copies circle                                                            |
-| 0.11    | The Foreman: health 3800 to 4700, damage 8.6 to 9.6. The Ancient Root: 2900 to 3500, 8.4 to 9.1                   | Heroes who meet more enemies find better weapons, and beat these two too often                                                                   |
-| 0.11.4  | About half as many enemies again: more groups in between, larger crowds, 11 standing instead of 8                 | Feedback: more enemies, bigger groups, more scattered around                                                                                     |
-| 0.11.4  | Three attack at once in level 1 and four afterwards, before two and three                                         | Feedback: three to four out of ten, it should be a six. More enemies alone made it easier (D47)                                                  |
-| 0.11.4  | Damage at the beginning of layers 1 and 2 a fifth higher, late in layer 3 a sixth lower, late in layer 5 a little | The first levels were a walk, the last ones already hard. With old strength and new numbers, travellers fell up to 50 times in the Lava Chambers |
-| 0.11.4  | Experience 0.68 to 0.44 for each point, gold 27 to 17 %, equipment 1.5 to 1 %, potions 3 to 2 %                   | A layer should still be left with the same level and as many pieces                                                                              |
-| 0.11.4  | The Flame Colossus: damage 6.8 to 6.9. The Frost Warden: 11.5 to 12.3                                             | His layer became weaker, he should not. She was beaten more often than the Foreman                                                               |
-| 0.11.4  | Daggers: 6 to 6.4 damage                                                                                          | With four around the hero the shortest weapon fell twice as often as the others                                                                  |
+| Version | Change                                                                                                                                         | Why                                                                                                                                              |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan    | Start values                                                                                                                                   | GDD 0.4 and the model above                                                                                                                      |
+| 0.1     | Finisher hit-stop 65 ms, between light and heavy                                                                                               | The end of a combo should feel stronger than its parts                                                                                           |
+| 0.1     | From 40 % of its wind-up on, only a finisher or heavy attack stops a miner                                                                     | Otherwise fast clicking kept every miner from ever attacking                                                                                     |
+| 0.1     | Pause between attacks: miner 0.5 to 1.3 s, rat 0.7 to 1.7 s, and 0.28 s between two attackers                                                  | Constant pressure without two hits at the same moment                                                                                            |
+| 0.1     | An attack pressed during a dash waits for its end instead of being forgotten                                                                   | Dash and attack at once did nothing                                                                                                              |
+| 0.2     | Attacks keep 55 to 80 % of the running speed. Before, the hero almost stopped                                                                  | Feedback: fighting should flow while walking                                                                                                     |
+| 0.2     | Bat damage 8 to 7, at most 4 bats per wave instead of 6                                                                                        | Bats caused 31 to 39 % of all damage to the test bots, now 22 to 27 %                                                                            |
+| 0.3     | Enemy health per depth 16 to 25 %, damage 9 to 20 %                                                                                            | Blade, armour and full healing at camps make the hero stronger                                                                                   |
+| 0.3     | Potions are filled at camps, three instead of one at the start                                                                                 | Distances between camps are longer than one room                                                                                                 |
+| 0.1     | Practice waves: budget 3.5 + 2 per wave, 10 % health back between waves                                                                        | Careless test bots reach about wave 12, good ones about wave 19                                                                                  |
+| 0.4     | Leather 60 % armour with speed and critical chance, plate 200 % with a slower dash                                                             | Chain was the best choice for everybody                                                                                                          |
+| 0.4     | Practice: enemies grow by one depth per room of four waves, before every second wave                                                           | A better player no longer got further than a careless one                                                                                        |
+| 0.4     | An enemy without a way to the hero digs itself in and comes up near them                                                                       | Some got stuck in narrow gaps, and a wave never ended                                                                                            |
+| 0.5     | Boss phases at 68 and 36 % instead of 65 and 30 %                                                                                              | The last phase was over before all pillars mattered                                                                                              |
+| 0.5     | A boss can be thrown off balance only every 9 seconds                                                                                          | Hammers and bombs kept him helpless                                                                                                              |
+| 0.6     | Heavy attacks: 220 to 270 % damage (longsword), but 2.6 to 4.6 s until the next one                                                            | Feedback: right click should have a cooldown                                                                                                     |
+| 0.6     | Health per depth +25 to 125 % of `f`, damage up to 160 %, armour counts less in the depths                                                     | Feedback: enemies die too fast with a few good pieces                                                                                            |
+| 0.6     | Groups 1.5 to 2 times larger, reserves climb out of the ground, up to 4 attackers at once                                                      | Feedback: "you really have to fight through hordes"                                                                                              |
+| 0.6     | From his second visit on the merchant brings a weapon of the kind the hero carries                                                             | A hero with an old greatsword lost to the Foreman ten times in a row                                                                             |
+| 0.6     | The Foreman: 12750 health instead of 6600, five new moves, strings, phases at 70 and 38 %                                                      | Feedback: beaten at the first try within two minutes                                                                                             |
+| 0.6     | Champions call only small helpers, and those leave when the champion is left alone                                                             | The Colossus called ice golems. 44 deaths of one traveller in one corner                                                                         |
+| 0.6     | The Frost Warden: damage 9 to 11.5                                                                                                             | Travellers beat her three times as often as the Foreman                                                                                          |
+| 0.7     | Burning clothes 3.4 to 2.4 damage a second, burning ground 6 to 4, pools a second shorter                                                      | Fire took almost half of all lost health. Blows should decide a fight                                                                            |
+| 0.7     | Lava Chambers: damage 6.5 to 6.1, smaller groups in the Slag Works, a seventh fire before it                                                   | Travellers fell there up to eight times in a row                                                                                                 |
+| 0.7     | The Colossus: health 3300 to 2700, damage 7.7 to 5.9, his slam no longer sets the hero on fire                                                 | Only heroes with the Salamander Hide could beat him                                                                                              |
+| 0.7     | Only one core goes out each time the Colossus lies there                                                                                       | A whirl of the twin hammers could have ended the last phase at once                                                                              |
+| 0.8     | Poison ends after 6.5 s and never holds more than 40 % of all health                                                                           | It should hurry the hero to clear water, not decide a fight alone                                                                                |
+| 0.8     | A Spitting Bloom digs itself closer from 10 m on instead of 12.5                                                                               | Between the two it was never allowed to attack and could be shot for free                                                                        |
+| 0.9     | The Unquiet One: health 3000 to 4200, damage 7.6 to 6.9 on top of a stronger layer                                                             | He fell after two minutes. Four was the plan. With damage 8.5 he became a wall                                                                   |
+| 0.9     | Layer 5: health 22.6 to 23.5 and damage 11.8 to 12.6 at its beginning, both rise faster                                                        | The way through it was no harder than the jungle                                                                                                 |
+| 0.9     | The Ancient Root stays where it is                                                                                                             | Strong blows pushed the whole tree away                                                                                                          |
+| 0.8     | The Ancient Root: damage 6 to 7.5                                                                                                              | Travellers beat it more often than the Colossus, though it lies a layer deeper                                                                   |
+| 0.10    | Ten levels in each layer instead of one world. Strength begins higher and rises more slowly                                                    | A hero arrives stronger, and level 1 must not feel empty                                                                                         |
+| 0.10    | Experience, gold and loot of one enemy about half, prices rise more evenly                                                                     | A layer has about four times as many enemies                                                                                                     |
+| 0.10    | The kind of weapon in the hand is found 4 times as often                                                                                       | A hero carried the hammer of layer 1 through all of layer 2                                                                                      |
+| 0.10    | Strong ones at the door are of many kinds, their escort is 30 % smaller                                                                        | Three golems in one group were a wall for heroes with a short reach                                                                              |
+| 0.10    | Leaders call only small enemies, heavy ones do not become more in a crowd                                                                      | A Tomb Guardian called six more. 25 deaths of one traveller at one door                                                                          |
+| 0.10    | Lava Chambers: burning ground 4 to 3.4, golems 8 % weaker and dearer, salamanders too                                                          | Fire took more health than all blows together                                                                                                    |
+| 0.10    | The Gravedigger: health 11200 to 7000, damage 12.4 to 7.6 before he was ever released                                                          | Nobody beat him, and one blow took 41 % of the health                                                                                            |
+| 0.10    | The Ancient Root: roots stop following after 60 % of the wind-up instead of 66 %, damage 7.5 to 8.4                                            | Who had no dash ready could hardly get out. Everybody can now, so mistakes may cost more                                                         |
+| 0.10    | The Foreman: health 3400 to 3800, damage 7.3 to 8.6. The Colossus: 2700 to 3000, 5.9 to 6.8                                                    | Heroes come to them stronger than before                                                                                                         |
+| 0.11    | About 80 % more enemies, small groups in every corner, which stay beaten after a rest                                                          | Feedback: "way too many empty rooms". With all of them back after each rest a level took twice as long                                           |
+| 0.11    | Experience 0.9 to 0.68 for each point, gold 35 to 27 %, equipment 2 to 1.5 %                                                                   | Heroes would have left the tombs with level 37 instead of 32                                                                                     |
+| 0.11    | Twin hammers: a touch does 32 % of a blow instead of two thirds, pause 5 to 6 s                                                                | Feedback: a little too much damage. The hero can fight on now while the copies circle                                                            |
+| 0.11    | The Foreman: health 3800 to 4700, damage 8.6 to 9.6. The Ancient Root: 2900 to 3500, 8.4 to 9.1                                                | Heroes who meet more enemies find better weapons, and beat these two too often                                                                   |
+| 0.11.4  | About half as many enemies again: more groups in between, larger crowds, 11 standing instead of 8                                              | Feedback: more enemies, bigger groups, more scattered around                                                                                     |
+| 0.11.4  | Three attack at once in level 1 and four afterwards, before two and three                                                                      | Feedback: three to four out of ten, it should be a six. More enemies alone made it easier (D47)                                                  |
+| 0.11.4  | Damage at the beginning of layers 1 and 2 a fifth higher, late in layer 3 a sixth lower, late in layer 5 a little                              | The first levels were a walk, the last ones already hard. With old strength and new numbers, travellers fell up to 50 times in the Lava Chambers |
+| 0.11.4  | Experience 0.68 to 0.44 for each point, gold 27 to 17 %, equipment 1.5 to 1 %, potions 3 to 2 %                                                | A layer should still be left with the same level and as many pieces                                                                              |
+| 0.11.4  | The Flame Colossus: damage 6.8 to 6.9. The Frost Warden: 11.5 to 12.3                                                                          | His layer became weaker, he should not. She was beaten more often than the Foreman                                                               |
+| 0.11.4  | Daggers: 6 to 6.4 damage                                                                                                                       | With four around the hero the shortest weapon fell twice as often as the others                                                                  |
+| 0.11.5  | The jungle is the second layer, the ice the third, the fire the fourth. New strength for all of them                                           | Wish of the owner. The numbers stand under "Difficulty"                                                                                          |
+| 0.11.5  | The Foreman: health 4700 to 4250, damage 9.6 to 8.6. The Frost Warden: 4200 to 3300, 12.3 to 9.6. The Flame Colossus: 3000 to 2650, 6.9 to 5.5 | They stand on the strength of their layer, and that has changed. Measured again, see the tables above                                            |
+| 0.11.5  | 32 levels with a task. Their groups are 1.28 times as big, and the task itself pays 170 experience, 320 gold and two pieces                    | Fewer enemies carry less, and without a reward travellers came out weaker than out of a cave                                                     |
+| 0.11.5  | Nobody heavy in the small groups of these levels, and very heavy leaders are chosen less often                                                 | A golem in front of a door and two more beside it: 18 falls of one traveller in the Chapel                                                       |
+| 0.11.5  | Heavy guards of a door: 1.15 instead of 1.45 times the health of an elite                                                                      | 22 falls of one traveller at a lava golem that lived too long                                                                                    |
 
 **Test bots, version 0.2** (5 runs each through all rooms): a careless bot reaches wave 13 on average, a middling one 19, an attentive one 22. In 0.1 the numbers were 12 and 19. Bots do not feel stress and do not enjoy anything, so this only shows that skill pays off and that no single danger dominates.

@@ -70,6 +70,8 @@ export interface FloorPart {
   zone: Uint8Array;
   /** Distance to the edge of a pit, and depth of the water above. */
   land: Uint8Array;
+  /** Straight up, except on the banks of deep water. Short where the ground lies hidden under the rock. */
+  normal: Int8Array;
   index: Uint32Array;
 }
 /** Loose stones: a matrix and a brightness for each, sorted by kind. */
@@ -499,6 +501,7 @@ export class ChunkMesher {
     const position: number[] = [];
     const zone: number[] = [];
     const land: number[] = [];
+    const normal: number[] = [];
     // The edge of the void has to be a clean line: corners next to it move onto it.
     const { chasm } = q;
     const snap = (x: number, z: number): [number, number] => {
@@ -554,6 +557,16 @@ export class ChunkMesher {
       // The floor of the tomb falls into the void by itself.
       const fall = q.hewn ? 0 : smoothstep(0.02, 0.16, pit) * PIT_DEPTH;
       position.push(x, evenGround(x, z) - sunk - fall, z);
+      // Banks are lit as round slopes, not as single triangles.
+      const e = size * 1.5;
+      const bank = new Float32Array([0, 1, 0]);
+      if (sunk > 0) {
+        bank[0] = (this.sunken(x + e, z) - this.sunken(x - e, z)) / (2 * e);
+        bank[2] = (this.sunken(x, z + e) - this.sunken(x, z - e)) / (2 * e);
+      }
+      // The bed of the water reaches a little under the rock. A short arrow tells the material to stay black there.
+      const long = (sunk > 0 && d < 0.02 ? 19 : 127) / Math.hypot(...bank);
+      normal.push(Math.round(bank[0] * long), Math.round(bank[1] * long), Math.round(bank[2] * long), 0);
       for (const value of [pit / 4 + 0.5, sunk / 4]) land.push(Math.round(clamp(value, 0, 1) * 255));
       const lava = q.lava ? this.wall(x, z, q.lava) : -9;
       const ash = Math.max(
@@ -613,6 +626,7 @@ export class ChunkMesher {
       over[o] = position.length / 3;
       position.push(ox + i * size, 0, oz + k * size);
       land.push(0, 0);
+      normal.push(0, 127, 0, 0);
       // The material knows this mark and stays black.
       zone.push(0, 255, 0, 255);
       return over[o];
@@ -625,6 +639,7 @@ export class ChunkMesher {
       position: new Float32Array(position),
       zone: new Uint8Array(zone),
       land: new Uint8Array(land),
+      normal: new Int8Array(normal),
       index: new Uint32Array(index),
     };
   }

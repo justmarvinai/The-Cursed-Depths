@@ -77,8 +77,18 @@ const pit = (side: string): string => /* glsl */ `
       /* Mud on the ground of the basin. */
       float bedP=smoothstep(.02,.3,vLand.y);
       diffuseColor.rgb*=mix(1.,.5,bedP); gR=mix(gR,.38,bedP*.7);
-      vec3 dxP=dFdx(vWorld), dyP=dFdy(vWorld); vec3 gP=cross(dxP,dyP); gP/=max(length(gP),1e-7); gP*=sign(gP.y+1e-6);
-      gN=normalize(gN+gP*2.);
+      vec3 nB=normalize(vBank+vec3(0.,1e-4,0.)); float steepP=smoothstep(.06,.3,1.-nB.y)*.85;
+      gN=normalize(gN+nB*2.);
+      if(steepP>.01){
+        /* Seen from above the earth would be stretched on a bank. Its side comes from the sides. */
+        float acrossP=smoothstep(.35,.65,abs(nB.x)/(abs(nB.x)+abs(nB.z)+1e-4));
+        vec4 xcP=texture2D(${side}C,vWorld.zy/2.6), zcP=texture2D(${side}C,vWorld.xy/2.6); vec3 xnP=texture2D(${side}N,vWorld.zy/2.6).xyz*2.-1., znP=texture2D(${side}N,vWorld.xy/2.6).xyz*2.-1.;
+        vec3 rcP=mix(zcP.rgb,xcP.rgb,acrossP); vec3 rnP=mix(vec3(znP.x,znP.y,0.),vec3(0.,xnP.y,xnP.x),acrossP);
+        diffuseColor.rgb=mix(diffuseColor.rgb,rcP*rcP*mix(1.2,.6,bedP),steepP); gR=mix(gR,.7,steepP);
+        gN=normalize(mix(gN,normalize(nB+rnP*.6),steepP));
+      }
+      /* Under the rock of the near edge nobody may see the bed. */
+      float openP=smoothstep(.25,.85,length(vBank)); diffuseColor.rgb*=openP; gAO*=openP; gR=mix(1.,gR,openP);
     }
   }`;
 
@@ -124,10 +134,10 @@ function extend(
   m.onBeforeCompile = (s, renderer) => {
     before.call(m, s, renderer);
     Object.assign(s.uniforms, land);
-    s.vertexShader = `${floor ? 'attribute vec2 aLand;' : ''} varying vec4 vLand; ${GROW}\n${s.vertexShader.replace(
+    s.vertexShader = `${floor ? 'attribute vec2 aLand; varying vec3 vBank;' : ''} varying vec4 vLand; ${GROW}\n${s.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-      vLand=vec4(${floor ? 'aLand' : '0.,0.'},growAt((modelMatrix*vec4(position,1.)).xz)${floor ? '*uGrowFloor' : ''},0.);`,
+      vLand=vec4(${floor ? 'aLand' : '0.,0.'},growAt((modelMatrix*vec4(position,1.)).xz)${floor ? '*uGrowFloor' : ''},0.);${floor ? ' vBank=normal;' : ''}`,
     )}`;
     edit(s);
   };
@@ -141,7 +151,7 @@ export const landFloor = (
   side: string | null,
 ): THREE.MeshStandardMaterial =>
   extend(m, land, true, (s) => {
-    s.fragmentShader = `${HEAD}\n${s.fragmentShader
+    s.fragmentShader = `${HEAD} varying vec3 vBank;\n${s.fragmentShader
       .replace('float roughnessFactor=', `${GROWTH_FLOOR}${side ? pit(side) : ''}\nfloat roughnessFactor=`)
       .replace(
         'totalEmissiveRadiance+=',

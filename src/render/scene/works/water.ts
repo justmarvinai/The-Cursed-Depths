@@ -141,7 +141,12 @@ function surface(
   const bed: number[] = [];
   const run: number[] = [];
   const index: number[] = [];
+  // The bowl may reach further than the cave: behind the rock nobody looks at water.
   const at = (c: number, r: number): number => map[r * step * field.cols + c * step];
+  const wet = (c: number, r: number): number => {
+    const i = r * step * field.cols + c * step;
+    return Math.min(map[i], field.walls[i]);
+  };
   const corner = (c: number, r: number): number => {
     const o = r * cols + c;
     if (slot[o] >= 0) return slot[o];
@@ -160,7 +165,7 @@ function surface(
   };
   for (let r = 0; r < rows - 1; r++)
     for (let c = 0; c < cols - 1; c++) {
-      if (Math.max(at(c, r), at(c + 1, r), at(c, r + 1), at(c + 1, r + 1)) < -OVER) continue;
+      if (Math.max(wet(c, r), wet(c + 1, r), wet(c, r + 1), wet(c + 1, r + 1)) < -OVER) continue;
       const [a, b, d, e] = [corner(c, r), corner(c + 1, r), corner(c, r + 1), corner(c + 1, r + 1)];
       index.push(a, d, b, b, d, e);
     }

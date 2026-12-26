@@ -225,8 +225,8 @@ export const WARDEN_MOVES = {
 export const FROST_WARDEN: EnemyDef = {
   kind: 'frostWarden',
   role: 'boss',
-  health: 3900,
-  damage: 11,
+  health: 3300,
+  damage: 9.6,
   cost: 60,
   packSize: 1,
   most: 1,
