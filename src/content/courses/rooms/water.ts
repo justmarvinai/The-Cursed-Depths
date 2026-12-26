@@ -4,28 +4,46 @@ import { box, oval } from '../../world/plan.ts';
 import { type Chamber, type Course, go, group, task } from '../chamber.ts';
 import { exitGate } from './basics.ts';
 
-/** A deep pool with an island. The valve on it lets the water run off, and the bars behind it open. */
+/**
+ * A deep pool with an island. The valve on it lets the water run off, and the bars behind it open. Whoever does
+ * not want to wait dives through a side tunnel instead: behind it, where the water has never come, hangs a lever.
+ */
 export function pool(c: Course): Chamber {
   const { rng } = c;
-  const [w, d] = [16, 10];
-  const valve = c.id('valve');
+  const [w, d] = [16, 15];
+  const [valve, lever] = [c.id('valve'), c.id('lever')];
+  const ways = `${valve} | ${lever}`;
   const at: Spot = [rng.range(-2, 3), rng.range(-2.5, 1)];
   return {
     ...{ w, d, in: 0, out: 0 },
     plan: {
-      carve: [oval(0, 0, w - 0.4, d - 0.4), box(-w + 2.4, 0, 2.6, 3), box(w - 2.4, 0, 2.6, 3)],
-      chests: [{ id: c.id('chest'), x: at[0] - 6.6, z: at[1] + 5.4, turn: 150 }],
+      carve: [
+        ...[oval(0, 0, w - 0.4, 9.6), box(-w + 2.4, 0, 2.6, 3), box(w - 2.4, 0, 2.6, 3)],
+        ...[box(5.8, 9.4, 2.1, 4), oval(7.2, 12.6, 4.4, 2.2)],
+      ],
+      chests: [
+        { id: c.id('chest'), x: at[0] - 6.6, z: at[1] + 5.4, turn: 150 },
+        { id: c.id('dry'), x: 10.2, z: 12.4, turn: -90 },
+      ],
       packs: [group(c, 'shore', w - 5.4, -4.6, 0.6, { small: true, radius: 1.6 })],
       works: {
         basins: [
           {
             id: c.id('pool'),
-            shape: [oval(0, 0, w - 4.4, d - 2.2), { kind: 'pillar', x: at[0], z: at[1], w: 2.5, d: 2.1 }],
+            shape: [
+              ...[oval(0, 0, w - 4.4, 7.8), box(5.8, 8.6, 2.4, 3)],
+              { kind: 'pillar', x: at[0], z: at[1], w: 2.5, d: 2.1 },
+            ],
+            dives: [box(5.8, 9.1, 3, 1.7)],
             ...{ depth: 2.6, slope: 1.15, drained: valve },
           },
         ],
-        parts: [{ kind: 'valve', id: valve, x: at[0], z: at[1] }, exitGate(c, w, 0, valve)],
-        tasks: c.task ? [task(c, c.task, valve, ...at)] : [],
+        parts: [
+          { kind: 'valve', id: valve, x: at[0], z: at[1] },
+          { kind: 'lever', id: lever, x: 7.6, z: 13.2, keeps: true },
+          exitGate(c, w, 0, ways),
+        ],
+        tasks: c.task ? [task(c, c.task, ways, ...at)] : [],
         guide: [
           ...go([-w + 2, 0], [at[0], at[1] + 1.3]),
           { use: valve },

@@ -103,11 +103,19 @@ export class Guide {
    * Begins in the middle of the way, wherever the hero stands: at the last place somebody has been to and can
    * simply walk to now, or else at the nearest one.
    */
-  join({ player: p }: World, near: (to: Spot) => boolean = () => false): void {
+  join({ player: p, works }: World, near: (to: Spot) => boolean = () => false): void {
     const { all, todo } = this;
+    const ridden = (s?: Step): boolean =>
+      s !== undefined && 'ride' in s && works.rides.some((r) => r.id === s.ride && r.on);
     const can = (s: Step): boolean => ('go' in s && near(s.go)) || ('find' in s && near(s.find));
     let first = all.slice(0, this.reached + 1).findLastIndex(can);
     if (first < 0) first = all.findIndex(can);
+    // Nobody goes back to a boat that has brought them over already.
+    while (first >= 0 && ridden(all[first + 1])) {
+      const beyond = all.findIndex((s, i) => i > first + 1 && can(s));
+      if (beyond < 0) break;
+      first = beyond;
+    }
     if (first >= 0) {
       todo.splice(0, todo.length, ...all.slice(first));
       return;

@@ -36,7 +36,11 @@ export const TASK_TEXT: Readonly<Record<string, { line: string; missing: string;
     missing: 'the miners under the stones',
     done: 'Everybody who was buried here is free',
   },
-  drain: { line: 'Valves turned', missing: 'the valves of the pumps', done: 'The water is running off' },
+  drain: {
+    line: 'Flooded halls opened',
+    missing: 'the bars in the flooded halls',
+    done: 'The water holds nobody back any more',
+  },
   traps: {
     line: 'Trap works taken apart',
     missing: 'the works behind the traps',

@@ -375,7 +375,7 @@ export class Traveller {
       input.moveZ = (this.goalZ - p.z) / d;
       input.aimX = this.goalX;
       input.aimZ = this.goalZ;
-      input.interact = true;
+      input.interact = !this.quiet;
       // Loose stones are not used but broken, and only a heavy blow does that.
       input.heavy = this.breaking && Math.round(world.time * 60) % 100 === 0;
       input.attack = this.lighting && p.state === 'free';
@@ -588,8 +588,18 @@ export class Traveller {
     };
   }
 
+  /** Only walks. Whoever presses the key beside a boat is on the other shore at once. */
+  private quiet = false;
+
   /** Walks to a place without touching anything. */
-  back([x, z]: Spot): boolean {
+  back(to: Spot): boolean {
+    this.quiet = true;
+    const there = this.walkTo(to);
+    this.quiet = false;
+    return there;
+  }
+
+  private walkTo([x, z]: Spot): boolean {
     const { world } = this;
     this.chart(x, z);
     this.breaking = this.lighting = this.lost = false;
