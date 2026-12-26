@@ -5,11 +5,12 @@ import type { GameView } from '../render/gameView.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Enemy } from '../sim/entities/enemy.ts';
 import { isBetter } from '../sim/items/actions.ts';
-import type { Target, Use } from '../sim/realm/realm.ts';
+import type { Target } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
 import { keyWords } from './errandText.ts';
 import { nameOf } from './itemText.ts';
 import { MoveRings } from './moveRings.ts';
+import { promptHeight } from './promptHeight.ts';
 
 interface NumberSlot {
   el: HTMLElement;
@@ -93,32 +94,9 @@ interface TagSlot {
 const TAGS = 12;
 const TAG_REACH = 10.5;
 const TAG_HEIGHT = 1.05;
-
 const ELITE_BAR = 9;
 /** The map and the goals do not move. Asking for their place every half second is enough. */
 const MEASURE_EVERY = 0.5;
-/** Height of the words above the things that can be used, in metres. */
-const PROMPT: Record<Use, number> = {
-  camp: 1.7,
-  chest: 1.45,
-  lever: 1.75,
-  gate: 2.6,
-  keepsake: 1.15,
-  trader: 2.3,
-  seal: 1.5,
-  exit: 1.2,
-  door: 3,
-  back: 3,
-  talk: 2.05,
-  soul: 2.15,
-  thing: 1.3,
-  ore: 1.5,
-  forge: 3.1,
-  shrine: 2.25,
-  well: 1.75,
-  cart: 1.7,
-  load: 1.5,
-};
 
 /** What an elite is called. A champion has its name at the top of the screen, so here it says what it can do. */
 const eliteName = (e: Enemy): string => {
@@ -300,7 +278,7 @@ export class Overlay {
     }
     this.prompt.style.opacity = shown ? '1' : '0';
     if (!this.target) return;
-    const p = view.project(this.target.x, PROMPT[this.target.use], this.target.z);
+    const p = view.project(this.target.x, promptHeight(this.target.use), this.target.z);
     this.prompt.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -100%)`;
   }
 

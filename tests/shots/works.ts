@@ -53,6 +53,7 @@ for (const [n, job] of jobs.entries()) {
   if (/^[>g][\d.]+$/.test(job)) {
     const info = await ask(`
       cd.bot(${Number(job.slice(1))}, { guide: ${job.startsWith('g')} }); cd.game.view.stage.jump(); cd.draw(); cd.bot(0.1); cd.draw();
+      for (let i = 0; i < 25 && cd.game.view.stage.world.missing?.length !== 0; i++) { await new Promise((d) => setTimeout(d, 120)); cd.draw(); }
       await new Promise((d) => setTimeout(d, 150)); cd.draw();
       const { player: p, works } = cd.game.world; const r = works.ride;
       return [p.state, p.x.toFixed(1), p.z.toFixed(1), Math.round(p.health), r ? "leg " + r.leg + " at " + r.s.toFixed(0) : ''].join(' ');`);

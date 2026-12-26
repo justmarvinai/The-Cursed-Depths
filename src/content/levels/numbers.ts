@@ -15,7 +15,7 @@ export const LEVEL = {
   /** What a group in a cave costs. */
   budget: (level: number): number => 3.6 + 0.65 * level,
   /** Levels made of chambers have fewer groups, so each of them is larger. */
-  chambers: 1.45,
+  chambers: 1.28,
   /** Share of that for the company of a strong one. The strong one itself comes on top. */
   escort: 0.7,
   /** Groups in one cave, and in a handmade place that visits this level. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EQUIPMENT } from '../../src/content/items/loot.ts';
+import { WORK_USE } from '../../src/content/text/works.ts';
 import { CRUMBLE, LEAP, SIEGE, STONE, WATER, WORK } from '../../src/content/works/numbers.ts';
 import type { Basin, PartSpot, SiegeSpot, TaskSpot } from '../../src/content/works/types.ts';
 import { hazardHit } from '../../src/sim/combat/hitSource.ts';
@@ -7,6 +8,7 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import { siegeBar } from '../../src/sim/works/siege.ts';
 import type { Works } from '../../src/sim/works/works.ts';
 import type { World } from '../../src/sim/world.ts';
+import { hasHeight } from '../../src/ui/promptHeight.ts';
 import { box, hall, put, tough } from './hall.ts';
 import { press, run } from './helpers.ts';
 
@@ -547,5 +549,11 @@ describe('Waves in a great hall', () => {
     w.works.reset(w);
     expect(w.works.siege?.phase).toBe('wait');
     expect(w.field.isClosed(siegeBar('war', 0))).toBe(false);
+  });
+});
+
+describe('The key above a machine', () => {
+  it('has a height for everything that can be used, or it would stay in a corner of the screen', () => {
+    for (const use of Object.keys(WORK_USE)) expect(hasHeight(use), use).toBe(true);
   });
 });

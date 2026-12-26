@@ -17,7 +17,7 @@ function waves(c: Course): WaveSpot[] {
     { length: n },
     (_, i): WaveSpot => ({
       kinds: rng.pick(c.groups),
-      budget: c.budget * (0.7 + (0.65 * i) / last),
+      budget: c.budget * (0.8 + (0.73 * i) / last),
       style: i === last ? 'ring' : styles[i],
       ...(i >= 2 && i % 2 === 0 && { elite: true }),
       ...(i === last && champion(c) && { champion: true }),
