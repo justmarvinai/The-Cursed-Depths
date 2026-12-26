@@ -20,6 +20,8 @@ const world = (page: Page) =>
 const track = (page: Page) => page.evaluate(() => window.__cd?.game.audio.playing);
 
 test('the first minutes of a new player: scene, village, talk, boards, mine', async ({ page }) => {
+  // The longest way of all tests: three levels are built and the page is loaded twice.
+  test.setTimeout(300_000);
   const problems = await open(page, FEW_PICTURES);
   // Silent until the first key.
   expect(await track(page)).toBeNull();

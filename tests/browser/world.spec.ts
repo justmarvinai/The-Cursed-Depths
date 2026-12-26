@@ -280,7 +280,8 @@ const tour = (page: Page, layer: number, level: number) =>
         cd.bot(1);
         cd.bot(60, { until: () => !realm.threatened(world) });
       };
-      if (last) {
+      // Somebody may still climb out of the ground right then. A player would try again as well.
+      for (let i = 0; last && !last.done && i < 4; i++) {
         await calm(last.spot.x, last.spot.z + 1.7);
         await press(last.spot.x, last.spot.z + 1.7);
       }
