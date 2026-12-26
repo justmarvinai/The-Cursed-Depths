@@ -24,17 +24,15 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - **You walk through the doors.** No loading picture between two levels any more, only a short moment of dark in the passage
 - **A fire in the middle** of every special level. In every second one a ladder leads from there into a small cellar with a chest
 - **A reward for every task:** gold for each step, two good pieces of equipment (one of them a weapon) and a potion at the end
-
 - **The version number**, very small in the lower right corner of every screen, a little bigger in the title. Behind it stand the first seven letters of the commit, so everybody can see which state is live
 
 ### Changed
 
 - **The Enchanted Jungle is the second stage**, before the Frost Caverns and the Lava Chambers. Its enemies, its boss, its finds and the strength of all stages have been fitted to that
-- **Whoever stands beside a strong enemy stays beaten.** After a fall only those who are still alive are waiting, so each try counts
 - **More enemies, in every level of all layers.** About half as many again. Between the groups that were there before, smaller ones stand around now, so hardly any corner is empty. Only the fires, the beginning of a level and the way to a boss stay calm
 - **Bigger groups.** They have about a third more members in the first levels of a layer and a sixth more in the last ones. Up to eleven stand around instead of eight, five instead of four climb out of the ground at a time, and up to 18 fight at once
-- **A harder game.** Three enemies attack at the same time in the first level and four from the second on, before it was two and three. Those who throw things come in threes from the fourth level on. In the Old Mine and the Frost Caverns blows cost up to a quarter more health, most of all in the first levels. Late in the Lava Chambers and the Tombs single enemies became a little weaker, because these places were hard already and the hordes there are much bigger now
-- One enemy gives less experience, gold and equipment, because there are more of them. A hero leaves the first two layers as strong as before, and the deeper ones about one level lower
+- **A harder game.** Three enemies attack at the same time in the first level and four from the second on, before it was two and three. Those who throw things come in threes from the fourth level on. In the Old Mine blows cost more health, most of all in the first levels. Late in the deeper stages single enemies became a little weaker, because these places were hard already and the hordes there are much bigger now
+- One enemy gives less experience, gold and equipment, because there are more of them. A hero leaves the first two layers about as strong as before, and the deeper ones about one level lower
 - The daggers do 7 % more damage. With more attackers at once, the shortest weapon had become the weakest
 - Small groups fight for themselves. They call nobody for help, and nobody calls them. Otherwise one shout would bring half of the level
 - Enemies far outside the picture are no longer drawn or moved in every picture, so bigger crowds cost little

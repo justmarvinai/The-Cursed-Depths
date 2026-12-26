@@ -240,20 +240,21 @@ export class Guide {
     return this.push(w, s, input);
   }
 
+  /** Is there free ground all the way? */
+  private sees({ player: p, field }: World, tx: number, tz: number): boolean {
+    const [dx, dz] = [tx - p.x, tz - p.z];
+    const n = Math.ceil(Math.hypot(dx, dz) / 0.3);
+    for (let i = 1; i < n; i++) {
+      const [x, z] = [p.x + (dx * i) / n, p.z + (dz * i) / n];
+      if (field.distance(x, z) <= PLAYER.radius + 0.05 || field.peril(x, z) >= -0.2) return false;
+    }
+    return true;
+  }
+
   /** Straight on, or around the corner if rock stands between. */
   private go(w: World, to: Spot, input: PlayerInput): boolean {
-    const { player: p, field } = w;
-    if (p.state !== 'free') return false;
-    if (!this.path) {
-      const [dx, dz] = [to[0] - p.x, to[1] - p.z];
-      const n = Math.ceil(Math.hypot(dx, dz) / 0.3);
-      let clear = true;
-      for (let i = 1; i < n && clear; i++) {
-        const [x, z] = [p.x + (dx * i) / n, p.z + (dz * i) / n];
-        clear = field.distance(x, z) > PLAYER.radius + 0.05 && field.peril(x, z) < -0.2;
-      }
-      this.path = clear ? [to] : this.route(w, to);
-    }
+    if (w.player.state !== 'free') return false;
+    this.path ??= this.sees(w, ...to) ? [to] : this.route(w, to);
     return this.find(w, to, input);
   }
 
@@ -272,7 +273,9 @@ export class Guide {
     if (this.pressed > 0 && this.since > 0.25 && !lasting) return kind !== 'order' || this.since > 5;
     if (realm?.near?.id !== id) {
       const { x, z } = 'x' in part ? part : part.spot;
-      if (Math.hypot(p.x - x, p.z - z) > 5) this.find(w, [x, z], input);
+      const gap = Math.hypot(p.x - x, p.z - z);
+      // The last metres straight ahead, unless there is a corner of rock.
+      if (gap > 5 || (gap > 2.2 && !this.sees(w, x, z))) this.find(w, [x, z], input);
       else this.walk(w, [x, z], input, 0.6);
       return false;
     }

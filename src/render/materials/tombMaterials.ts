@@ -102,6 +102,11 @@ export function createTombFloorMaterial(
           gAO*=mix(.34,1.,open); col*=mix(.5,1.,open);
           diffuseColor.rgb=col;`,
         )
+        /* The lid over the void behind the rock is nothing but black. */
+        .replace(
+          '#include <opaque_fragment>',
+          'if(vZone.g*vZone.a>.99&&vZone.r+vZone.b<.004) outgoingLight=vec3(0.);\n#include <opaque_fragment>',
+        )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(gR,.05,1.);')
         .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gGlow;')

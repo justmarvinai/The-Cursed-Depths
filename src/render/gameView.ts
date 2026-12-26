@@ -112,6 +112,8 @@ const UNSEEN = { far: 9, every: 0.12 } as const;
 const FIGURE = { gets: 12, leaves: 17 } as const;
 
 const NOWHERE = { x: 0, z: 0 } as const;
+/** Machines, or only deep water in a cave. */
+const hasWorks = (map: GameMap): boolean => map.realm?.works !== undefined || (map.basins?.length ?? 0) > 0;
 
 /** Draws one simulated world: actors, effects and camera. It never changes the simulation. */
 export class GameView {
@@ -268,7 +270,7 @@ export class GameView {
       this.stage.scene.add(view.group);
     }
     if (map.look === 5) this.callHome();
-    if (map.realm?.works && !this.works) {
+    if (hasWorks(map) && !this.works) {
       this.works = new WorksView(this.stage.library, this.stage.detail, this.clock);
       this.stage.scene.add(this.works.group);
       // Its shaders are not ready yet, whatever has been drawn before.
@@ -610,13 +612,13 @@ export class GameView {
     this.smith.update(world, dt);
     this.wonders.update(world, dt);
     this.clock.value += dt;
-    if (this.works && world.works.plan) {
+    if (this.works) this.works.group.visible = hasWorks(world.map);
+    if (this.works?.group.visible) {
       this.works.update(world, alpha, dt);
       for (const part of world.works.parts)
         if (part.spot.kind === 'brazier') this.stage.lights.setHollow(part.id, part.on);
       this.effects.hearths = this.works.fires;
     } else if (this.effects.hearths.length > 0) this.effects.hearths = [];
-    if (this.works) this.works.group.visible = world.works.plan !== null;
     const freed = this.works?.lamp;
     const soul = freed && freed.w > this.quests.lamp.w ? freed : this.quests.lamp;
     // A soul only shines where no enemy needs the light.

@@ -263,6 +263,8 @@ export class Traveller {
   private calm: Enemy[] = [];
   /** Until when a traveller walks through poison instead of around it. */
   private wading = 0;
+  /** Until when, and in which direction, somebody behind a chest feels their way out. */
+  private groping = { until: 0, turn: 0 };
 
   /** Does something here wait for feet? */
   private bites(x: number, z: number): boolean {
@@ -366,6 +368,10 @@ export class Traveller {
     if (l > 0.01) {
       input.moveX /= l;
       input.moveZ /= l;
+    }
+    if (world.time < this.groping.until) {
+      input.moveX = Math.cos(this.groping.turn);
+      input.moveZ = Math.sin(this.groping.turn);
     }
     input.aimX = p.x + input.moveX;
     input.aimZ = p.z + input.moveZ;
@@ -691,6 +697,8 @@ export class Traveller {
         this.chart(at.x, at.z);
         // Still here the second time: an island in the poison, too far from everything for a dash. A player wades.
         if (++here.times > 1) this.wading = world.time + 5;
+        // Squeezed in behind something: push to every side in turn, as anybody would.
+        if (here.times > 3) this.groping = { until: world.time + 1.5, turn: here.times * 2.36 };
       }
       // Strong ones walk around, so look for them again from time to time.
       if (kind === 'strong' && Math.round(world.time * 60) % 180 === 0) {

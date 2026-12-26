@@ -97,6 +97,8 @@ const RIM = 10;
 const NX = N + RIM * 2 + 1;
 const Y0 = -0.35;
 const NY = 36;
+/** So many metres behind the near edge of the void the glow would show below the rock. */
+const LID = 9;
 /** Rock deeper than this is completely dark, so nobody misses it. */
 const DEEP = -2.8;
 /** The height of the rock depends on open ground up to this many cells further north. */
@@ -492,7 +494,8 @@ export class ChunkMesher {
         wall[i + n * k] = this.wall(ox + i * size, oz + k * size);
         if (wall[i + n * k] > -0.7) any = true;
       }
-    if (!any) return null;
+    const lids = this.lids(wall, n, (i, k) => [ox + i * size, oz + k * size]);
+    if (!any && lids.length === 0) return null;
     const position: number[] = [];
     const zone: number[] = [];
     const land: number[] = [];
@@ -603,12 +606,53 @@ export class ChunkMesher {
         const d = corner(i + 1, k + 1);
         index.push(a, c, b, b, c, d);
       }
+    const over = new Int32Array(n * n).fill(-1);
+    const lid = (i: number, k: number): number => {
+      const o = i + n * k;
+      if (over[o] >= 0) return over[o];
+      over[o] = position.length / 3;
+      position.push(ox + i * size, 0, oz + k * size);
+      land.push(0, 0);
+      // The material knows this mark and stays black.
+      zone.push(0, 255, 0, 255);
+      return over[o];
+    };
+    for (const [i, k] of lids) {
+      const [a, b, c, d] = [lid(i, k), lid(i + 1, k), lid(i, k + 1), lid(i + 1, k + 1)];
+      index.push(a, c, b, b, c, d);
+    }
     return {
       position: new Float32Array(position),
       zone: new Uint8Array(zone),
       land: new Uint8Array(land),
       index: new Uint32Array(index),
     };
+  }
+
+  /**
+   * The void of a tomb glows far below. Seen from the side its light would come out behind the rock at the near edge,
+   * where nothing is built any more. A black lid covers these cells.
+   */
+  private lids(
+    wall: Float32Array,
+    n: number,
+    at: (i: number, k: number) => [number, number],
+  ): [number, number][] {
+    const { chasm, hewn } = this.plan;
+    const cells: [number, number][] = [];
+    if (!chasm || !hewn) return cells;
+    for (let k = 0; k < n - 1; k++)
+      for (let i = 0; i < n - 1; i++) {
+        const o = i + n * k;
+        if (Math.max(wall[o], wall[o + 1], wall[o + n], wall[o + n + 1]) >= -0.7) continue;
+        const [x, z] = at(i, k);
+        for (let up = 1; up <= LID; up++)
+          if (this.wall(x, z - up, chasm) > -0.5) {
+            cells.push([i, k]);
+            break;
+          }
+      }
+    return cells;
   }
 
   /** Loose stones, thick along the walls and thin in the open. */

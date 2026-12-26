@@ -362,7 +362,8 @@ export function weights(c: Course): Chamber {
       works: {
         parts: [
           { kind: 'plate', id: plate, x: 3, z: -3 },
-          { kind: 'stone', id: stone, x: -3, z: 1.5, done: plate },
+          // In the middle, so there is room to push on every side, however crooked the rock is.
+          { kind: 'stone', id: stone, x: -3, z: 0, done: plate },
           // Whoever has pushed the stone into a corner needs it back.
           { kind: 'lever', id: again, x: -w + 1.6, z: -3, back: 1, resets: [stone] },
           { kind: 'gate', id: c.id('gate'), x: w + 1.5, z: 0, turn: 90, w: 2.35, when: plate },
@@ -376,7 +377,6 @@ export function weights(c: Course): Chamber {
             { push: stone, dx: 1, dz: 0 },
             { push: stone, dx: 1, dz: 0 },
             { push: stone, dx: 1, dz: 0 },
-            { push: stone, dx: 0, dz: -1 },
             { push: stone, dx: 0, dz: -1 },
             { push: stone, dx: 0, dz: -1 },
           ],
