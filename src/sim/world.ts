@@ -36,6 +36,7 @@ import { Heat } from './room/heat.ts';
 import { Wild } from './room/wild.ts';
 import { WaveDirector } from './run/waves.ts';
 import { Prologue } from './village/prologue.ts';
+import { Works } from './works/works.ts';
 
 export const STEP = 1 / 60;
 const SLOW_PACE = 0.3;
@@ -82,6 +83,8 @@ export class World {
   wild: Wild;
   readonly allies = new Allies();
   gloom: Gloom;
+  /** Levers, bridges, platforms, water and everything else that moves. */
+  works: Works;
   /** The open world. Practice rooms have none. */
   readonly realm: Realm | null;
   /** The village before the mine. */
@@ -114,6 +117,7 @@ export class World {
     this.heat = new Heat(map);
     this.wild = new Wild(map);
     this.gloom = new Gloom(map);
+    this.works = new Works(map, field, seed);
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
@@ -153,6 +157,7 @@ export class World {
     this.heat = new Heat(map);
     this.wild = new Wild(map);
     this.gloom = new Gloom(map);
+    this.works = new Works(map, field, this.seed);
     this.enemies.length = 0;
     this.pickups.length = 0;
     // Forgotten finds come along, as far as the bag has room.
@@ -354,6 +359,7 @@ export class World {
     const wasAlive = this.player.state !== 'dead';
     if (wasAlive) this.time += STEP;
     if (this.cheats.endlessPotions) this.player.potions = POTION.most;
+    this.works.step(this, STEP);
     this.player.step(this, input, STEP);
     this.gloom.footing(this);
     if (this.tick % 10 === 1) this.updateFlow();
@@ -430,16 +436,22 @@ export class World {
   private separate(): void {
     const p = this.player;
     // In a crowd nobody pushes the others over the edge. Blows do that.
-    const edge = this.field.chasm !== null;
+    const edge = this.field.chasm !== null || this.field.basins.length > 0;
     if (p.state !== 'dead' && p.state !== 'fall') {
-      this.hazards.blockBodies(p, PLAYER.radius);
-      this.field.resolve(p, PLAYER.radius, false, p.careful(this));
+      if (p.lift < 1) {
+        this.hazards.blockBodies(p, PLAYER.radius);
+        this.works.block(p, PLAYER.radius);
+        this.field.resolve(p, PLAYER.radius, false, p.careful(this));
+      }
     }
     for (let i = 0; i < this.enemies.length; i++) {
       const a = this.enemies[i];
       if (a.state === 'dead' || a.state === 'spawn' || a.bodiless) continue;
       const flies = a.def.flying ?? false;
-      if (!flies) this.hazards.blockBodies(a, a.radius);
+      if (!flies) {
+        this.hazards.blockBodies(a, a.radius);
+        this.works.block(a, a.radius);
+      }
       const leaping =
         a.state === 'attack' && (a.def.role === 'swarm' || flies || a.attack?.kind === 'pounce');
       for (let j = i + 1; j < this.enemies.length; j++) {
@@ -460,7 +472,7 @@ export class World {
         if (!b.def.rooted)
           this.field.move(b, dx * push * (1 - share), dz * push * (1 - share), b.radius, flies, eb);
       }
-      if (p.state === 'dash' || p.state === 'dead' || p.state === 'fall' || leaping || flies) continue;
+      if (p.flies || p.state === 'dead' || p.state === 'fall' || leaping || flies) continue;
       const dx = p.x - a.x;
       const dz = p.z - a.z;
       const d = Math.hypot(dx, dz);

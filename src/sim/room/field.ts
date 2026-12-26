@@ -1,5 +1,6 @@
 import type { Carve, GameMap } from '../../content/map.ts';
 import { PROP_COLLIDERS, type PropPlacement } from '../../content/rooms.ts';
+import { WATER } from '../../content/works/numbers.ts';
 import { clamp } from '../../shared/math.ts';
 import { fbm } from '../../shared/noise.ts';
 
@@ -26,6 +27,48 @@ interface BarrierSlot extends Barrier {
   ground: Float32Array;
   sky: Float32Array;
 }
+
+/** Something that carries over a gap. It can move. */
+export interface Support {
+  x: number;
+  z: number;
+  /** Half width and half length. */
+  w: number;
+  d: number;
+  angle: number;
+  sin: number;
+  cos: number;
+  /** Carries right now. */
+  firm: boolean;
+  vx: number;
+  vz: number;
+}
+
+/** Deep water: distance to its edge, positive in it. */
+export interface Basin {
+  id: string;
+  map: Float32Array;
+  depth: number;
+  slope: number;
+  /** 1 is full, 0 is empty. */
+  level: number;
+  /** Where the ceiling hangs into the water. */
+  dives: Float32Array | null;
+}
+
+/** Metres from a point to a support, negative on it. */
+const supportGap = (s: Support, x: number, z: number, ahead: number): number => {
+  const [dx, dz] = [x - s.x - s.vx * ahead, z - s.z - s.vz * ahead];
+  const qx = Math.abs(dx * s.cos - dz * s.sin) - s.w;
+  const qz = Math.abs(dx * s.sin + dz * s.cos) - s.d;
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+};
+
+/** Where a bridge lies on the rock, both together are one firm floor without a seam. */
+const joined = (a: number, b: number): number => {
+  const h = Math.max(0, 1 - Math.abs(a - b));
+  return Math.min(a, b) - h * h * 0.25;
+};
 
 /** A room that is dug, but still behind whole rock. */
 interface Hollow {
@@ -103,6 +146,9 @@ export class RoomField {
   readonly pond: Float32Array | null = null;
   /** The void: distance to its edge, positive over it. */
   readonly chasm: Float32Array | null = null;
+  /** Bridges and platforms, and water that is deep enough to swim in. */
+  readonly supports: Support[] = [];
+  readonly basins: Basin[] = [];
   /** Lava in here has turned to stone: left, top, right and bottom edge. */
   cooled: readonly [number, number, number, number] | null = null;
   /** The same for bodies in the air: rock and closed barriers. */
@@ -126,6 +172,11 @@ export class RoomField {
     if (map.bog?.length) this.bog = this.outline(map.bog, 2, 0.35);
     if (map.ponds?.length) this.pond = this.outline(map.ponds, 2, 0.35);
     if (map.chasm?.length) this.chasm = this.outline(map.chasm, 2, 0.3);
+    for (const b of map.basins ?? [])
+      this.basins.push({
+        ...{ id: b.id, map: this.outline(b.shape, 2, 0.35), depth: b.depth, slope: b.slope, level: 1 },
+        dives: b.dives?.length ? this.outline(b.dives, 1, 0) : null,
+      });
     if (map.village) {
       this.clearing = this.outline(map.village.clearing);
       this.solid.forEach((d, i, all) => {
@@ -458,7 +509,7 @@ export class RoomField {
     if (!this.lava) return -RANGE;
     const c = this.cooled;
     if (c && x > c[0] && x < c[2] && z > c[1] && z < c[3]) return -RANGE;
-    return this.sample(this.lava, x, z);
+    return this.carried(this.sample(this.lava, x, z), x, z, 0);
   }
 
   /** Metres to the edge of the poison water and of the clear water, positive in it. */
@@ -472,19 +523,73 @@ export class RoomField {
 
   /** Metres to the edge of the void, positive over it. */
   chasmDistance(x: number, z: number): number {
-    return this.chasm ? this.sample(this.chasm, x, z) : -RANGE;
+    return this.chasm ? this.carried(this.sample(this.chasm, x, z), x, z, 0) : -RANGE;
+  }
+
+  /** What is left of a danger where something carries. `ahead`: in so many seconds. */
+  private carried(over: number, x: number, z: number, ahead: number): number {
+    if (over < -0.6 || this.supports.length === 0) return over;
+    let far = over;
+    for (const s of this.supports) if (s.firm) far = joined(far, supportGap(s, x, z, ahead));
+    return far;
+  }
+
+  /** Metres over a gap or in the lava, negative on firm ground: how it is, or how it will be. */
+  peril(x: number, z: number, ahead = 0): number {
+    let over = -RANGE;
+    if (this.chasm) over = this.carried(this.sample(this.chasm, x, z), x, z, ahead);
+    if (this.lava)
+      over = Math.max(
+        over,
+        ahead === 0 ? this.lavaDistance(x, z) : this.carried(this.sample(this.lava, x, z), x, z, ahead),
+      );
+    return over;
+  }
+
+  /** Metres that the ground lies below the floor. */
+  sunken(x: number, z: number): number {
+    let down = 0;
+    for (const b of this.basins)
+      down = Math.max(down, Math.min(b.depth, Math.max(0, this.sample(b.map, x, z)) * b.slope));
+    return down;
+  }
+
+  /** Metres of water above the ground. */
+  waterDepth(x: number, z: number): number {
+    let deep = 0;
+    for (const b of this.basins) {
+      if (b.level <= 0) continue;
+      const down = Math.min(b.depth, Math.max(0, this.sample(b.map, x, z)) * b.slope);
+      deep = Math.max(deep, down - (1 - b.level) * b.depth);
+    }
+    return deep;
+  }
+
+  /** Is there rock right above the water? */
+  submerged(x: number, z: number): boolean {
+    for (const b of this.basins) if (b.dives && b.level > 0.55 && this.sample(b.dives, x, z) > 0) return true;
+    return false;
   }
 
   /** Is there ground that nobody walks on of their own free will? */
   get perilous(): boolean {
-    return this.lava !== null || this.chasm !== null;
+    return this.lava !== null || this.chasm !== null || this.basins.length > 0;
   }
 
   /** Metres to the nearest obstacle, to the lava or to the void. For everybody who wants to live. */
   dry(x: number, z: number): number {
-    const d = this.distance(x, z);
-    if (this.lava) return Math.min(d, -this.lavaDistance(x, z));
-    return this.chasm ? Math.min(d, -this.sample(this.chasm, x, z)) : d;
+    return this.safe(this.distance(x, z), x, z);
+  }
+
+  private safe(d: number, x: number, z: number): number {
+    let far = d;
+    if (this.lava) far = Math.min(far, -this.lavaDistance(x, z));
+    if (this.chasm) far = Math.min(far, -this.chasmDistance(x, z));
+    const wet = WATER.swims * 0.8;
+    for (const b of this.basins)
+      if (b.level * b.depth > wet)
+        far = Math.min(far, (wet + (1 - b.level) * b.depth) / b.slope - this.sample(b.map, x, z));
+    return far;
   }
 
   wallDistance(x: number, z: number): number {
@@ -517,9 +622,8 @@ export class RoomField {
    */
   resolve(body: { x: number; z: number }, radius: number, flying = false, dry = false): boolean {
     const map = flying ? this.air : this.solid;
-    const lava = dry ? (this.lava ?? this.chasm) : null;
     const at = (x: number, z: number): number =>
-      lava ? Math.min(this.sample(map, x, z), -this.sample(lava, x, z)) : this.sample(map, x, z);
+      dry && this.perilous ? this.safe(this.sample(map, x, z), x, z) : this.sample(map, x, z);
     let touched = false;
     for (let i = 0; i < 4; i++) {
       const d = at(body.x, body.z);

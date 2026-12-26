@@ -5,6 +5,7 @@ import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
 import { ITEM_TEXT } from './items.ts';
 import { KEEPSAKES, MINERS } from './miners.ts';
+import { TASK_TEXT } from './works.ts';
 
 /** Every word the player can read. */
 export const TEXT = {
@@ -287,10 +288,18 @@ export const TEXT = {
   ambushWon: 'The way is open',
   sealed: 'It does not move. A lever must be somewhere.',
   /** What the door to the next level still waits for. */
-  doorShut: (keepsake: boolean, foes: number): string => {
+  doorShut: (keepsake: boolean, foes: number, tasks: readonly string[] = []): string => {
     const strong = foes === 1 ? 'one strong enemy' : `${foes} strong enemies`;
-    const parts = [...(keepsake ? ['the keepsake of this level'] : []), ...(foes > 0 ? [strong] : [])];
-    return `The door stays shut. Still missing: ${parts.join(' and ')}. Your map shows where.`;
+    const parts = [
+      ...tasks.map((t) => TASK_TEXT[t].missing),
+      ...(keepsake ? ['the keepsake of this level'] : []),
+      ...(foes > 0 ? [strong] : []),
+    ];
+    const list =
+      parts.length > 2
+        ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+        : parts.join(' and ');
+    return `The door stays shut. Still missing: ${list}. Your map shows where.`;
   },
   doorReady: 'The door to the next level can be opened',
   strongLeft: (left: number): string =>

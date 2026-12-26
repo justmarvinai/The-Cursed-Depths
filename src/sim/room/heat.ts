@@ -219,7 +219,7 @@ export class Heat {
   private stepLava(world: World): void {
     if (!world.field.lava) return;
     const p = world.player;
-    if (p.state !== 'dead' && p.state !== 'dash' && this.lavaIn <= 0 && this.molten(world, p.x, p.z)) {
+    if (p.state !== 'dead' && !p.flies && this.lavaIn <= 0 && this.molten(world, p.x, p.z)) {
       this.lavaIn = LAVA.every;
       world.emit({ type: 'lavaHiss', x: p.x, z: p.z, enemy: 0 });
       p.scorch(world, LAVA.player, 'lava');
@@ -240,11 +240,7 @@ export class Heat {
         s.state = 'gone';
         s.t = 0;
         world.emit({ type: 'slab', slab: s.id, x: s.x, z: s.z, phase: 'sink' });
-      } else if (
-        p.state !== 'dead' &&
-        p.state !== 'dash' &&
-        Math.hypot(p.x - s.x, p.z - s.z) < SLAB.carries
-      ) {
+      } else if (p.state !== 'dead' && !p.flies && Math.hypot(p.x - s.x, p.z - s.z) < SLAB.carries) {
         s.state = 'cracks';
         s.t = 0;
         world.emit({ type: 'slab', slab: s.id, x: s.x, z: s.z, phase: 'crack' });

@@ -137,7 +137,7 @@ export function tell(e: SimEvent, world: World): Consequence {
       return null;
     }
     case 'shut':
-      hint(TEXT.doorShut(e.keepsake, e.foes));
+      hint(TEXT.doorShut(e.keepsake, e.foes, e.tasks));
       return null;
     case 'ready':
       hint(TEXT.doorReady);

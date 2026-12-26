@@ -46,6 +46,8 @@ import { gainXp } from '../items/actions.ts';
 import { Errands } from '../quests/errands.ts';
 import type { QuestUse, Within } from '../quests/quest.ts';
 import type { RoomField } from '../room/field.ts';
+import { siegeBar } from '../works/siege.ts';
+import type { Works, WorkUse } from '../works/works.ts';
 import type { World } from '../world.ts';
 import { Ambush, barId } from './ambush.ts';
 import { addHall, BossFight, freshBoss } from './bossFight.ts';
@@ -96,6 +98,7 @@ export type Use =
   /** A cart to push, and one that can only be searched. */
   | 'cart'
   | 'load'
+  | WorkUse
   | QuestUse;
 export interface Target {
   use: Use;
@@ -150,6 +153,12 @@ export function addBarriers(field: RoomField, data: RealmData): void {
       field.addBarrier(barId(a.id, i), { x, z, turn, w: GATE.w, d: GATE.d });
     });
   for (const b of data.bosses) addHall(field, b);
+  for (const p of data.works?.parts ?? [])
+    if (p.kind === 'gate') field.addBarrier(p.id, { x: p.x, z: p.z, turn: p.turn ?? 0, w: p.w, d: GATE.d });
+  const { siege } = data.works ?? {};
+  siege?.bars.forEach(([x, z, turn], i) => {
+    field.addBarrier(siegeBar(siege.id, i), { x, z, turn, w: GATE.w, d: GATE.d });
+  });
   for (const d of [data.door, data.back])
     if (d) field.addBarrier(d.id, { x: d.x, z: d.z, turn: 0, w: DOOR.w, d: DOOR.d });
 }
@@ -161,6 +170,8 @@ export interface Goals {
   /** Strong ones that are beaten, and all of them. */
   beaten: number;
   foes: number;
+  /** What else the door asks for: how many are done, and of how many. */
+  tasks: readonly { id: string; text: string; done: number; of: number }[];
   ready: boolean;
   /** Somebody has opened the door. */
   open: boolean;
@@ -240,7 +251,7 @@ export class Realm {
   private readonly before: RunState;
   private readonly mapId: string;
   private nextCoin = 1;
-  private wanted: Goals = { keepsake: null, beaten: 0, foes: 0, ready: true, open: false };
+  private wanted: Goals = { keepsake: null, beaten: 0, foes: 0, tasks: [], ready: true, open: false };
   /** Has walked through the door and is on the way. */
   private gone = false;
 
@@ -325,6 +336,7 @@ export class Realm {
     world.carts.recall(world.field, run.carts);
     this.brittle = new Breakables(world, map, run.smashed[map.id]);
     world.gloom.restore(world, run.freed);
+    world.works.restore(world, run.works);
     player.place(run.x, run.z);
     player.gold = run.gold;
     player.pick = run.pick;
@@ -471,7 +483,7 @@ export class Realm {
       ores: [...new Set([...before.ores, ...this.veins.done])],
       shrines: [...new Set([...before.shrines, ...this.wonders.done])],
       carts: [...new Set([...before.carts, ...world.carts.done])],
-      works: before.works,
+      works: [...before.works.filter((id) => !world.works.owns(id)), ...world.works.save()],
     };
   }
 
@@ -510,6 +522,7 @@ export class Realm {
   /** Enemies after the player, or a locked fight. */
   threatened(world: World): boolean {
     if (this.ambushes.some((a) => a.active) || this.bosses.some((b) => b.active)) return true;
+    if (world.works.siege?.active) return true;
     const p = world.player;
     return world.enemies.some((e) => e.engaged && Math.hypot(e.x - p.x, e.z - p.z) < 18);
   }
@@ -519,6 +532,10 @@ export class Realm {
     for (const list of [this.camps, this.chests, this.gates, this.cracks, this.keepsakes])
       for (const t of list) if (t.done) t.since += dt;
     if (this.door?.done) this.door.since += dt;
+    this.works = world.works;
+    const { ready } = this.goals;
+    if (this.wasReady === false && ready && this.door && !this.door.done) world.emit({ type: 'ready' });
+    this.wasReady = ready;
     for (const pack of this.packs) pack.step(world, dt);
     for (const s of this.sleepers) s.step(world, dt);
     for (const a of this.ambushes) a.step(world, dt);
@@ -563,6 +580,15 @@ export class Realm {
     const cart = this.trader;
     if (cart && !cart.met && Math.hypot(cart.spot.x - p.x, cart.spot.z - p.z) < TRADER.safe) cart.met = true;
     if (this.threatened(world) || world.field.distance(p.x, p.z) < PLAYER.radius) return;
+    // Between bridges and traps nobody wants to wake up. There the last fire is safe.
+    if (world.works.plan?.guide) {
+      const fire = this.camps.find((c) => c.spot.id === this.camp);
+      if (!fire) return;
+      const at = this.standAt(fire.spot, world);
+      this.safeX = at.x;
+      this.safeZ = at.z;
+      return;
+    }
     this.safeX = p.x;
     this.safeZ = p.z;
   }
@@ -604,6 +630,7 @@ export class Realm {
     if (p.state !== 'dig') this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
     this.wonders.offer(offer);
     if (p.state !== 'push') world.carts.offer(offer);
+    world.works.offer(offer);
     const anvil = this.forge;
     if (anvil) offer('forge', anvil.id, anvil.x, anvil.z, FORGE.reach);
     return best;
@@ -663,9 +690,13 @@ export class Realm {
         this.wonders.use(world, id);
         break;
       default:
+        if (target.use.startsWith('work-')) world.works.use(world, id);
         break;
     }
   }
+
+  private works: Works | null = null;
+  private wasReady: boolean | null = null;
 
   /** What the door asks for. The same object as long as nothing has changed. */
   get goals(): Goals {
@@ -679,8 +710,19 @@ export class Realm {
     const keepsake = this.keepsakes.length > 0 ? this.keepsakes.every((k) => k.done) : null;
     const open = this.door?.done ?? false;
     const { wanted: was } = this;
-    if (was.foes !== foes || was.beaten !== beaten || was.keepsake !== keepsake || was.open !== open)
-      this.wanted = { keepsake, beaten, foes, ready: keepsake !== false && beaten === foes, open };
+    const tasks = this.works?.tasks ?? [];
+    const same = tasks.length === was.tasks.length && tasks.every((t, i) => t.done === was.tasks[i].done);
+    if (
+      !same ||
+      was.foes !== foes ||
+      was.beaten !== beaten ||
+      was.keepsake !== keepsake ||
+      was.open !== open
+    ) {
+      const list = tasks.map(({ spot, done, of }) => ({ id: spot.id, text: spot.text, done, of }));
+      const ready = keepsake !== false && beaten === foes && list.every((t) => t.done >= t.of);
+      this.wanted = { keepsake, beaten, foes, tasks: list, ready, open };
+    }
     return this.wanted;
   }
 
@@ -696,6 +738,7 @@ export class Realm {
         ...{ type: 'shut', door: id, x, z },
         keepsake: goals.keepsake === false,
         foes: goals.foes - goals.beaten,
+        tasks: goals.tasks.filter((t) => t.done < t.of).map((t) => t.text),
       });
       return;
     }
@@ -725,12 +768,6 @@ export class Realm {
     const { foes, beaten } = this.goals;
     world.emit({ type: 'foe', pack: pack.spot.id, x: e.x, z: e.z, left: foes - beaten });
     world.dropPotion(e.x, e.z + 0.8);
-    this.ask(world);
-  }
-
-  /** Tells it once when nothing is missing any more. */
-  private ask(world: World): void {
-    if (this.door && !this.door.done && this.goals.ready) world.emit({ type: 'ready' });
   }
 
   /** Nobody is here any more. Only for the pictures at the end of the story. */
@@ -819,6 +856,7 @@ export class Realm {
     for (const s of this.sleepers) s.rest();
     this.trader?.arrive(world, this.night);
     world.hazards.refill();
+    world.works.reset(world);
     this.safeX = p.x;
     this.safeZ = p.z;
   }
@@ -906,6 +944,7 @@ export class Realm {
     this.errands.leave(world);
     for (const a of this.ambushes) a.reset(world);
     for (const b of this.bosses) b.reset(world);
+    world.works.reset(world);
   }
 
   price(upgrade: Upgrade): number | null {
@@ -956,7 +995,6 @@ export class Realm {
     world.player.health = Math.min(world.player.maxHealth, world.player.health + KEEPSAKE.health * 4);
     const found = this.keepsakes.filter((k) => k.done).length;
     world.emit({ type: 'keepsake', keepsake: id, x: it.spot.x, z: it.spot.z, found });
-    this.ask(world);
   }
 
   private pushGate(world: World, id: string, x: number, z: number): void {
@@ -1049,6 +1087,7 @@ export class Realm {
     this.errands.blast(world, (ox, oz, room) => Math.hypot(ox - x, oz - z) < radius + room);
     this.brittle.blast(world, x, z, radius);
     world.carts.blast(world, x, z, radius);
+    world.works.blast(world, x, z, radius);
   }
 
   private shatter(world: World, c: Thing<CrackSpot>, angle: number): void {
@@ -1091,7 +1130,6 @@ export class Realm {
     const { foes, beaten } = this.goals;
     world.emit({ type: 'champion', champion, x: e.x, z: e.z, left: foes - beaten });
     world.dropPotion(e.x, e.z + 0.8);
-    this.ask(world);
   }
 
   /** A little gold on the ground. */

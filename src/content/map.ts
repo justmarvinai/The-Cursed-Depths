@@ -4,6 +4,7 @@ import type { Rarity, Slot } from './items/types.ts';
 import type { QuestSpot } from './quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 import type { BlessingId } from './wonders.ts';
+import type { Basin, WorksPlan } from './works/types.ts';
 import { barred } from './world/dens.ts';
 
 export type Spot = readonly [number, number];
@@ -220,6 +221,8 @@ export interface Realm {
   sleepers: readonly SleeperSpot[];
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];
+  /** Levers, bridges, traps and everything else that moves. */
+  works?: WorksPlan;
   /** The shaft behind a boss. */
   exit: Spot | null;
   /** The door to the next level, and the one the hero came through. */
@@ -276,6 +279,8 @@ export interface GameMap {
   ponds?: readonly Carve[];
   /** Ground that is not there. Pillars are islands and bridges in it. */
   chasm?: readonly Carve[];
+  /** Deep water. The ground really goes down there. */
+  basins?: readonly Basin[];
   props: readonly PropPlacement[];
   lights: readonly RoomLight[];
   tracks: readonly Track[];

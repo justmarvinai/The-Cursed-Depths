@@ -12,6 +12,7 @@ import type { EchoJob } from '../../content/unquietOne.ts';
 import type { Cue } from '../../content/village/finale.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import type { BlessingId, CritterKind, Voice, WishId } from '../../content/wonders.ts';
+import type { PartKind } from '../../content/works/types.ts';
 import type { SpearShape } from '../combat/spears.ts';
 
 /** Who caused damage: the player's weapon, a trap or explosion, or a lasting effect. */
@@ -28,6 +29,24 @@ export type SimEvent =
   | { type: 'heavyWindup'; x: number; z: number; duration: number }
   | { type: 'dash'; x: number; z: number; angle: number; hollow: boolean }
   | { type: 'dodge'; x: number; z: number }
+  /** Over a gap, or thrown by a mushroom or by steam. */
+  | { type: 'heroLeaps'; x: number; z: number; angle: number; high: boolean }
+  | { type: 'heroLands'; x: number; z: number; hard: boolean }
+  | { type: 'climbed'; x: number; z: number }
+  | { type: 'water'; x: number; z: number; what: 'in' | 'out' | 'under' | 'up' }
+  /** A machine moves, a trap warns or strikes, a riddle answers. */
+  | { type: 'work'; part: string; kind: PartKind; what: string; x: number; z: number; angle: number }
+  | { type: 'drained'; basin: string; x: number; z: number }
+  | { type: 'task'; task: string; text: string; done: number; of: number; x: number; z: number }
+  | {
+      type: 'siege';
+      siege: string;
+      what: 'begins' | 'wave' | 'cleared' | 'won' | 'reset';
+      wave: number;
+      of: number;
+      x: number;
+      z: number;
+    }
   | {
       type: 'playerHurt';
       amount: number;
@@ -576,7 +595,15 @@ export type SimEvent =
   /** A gate is still shut: it has a lever on the other side, or the grave seal of a boss is missing. */
   | { type: 'sealed'; gate: string; x: number; z: number; boss?: string }
   /** The door to the next level: what it still waits for, or that it opens. */
-  | { type: 'shut'; door: string; x: number; z: number; keepsake: boolean; foes: number }
+  | {
+      type: 'shut';
+      door: string;
+      x: number;
+      z: number;
+      keepsake: boolean;
+      foes: number;
+      tasks: readonly string[];
+    }
   | { type: 'door'; door: string; x: number; z: number }
   /** Everything the door asks for is done. */
   | { type: 'ready' }
