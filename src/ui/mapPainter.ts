@@ -136,8 +136,14 @@ const COVERS: readonly {
   { at: (f, x, z) => f.bogDistance(x, z), paper: [132, 140, 58], dark: [158, 184, 44] },
   { at: (f, x, z) => f.pondDistance(x, z), paper: [104, 146, 148], dark: [84, 176, 190] },
   { at: (f, x, z) => f.waterDepth(x, z) * 1.4 - 0.31, paper: [92, 134, 146], dark: [64, 150, 186] },
-  // There is nothing there, and that has to be seen.
-  { at: (f, x, z) => f.chasmDistance(x, z), paper: [74, 58, 92], dark: [96, 44, 178] },
+  // There is nothing there, and that has to be seen. Unless it is a river, or melted rock.
+  {
+    at: (f, x, z) => (f.wild || f.glows ? -9 : f.chasmDistance(x, z)),
+    paper: [74, 58, 92],
+    dark: [96, 44, 178],
+  },
+  { at: (f, x, z) => (f.wild ? f.chasmDistance(x, z) : -9), paper: [78, 128, 150], dark: [58, 138, 190] },
+  { at: (f, x, z) => (f.glows ? f.chasmDistance(x, z) : -9), paper: [201, 92, 48], dark: [255, 112, 40] },
 ];
 
 /** Draws the mine like an old map: ink on paper for the map screen, light on dark for the corner. */

@@ -1,8 +1,9 @@
 import { idleInput } from '../sim/core/input.ts';
-import type { World } from '../sim/world.ts';
+import { STEP, type World } from '../sim/world.ts';
 import { useUi } from '../ui/store.ts';
 import { Bot } from './bot.ts';
 import type { Game } from './game.ts';
+import { Guide } from './guide.ts';
 
 /**
  * Lets automatic tests play without waiting for real time: `window.__cd`.
@@ -12,8 +13,11 @@ import type { Game } from './game.ts';
 export interface TestApi {
   game: Game;
   ui: typeof useUi;
-  /** Plays some seconds with a bot at the controls, then draws one picture. */
-  play(seconds: number, options?: { fight?: boolean; until?: (world: World) => boolean }): void;
+  /** Plays some seconds with a bot at the controls, then draws one picture. `guide`: it follows the way of the level. */
+  play(
+    seconds: number,
+    options?: { fight?: boolean; guide?: boolean; until?: (world: World) => boolean },
+  ): void;
   /** The same without drawing. */
   bot: TestApi['play'];
   draw(): void;
@@ -42,13 +46,19 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
   game.drawEvery = Number(params.get('draw') ?? 0);
   const bot = new Bot(0.85);
   const read = game.input.read.bind(game.input);
-  let auto: 'off' | 'fight' | 'stand' | 'use' = 'off';
+  let auto: 'off' | 'fight' | 'stand' | 'use' | 'guide' = 'off';
+  let guide: { world: World; it: Guide } | null = null;
+  const guided = (world: World) => {
+    if (guide?.world !== world) guide = { world, it: new Guide(world) };
+    return guide.it.think(world, STEP);
+  };
   game.input.read = (out, x, z) => {
     if (auto === 'off') read(out, x, z);
     else if (auto === 'use') {
       Object.assign(out, idleInput(), { aimX: x, aimZ: z, interact: true });
       auto = 'stand';
-    } else Object.assign(out, auto === 'fight' ? bot.play(game.world) : { ...idleInput(), aimX: x, aimZ: z });
+    } else if (auto === 'guide') Object.assign(out, guided(game.world));
+    else Object.assign(out, auto === 'fight' ? bot.play(game.world) : { ...idleInput(), aimX: x, aimZ: z });
   };
   window.__cd = {
     game,
@@ -58,7 +68,13 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
       game.draw(1 / 60);
     },
     bot(seconds, options = {}) {
-      auto = (options.fight ?? true) ? 'fight' : 'stand';
+      auto = options.guide ? 'guide' : (options.fight ?? true) ? 'fight' : 'stand';
+      if (options.guide) {
+        // From wherever the hero stands now
+        const it = new Guide(game.world);
+        it.join(game.world);
+        guide = { world: game.world, it };
+      }
       const dt = 1 / 60;
       for (let t = 0; t < seconds; t += dt) {
         game.tick(dt);

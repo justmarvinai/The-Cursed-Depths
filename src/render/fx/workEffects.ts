@@ -14,6 +14,7 @@ import { RideEffects } from './rideEffects.ts';
 
 type WorkEvent = Extract<SimEvent, { type: 'work' }>;
 const DROPS: Rgb = [0.36, 0.52, 0.58];
+const VIOLET: Rgb = [1.5, 0.6, 3.2];
 const WHITE = new THREE.Color();
 
 /** Dust, sparks, light and warnings of everything that moves in a level. */
@@ -167,8 +168,56 @@ export class WorkEffects {
         fx.dust(x, 0.1, z, 14, 0.6, 3, 0.42);
         ring(2, 1);
         break;
+      case 'storm':
+      case 'tide':
+      case 'echo':
+        this.mood(kind, what, x, z, world);
+        break;
       default:
         this.danger(spot, e, world);
+    }
+  }
+
+  /** The storm, the lava that climbs, and the one who repeats every step. */
+  private mood(kind: 'storm' | 'tide' | 'echo', what: string, x: number, z: number, world: World): void {
+    const { fx } = this;
+    if (kind === 'echo') {
+      if (what === 'steps') fx.motes(x, 0.05, z, 3, 0.16, 0.7, VIOLET, 0.8, 0.03);
+      else if (what === 'touches') {
+        fx.motes(x, 1, z, 46, 0.4, 3.4, VIOLET, 1.1, 0.05);
+        fx.marks.add(MARK.ring, x, z, 2, 0.45, 0xb06cff, { power: 1.2 });
+        fx.lights.flash(x, 1.5, z, 0xa060ff, 26, 0.5);
+        fx.camera.shake(0.3);
+      } else {
+        fx.motes(x, 0.7, z, what === 'rises' ? 40 : 22, 0.45, 2.2, VIOLET, 1.4, 0.045);
+        if (what === 'rises') fx.marks.add(MARK.ring, x, z, 2.6, 0.8, 0xb06cff, { power: 1 });
+      }
+      return;
+    }
+    if (kind === 'storm') {
+      if (what === 'howls') fx.camera.shake(0.18);
+      return;
+    }
+    const { player: p } = world;
+    if (what === 'comes') {
+      fx.camera.shake(0.6);
+      // The rock breaks open all along the line where it comes out.
+      for (let i = -3; i <= 3; i++) {
+        fx.fireball(x + r(-0.4, 0.4), 0.2, z + i * 1.1, 0.5, 7);
+        fx.dust(x, 0.1, z + i * 1.1, 6, 0.6, 2.4, 0.5);
+      }
+      fx.lights.flash(x, 1.8, z, 0xff7a2a, 60, 1.2);
+    } else if (what === 'roars') {
+      fx.camera.shake(0.12);
+      for (let i = -2; i <= 2; i++) fx.motes(x, 0.3, z + i * 1.4, 5, 0.5, 2.6, FIRE, 1.3, 0.05);
+    } else if (what === 'takes') {
+      fx.fireball(x, 0.4, z, 0.9, 22);
+      fx.motes(x, 0.5, z, 60, 0.6, 4, FIRE, 1.3, 0.055);
+      fx.lights.flash(x, 1.6, z, 0xff8a3a, 60, 0.8);
+      fx.camera.shake(0.5);
+    } else if (what === 'ends') {
+      fx.dust(p.x, 0.1, p.z, 14, 1.2, 1.6, 0.5);
+      fx.marks.add(MARK.ring, p.x, p.z, 3.4, 0.9, 0xffb468, { power: 1 });
     }
   }
 

@@ -445,7 +445,8 @@ export class World {
     const p = this.player;
     // In a crowd nobody pushes the others over the edge. Blows do that.
     const edge = this.field.hollow || this.field.basins.length > 0;
-    if (p.state !== 'dead' && p.state !== 'fall') {
+    // Whoever rides goes where the vehicle goes, over water and over nothing.
+    if (p.state !== 'dead' && p.state !== 'fall' && p.state !== 'ride') {
       if (p.lift < 1) {
         this.hazards.blockBodies(p, PLAYER.radius);
         this.works.block(p, PLAYER.radius);
@@ -480,7 +481,8 @@ export class World {
         if (!b.def.rooted)
           this.field.move(b, dx * push * (1 - share), dz * push * (1 - share), b.radius, flies, eb);
       }
-      if (p.flies || p.state === 'dead' || p.state === 'fall' || leaping || flies) continue;
+      if (p.flies || p.state === 'dead' || p.state === 'fall' || p.state === 'ride' || leaping || flies)
+        continue;
       const dx = p.x - a.x;
       const dz = p.z - a.z;
       const d = Math.hypot(dx, dz);

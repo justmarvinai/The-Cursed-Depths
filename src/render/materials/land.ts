@@ -17,6 +17,8 @@ export interface Land {
   uGrowK: THREE.IUniform<THREE.Vector2>;
   /** 1: the light of the curse swims in the pits of hewn halls. */
   uVoid: THREE.IUniform<number>;
+  /** 1: melted rock shines up from the pits. */
+  uMolten: THREE.IUniform<number>;
 }
 
 const flat = (): THREE.Texture => {
@@ -32,6 +34,7 @@ export const createLand = (): Land => ({
   uGrowWay: { value: new THREE.Vector4(0, 0, 1, 0) },
   uGrowK: { value: new THREE.Vector2(0, 0) },
   uVoid: { value: 1 },
+  uMolten: { value: 0 },
 });
 
 /** `null`: nothing grows here. */
@@ -49,13 +52,14 @@ export function growOver(land: Land, growth: Growth | undefined, surface: Surfac
 }
 
 const HEAD = /* glsl */ `
-  varying vec4 vLand; uniform sampler2D uOverC,uOverN; uniform vec4 uOverTint; uniform float uVoid;`;
+  varying vec4 vLand; uniform sampler2D uOverC,uOverN; uniform vec4 uOverTint; uniform float uVoid,uMolten; vec3 gMelt;`;
 
 /** The torn side of a pit, then nothing. And the bed of deep water. */
 const pit = (side: string): string => /* glsl */ `
   {
     float edgeP=(vLand.x-.5)*4., downP=-vWorld.y;
-    float brinkP=smoothstep(-.32,-.03,edgeP);
+    gMelt=vec3(0.); float brinkP=smoothstep(-.32,-.03,edgeP);
+    gMelt+=vec3(1.,.2,.02)*brinkP*.05*uMolten;
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.3+.01,brinkP);
     if(vLand.x>.505&&downP>.12){
       vec3 dxP=dFdx(vWorld), dyP=dFdy(vWorld); vec3 gP=cross(dxP,dyP); gP/=max(length(gP),1e-7); gP*=sign(dot(gP,cameraPosition-vWorld)+1e-6);
@@ -63,6 +67,7 @@ const pit = (side: string): string => /* glsl */ `
       vec4 rcP=texture2D(${side}C,sideP/2.6), rnP=texture2D(${side}N,sideP/2.6);
       float awayP=smoothstep(.15,3.8,downP);
       diffuseColor.rgb=rcP.rgb*rcP.rgb*1.5*(1.-awayP)*(1.-awayP); gR=.96; gAO=1.-awayP*.8;
+      gMelt=(rcP.rgb*rcP.rgb*3.+.03)*vec3(1.,.24,.03)*smoothstep(0.,2.1,downP)*(1.-smoothstep(2.3,2.8,downP))*1.9*uMolten;
       gN=normalize(gP+vec3(rnP.x*2.-1.,rnP.y*2.-1.,0.)*.5+vec3(0.,1e-4,0.));
     } else if(vLand.y>.004){
       /* Mud on the ground of the basin. */
@@ -134,7 +139,10 @@ export const landFloor = (
   extend(m, land, true, (s) => {
     s.fragmentShader = `${HEAD}\n${s.fragmentShader
       .replace('float roughnessFactor=', `${GROWTH_FLOOR}${side ? pit(side) : ''}\nfloat roughnessFactor=`)
-      .replace('totalEmissiveRadiance+=', 'totalEmissiveRadiance+=(1.-smoothstep(.3,.7,vLand.z)*.85)*')}`;
+      .replace(
+        'totalEmissiveRadiance+=',
+        `${side ? 'totalEmissiveRadiance+=gMelt; ' : ''}totalEmissiveRadiance+=(1.-smoothstep(.3,.7,vLand.z)*.85)*`,
+      )}`;
   });
 
 export const landRock = (m: THREE.MeshStandardMaterial, land: Land): THREE.MeshStandardMaterial =>

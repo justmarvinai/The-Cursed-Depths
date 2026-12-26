@@ -13,9 +13,13 @@ const OVER = 0.6;
 const EMPTY = (): THREE.BufferGeometry => {
   const g = new THREE.PlaneGeometry(0.01, 0.01).rotateX(-Math.PI / 2);
   g.setAttribute('aBed', new THREE.Float32BufferAttribute(new Float32Array(8), 2));
+  g.setAttribute('aRun', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
   g.deleteAttribute('uv');
   return g;
 };
+
+/** Where a point lies on the river: metres along it, and metres beside its middle. */
+export type Along = (x: number, z: number) => readonly [number, number];
 
 interface Pool {
   mesh: THREE.Mesh;
@@ -36,13 +40,13 @@ export class WaterView {
     m.customProgramCacheKey = () => 'deep-water';
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uTime: time, uTint: this.tint, uStir: this.stir });
-      s.vertexShader = `attribute vec2 aBed; varying vec2 vBed; varying vec3 vWorld; varying float vDrop;\n${s.vertexShader.replace(
+      s.vertexShader = `attribute vec2 aBed; attribute vec3 aRun; varying vec3 vRun; varying vec2 vBed; varying vec3 vWorld; varying float vDrop;\n${s.vertexShader.replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\nvBed=aBed; vWorld=(modelMatrix*vec4(position,1.)).xyz; vDrop=${SURFACE.toFixed(2)}-modelMatrix[3].y;`,
+        `#include <begin_vertex>\nvBed=aBed; vRun=aRun; vWorld=(modelMatrix*vec4(position,1.)).xyz; vDrop=${SURFACE.toFixed(2)}-modelMatrix[3].y;`,
       )}`;
       s.fragmentShader =
         /* glsl */ `
-        varying vec2 vBed; varying vec3 vWorld; varying float vDrop; uniform float uTime; uniform vec4 uTint,uStir;
+        varying vec2 vBed; varying vec3 vRun; varying vec3 vWorld; varying float vDrop; uniform float uTime; uniform vec4 uTint,uStir;
         float wh(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
         float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y); }
         /* Many small waves from every side. Noise alone would look like islands. */
@@ -65,6 +69,16 @@ export class WaterView {
             float under=vBed.y;
             body=mix(body,uTint.rgb*.35,under);
             diffuseColor.rgb=body+vec3(.16,.2,.2)*foam*.7;
+            if(vRun.z>.01){
+              /* A river: long torn threads of foam that run along it, faster in its middle. */
+              float t=uTime*2.6; float s=vRun.x, q=vRun.y; float fast=smoothstep(.1,1.6,deep);
+              float thread=wn(vec2(s*.42-t,q*2.3))*.55+wn(vec2(s*.95-t*1.5,q*4.7+5.))*.45;
+              float curl=wn(vec2(s*1.6-t*1.9,q*1.7))*wn(vec2(s*.7-t*1.2,q*3.1+3.));
+              float white=(smoothstep(.56,.8,thread)*.75+smoothstep(.34,.6,curl)*.6)*vRun.z*(.5+fast*.6);
+              white+=smoothstep(1.1,.15,deep)*smoothstep(-.02,.1,deep)*(.35+thread*.7)*vRun.z;
+              body=mix(body,vec3(.2,.27,.25),clamp(white,0.,.92)); foam=max(foam,white*.7);
+            }
+            diffuseColor.rgb=mix(diffuseColor.rgb,body+vec3(.16,.2,.2)*foam*.35,step(.01,vRun.z));
             diffuseColor.a=clamp(mix(.3,.93,smoothstep(.0,uTint.a*2.2,deep))+foam*.35+under*.1,0.,.965);`,
           )
           .replace(
@@ -92,14 +106,15 @@ export class WaterView {
     return mesh;
   }
 
-  place(field: RoomField, look: SkinLook): void {
+  /** `along`: metres along a river and beside its middle, for basins in which nobody can swim. */
+  place(field: RoomField, look: SkinLook, along: Along | null): void {
     for (const { mesh } of this.pools.splice(0)) {
       this.group.remove(mesh);
       mesh.geometry.dispose();
     }
     this.tint.value.set(...look.water, look.clear);
     for (const basin of field.basins) {
-      const mesh = this.sheet(surface(field, basin));
+      const mesh = this.sheet(surface(field, basin, along));
       this.group.add(mesh);
       this.pools.push({ mesh, basin });
     }
@@ -116,13 +131,15 @@ export class WaterView {
 
 function surface(
   field: RoomField,
-  { map, depth, slope, dives }: RoomField['basins'][number],
+  { map, depth, slope, dives, rapid }: RoomField['basins'][number],
+  along: Along | null,
 ): THREE.BufferGeometry {
   const step = Math.max(1, Math.round(CELL / FIELD_CELL));
   const [cols, rows] = [Math.floor(field.cols / step), Math.floor(field.rows / step)];
   const slot = new Int32Array(cols * rows).fill(-1);
   const position: number[] = [];
   const bed: number[] = [];
+  const run: number[] = [];
   const index: number[] = [];
   const at = (c: number, r: number): number => map[r * step * field.cols + c * step];
   const corner = (c: number, r: number): number => {
@@ -137,6 +154,8 @@ function surface(
       d > 0 ? Math.min(depth, d * slope) : d * 0.4,
       dives && dives[r * step * field.cols + c * step] > 0 ? 1 : 0,
     );
+    const [s, side] = rapid && along ? along(x, z) : [0, 0];
+    run.push(s, side, rapid && along ? 1 : 0);
     return slot[o];
   };
   for (let r = 0; r < rows - 1; r++)
@@ -151,6 +170,7 @@ function surface(
   for (let i = 1; i < up.length; i += 3) up[i] = 1;
   g.setAttribute('normal', new THREE.BufferAttribute(up, 3));
   g.setAttribute('aBed', new THREE.Float32BufferAttribute(bed, 2));
+  g.setAttribute('aRun', new THREE.Float32BufferAttribute(run, 3));
   g.setIndex(index);
   return g;
 }

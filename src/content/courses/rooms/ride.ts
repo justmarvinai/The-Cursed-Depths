@@ -70,62 +70,126 @@ const beside = (path: readonly Spot[], side: number): Spot[] =>
 
 const LANES = [-1, 0, 1] as const;
 
-/** Turns one answer after the other into things on the way. Between two of them there is always time to breathe. */
-function strew(rng: Rng, beats: readonly Beat[], from: number, to: number, last: number): RideThing[] {
-  const out: RideThing[] = [];
-  const step = (to - from) / beats.length;
-  let lane = last;
-  /** Another lane than before, so that somebody who only holds on is always in the wrong place. */
+/** One line across the way: what stands in it, and where somebody gets through. */
+interface Row {
+  /** Metres that it needs behind the row before. */
+  need: number;
+  free: readonly number[];
+  things: readonly (RideThing & { at: number })[];
+}
+
+/** Metres that somebody needs to see it, to decide, and to get over so many tracks. */
+const room = (speed: number, tracks: number): number => speed * (0.42 + 0.33 * tracks) + 1.5;
+
+/** The rows of all these beats, one behind the other. Whoever is quick gets through every one of them unharmed. */
+function rows(rng: Rng, beats: readonly Beat[], first: number, speed: number): Row[] {
+  const out: Row[] = [];
+  // Where somebody may be when the next one comes.
+  let maybe: readonly number[] = [first];
+  let lane = first;
   const other = (): number => rng.pick(LANES.filter((l) => l !== lane));
-  beats.forEach((beat, i) => {
-    const at = from + step * (i + 0.5) + rng.range(-0.8, 0.8);
+  const add = (things: Row['things'], free: readonly number[] = LANES, more = 0): void => {
+    const away = Math.max(...maybe.map((a) => Math.min(...free.map((f) => Math.abs(a - f)))));
+    out.push({ need: room(speed, away) + more, free, things });
+    maybe = free;
+  };
+  const wall = (open: number): void =>
+    add(
+      LANES.filter((l) => l !== open).map((l) => ({ kind: 'block', at: 0, lane: l })),
+      [open],
+    );
+  for (const beat of beats)
     switch (beat) {
-      case 'one':
-        out.push({ kind: 'block', at, lane });
+      case 'one': {
+        const shut = lane;
         lane = other();
-        out.push({ kind: 'gold', at: at + 0.4, lane });
-        break;
-      case 'two': {
-        const free = other();
-        for (const l of LANES) if (l !== free) out.push({ kind: 'block', at, lane: l });
-        lane = free;
+        const free = LANES.filter((l) => l !== shut);
+        add(
+          [
+            { kind: 'block', at: 0, lane: shut },
+            { kind: 'gold', at: 0.4, lane },
+          ],
+          free,
+        );
         break;
       }
+      case 'two':
+        lane = other();
+        wall(lane);
+        break;
       case 'maze': {
-        // Left, right, left: three walls with one gap each.
-        for (let k = 0; k < 3; k++) {
-          const free = k === 1 ? 0 : k === 0 ? lane || 1 : -(lane || 1);
-          for (const l of LANES) if (l !== free) out.push({ kind: 'block', at: at + (k - 1) * 8.5, lane: l });
-        }
-        lane = -(lane || 1);
+        // Left, middle, right: three walls with one gap each.
+        const from = lane || 1;
+        for (const open of [from, 0, -from]) wall(open);
+        lane = -from;
         break;
       }
       case 'low':
-        out.push({ kind: 'beam', at, lane: 0 });
+        add([{ kind: 'beam', at: 0, lane: 0 }]);
         break;
       case 'bats': {
-        out.push({ kind: 'flyer', at: at - 1.4, lane });
-        if (rng.chance(0.6)) out.push({ kind: 'flyer', at: at + 2.6, lane: other() });
+        const things: Row['things'][number][] = [{ kind: 'flyer', at: -1.4, lane }];
+        if (rng.chance(0.6)) things.push({ kind: 'flyer', at: 2.6, lane: other() });
+        add(things, LANES, 1.5);
         break;
       }
-      case 'loot':
+      case 'loot': {
         lane = other();
-        out.push({ kind: 'crate', at: at - 1.6, lane }, { kind: 'gold', at: at + 0.8, lane });
-        out.push({ kind: 'gold', at: at + 2.6, lane }, { kind: 'crate', at: at + 1.6, lane: other() });
+        add(
+          [
+            { kind: 'crate', at: -1.6, lane },
+            { kind: 'gold', at: 0.8, lane },
+            { kind: 'gold', at: 2.6, lane },
+            { kind: 'crate', at: 1.6, lane: other() },
+          ],
+          LANES,
+          2,
+        );
         break;
+      }
       case 'rain':
-        out.push({ kind: 'fall', at: at - 3.6, lane }, { kind: 'fall', at: at + 3.6, lane: other() });
+        for (let i = 0; i < 2; i++) {
+          const under = lane;
+          add(
+            [{ kind: 'fall', at: 0, lane: under }],
+            LANES.filter((l) => l !== under),
+          );
+          lane = other();
+        }
         break;
-      case 'gate':
+      case 'gate': {
         lane = rng.pick([-1, 1]);
-        out.push({ kind: 'gate', at: at + step * 0.42, before: step * 0.55, lane });
+        const before = room(speed, 0) + 3;
+        add([{ kind: 'gate', at: 0, before, lane }], LANES, before + room(speed, 2) - room(speed, 0));
         break;
+      }
       case 'boarder':
-        out.push({ kind: 'boarder', at: at - 2, lane: 0 });
+        add([{ kind: 'boarder', at: -2, lane: 0 }], LANES, 3);
         break;
     }
-  });
   return out;
+}
+
+/** Turns one answer after the other into things on the way. What does not fit any more is left out. */
+function strew(
+  rng: Rng,
+  beats: readonly Beat[],
+  from: number,
+  to: number,
+  last: number,
+  speed: number,
+): RideThing[] {
+  let list = rows(rng, beats, last, speed);
+  const long = (): number => list.reduce((n, r, i) => (i === 0 ? n : n + r.need), 0);
+  while (list.length > 1 && long() > to - from) list = list.slice(0, -1);
+  // Whatever is left over is shared by all, so that nothing comes like the beat of a drum.
+  const spare = (to - from - long()) / list.length;
+  let at = from + spare * rng.range(0.2, 0.7);
+  return list.flatMap(({ need, things }, i) => {
+    if (i > 0) at += need + spare * rng.range(0.75, 1);
+    const here = at;
+    return things.map((t) => ({ ...t, at: here + t.at }));
+  });
 }
 
 /** One long way there and back and there again, on something that does not stop. */
@@ -180,7 +244,7 @@ export function trip(c: Course, o: Trip): Chamber {
       path: paths[0],
       next: [2, 1],
       things: [
-        ...strew(rng, a, 15, straight, 0),
+        ...strew(rng, a, 15, straight, 0, o.speed),
         { kind: 'sign', at: first - 1, lane: 0, left, right },
         // Whoever stays in the middle meets the rock between the two ways.
         { kind: 'block', at: first - 0.6, lane: 0 },
@@ -192,14 +256,14 @@ export function trip(c: Course, o: Trip): Chamber {
       return {
         path: way,
         next: lost ? [] : [3],
-        things: strew(rng, beats, 13, lost ? lengthOf(way) - 9 : rounds - 9, 0),
+        things: strew(rng, beats, 13, lost ? lengthOf(way) - 9 : rounds - 9, 0, o.speed),
         ...(lost && { broken: true as const }),
       };
     }),
     {
       path: paths[3],
       next: [],
-      things: strew(rng, b, last - (straight - 6), last - 13, 0),
+      things: strew(rng, b, last - (straight - 6), last - 13 - (o.flies ? 4 : 0), 0, o.speed),
       ...(o.chased && { chased: true as const }),
     },
   ];

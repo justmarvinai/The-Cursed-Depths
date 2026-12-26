@@ -61,6 +61,17 @@ const SOUND_OF: Readonly<Record<string, SoundName>> = {
   'brood-hurts': 'splashIn',
   'stone-back': 'blockMoves',
   'crumble-back': 'plateUp',
+  'storm-howls': 'stormBreaks',
+  'storm-blows': 'stormBlows',
+  'storm-fades': 'stormFades',
+  'tide-comes': 'meltWakes',
+  'tide-roars': 'meltRoars',
+  'tide-takes': 'meltTakes',
+  'tide-ends': 'meltRests',
+  'echo-rises': 'shadeRises',
+  'echo-steps': 'shadeSteps',
+  'echo-touches': 'shadeTouches',
+  'echo-fades': 'shadeFades',
   'ride-begins': 'rideStarts',
   'ride-hops': 'rideHops',
   'ride-lands': 'rideLands',
@@ -126,6 +137,7 @@ function machine(out: Player, { kind, what, x }: WorkEvent): void {
   const sound = SOUND_OF[key];
   if (sound) out.play(sound, { x });
   if (LOUD.has(key)) out.push(0.4, 1.2);
+  if (key === 'tide-comes') out.push(0.5, 2);
 }
 
 /** Machines, water, jumps and the waves of a hall. Returns whether it was one of them. */

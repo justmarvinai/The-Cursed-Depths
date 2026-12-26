@@ -73,7 +73,7 @@ export const WATER = {
 } as const;
 
 /** A blizzard. Chill for each second out in it, metres that a fire keeps warm, and what a whole coat of ice costs. */
-export const STORM = { cold: 0.115, warm: 5, thaws: 0.7, bites: 0.08 } as const;
+export const STORM = { cold: 0.115, warm: 5, thaws: 0.7, bites: 0.08, gusts: 2.5 } as const;
 
 /** Lava behind somebody who runs: metres until it wakes, seconds of grace, and the share of all health it takes. */
 export const TIDE = {
@@ -88,7 +88,7 @@ export const TIDE = {
 } as const;
 
 /** The one who repeats every step. */
-export const ECHO = { ticks: 10, reach: 0.5, rest: 1.5, costs: 0.12 } as const;
+export const ECHO = { ticks: 10, reach: 0.5, rest: 1.5, costs: 0.12, step: 1.5 } as const;
 
 /** One hall and many enemies. */
 export const SIEGE = {

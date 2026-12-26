@@ -56,6 +56,8 @@ export interface Basin {
   level: number;
   /** Where the ceiling hangs into the water. */
   dives: Float32Array | null;
+  /** Nobody can swim in it. */
+  rapid: boolean;
 }
 
 /** Metres from a point to a support, negative on it. */
@@ -167,6 +169,7 @@ export class RoomField {
     this.cols = Math.round((map.bounds[2] - this.x0) / FIELD_CELL) + 1;
     this.rows = Math.round((map.bounds[3] - this.z0) / FIELD_CELL) + 1;
     this.home = map.start;
+    this.glows = map.molten === true;
     this.walls = this.outline(map.carve);
     this.air = this.walls;
     this.solid = this.walls.slice();
@@ -175,12 +178,16 @@ export class RoomField {
     if (map.lava?.length) this.lava = this.outline(map.lava, 2, 0.2);
     if (map.bog?.length) this.bog = this.outline(map.bog, 2, 0.35);
     if (map.ponds?.length) this.pond = this.outline(map.ponds, 2, 0.35);
-    if (map.chasm?.length) this.chasm = this.outline(map.chasm, 2, 0.3);
+    // Whatever people have cut has straight edges. Everywhere else the rock has broken off.
+    const hewn = map.look === 5 || map.ruins === true;
+    if (map.chasm?.length)
+      this.chasm = hewn ? this.outline(map.chasm, 2, 0.3) : this.outline(map.chasm, 2, 0.55, 0.14);
     for (const b of map.basins ?? []) if (b.rapid) this.rapids = this.outline(b.shape, 2, 0.35);
     for (const b of map.basins ?? [])
       this.basins.push({
         ...{ id: b.id, map: this.outline(b.shape, 2, 0.35), depth: b.depth, slope: b.slope, level: 1 },
         dives: b.dives?.length ? this.outline(b.dives, 1, 0) : null,
+        rapid: b.rapid === true,
       });
     if (map.village) {
       this.clearing = this.outline(map.village.clearing);
@@ -395,7 +402,7 @@ export class RoomField {
         fn(r * this.cols + c, this.x0 + c * FIELD_CELL, this.z0 + r * FIELD_CELL);
   }
 
-  private outline(shapes: readonly Carve[], soften = 3, rough = 0.75): Float32Array {
+  private outline(shapes: readonly Carve[], soften = 3, rough = 0.75, less = 0.05): Float32Array {
     const raw = new Float32Array(this.cols * this.rows).fill(-RANGE);
     for (const s of shapes) {
       if (s.kind === 'room') {
@@ -429,7 +436,7 @@ export class RoomField {
         if (soft[i] <= -RANGE + 0.01) continue;
         const x = this.x0 + c * FIELD_CELL;
         const z = this.z0 + r * FIELD_CELL;
-        soft[i] += fbm(x * 0.55, 3.7, z * 0.55, 3) * rough - 0.05;
+        soft[i] += fbm(x * 0.55, 3.7, z * 0.55, 3) * rough - less;
       }
     return soft;
   }
@@ -608,6 +615,14 @@ export class RoomField {
   submerged(x: number, z: number): boolean {
     for (const b of this.basins) if (b.dives && b.level > 0.55 && this.sample(b.dives, x, z) > 0) return true;
     return false;
+  }
+
+  /** Is there melted rock in the gaps of this map? */
+  readonly glows: boolean;
+
+  /** Is the gap of this map a river in which nobody can swim? */
+  get wild(): boolean {
+    return this.rapids !== null;
   }
 
   /** Is there something to fall into? */

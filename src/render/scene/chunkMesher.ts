@@ -544,7 +544,9 @@ export class ChunkMesher {
         curse = Math.max(curse, smoothstep(reach, 0.3, Math.hypot(lx - x, lz - z) + rough * 0.9));
       }
       slot[o] = position.length / 3;
-      const pit = chasm ? this.wall(x, z, chasm) : -9;
+      // Broken rock has teeth, cut stone has not.
+      const teeth = chasm && !q.hewn ? fbm(x * 1.9 + 7, 8.3, z * 1.9, 2) * 0.24 : 0;
+      const pit = chasm ? this.wall(x, z, chasm) + teeth : -9;
       const sunk = this.sunken(x, z);
       // The floor of the tomb falls into the void by itself.
       const fall = q.hewn ? 0 : smoothstep(0.02, 0.16, pit) * PIT_DEPTH;

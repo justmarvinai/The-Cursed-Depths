@@ -13,6 +13,7 @@ export class Storm extends Part<'storm'> {
   out = false;
   warmth = 0;
   private frozen = false;
+  private calm = 0;
 
   override get rests(): boolean {
     return false;
@@ -25,6 +26,11 @@ export class Storm extends Part<'storm'> {
     const inside = boxGap({ x: this.x, z: this.z, w, d, angle: 0 }, p.x, p.z) < 0;
     if (this.turnTo(inside)) this.say(world, inside ? 'howls' : 'fades', p.x, p.z);
     this.glide(inside, 1.6, dt);
+    this.calm = inside ? this.calm + dt : 0;
+    if (this.calm > STORM.gusts) {
+      this.calm = 0;
+      this.say(world, 'blows', p.x, p.z);
+    }
     this.warmth = 0;
     if (!inside || p.state === 'dead') {
       this.out = false;
@@ -98,7 +104,9 @@ export class Tide extends Part<'tide'> {
     const s = this.along(p.x, p.z);
     const inside = this.beside(p.x, p.z) < this.spot.half + 1;
     if (this.phase === 'waits') {
-      if (!inside || s < TIDE.wakes || s > this.long * 0.5) return;
+      // Whoever it has taken sees it go back first.
+      this.front = Math.max(0, this.front - TIDE.sinks * 2 * dt);
+      if (this.front > 0 || !stands(world) || !inside || s < TIDE.wakes || s > this.long * 0.5) return;
       this.phase = 'comes';
       this.since = 0;
       this.say(world, 'comes');
@@ -148,7 +156,6 @@ export class Tide extends Part<'tide'> {
     p.wither(world, Math.round(p.maxHealth * TIDE.costs));
     p.fall(world);
     this.phase = 'waits';
-    this.front = this.pfront = 0;
   }
 }
 
@@ -164,6 +171,7 @@ export class Echo extends Part<'echo'> {
   private n = 0;
   private t = 0;
   private rest = 0;
+  private walked = 0;
 
   override get rests(): boolean {
     return false;
@@ -173,6 +181,14 @@ export class Echo extends Part<'echo'> {
     this.n = 0;
     this.on = false;
     this.t = this.rest = 0;
+  }
+
+  /** Where it will be soon: 0 is now, 1 is where the hero stands. */
+  ahead(k: number): readonly [number, number] | null {
+    const i = Math.floor((this.t - this.spot.delay * (1 - k)) * ECHO.ticks);
+    if (i < 0 || i >= this.n) return null;
+    const o = (i % HISTORY) * 3;
+    return [this.path[o], this.path[o + 1]];
   }
 
   override step(world: World, works: Works, dt: number): void {
@@ -216,6 +232,12 @@ export class Echo extends Part<'echo'> {
       this.say(world, 'rises');
     }
     this.glide(true, 0.6, dt);
+    // Its steps can be heard, so that nobody has to turn around.
+    this.walked += this.speed * dt;
+    if (this.walked > ECHO.step) {
+      this.walked = 0;
+      this.say(world, 'steps');
+    }
     if (this.rest > 0 || !stands(world)) return;
     const gap = Math.hypot(p.x - this.x, p.z - this.z);
     if (gap > ECHO.reach + PLAYER.radius) return;

@@ -413,7 +413,7 @@ export class Player {
 
   /** Hesitates at every edge. Whoever walks on, dashes or is thrown goes over it. */
   careful(world: World): boolean {
-    if (!world.field.hollow || this.flies || this.state === 'fall') return false;
+    if (!world.field.hollow || this.flies || this.state === 'fall' || this.state === 'ride') return false;
     // The ground itself has gone.
     if (world.field.chasmDistance(this.x, this.z) > VOID.rim * 2) return false;
     return this.brink < VOID.brink && Math.hypot(this.knockX, this.knockZ) < VOID.thrown;

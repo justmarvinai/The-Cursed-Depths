@@ -10,10 +10,13 @@ import { createSculptMaterial } from '../../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../../models/library.ts';
 import { groundHeight } from '../ground.ts';
 import { Herd } from '../herd.ts';
+import { Blizzard } from './blizzard.ts';
 import { Captives } from './captives.ts';
+import { EchoView } from './echoes.ts';
 import { FlowField } from './flows.ts';
 import { GLYPH, GlyphField } from './glyphs.ts';
-import { RideView } from './rideView.ts';
+import { MeltView } from './melt.ts';
+import { alongRides, RideView } from './rideView.ts';
 import { SKIN_LOOK, type SkinLook } from './skins.ts';
 import { WaterView } from './water.ts';
 
@@ -75,6 +78,8 @@ const FLATS = new Set<string>([
   'spikePlate',
   'workBolt',
 ]);
+/** These have a view of their own. */
+const ALONE = new Set<string>(['ride', 'tide', 'storm', 'echo']);
 const DANGERS = new Set<string>(['workBolt', 'workCrusher', 'workAxe', 'workRoller', 'spikes']);
 
 /** What throws the hero into the air, in each stage. */
@@ -106,6 +111,9 @@ export class WorksView {
   readonly fires: { x: number; y: number; z: number; size: number }[] = [];
   readonly water: WaterView;
   readonly ride: RideView;
+  readonly melt: MeltView;
+  private readonly blizzard: Blizzard;
+  private readonly echoes: EchoView;
   private readonly herds = new Map<Model, Herd>();
   private readonly library: ModelLibrary;
   private readonly material: THREE.Material;
@@ -144,6 +152,10 @@ export class WorksView {
     this.water = new WaterView(clock);
     this.captives = new Captives(library, plain);
     this.ride = new RideView(library, detail, plain, danger, clock);
+    this.melt = new MeltView(clock);
+    this.blizzard = new Blizzard(clock);
+    this.echoes = new EchoView(library);
+    this.group.add(this.melt.group, this.blizzard.group, this.echoes.group);
     this.group.add(this.glyphs.mesh, this.flows.mesh, this.water.group, this.captives.group, this.extras);
     this.group.add(this.ride.group);
     this.group.name = 'works';
@@ -151,7 +163,7 @@ export class WorksView {
 
   /** The light of somebody who waits to be freed. */
   get lamp(): THREE.Vector4 {
-    return this.captives.lamp;
+    return this.echoes.lamp.w > 0 ? this.echoes.lamp : this.captives.lamp;
   }
 
   private herd(name: Model): Herd {
@@ -196,7 +208,8 @@ export class WorksView {
       }
       this.front.set(part.id, at);
     }
-    this.water.place(field, this.look);
+    this.water.place(field, this.look, alongRides(works.rides));
+    this.melt.place(field, world.map.molten === true, works.tides);
     this.captives.place(works, this.skin);
     this.ride.place(works.rides, field, this.look);
   }
@@ -213,7 +226,7 @@ export class WorksView {
     const z = lerp(p.pz, p.z, alpha);
     this.ride.update(world, alpha, dt);
     for (const part of works.parts) {
-      if (part.spot.kind === 'ride') continue;
+      if (ALONE.has(part.spot.kind)) continue;
       if (Math.abs(part.x - x) > FAR.x + reachOf(part) || Math.abs(part.z - z) > FAR.z + reachOf(part)) {
         const single = this.gifts.get(part.id) ?? this.pads.get(part.id);
         if (single) single.visible = false;
@@ -222,6 +235,9 @@ export class WorksView {
       this.draw(part, works, alpha);
     }
     this.drawSiege(works, x, z);
+    this.melt.update(alpha, this.fires, this.time);
+    this.echoes.update(world, alpha, dt, this.glyphs);
+    this.blizzard.update(world, x, z);
     for (const h of this.herds.values()) h.end();
     this.glyphs.end();
     this.flows.end();

@@ -54,6 +54,10 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   lifts: { keys: ['dash'], stays: 6, read: true },
   toil: { keys: ['interact'], stays: 7, read: true },
   horn: { keys: ['interact'], stays: 9, read: true },
+  howling: { keys: [], stays: 9, urgent: true, read: true },
+  rising: { keys: [], stays: 5, urgent: true, read: true },
+  shade: { keys: [], stays: 10, urgent: true, read: true },
+  wild: { keys: [], stays: 6, read: true },
   ride: { keys: ['up', 'down'], stays: 8, urgent: true, read: true },
   duck: { keys: ['dash'], stays: 4, urgent: true },
 };
@@ -201,6 +205,9 @@ export class Lessons {
         break;
       case 'work':
         if (e.kind === 'crumble' && e.what === 'shakes') this.show('loose');
+        if (e.kind === 'storm' && e.what === 'howls') this.show('howling');
+        if (e.kind === 'tide' && e.what === 'comes') this.show('rising');
+        if (e.kind === 'echo' && e.what === 'rises') this.show('shade');
         if (e.kind !== 'ride') break;
         if (e.what === 'begins') this.show('ride');
         if (e.what === 'ducks') this.learn('duck');
@@ -237,11 +244,14 @@ export class Lessons {
     const { works, player: p, field } = world;
     if (!works.plan) return false;
     // A hole that somebody has to jump over
-    if (field.chasmDistance(p.x, p.z) > -NEAR.edge && this.show('jump')) return true;
+    if (field.chasmDistance(p.x, p.z) > -NEAR.edge && this.show(field.wild ? 'wild' : 'jump')) return true;
     for (const { spot, x, z, on } of works.parts) {
       if (on || Math.hypot(x - p.x, z - p.z) > NEAR.machine) continue;
       const id = MACHINES[spot.kind];
-      if (id && (spot.kind !== 'plate' || !spot.stones) && this.show(id)) return true;
+      // Not every plate is a trap: those that open something say so with their sign.
+      const trap = works.parts.some(({ spot: q }) => q.kind === 'dart' && q.when?.includes(spot.id));
+      if (spot.kind === 'plate' && !trap) continue;
+      if (id && this.show(id)) return true;
     }
     const { siege } = works;
     return (

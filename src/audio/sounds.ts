@@ -27,6 +27,7 @@ import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
 import { MINE_SOUNDS } from './mineSounds.ts';
+import { MOOD_SOUNDS } from './moodSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
 import { RIDE_SOUNDS } from './rideSounds.ts';
 import { TALE_SOUNDS } from './taleSounds.ts';
@@ -62,6 +63,7 @@ export const SOUNDS = {
   ...WONDER_SOUNDS,
   ...WORK_SOUNDS,
   ...RIDE_SOUNDS,
+  ...MOOD_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

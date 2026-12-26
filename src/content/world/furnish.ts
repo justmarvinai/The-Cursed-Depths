@@ -2,7 +2,7 @@ import type { Rng } from '../../shared/rng.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import { taleOf } from '../quests/tales.ts';
-import type { PartSpot } from '../works/types.ts';
+import type { PartSpot, Step } from '../works/types.ts';
 import { type CellPlan, halfOf } from './plan.ts';
 
 export type Ring = readonly [number, number, number];
@@ -108,12 +108,24 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
       const n = Math.ceil(Math.hypot(bx - ax, bz - az));
       for (let k = 0; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, 1.35]);
     }
-  out.push(...busy(realm.works?.parts ?? []));
+  out.push(...busy(realm.works?.parts ?? []), ...trodden(realm.works?.guide ?? []));
   if (realm.works?.siege) out.push([realm.works.siege.x, realm.works.siege.z, 6]);
   if (realm.exit) out.push([realm.exit[0], realm.exit[1], 3]);
   for (const d of [realm.door, realm.back])
     if (d) for (const far of [0, 2.4, 4.8]) out.push([d.x, d.z + far, 2.9]);
   return out;
+}
+
+/** Where the way through a level leads. Nothing may stand there. */
+function trodden(guide: readonly Step[]): (readonly [number, number, number])[] {
+  return guide.flatMap((s): (readonly [number, number, number])[] => {
+    if ('unless' in s) return trodden(s.steps);
+    return Object.values(s).flatMap((v: unknown) =>
+      Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number')
+        ? [[v[0], v[1], 1.1] as const]
+        : [],
+    );
+  });
 }
 
 const LOOKS = 24;

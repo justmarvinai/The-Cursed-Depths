@@ -103,6 +103,7 @@ export class Stage {
     this.lights.place(map, field);
     paintStone(this.look.stone, map);
     growOver(this.look.land, map.growth, this.look.over(map));
+    this.look.land.uMolten.value = map.molten ? 1 : 0;
     this.look.land.uVoid.value = map.ruins ? 0 : 1;
     setBed(field.basins.length > 0 ? (x, z) => field.sunken(x, z) : null);
     this.look.sculpt.u.uSnow.value = isFrozen(map) ? 1 : 0;

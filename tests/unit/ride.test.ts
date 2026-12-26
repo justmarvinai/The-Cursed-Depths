@@ -5,11 +5,13 @@ import { RIDE } from '../../src/content/works/numbers.ts';
 import type { RideLeg, RideSpot, RideThing } from '../../src/content/works/types.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { addBarriers } from '../../src/sim/realm/realm.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import type { Ride } from '../../src/sim/works/ride.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { enter } from './courseHelpers.ts';
 
 const thing = (kind: RideThing['kind'], at: number, lane = 0, more: object = {}): RideThing =>
   ({ kind, at, lane, ...more }) as RideThing;
@@ -253,4 +255,37 @@ describe('a ride', () => {
     expect(w.player.potions).toBe(1);
     expect(w.player.health).toBeGreaterThan(550);
   });
+});
+
+/** All levels of all stages in which somebody rides. */
+const RIDES = [
+  [1, 5],
+  [2, 8],
+  [3, 9],
+  [5, 8],
+] as const;
+
+describe('every way on which somebody rides', () => {
+  it.each(RIDES)(
+    'can be ridden without a scratch, by somebody who is quick: layer %i, level %i',
+    (layer, n) => {
+      for (const seed of [1, 2, 3, 4]) {
+        const level = openLevel(seed, layer, n);
+        const realm = { ...level.realm, packs: [] };
+        const w = enter({ ...level, realm, map: { ...level.map, realm } }, seed);
+        expect(w.works.rides).toHaveLength(2);
+        for (const ride of w.works.rides) {
+          w.player.place(ride.x, ride.z);
+          ride.use(w);
+          const { health } = w.player;
+          for (let t = 0; t < 60 && ride.phase !== 'over'; t += STEP) {
+            const input = idleInput();
+            if (w.player.state === 'ride') holdOn(ride, input);
+            w.step(input);
+          }
+          expect([seed, ride.id, ride.phase, health - w.player.health]).toEqual([seed, ride.id, 'over', 0]);
+        }
+      }
+    },
+  );
 });

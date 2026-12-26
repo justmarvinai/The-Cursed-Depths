@@ -8,10 +8,11 @@ import type { Met, Pose, Ride } from '../../../sim/works/ride.ts';
 import type { World } from '../../../sim/world.ts';
 import { Puppet } from '../../characters/puppet.ts';
 import type { ModelLibrary } from '../../models/library.ts';
-import { groundHeight } from '../ground.ts';
+import { evenGround, groundHeight } from '../ground.ts';
 import { Herd } from '../herd.ts';
 import { GLYPH, GlyphField } from './glyphs.ts';
 import type { SkinLook } from './skins.ts';
+import { type Along, SURFACE } from './water.ts';
 
 type Tone = readonly [number, number, number];
 interface StyleLook {
@@ -90,6 +91,7 @@ export class RideView {
   private style: RideStyle | null = null;
   private trestles: { x: number; z: number; angle: number }[] = [];
   private look: SkinLook | null = null;
+  private wet = false;
   private time = 0;
   private lean = 0;
   private yaw = 0;
@@ -125,6 +127,7 @@ export class RideView {
   place(rides: readonly Ride[], field: RoomField, look: SkinLook): void {
     this.look = look;
     this.trestles = [];
+    this.wet = field.basins.some((b) => b.rapid);
     this.group.visible = rides.length > 0;
     this.lead.on = this.deck = 0;
     if (rides.length === 0) return;
@@ -202,10 +205,15 @@ export class RideView {
     this.glyphs.end();
   }
 
+  /** What carries the vehicle: the ground, or the water above it. */
+  private floor(x: number, z: number): number {
+    return this.wet ? evenGround(x, z) - SURFACE + 0.02 : groundHeight(x, z);
+  }
+
   private vehicle(ride: Ride, s: StyleLook, x: number, z: number, dt: number): void {
     const { rails, speed: top } = ride.spot;
     const fast = clamp(ride.speed / top, 0, 1.2);
-    const y = groundHeight(x, z);
+    const y = this.floor(x, z);
     const shaken = Math.max(0, 1 - ride.shaken / 0.55);
     let [bob, pitch, roll] = [0, 0, 0];
     if (rails) {
@@ -224,7 +232,7 @@ export class RideView {
     pitch -= shaken * 0.16 * Math.sin((1 - shaken) * Math.PI);
     if (ride.phase === 'falls') pitch += Math.min(0.9, ride.lift * -0.16);
     const lift = ride.lift + bob;
-    this.deck = s.deck + lift;
+    this.deck = s.deck + lift + y - groundHeight(x, z);
     const [w, h, d] = s.size;
     const herd = this.herd(s.vehicle, 1).tint([1, 1, 1]);
     if (s.across) herd.put(x, y + 0.02 + lift, z, this.yaw - FLAT, w, h, roll, -pitch, d);
@@ -267,7 +275,7 @@ export class RideView {
     const sway = Math.sin(this.time * 5 + m.spot.at) * 0.3;
     at.x += Math.cos(at.angle) * sway;
     at.z -= Math.sin(at.angle) * sway;
-    const y = groundHeight(at.x, at.z);
+    const y = this.floor(at.x, at.z);
     puppet.show(at, y - 0.25, m.gone ? 0 : 7, m.gone ? m.since : null, dt);
     if (!m.gone && ahead > 0)
       this.glyphs.put(
@@ -289,7 +297,7 @@ export class RideView {
     const { spot } = m;
     const look = this.look as SkinLook;
     const { x, z, angle } = ride.place(leg, spot, here);
-    const y = groundHeight(x, z);
+    const y = this.floor(x, z);
     const near = smoothstep(WARNS.far, WARNS.near, ahead) * (ahead > -0.5 ? 1 : 0);
     switch (spot.kind) {
       case 'block': {
@@ -325,7 +333,7 @@ export class RideView {
           const at = line.at(clamp(spot.at - 1.6 - i * 1.5, 0, line.length), 0, there);
           const wave = 0.55 + 0.45 * Math.sin(this.time * 9 - i * -1.4);
           this.glyphs.put(
-            ...([GLYPH.full, at.x, groundHeight(at.x, at.z) + 0.16, at.z, 4.6] as const),
+            ...([GLYPH.full, at.x, this.floor(at.x, at.z) + 0.16, at.z, 4.6] as const),
             ...([at.angle, FLAT, AMBER, near * wave, 0.032] as const),
           );
         }
@@ -354,7 +362,7 @@ export class RideView {
       const wave = 0.45 + 0.55 * Math.max(0, Math.sin(this.time * 10 + i * 1.25));
       const fade = 1 - (i / STRIPES) * 0.55;
       this.glyphs.put(
-        ...([GLYPH.full, at.x, groundHeight(at.x, at.z) + 0.16, at.z, 0.95] as const),
+        ...([GLYPH.full, at.x, this.floor(at.x, at.z) + 0.16, at.z, 0.95] as const),
         ...([at.angle, FLAT, tone, near * wave * fade, 0.26] as const),
       );
     }
@@ -363,7 +371,7 @@ export class RideView {
   private falls(ride: Ride, leg: number, m: Met, near: number, s: StyleLook, look: SkinLook): void {
     if (!m.open || m.gone) return;
     const { x, z, angle } = ride.place(leg, m.spot, here);
-    const y = groundHeight(x, z);
+    const y = this.floor(x, z);
     const k = clamp(m.since / DROP.time, 0, 1);
     const down = 1 - k * k;
     const r = s.fallSize;
@@ -392,7 +400,7 @@ export class RideView {
     const look = this.look as SkinLook;
     const at = line.at(spot.at, 0, here);
     const open = m.open ? smoothstep(0, 0.45, m.since) : m.gone ? 1 : 0;
-    const y = groundHeight(at.x, at.z);
+    const y = this.floor(at.x, at.z);
     const wings = this.herd('rideWing', 0).tint(look.wood);
     const half = 4.35;
     for (const side of [-1, 1]) {
@@ -405,7 +413,7 @@ export class RideView {
       for (let i = 0; i < 2; i++) {
         const bar = line.at(clamp(spot.at - 1.2 - i * 1.3, 0, line.length), 0, there);
         this.glyphs.put(
-          ...([GLYPH.full, bar.x, groundHeight(bar.x, bar.z) + 0.16, bar.z, 4.6] as const),
+          ...([GLYPH.full, bar.x, this.floor(bar.x, bar.z) + 0.16, bar.z, 4.6] as const),
           ...([bar.angle, FLAT, RED, near * (1 - open) * 0.85, 0.032] as const),
         );
       }
@@ -413,7 +421,7 @@ export class RideView {
     const s = spot.at - spot.before;
     const outside = spot.lane * (ride.spot.span + 1.45);
     const post = line.at(s, outside, there);
-    const py = groundHeight(post.x, post.z);
+    const py = this.floor(post.x, post.z);
     const comes = ahead - spot.before;
     this.herd('rideSignal', 0).tint(look.iron).put(post.x, py, post.z, post.angle, 1);
     const spin = m.open ? (1 - Math.exp(-m.since * 2.4)) * 9.42 : 0;
@@ -429,7 +437,7 @@ export class RideView {
       ...([GOLD, 0.4 + close * 0.6] as const),
     );
     this.glyphs.put(
-      ...([GLYPH.empty, lane.x, groundHeight(lane.x, lane.z) + 0.17, lane.z, 1.0, lane.angle, FLAT] as const),
+      ...([GLYPH.empty, lane.x, this.floor(lane.x, lane.z) + 0.17, lane.z, 1.0, lane.angle, FLAT] as const),
       ...([GOLD, close * 0.8] as const),
     );
   }
@@ -443,7 +451,7 @@ export class RideView {
       const line = ride.lines[next[i]];
       if (!line) return;
       const { x, z } = line.at(Math.min(6.5, line.length), 0, there);
-      const y = groundHeight(x, z) + 2.5;
+      const y = this.floor(x, z) + 2.5;
       const sway = Math.sin(this.time * 1.4 + i) * 0.04;
       const lean = -0.72 + sway;
       this.herd('rideBoard', 0).tint(look.wood).put(x, y, z, 0, 1.75, 1.75, lean);
@@ -468,9 +476,9 @@ export class RideView {
         here.angle = this.yaw;
         // Just before it bites it rises.
         const bites = clamp(1 - ride.rider / 0.4, 0, 1);
-        boarder.show(here, groundHeight(x, z) + high + ride.lift + bites * 0.12, 1.5, null, dt);
+        boarder.show(here, this.floor(x, z) + high + ride.lift + bites * 0.12, 1.5, null, dt);
         this.glyphs.put(
-          ...([GLYPH.ring, here.x, groundHeight(here.x, here.z) + 0.17, here.z, 0.85, 0, FLAT] as const),
+          ...([GLYPH.ring, here.x, this.floor(here.x, here.z) + 0.17, here.z, 0.85, 0, FLAT] as const),
           ...([RED, 0.35 + bites * 0.65] as const),
         );
       } else boarder.hide();
@@ -487,15 +495,56 @@ export class RideView {
     const r = 2.5;
     this.herd('workRoller', 0)
       .tint((this.look as SkinLook).stone)
-      .put(at.x, groundHeight(at.x, at.z) + r * 0.93, at.z, at.angle, r, r, ride.s / r);
+      .put(at.x, this.floor(at.x, at.z) + r * 0.93, at.z, at.angle, r, r, ride.s / r);
     const close = 1 - clamp(ride.gap / RIDE.chase.gap, 0, 1);
     for (let i = 0; i < 3; i++) {
       const p = ride.line.at(clamp(behind + 3.6 + i * 1.4, 0, ride.line.length), 0, there);
       this.glyphs.put(
-        ...([GLYPH.full, p.x, groundHeight(p.x, p.z) + 0.16, p.z, 2.6] as const),
+        ...([GLYPH.full, p.x, this.floor(p.x, p.z) + 0.16, p.z, 2.6] as const),
         ...([p.angle, FLAT, RED, (0.3 + close * 0.7) * (0.6 + 0.4 * Math.sin(this.time * 9 - i))] as const),
         0.07,
       );
     }
   }
+}
+
+/** Where a point lies on the ways of all rides: how far along, and how far beside the middle. */
+export function alongRides(rides: readonly Ride[]): Along | null {
+  if (rides.length === 0) return null;
+  const parts: { x: number; z: number; ux: number; uz: number; l: number; s: number }[] = [];
+  for (const { spot } of rides) {
+    const lengths = spot.legs.map((l) =>
+      l.path.reduce(
+        (n, p, i) => n + (i ? Math.hypot(p[0] - l.path[i - 1][0], p[1] - l.path[i - 1][1]) : 0),
+        0,
+      ),
+    );
+    // Both sides of a fork begin where the first leg ends.
+    const from = spot.legs.map((_, i) => (i === 0 ? 0 : i < 3 ? lengths[0] : lengths[0] + lengths[1]));
+    spot.legs.forEach(({ path }, k) => {
+      let s = from[k];
+      for (let i = 1; i < path.length; i++) {
+        const [[ax, az], [bx, bz]] = [path[i - 1], path[i]];
+        const l = Math.hypot(bx - ax, bz - az);
+        if (l < 1e-4) continue;
+        parts.push({ x: ax, z: az, ux: (bx - ax) / l, uz: (bz - az) / l, l, s });
+        s += l;
+      }
+    });
+  }
+  return (x, z) => {
+    let best = 1e9;
+    let [s, side] = [0, 0];
+    for (const p of parts) {
+      const [dx, dz] = [x - p.x, z - p.z];
+      if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue;
+      const t = Math.max(0, Math.min(p.l, dx * p.ux + dz * p.uz));
+      const d = Math.hypot(dx - p.ux * t, dz - p.uz * t);
+      if (d >= best) continue;
+      best = d;
+      s = p.s + dx * p.ux + dz * p.uz;
+      side = dx * p.uz - dz * p.ux;
+    }
+    return [s, side];
+  };
 }

@@ -40,6 +40,8 @@ export class Guide {
   private halted = 0;
   /** The last rock somebody has jumped to. */
   private firm: Spot | null = null;
+  /** All rocks since somebody stood on firm ground. */
+  private readonly trail: Spot[] = [];
   private was: Spot = [0, 0];
   /** What it could not do, for whoever wants to know. */
   stuck: Step | null = null;
@@ -58,13 +60,33 @@ export class Guide {
 
   private finish(): void {
     const last = this.todo.shift();
-    if (last && 'leap' in last) this.firm = last.leap;
+    if (last && 'leap' in last) {
+      this.firm = last.leap;
+      this.trail.push(last.leap);
+    } else {
+      this.firm = null;
+      this.trail.length = 0;
+    }
     this.since = 0;
     this.pressed = 0;
     this.timed = null;
     this.path = null;
     this.leaping = false;
     this.stoneAt = null;
+  }
+
+  /** Begins in the middle of the way, wherever the hero stands. */
+  join({ player: p }: World): void {
+    let best = 0;
+    let least = Number.POSITIVE_INFINITY;
+    this.todo.forEach((s, i) => {
+      const at = 'go' in s ? s.go : 'leap' in s ? s.leap : 'dash' in s ? s.dash : null;
+      const d = at ? Math.hypot(at[0] - p.x, at[1] - p.z) : Number.POSITIVE_INFINITY;
+      if (d >= least) return;
+      least = d;
+      best = i;
+    });
+    this.todo.splice(0, best);
   }
 
   /** What to do in this step of the simulation. */
@@ -235,6 +257,20 @@ export class Guide {
     while (edge < d && field.peril(p.x + (dx / d) * edge, p.z + (dz / d) * edge) < -LEAP.edge) edge += 0.1;
     if (edge >= d) return this.walk(w, to, input, 0.45);
     this.leaping = false;
+    // Blown back further than anybody can jump: the rock in between comes first.
+    const safe = (k: number): boolean => field.peril(p.x + (dx / d) * k, p.z + (dz / d) * k) < -LEAP.edge;
+    let over = edge + 0.1;
+    while (over < edge + LEAP.distance && !safe(over)) over += 0.1;
+    if (over >= edge + LEAP.distance && !this.trail.includes(to)) {
+      const back = this.trail.findLast((s) => {
+        const far = Math.hypot(s[0] - p.x, s[1] - p.z);
+        return far > 1.5 && far <= LEAP.distance + 1.5;
+      });
+      if (back) {
+        this.leap(w, back, input, still);
+        return false;
+      }
+    }
     if (still && this.windy(w, to)) {
       // Back to the middle of the rock, against the wind.
       if (this.firm) this.walk(w, this.firm, input, 0.15);

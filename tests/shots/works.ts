@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
  * `what` is a kind of machine (`lever`), or its number (`lever:2`), or a place (`@12,-4`). Then `+dx,dz` for the hero
  * beside it, `~2.5` for seconds that pass before the picture, and `*` presses the key for using it.
  * `>1.5` plays on from there with a bot, for so many seconds. That is how a ride is photographed.
+ * `g1.5` does the same with the bot that knows the way through the level.
  * `list` prints what the level has.
  */
 const [out, layer, level, seed, size, ...jobs] = process.argv.slice(2);
@@ -38,9 +39,9 @@ for (const [n, job] of jobs.entries()) {
     continue;
   }
   const t = Date.now();
-  if (job.startsWith('>')) {
+  if (/^[>g][\d.]+$/.test(job)) {
     const info = await ask(`
-      cd.bot(${Number(job.slice(1))}); cd.game.view.stage.jump(); cd.draw(); cd.bot(0.1); cd.draw();
+      cd.bot(${Number(job.slice(1))}, { guide: ${job.startsWith('g')} }); cd.game.view.stage.jump(); cd.draw(); cd.bot(0.1); cd.draw();
       await new Promise((d) => setTimeout(d, 150)); cd.draw();
       const { player: p, works } = cd.game.world; const r = works.ride;
       return [p.state, p.x.toFixed(1), p.z.toFixed(1), Math.round(p.health), r ? "leg " + r.leg + " at " + r.s.toFixed(0) : ''].join(' ');`);

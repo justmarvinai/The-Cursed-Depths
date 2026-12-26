@@ -92,7 +92,7 @@ const LINE: CoursePlan = {
       beats: [
         ['one', 'low', 'loot', 'two', 'low'],
         [
-          ['loot', 'bats', 'loot', 'two'],
+          ['loot', 'bats', 'two'],
           ['one', 'low'],
         ],
         ['bats', 'two', 'gate', 'low', 'one'],
@@ -105,12 +105,12 @@ const LINE: CoursePlan = {
       speed: 10.8,
       chased: true,
       beats: [
-        ['two', 'boarder', 'low', 'rain', 'gate', 'bats'],
+        ['two', 'boarder', 'low', 'rain', 'gate'],
         [
           ['one', 'low'],
-          ['rain', 'loot', 'low', 'two'],
+          ['loot', 'low', 'two'],
         ],
-        ['low', 'rain', 'two', 'low', 'maze', 'loot'],
+        ['low', 'rain', 'two', 'maze'],
       ],
       fork: ['end', 'way'],
     }),

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { finish } from '../../src/audio/dsp.ts';
+import { MOOD_SOUNDS } from '../../src/audio/moodSounds.ts';
 import { RIDE_SOUNDS } from '../../src/audio/rideSounds.ts';
 import { WORK_SOUNDS } from '../../src/audio/workSounds.ts';
 import { Rng } from '../../src/shared/rng.ts';
 
 describe('the sounds of machines and rides', () => {
-  it.each(Object.entries({ ...WORK_SOUNDS, ...RIDE_SOUNDS }))(
+  it.each(Object.entries({ ...WORK_SOUNDS, ...RIDE_SOUNDS, ...MOOD_SOUNDS }))(
     '%s can be heard and has no holes',
     (_, def) => {
       const rng = new Rng(3, 1);
