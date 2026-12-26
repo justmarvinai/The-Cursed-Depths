@@ -9,10 +9,11 @@ import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
 import { turnOf } from '../turns.ts';
 import type { Skin } from '../works/types.ts';
 import type { Extras, LayerPlan, LevelPlan } from '../world/compose.ts';
+import { middleFireOf } from '../world/doorFire.ts';
 import { type CellPlan, type PlacePlan, way } from '../world/plan.ts';
 import type { Chamber, Course } from './chamber.ts';
 import { enrich } from './riches.ts';
-import { parlour } from './rooms/basics.ts';
+import { parlour, refuge } from './rooms/basics.ts';
 
 /** How a level that asks for more than a sword is put together. */
 export interface CoursePlan {
@@ -81,6 +82,19 @@ function rows(rooms: readonly Chamber[], most: number, rng: Rng): { placed: Plac
 const entry = ({ room, x, z, west }: Placed): Spot => [x + (west ? room.w : -room.w), z + room.in];
 const leave = ({ room, x, z, west }: Placed): Spot => [x + (west ? -room.w : room.w), z + room.out];
 
+/** Where a fire helps most: behind the fight that lies closest to the middle of the way. */
+function middle(rooms: readonly Chamber[]): number {
+  const whole = rooms.reduce((sum, r) => sum + r.w, 0);
+  let [best, least, far] = [rooms.length - 1, Number.POSITIVE_INFINITY, 0];
+  rooms.forEach((r, i) => {
+    far += r.w;
+    const off = Math.abs(far - whole / 2);
+    if (!r.host || off >= least) return;
+    [best, least] = [i + 1, off];
+  });
+  return best;
+}
+
 /** The tunnel from one chamber to the next. */
 function tunnel(a: Placed, b: Placed): Carve {
   const [ax, az] = leave(a);
@@ -134,6 +148,8 @@ export function planCourse(
     visits.set(room, errand);
     rooms.splice(behind + 1, 0, room);
   });
+  const fire = refuge(square, quiet, home.camps?.[0]?.id ?? middleFireOf(plan.layer, level));
+  rooms.splice(middle(rooms), 0, fire);
   const { placed, w, d } = rows(rooms, course.row ?? 118, rng);
   let door: DoorSpot | null = null;
   let back: DoorSpot | null = null;
@@ -187,7 +203,7 @@ export function planCourse(
         });
       }
       const rooms = placed
-        .filter(({ room }, i) => room.host || visits.has(room) || i === placed.length - 1)
+        .filter(({ room }, i) => room.host || room === fire || visits.has(room) || i === placed.length - 1)
         .map(({ room, x, z }) => ({ x, z, w: room.w, d: room.d }));
       const luck = new Rng(seed + plan.layer * 6007 + level * 90_001, 270 + attempt);
       enrich({ plan, rooms, map, realm, field, shells, rng: luck, level, seed }, out);

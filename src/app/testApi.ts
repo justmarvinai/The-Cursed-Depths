@@ -47,9 +47,9 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
   const bot = new Bot(0.85);
   const read = game.input.read.bind(game.input);
   let auto: 'off' | 'fight' | 'stand' | 'use' | 'guide' = 'off';
-  let guide: { world: World; it: Guide } | null = null;
+  let guide: { world: World; it: Guide; x: number; z: number } | null = null;
   const guided = (world: World) => {
-    if (guide?.world !== world) guide = { world, it: new Guide(world) };
+    if (guide?.world !== world) guide = { world, it: new Guide(world), x: 0, z: 0 };
     return guide.it.think(world, STEP);
   };
   game.input.read = (out, x, z) => {
@@ -69,11 +69,16 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
     },
     bot(seconds, options = {}) {
       auto = options.guide ? 'guide' : (options.fight ?? true) ? 'fight' : 'stand';
+      const { world } = game;
       if (options.guide) {
-        // From wherever the hero stands now
-        const it = new Guide(game.world);
-        it.join(game.world);
-        guide = { world: game.world, it };
+        const { x, z } = world.player;
+        // On with the same way, or from wherever somebody has put the hero.
+        if (guide?.world === world && Math.hypot(guide.x - x, guide.z - z) < 3) guide.it.resume();
+        else {
+          const it = new Guide(world);
+          it.join(world);
+          guide = { world, it, x, z };
+        }
       }
       const dt = 1 / 60;
       for (let t = 0; t < seconds; t += dt) {
@@ -81,6 +86,7 @@ export function installTestApi(game: Game, params: URLSearchParams): void {
         if (options.until?.(game.world)) break;
       }
       auto = 'off';
+      if (options.guide && guide) [guide.x, guide.z] = [world.player.x, world.player.z];
     },
     draw: () => game.draw(1 / 60),
     async settle() {

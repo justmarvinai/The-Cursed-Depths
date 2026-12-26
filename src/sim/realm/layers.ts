@@ -146,7 +146,7 @@ export interface Depth {
 
 /** Which level a fire burns in. Those of the random caves carry it in their name. */
 export function depthOfCamp(camp: string): Depth {
-  const dug = /^fire-(\d+)\.(\d+)(-door)?$/.exec(camp);
+  const dug = /^fire-(\d+)\.(\d+)(-door|-mid)?$/.exec(camp);
   if (dug) return { layer: Number(dug[1]), level: Number(dug[2]) };
   for (const { layer, plans } of PLANS) {
     const at = plans.findIndex((p) => p.camps?.some((c) => c.id === camp));

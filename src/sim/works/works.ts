@@ -111,6 +111,8 @@ function make(s: PartSpot): AnyPart {
 export interface Task {
   spot: TaskSpot;
   done: number;
+  /** The most that was ever done. */
+  best: number;
   of: number;
 }
 
@@ -134,6 +136,8 @@ export class Works {
   private readonly read = new Map<When, readonly (readonly { id: string; not: boolean }[])[]>();
   private readonly field: RoomField;
   private started = false;
+  /** Share of the reward for the task of the level that still has to be paid. */
+  private owed = 0;
   /** What other parts of the world know: is this true, or has nobody heard of it? */
   outside: (id: string) => boolean | null = () => null;
 
@@ -151,7 +155,7 @@ export class Works {
     this.storms = this.parts.filter((p) => p instanceof Storm);
     this.tides = this.parts.filter((p) => p instanceof Tide);
     this.orders = this.parts.filter((p) => p instanceof Order);
-    this.tasks = (plan?.tasks ?? []).map((spot) => ({ spot, done: 0, of: spot.of?.length ?? 1 }));
+    this.tasks = (plan?.tasks ?? []).map((spot) => ({ spot, done: 0, best: 0, of: spot.of?.length ?? 1 }));
     this.siege = plan?.siege ? new Siege(plan.siege, seed, false) : null;
     field.supports.length = 0;
     for (const p of this.parts)
@@ -255,6 +259,7 @@ export class Works {
     this.siege?.step(world, dt);
     this.drain(world, dt);
     this.count(world);
+    this.pay(world);
   }
 
   /** After loading everything is where it belongs, without any movement. */
@@ -266,7 +271,7 @@ export class Works {
       const basin = this.field.basins.find((f) => f.id === b.id);
       if (basin && this.is(b.drained)) basin.level = b.left ?? 0;
     }
-    for (const t of this.tasks) t.done = this.countOf(t.spot);
+    for (const t of this.tasks) t.done = t.best = this.countOf(t.spot);
   }
 
   private drain(world: World, dt: number): void {
@@ -290,28 +295,36 @@ export class Works {
     return spot.of ? spot.of.filter((w) => this.is(w)).length : this.is(spot.when) ? 1 : 0;
   }
 
+  /** Nobody throws gold after a cart: it falls when the hero stands on firm ground again. */
+  private pay(world: World): void {
+    const { x, z } = world.player;
+    if (this.owed <= 0 || this.ride || !stands(world) || world.field.dry(x, z) < 0.4) return;
+    world.realm?.reward(world, this.owed, this.ready);
+    this.owed = 0;
+  }
+
   private count(world: World): void {
     for (const t of this.tasks) {
       const done = this.countOf(t.spot);
       if (done === t.done) continue;
-      const more = done - t.done;
       t.done = done;
+      // A machine that somebody turns on and off again pays only once.
+      const more = done - t.best;
       const all = this.tasks.reduce((sum, o) => sum + (o.spot.of?.length ?? 1), 0);
-      if (more > 0)
-        gainXp(
-          world,
-          ((XP.trial * more) / all) * XP.layer[world.layer - 1] * (1 + XP.perDepth * (world.floor - 1)),
-        );
-      if (more > 0)
-        world.emit({
-          type: 'task',
-          task: t.spot.id,
-          text: t.spot.text,
-          done,
-          of: t.of,
-          x: t.spot.x,
-          z: t.spot.z,
-        });
+      if (more <= 0) continue;
+      t.best = done;
+      const share = more / all;
+      this.owed += share;
+      gainXp(world, XP.trial * share * XP.layer[world.layer - 1] * (1 + XP.perDepth * (world.floor - 1)));
+      world.emit({
+        type: 'task',
+        task: t.spot.id,
+        text: t.spot.text,
+        done,
+        of: t.of,
+        x: t.spot.x,
+        z: t.spot.z,
+      });
     }
   }
 

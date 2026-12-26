@@ -52,6 +52,24 @@ describe('A storm', () => {
   });
 });
 
+describe('A storm that is over', () => {
+  it('never comes back once all its fires burn', () => {
+    const [storm, ...fires]: PartSpot[] = [
+      { kind: 'storm', id: 's', x: 6, z: 0, w: 12, d: 11, off: 'cold' },
+      { kind: 'brazier', id: 'cold', x: 2, z: 6 },
+    ];
+    const w = hall({ parts: [storm, ...fires] });
+    put(w, 2, 4.6);
+    run(w, 1);
+    expect(w.player.chill.value).toBeGreaterThan(0);
+    press(w, { interact: true });
+    expect(said(run(w, 1))).toContain('fades');
+    put(w, 12, -6);
+    run(w, 6);
+    expect(w.player.chill.value).toBe(0);
+  });
+});
+
 describe('Rising lava', () => {
   const parts: PartSpot[] = [
     { kind: 'tide', id: 't', x: -14, z: 0, to: [16, 0], half: 11, speed: 3, from: [-17, 0] },

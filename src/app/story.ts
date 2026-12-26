@@ -4,7 +4,7 @@ import { SEAL_COUNT } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
 import { DRAINED, SIEGE_TEXT, TASK_TEXT } from '../content/text/works.ts';
-import { doorFireOf } from '../content/world/doorFire.ts';
+import { doorFireOf, middleFireOf } from '../content/world/doorFire.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { depthOfCamp, homeOf, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
@@ -31,6 +31,7 @@ export function speech(who: VillagerId, line: number, fame: Fame): { text: strin
 export const campName = (camp: string): string => {
   const { layer, level } = depthOfCamp(camp);
   if (camp === doorFireOf(layer, level)) return TEXT.doorFire;
+  if (camp === middleFireOf(layer, level)) return TEXT.middleFire;
   return TEXT.camps[camp] ?? (levelsOf(layer) > 1 ? TEXT.threshold(level) : TEXT.lastStairs);
 };
 
@@ -57,7 +58,9 @@ export function firesOf(layer: number, fires: readonly string[]): LevelFires[] {
       line = { level: at.level, start: null, camp: null, door: null };
       out.push(line);
     }
-    line[id === doorFireOf(layer, at.level) ? 'door' : id in TEXT.camps ? 'camp' : 'start'] = id;
+    const { level } = at;
+    const middle = id in TEXT.camps || id === middleFireOf(layer, level);
+    line[id === doorFireOf(layer, level) ? 'door' : middle ? 'camp' : 'start'] = id;
   }
   return out.sort((a, b) => a.level - b.level);
 }

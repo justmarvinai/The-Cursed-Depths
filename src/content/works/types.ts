@@ -86,8 +86,8 @@ export type MachineSpot =
   | (Part & { kind: 'pad'; to: Spot })
   /** Moves everybody who stands on it. */
   | (Sized & { kind: 'flow'; style: 'belt' | 'wind' | 'water'; speed: number; beat?: Beat; when?: When })
-  /** Cold wind and snow over a whole hall. Fires keep it away. */
-  | (Sized & { kind: 'storm' })
+  /** Cold wind and snow over a whole hall. Fires keep it away, and `off` ends it for good. */
+  | (Sized & { kind: 'storm'; off?: When })
   /** Lava that comes up a lane, from its place to `to`. Whoever it catches wakes at `from`. */
   | (Part & { kind: 'tide'; to: Spot; half: number; speed: number; from: Spot })
   /** Repeats every step of the hero inside this hall, `delay` seconds later. */

@@ -15,11 +15,14 @@ export function drifts(c: Course): Chamber {
     [16.5, side * 3.4],
   ];
   const ids = fires.map(() => c.id('beacon'));
+  // Whoever has lit them all has beaten the storm, and nobody has to walk through it twice.
+  const lit = ids.join(' & ');
   const every = 7 - c.hard * 1.4;
   const gusts = [-17, -4, 9.6, 22].map(
     (x, i): PartSpot => ({
       ...{ kind: 'flow', id: c.id('gust'), x, z: 0, w: 5, d: 9, turn: i % 2 ? 0 : 180 },
       ...{ style: 'wind', speed: 2.6 + c.hard, beat: { every, from: i * 1.7 } },
+      when: ids.map((id) => `!${id}`).join(' | '),
     }),
   );
   const rocks: Spot[] = [
@@ -45,7 +48,7 @@ export function drifts(c: Course): Chamber {
       ],
       works: {
         parts: [
-          { kind: 'storm', id: c.id('storm'), x: 0, z: 0, w: w - 6, d: d + 1 },
+          { kind: 'storm', id: c.id('storm'), x: 0, z: 0, w: w - 6, d: d + 1, off: lit },
           { kind: 'brazier', id: c.id('hearth'), x: -w + 5.4, z: -3, lit: true },
           ...fires.map(([x, z], i): PartSpot => ({ kind: 'brazier', id: ids[i], x, z })),
           ...gusts,

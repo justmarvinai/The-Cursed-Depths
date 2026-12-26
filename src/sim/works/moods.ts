@@ -22,8 +22,8 @@ export class Storm extends Part<'storm'> {
   override step(world: World, works: Works, dt: number): void {
     super.step(world, works, dt);
     const { player: p } = world;
-    const { w, d } = this.spot;
-    const inside = boxGap({ x: this.x, z: this.z, w, d, angle: 0 }, p.x, p.z) < 0;
+    const { w, d, off } = this.spot;
+    const inside = !works.is(off) && boxGap({ x: this.x, z: this.z, w, d, angle: 0 }, p.x, p.z) < 0;
     if (this.turnTo(inside)) this.say(world, inside ? 'howls' : 'fades', p.x, p.z);
     this.glide(inside, 1.6, dt);
     this.calm = inside ? this.calm + dt : 0;

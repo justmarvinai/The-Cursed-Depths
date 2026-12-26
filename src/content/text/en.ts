@@ -118,6 +118,7 @@ export const TEXT = {
   /** The fire behind the door of a level. */
   threshold: (level: number): string => `Fire of level ${level}`,
   doorFire: 'Fire at the Door',
+  middleFire: 'Fire Halfway Down',
   lastStairs: 'Fire at the Last Stairs',
   camps: {
     'camp-adit': 'Entrance Camp',

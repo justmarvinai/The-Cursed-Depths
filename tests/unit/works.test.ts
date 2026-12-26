@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { EQUIPMENT } from '../../src/content/items/loot.ts';
 import { CRUMBLE, LEAP, SIEGE, STONE, WATER, WORK } from '../../src/content/works/numbers.ts';
-import type { Basin, PartSpot, SiegeSpot } from '../../src/content/works/types.ts';
+import type { Basin, PartSpot, SiegeSpot, TaskSpot } from '../../src/content/works/types.ts';
 import { hazardHit } from '../../src/sim/combat/hitSource.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { siegeBar } from '../../src/sim/works/siege.ts';
@@ -31,6 +32,40 @@ describe('What a machine waits for', () => {
   });
   it('does not accept a name that nothing in the level has', () => {
     expect(() => w.works.is('c')).toThrow(/"c"/);
+  });
+});
+
+describe('The task of a level', () => {
+  const parts: PartSpot[] = [
+    { kind: 'lever', id: 'a', x: -3, z: 0 },
+    { kind: 'lever', id: 'b', x: 3, z: 0 },
+  ];
+  const tasks: TaskSpot[] = [{ id: 't', text: 'forge', x: 0, z: 0, when: 'a & b', of: ['a', 'b'] }];
+  it('pays for each step once, and the last one brings equipment', () => {
+    const w = hall({ parts, tasks });
+    const pull = (x: number): void => {
+      put(w, x, 1.2);
+      press(w, { interact: true });
+      run(w, 0.5);
+    };
+    const { player: p, loot } = w;
+    const rich = (): number => p.gold + (w.realm?.coins ?? []).reduce((sum, c) => sum + c.amount, 0);
+    const learnt = (): number => p.growth.charLevel * 1e4 + p.growth.xp;
+    const pieces = (): number => loot.list.length + p.gear.bag.length;
+    const [gold, xp, before] = [rich(), learnt(), pieces()];
+    pull(-3);
+    const [half, more] = [rich(), learnt()];
+    expect(half).toBeGreaterThan(gold);
+    expect(more).toBeGreaterThan(xp);
+    // Off and on again brings nothing.
+    pull(-3);
+    pull(-3);
+    expect(rich()).toBe(half);
+    expect(learnt()).toBe(more);
+    expect(pieces()).toBe(before);
+    pull(3);
+    expect(rich()).toBeGreaterThan(half);
+    expect(pieces()).toBe(before + EQUIPMENT.rich.count);
   });
 });
 

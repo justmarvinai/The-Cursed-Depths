@@ -31,7 +31,10 @@ const ask = <T>(code: string): Promise<T> =>
   ) as Promise<T>;
 type Found = { kind: string; id: string; x: number; z: number }[];
 const enter = async (depth: string): Promise<Found> => {
-  await ask(`await cd.begin(false, ${seed}, ${depth.replace('.', ', ')})`);
+  // Nobody wants to see a fallen hero in every second picture.
+  await ask(
+    `await cd.begin(false, ${seed}, ${depth.replace('.', ', ')}); cd.game.world.cheats.godMode = true;`,
+  );
   return ask<Found>(
     'return cd.game.world.works.parts.map((p) => ({ kind: p.spot.kind, id: p.id, x: p.x, z: p.z }))',
   );

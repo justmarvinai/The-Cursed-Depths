@@ -1157,9 +1157,18 @@ export class Realm {
     world.emit({ type: 'coins', x, z, amount });
   }
 
+  /** What somebody gets who does what the door asks for: gold for each step, and good equipment for the last one. */
+  reward(world: World, share: number, ready: boolean): void {
+    const { x, z } = world.player;
+    const { depth } = this.placeAt(x, z);
+    this.shower(world, x, z, GOLD.trial * share * this.riches(depth), Math.ceil(share * 8));
+    if (!ready) return;
+    world.loot.from(world, world.lootRng, 'rich', x, z, depth);
+    world.dropPotion(x, z);
+  }
+
   /** So much gold that it falls in several heaps. */
-  shower(world: World, x: number, z: number, gold: number): void {
-    const heaps = 9;
+  shower(world: World, x: number, z: number, gold: number, heaps = 9): void {
     for (let i = 0; i < heaps; i++) {
       const a = (i / heaps) * Math.PI * 2;
       const at = { x: x + Math.sin(a) * 2.3, z: z + Math.cos(a) * 2.3 };

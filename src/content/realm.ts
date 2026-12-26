@@ -66,6 +66,8 @@ export const GOLD = {
   pull: 2.6,
   chest: [22, 34],
   rich: [70, 95],
+  /** For the whole task of a special level, a share with every step. Fewer enemies live there to take it from. */
+  trial: 240,
   /** Share that is lost with every death. */
   lost: 0.25,
 } as const;

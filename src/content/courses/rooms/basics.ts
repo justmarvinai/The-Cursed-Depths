@@ -116,6 +116,20 @@ export function parlour(square: boolean, rng: Rng): Chamber {
   };
 }
 
+/** A small cave with a fire, half of the way behind and half of it ahead. */
+export function refuge(square: boolean, rng: Rng, fire: string): Chamber {
+  const [w, d] = [rng.range(7.4, 8.4), rng.range(6.6, 7.4)];
+  const z = rng.sign() * 1.6;
+  return {
+    ...{ w, d, in: z * 1.4, out: z * 1.4 },
+    plan: {
+      carve: [floor({ square }, 0, 0, w, d)],
+      camps: [{ id: fire, x: 0, z: -z }],
+      works: { guide: go([-w + 2.5, z * 1.4], [w - 2.5, z * 1.4]) },
+    },
+  };
+}
+
 /** The thing that somebody has left behind in this level. */
 export const keep = (c: Course, x: number, z: number) =>
   (c.home.keepsakes ?? []).slice(0, 1).map((k) => ({ ...k, x, z }));
