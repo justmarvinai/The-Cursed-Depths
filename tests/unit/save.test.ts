@@ -120,6 +120,18 @@ describe('the saver', () => {
 });
 
 describe('older and strange saves', () => {
+  it('a hero who stood where a fire burns now wakes up beside it', () => {
+    const fire = home.realm.camps.at(-1);
+    if (!fire) throw new Error('no fire');
+    const old = { ...newRun(9, false, home), x: fire.x + 0.4, z: fire.z - 0.2 };
+    const now = settled(old, home);
+    expect(now).toMatchObject({ x: fire.x, camp: old.camp, camps: old.camps });
+    expect(field.distance(now.x, now.z)).toBeGreaterThan(0.42);
+    // Everybody else stays where they are.
+    const there = { ...old, x: fire.x, z: fire.z + 2.2 };
+    expect(settled(there, home)).toBe(there);
+  });
+
   const store = (version: number, data: object): void => {
     const text = JSON.stringify(data);
     let h = 2166136261;

@@ -69,6 +69,7 @@ A fall -> the last campfire. Nothing is lost except some gold.
 - In the middle of each level lies one handmade place with its own mood, colour of rock, water and curse. A second one visits from another level, smaller and turned around. Between them and around them are caves that the game digs anew for every new game.
 - The start of a level is always calm: the door that fell shut behind the hero, a fire, and in every second level the trader.
 - **The door to the next level** opens when two things are done: the keepsake of the level is found, and all of its strong enemies are beaten. These are the leaders who stand guard before the door and at the great places, and the champion if there is one. Crystals on the door and two lines below the minimap show what is still missing. Whoever tries the shut door sees on the map and on the rim of the minimap where to look.
+- **A campfire burns in front of every door to the next level** **[feedback after 0.11]**, once it is lit: about 4.6 m from the door, beside the way. It is the last rest before the way down. The guards of the door stand at least 10 m away from it, and nobody rests while they are fighting. Behind a boss there is none, because the next layer begins with a fire.
 - The way back up is always open. Whoever comes back finds everything as they left it.
 - The tenth level is short: a fire, a trader, and the hall of the boss, which has not changed since it was built.
 - The handmade places are in `src/content/mine`, `frost` and so on, the rules for the caves in `src/content/levels`. Everything random comes from the seed of the game.
@@ -144,7 +145,7 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 - Packs live at fixed spots. They wake up before they come into the picture and wait until they notice the hero: they see to the front, and hear what is close.
 - Whoever notices the hero calls the others nearby. It takes a moment until they run, marked by a sound and a sign above the head.
-- No room is empty **[feedback after 0.10]**. Nobody walks farther than 13 to 17 m without meeting somebody. Only the beginning of a level, the fires and the way to a boss stay calm.
+- No room is empty **[feedback after 0.10]**. Nobody walks farther than 9 to 11 m without meeting somebody **[feedback after 0.11: "more scattered around"]**. Only the beginning of a level, the fires and the way to a boss stay calm.
 - A group is larger than it looks. Reserves climb out of the ground while the fight goes on **[feedback after 0.5]**.
 - They give up when the hero is far from their home, walk back and recover.
 - **Champions** are enemies with a name, two powers and good loot, about one in a level. They stay dead once they are beaten, and the door to the next level waits for it.
@@ -243,7 +244,7 @@ E for the equipment and F for traders, camps, chests and levers is the owner's w
 ## 7. Combat rules
 
 - **Telegraphs.** Every enemy attack has a wind-up pose, a sound, and for area attacks a ground marker. Minimum warning is 0.35 s for light attacks and 0.7 s for heavy ones.
-- **Attack tokens.** At most 2 melee and 2 ranged enemies attack at once (3 and 2 from layer 3). The others circle. This keeps crowds readable.
+- **Attack tokens.** At most 3 melee enemies attack at once in the first level of a layer and 4 in all others, together with 2 or 3 who throw. The others circle. This keeps crowds readable. It was 2 to 4 before the playtest of 0.11, which called the game too easy.
 - **Hit reactions.** Light hits flinch weak enemies. Strong enemies have poise, and heavies break it.
 - **Hit-stop.** 40 ms on light hits, 90 ms on heavies, 140 ms on kills of elites. Only the two fighters freeze, not the room.
 - **Mercy window.** After being hit, the player is invulnerable for 0.5 seconds.
@@ -352,6 +353,8 @@ The spirit is evil. There is no twist that excuses it.
 - **The map key has three steps** **[feedback after 0.11]**: the sheet of paper with all signs explained, while the game waits. Then a big clear map in the lower middle of the screen, while the game goes on. Then nothing. The clear map moves along with the hero, shows about 140 m from left to right, takes no clicks and hides while somebody speaks. Escape closes the sheet without the clear map.
 - **Lessons:** nothing is explained before it is needed. A lesson is one line with the right keys, one at a time: walk, attack, heavy attack, dash, breaking a guard, potion, camp, map, quest log, bag. It disappears when the player has done it, and is never shown again. The first big blow of a miner comes in slow motion, so there is time to read. Lessons can be switched off or started again in the settings.
 - **Records** in the title menu: time, games, slain, deaths and highest level over all games, the best victories over each boss, and practice.
+- **Time played** at the bottom of the settings **[feedback after 0.11]**: everything over all games, with the village and the menus of the hero, without the title and the pause. The records show the time in the mine, which stands still in every menu.
+- **Every message is shown once** **[feedback after 0.11]**. When another screen covers it, it is gone. That is also true for somebody who says thank you: their reward stays there. Only a request that is not finished goes on afterwards.
 - **The Nine** in the pause menu: every miner with the keepsakes that were found, and grey places for those that are missing.
 - **After each boss** a page sums up the journey. After the last one comes the ending.
 - **Between two levels** the picture turns black for two to four seconds and tells the name of the layer and the number of the level.

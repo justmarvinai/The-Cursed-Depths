@@ -3,6 +3,7 @@ import { taleOf } from '../content/quests/tales.ts';
 import { SEAL_COUNT } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
+import { doorFireOf } from '../content/world/doorFire.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { depthOfCamp, homeOf, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
@@ -27,12 +28,37 @@ export function speech(who: VillagerId, line: number, fame: Fame): { text: strin
 /** Fires of the handmade places have a name. The others are called after the level they burn in. */
 export const campName = (camp: string): string => {
   const { layer, level } = depthOfCamp(camp);
+  if (camp === doorFireOf(layer, level)) return TEXT.doorFire;
   return TEXT.camps[camp] ?? (levelsOf(layer) > 1 ? TEXT.threshold(level) : TEXT.lastStairs);
 };
 
 /** The same in a list of all fires. There the name of the level tells more. */
 export const fireName = (camp: string): string =>
   TEXT.camps[camp] ?? TEXT.places[homeOf(depthOfCamp(camp))] ?? campName(camp);
+
+/** The fires of one level: where the hero comes in, the camp of those who were here before, and the last door. */
+export interface LevelFires {
+  level: number;
+  start: string | null;
+  camp: string | null;
+  door: string | null;
+}
+
+/** All burning fires of a layer, one line for each level. */
+export function firesOf(layer: number, fires: readonly string[]): LevelFires[] {
+  const out: LevelFires[] = [];
+  for (const id of fires) {
+    const at = depthOfCamp(id);
+    if (at.layer !== layer) continue;
+    let line = out.find((l) => l.level === at.level);
+    if (!line) {
+      line = { level: at.level, start: null, camp: null, door: null };
+      out.push(line);
+    }
+    line[id === doorFireOf(layer, at.level) ? 'door' : id in TEXT.camps ? 'camp' : 'start'] = id;
+  }
+  return out.sort((a, b) => a.level - b.level);
+}
 
 /** The last layer has only one level, and nobody has to count to one. */
 export const levelName = (layer: number, level: number): string =>

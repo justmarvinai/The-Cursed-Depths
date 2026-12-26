@@ -5,8 +5,12 @@ import { FEW_PICTURES, open, player, practice } from './helpers.ts';
 test.use({ viewport: { width: 640, height: 360 } });
 
 test('starts, moves, attacks, dashes and pauses with real keys', async ({ page }) => {
+  const version = page.getByText(/^Version \d+\.\d+\.\d+/);
   const problems = await open(page, FEW_PICTURES);
+  await expect(version).toBeVisible();
   await practice(page);
+  // Whoever reports something can always say which version they have played.
+  await expect(version).toBeVisible();
   await expect(page.getByText('Wave 1').first()).toBeVisible({ timeout: 20_000 });
   // The interface: every ornament is drawn, and the mouse pointer is our own.
   // The highest value, because the first enemy may already have bitten.

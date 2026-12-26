@@ -239,7 +239,8 @@ export class HumanEnemyActor implements EnemyActor {
       this.trail.base.copy(weaponBase).addScaledVector(bladeDirection, edge[0]).applyMatrix4(this.root);
       this.trail.tip.copy(weaponBase).addScaledVector(bladeDirection, edge[1]).applyMatrix4(this.root);
     }
-    this.body.castShadow = this.weapon.castShadow = this.look.solid;
+    this.body.castShadow = this.look.solid;
+    this.weapon.castShadow = this.look.solid && !this.look.throng;
     this.look.update(e, t, dt);
   }
 }
@@ -286,7 +287,7 @@ export class DrillerActor extends HumanEnemyActor {
     if (e.status.frozen <= 0) this.angle += this.power * dt * 34;
     this.bit.matrix.multiplyMatrices(this.weapon.matrix, spin.makeRotationY(this.angle));
     this.bit.matrixWorldNeedsUpdate = true;
-    this.bit.castShadow = this.look.solid;
+    this.bit.castShadow = this.look.solid && !this.look.throng;
     this.point.set(0, 1, 0).applyMatrix4(this.weapon.matrix);
   }
 }

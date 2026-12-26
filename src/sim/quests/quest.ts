@@ -272,6 +272,16 @@ export abstract class Quest {
     world.emit({ type: 'quest', phase: 'done', tale: this.tale.id, x: at.x, z: at.z });
   }
 
+  /**
+   * The player opens a menu in the middle of a sentence. The words do not come back afterwards, and whoever was
+   * just saying thank you has said enough. Only a request that is not finished goes on.
+   */
+  interrupt(world: World): void {
+    if (!this.talks || (this.saying === 'ask' && this.line >= 0)) return;
+    if (this.saying === 'thanks' && this.ready) this.finish(world);
+    this.hush(world);
+  }
+
   /** The hero is suddenly somewhere else. Whatever was going on is over. */
   leave(world: World): void {
     this.hush(world);

@@ -35,6 +35,9 @@ describe('from level to level', () => {
     expect(depthOfCamp('camp-adit')).toEqual({ layer: 1, level: 1 });
     expect(depthOfCamp('camp-warden')).toEqual({ layer: 2, level: 10 });
     expect(depthOfCamp('fire-3.7')).toEqual({ layer: 3, level: 7 });
+    expect(depthOfCamp('fire-4.9-door')).toEqual({ layer: 4, level: 9 });
+    // This one was built by hand, and only sounds like a door.
+    expect(depthOfCamp('camp-door')).toEqual({ layer: 5, level: 1 });
   });
 
   it('takes the hero down with everything they own, and back up again', () => {
@@ -44,6 +47,7 @@ describe('from level to level', () => {
     const { realm } = above;
     if (!realm) throw new Error('no realm');
     realm.chests[2].done = true;
+    for (const c of realm.camps) c.done = c.spot.id === 'fire-1.9-door' || c.done;
     const boss = deeper(above);
     expect([boss.layer, boss.realm?.level]).toEqual([1, 10]);
     const below = deeper(boss);
@@ -62,6 +66,10 @@ describe('from level to level', () => {
     const up = below.realm.elsewhere(below, to, { up: true });
     expect(Math.hypot(up.x - (to.realm.door?.x ?? 0), up.z - (to.realm.door?.z ?? 0))).toBeLessThan(4);
     expect(new World(8, to.map, to.field, up).realm?.chests[2].done).toBe(true);
+    // They stand beside the fire at the door. If it burns, it is the last one they have seen.
+    expect(up.camp).toBe('fire-1.9-door');
+    const other = enter(level(1, 10, 8), 8);
+    expect(other.realm?.elsewhere(other, to, { up: true }).camp).toBe('fire-1.9');
   });
 
   it('never keeps a hero who was pushed into a gap', () => {

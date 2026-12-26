@@ -117,6 +117,8 @@ export class Mind {
     for (const o of world.enemies) {
       if (o === e || !o.mind || (o.state !== 'idle' && o.state !== 'return')) continue;
       const same = o.home?.pack === e.home?.pack;
+      // Otherwise the whole level would come running, one group after the other.
+      if (!same && (o.home?.small || e.home?.small)) continue;
       if (Math.hypot(o.x - e.x, o.z - e.z) < PACK.call * (same ? 1.6 : 1)) o.mind.start(world, o, false);
     }
   }

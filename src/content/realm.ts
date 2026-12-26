@@ -30,19 +30,19 @@ export const SEAL_COUNT = LAYERS - 1;
 /** How crowded the depths are. */
 export const HORDE = {
   /** All groups of the map are this much bigger. Grows with the depth. */
-  crowd: (depth: number): number => 1.4 + 0.07 * depth,
+  crowd: (depth: number): number => 1.95 + 0.045 * depth,
   /** Special fights grow less: there nobody can walk away. */
-  waves: (depth: number): number => 1.15 + 0.035 * depth,
+  waves: (depth: number): number => 1.42 + 0.025 * depth,
   /** Kinds that cost this much never become more in a crowd. A wall of shields is no fun, however large the hall. */
   heavy: 3.5,
   /** Only so many stand around. The others lie in the ground below. */
-  standing: 8,
+  standing: 11,
   /** Reinforcements come when this share of those who stood around is left. */
   refill: 0.5,
   /** How many climb out at once, seconds until the next, and the most that fight at a time. */
-  group: 4,
-  gap: 2.2,
-  most: 14,
+  group: 5,
+  gap: 2,
+  most: 18,
   /** Metres around the player where they come up. */
   near: 4.2,
   far: 7.5,
@@ -51,7 +51,7 @@ export const HORDE = {
 /** Gold that enemies carry. Depth adds a share. */
 export const GOLD = {
   /** Chance that an enemy carries any. */
-  chance: 0.27,
+  chance: 0.17,
   elite: 5,
   champion: 18,
   perDepth: 0.12,
@@ -81,7 +81,7 @@ export const AMBUSH = {
   intro: 1.1,
   between: 1.2,
   gap: 0.25,
-  most: 11,
+  most: 13,
 } as const;
 
 export const STEPS = 5;

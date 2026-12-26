@@ -51,6 +51,9 @@ export class Colossus extends Boss<Special> {
   private hand: ColossusHand | null = null;
   private holes: number[] = [];
   private readonly homeZ: number;
+  /** Seconds that the hero has been hiding on the bridge, and how much lava has already been thrown there. */
+  private hiding = 0;
+  private lumps = 0;
 
   constructor(world: World, id: number, x: number, z: number, fight: BossFight, options: SpawnOptions) {
     super(world, id, 'flameColossus', x, z, fight, options);
@@ -93,6 +96,38 @@ export class Colossus extends Boss<Special> {
   }
 
   // ---- Every step
+
+  override step(world: World, dt: number): void {
+    if (this.fight.active && this.state !== 'dead') this.watchBridge(world, dt);
+    super.step(world, dt);
+  }
+
+  /** The bridge at the entrance is no place to hide: the lake reaches it from both sides. */
+  private watchBridge(world: World, dt: number): void {
+    const { patience, every, damage, ahead, aside } = COLOSSUS.bridge;
+    const p = world.player;
+    if (p.z < this.stage[3]) {
+      // Whoever runs there and back again does not start from zero.
+      this.hiding = Math.max(0, this.hiding - dt);
+      return;
+    }
+    this.hiding += dt;
+    if (this.hiding < patience) return;
+    this.hiding = patience - every;
+    const side = this.lumps++ % 2 ? 1 : -1;
+    // Every other piece lands where somebody who runs will be.
+    const t = side > 0 ? ahead : 0;
+    const [x, z] = [p.x + p.vx * t, p.z + p.vz * t];
+    world.heat.hurl(
+      world,
+      this.fight.spot.bars[0][0] + aside * side,
+      p.z - 1.5,
+      x,
+      z,
+      this.damage * damage,
+      true,
+    );
+  }
 
   protected override stepHall(world: World, dt: number): void {
     this.plean = this.lean;

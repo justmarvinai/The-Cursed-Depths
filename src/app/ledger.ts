@@ -2,12 +2,19 @@ import type { SaveStorage } from '../platform/storage.ts';
 import { bestOf, type Records, updateRecords } from '../save/records.ts';
 import type { World } from '../sim/world.ts';
 
+/** Seconds between two notes of the playing time. */
+const OFTEN = 15;
+/** After a pause of the browser the first picture comes minutes later. Nobody has played in between. */
+const LONGEST = 1;
+
 /** Keeps the numbers that outlive a single game: how many were slain, how fast a boss fell. */
 export class Ledger {
   private readonly storage: SaveStorage;
   /** What has already been written down of the game that is being played. */
   private kills = 0;
   private time = 0;
+  /** Seconds in front of the screen that have not been written down yet. */
+  private waiting = 0;
 
   constructor(storage: SaveStorage) {
     this.storage = storage;
@@ -21,6 +28,20 @@ export class Ledger {
 
   started(): Records {
     return updateRecords(this.storage, ({ games }) => ({ games: games + 1 }));
+  }
+
+  /** Somebody is playing, wherever the hero is and whatever they do. Written down now and then. */
+  lives(seconds: number): Records | null {
+    this.waiting += Math.min(seconds, LONGEST);
+    return this.waiting < OFTEN ? null : this.remember();
+  }
+
+  /** Writes down the whole time that somebody has played. */
+  remember(): Records | null {
+    const { waiting } = this;
+    if (waiting <= 0) return null;
+    this.waiting = 0;
+    return updateRecords(this.storage, ({ total }) => ({ total: total + waiting }));
   }
 
   /** Adds what has happened since the last time. Games with cheats do not count. */

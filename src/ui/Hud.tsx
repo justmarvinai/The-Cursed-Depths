@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useEffect } from 'react';
 import type { Game } from '../app/game.ts';
 import { BOSS_PLANS } from '../content/bosses.ts';
 import { CHAMPION, type ChampionId } from '../content/champions.ts';
@@ -16,7 +16,7 @@ import { Minimap } from './Minimap.tsx';
 import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
 import { Lesson, Talk } from './Scene.tsx';
-import { type Find, useUi } from './store.ts';
+import { type Banner, type Find, forget, type Toast, useUi } from './store.ts';
 import { WideMap } from './WideMap.tsx';
 import world from './world.module.css';
 
@@ -77,6 +77,17 @@ function Growth() {
   );
 }
 
+/** Shows a message once: until its time is over, or until another screen or somebody who speaks takes its place. */
+function useOnce(id: number, seconds: number): void {
+  useEffect(() => {
+    const timer = setTimeout(() => forget(id), seconds * 1000);
+    return () => {
+      clearTimeout(timer);
+      forget(id);
+    };
+  }, [id, seconds]);
+}
+
 /** Seconds that a picked up piece stays on the screen. Better ones a little longer. */
 const STAY: Readonly<Record<Rarity, number>> = {
   common: 2.6,
@@ -87,14 +98,9 @@ const STAY: Readonly<Record<Rarity, number>> = {
 };
 
 function FindCard({ game, find }: { game: Game; find: Find }) {
-  const [gone, setGone] = useState(false);
   const { item, better } = find;
   const stay = STAY[item.rarity];
-  useEffect(() => {
-    const timer = setTimeout(() => setGone(true), stay * 1000);
-    return () => clearTimeout(timer);
-  }, [stay]);
-  if (gone) return null;
+  useOnce(find.id, stay);
   return (
     <li
       style={{ ...rarityStyle(item.rarity), animationDuration: `${stay}s` }}
@@ -305,39 +311,37 @@ function Hints() {
   );
 }
 
-function Banner() {
-  const banner = useUi((s) => s.banner);
-  const [gone, setGone] = useState(0);
-  useEffect(() => {
-    if (!banner) return;
-    const timer = setTimeout(() => setGone(banner.id), 2300);
-    return () => clearTimeout(timer);
-  }, [banner]);
-  if (!banner || gone === banner.id) return null;
+function BigWords({ id, text, sub, kind }: Banner) {
+  useOnce(id, 2.3);
   return (
-    <div
-      key={banner.id}
-      className={`${css.banner} ${banner.kind === 'danger' ? css.danger : ''}`}
-      role="status"
-    >
-      <h2>{banner.text}</h2>
+    <div className={`${css.banner} ${kind === 'danger' ? css.danger : ''}`} role="status">
+      <h2>{text}</h2>
       <Twig />
-      {banner.sub && <small>{banner.sub}</small>}
+      {sub && <small>{sub}</small>}
     </div>
   );
 }
 
-function Toast() {
+function Line({ id, text }: Toast) {
+  // As long as its animation in world.module.css
+  useOnce(id, 3.6);
+  return (
+    <p className={world.toast} role="status">
+      {text}
+    </p>
+  );
+}
+
+/** What has just happened. While somebody speaks, news has to wait. */
+function News() {
+  const banner = useUi((s) => s.banner);
   const toast = useUi((s) => s.toast);
-  // While somebody speaks, news has to wait.
   const talking = useUi((s) => s.talk !== null);
   return (
-    toast &&
-    !talking && (
-      <p key={toast.id} className={world.toast} role="status">
-        {toast.text}
-      </p>
-    )
+    <>
+      {banner && <BigWords key={banner.id} {...banner} />}
+      {toast && !talking && <Line key={toast.id} {...toast} />}
+    </>
   );
 }
 
@@ -418,8 +422,7 @@ export function Hud({ game }: { game: Game }) {
       {open && game.world.realm && <Minimap game={game} />}
       <BossBar />
       {showFps && <div className={css.fps}>{fps} fps</div>}
-      <Banner />
-      <Toast />
+      <News />
       <Lesson />
       <Talk />
       <div className={css.right}>

@@ -13,8 +13,11 @@ import { Herd } from './herd.ts';
 const COUNT = { plants: 16, grabs: 14, tosses: 24, spears: 260, fences: 24, flowers: 8, petals: 72 } as const;
 /** Half of what can be seen, in metres. Plants outside are not drawn. */
 const VIEW = { x: 21, z: 15 } as const;
-/** Angles of a snapper's lobes: waiting, wide open before it bites, and shut. */
-const JAW = { waits: -0.12, gapes: 0.24, shut: -1.36 } as const;
+/**
+ * Angles of a snapper's lobes: waiting, wide open before it bites, and shut. Upright is -1.57, and there the rims
+ * of both lobes touch. The hinge lies so far above the ground, and it rises when the plant opens its mouth.
+ */
+const JAW = { waits: -0.44, gapes: -0.14, shut: -1.5, hinge: 0.24, rises: 0.13 } as const;
 /** Seconds in which a spear shoots up, stands, and sinks again. */
 const SPEAR = { rises: 0.08, stands: 0.42, sinks: 0.5 } as const;
 /** Height at which the water of a dewcup stands. */
@@ -247,20 +250,20 @@ export class WildView {
     const { time } = this;
     const turn = s.id * 1.9 + 0.4;
     let jaw = JAW.waits + Math.sin(time * 1.1 + s.id) * 0.04;
-    let sink = 0;
+    let up = 0;
     if (s.state === 'warn') {
       const t = clamp(s.t / SNAPPER.warn, 0, 1);
       jaw = lerp(jaw, JAW.gapes, smoothstep(0, 0.7, t)) + Math.sin(time * 58) * 0.03 * t;
-      sink = 0.05 * t;
+      up = JAW.rises * smoothstep(0, 0.7, t);
     } else if (s.state === 'shut') {
       const bite = Math.min(1, s.t / 0.07);
       const chew = s.t > 0.3 ? Math.max(0, Math.sin(s.t * 7.5)) * 0.13 * (1 - s.t / SNAPPER.shut) : 0;
       jaw = lerp(JAW.gapes, JAW.shut, bite) + chew;
-      sink = chew * 0.3;
+      up = JAW.rises * (1 - bite) - chew * 0.3;
     } else if (s.state === 'opening')
       jaw = lerp(JAW.shut, JAW.waits, smoothstep(0, 1, clamp(s.t / SNAPPER.opens, 0, 1)));
     this.roots.put(s.x, y, s.z, turn, 1);
-    for (const side of [0, Math.PI]) this.jaws.put(s.x, y - sink, s.z, turn + side, 1, 1, jaw);
+    for (const side of [0, Math.PI]) this.jaws.put(s.x, y + JAW.hinge + up, s.z, turn + side, 1, 1, jaw);
   }
 
   private showPuff(m: Puff): void {

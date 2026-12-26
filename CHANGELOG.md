@@ -2,6 +2,54 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
+## [0.11.4] - 2026-12-26
+
+A small update to "Living Depths" with four more wishes from the playtest. The game is clearly harder now.
+
+### Added
+
+- **The version number**, very small in the lower right corner of every screen, a little bigger in the title. Behind it stand the first seven letters of the commit, so everybody can see which state is live
+
+### Changed
+
+- **More enemies, in every level of all layers.** About half as many again. Between the groups that were there before, smaller ones stand around now, so hardly any corner is empty. Only the fires, the beginning of a level and the way to a boss stay calm
+- **Bigger groups.** They have about a third more members in the first levels of a layer and a sixth more in the last ones. Up to eleven stand around instead of eight, five instead of four climb out of the ground at a time, and up to 18 fight at once
+- **A harder game.** Three enemies attack at the same time in the first level and four from the second on, before it was two and three. Those who throw things come in threes from the fourth level on. In the Old Mine and the Frost Caverns blows cost up to a quarter more health, most of all in the first levels. Late in the Lava Chambers and the Tombs single enemies became a little weaker, because these places were hard already and the hordes there are much bigger now
+- One enemy gives less experience, gold and equipment, because there are more of them. A hero leaves the first two layers as strong as before, and the deeper ones about one level lower
+- The daggers do 7 % more damage. With more attackers at once, the shortest weapon had become the weakest
+- Small groups fight for themselves. They call nobody for help, and nobody calls them. Otherwise one shout would bring half of the level
+- Enemies far outside the picture are no longer drawn or moved in every picture, so bigger crowds cost little
+
+### Fixed
+
+- **The Flame Colossus reaches everybody.** On the bridge at the entrance nothing could hit the hero. Whoever stays there for more than a second gets lava thrown at them now, one piece after the other, from both sides. Every piece shows where it will land. A new test stands still in every corner of all six halls of the bosses: something hits everywhere
+- **The two halves of the snapping plant no longer pass through each other.** They close like a shell now, and the teeth of one half fit between those of the other. The plant waits half open and gapes before it bites, and its roots no longer stick out through the open halves
+
+### For old saved games
+
+- They go on where they were. All levels, fires, chests and groups are where they have been. The new small groups are there from the next visit on
+
+## [0.11.3] - 2026-12-26
+
+A small update to "Living Depths" with three more wishes from the playtest.
+
+### Added
+
+- **A campfire in front of every door to the next level**, in all layers. It stands beside the way, a few steps before the door. Rest there before you go down, and wake up there if you fall. It has to be lit first, and nobody can rest while the guards of the door are still after them. The hall behind a boss has none, because the next layer begins with a fire
+- **Time played** in the settings, at the bottom of every page: how long you have played this game altogether, over all saved games. It counts everything from the village to the menus of the hero, but not the title screen and not the pause. The time that you have already spent in the mine is included
+- The list of fires has one line for each level now: the first fire, the camp and the fire at the door. All of them fit on the screen
+- Whoever comes back up through a door wakes up at the fire beside it, if it burns
+- A fire burns beside the hero on the title screen
+
+### Fixed
+
+- **The last message came back whenever the quest log was closed**, for example the one about the thief. The same happened after the map, the equipment, the camp and the trader, and with the cards of things that were picked up. Every message is shown once now
+- The same with somebody who is saying thank you: after a menu they do not start again, and their reward lies there. Only a request that is not finished goes on
+
+### For old saved games
+
+- They go on where they were. All levels are the same as before, only the fires at the doors are new, and they are cold until you light them
+
 ## [0.11.2] - 2026-12-25
 
 A small update to "Living Depths" with the wishes from the second playtest of 0.11.

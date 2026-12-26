@@ -24,6 +24,18 @@ export const LEVEL = {
   /** Share of the budget for a group that only fills a corner, and how many of them there can be. */
   few: [0.45, 0.8],
   most: 24,
+  /**
+   * Smaller groups in between, since 0.11.4. Nobody walks farther than `reach` without meeting one of them, they
+   * keep `calm` metres away from every fire, `aside` metres even behind a wall, and `few` is their share of the
+   * usual budget.
+   */
+  prowlers: {
+    reach: 11,
+    calm: 12.5,
+    aside: 8,
+    few: [0.32, 0.6],
+    most: 30,
+  },
   /** Cracked pillars in one cell. */
   pillars: [1, 3],
   /** Every so many levels the trader waits behind the door. */

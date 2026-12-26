@@ -129,48 +129,48 @@ const GUM = material(
   { rough: 0.35, glow: 0.24, edge: hex('#ffb199'), wear: 0.4, crease: 0.6, vary: 0.3 },
 );
 
-const HINGE = 0.05;
-/** One lobe of the plant with teeth. The hinge is the x axis, and the lobe lies along +z. */
+/** Half the width of a lobe, half its depth, how far its middle is from the hinge, and how deep it is. */
+const LOBE = { w: 1.06, d: 0.8, z: 0.62, deep: 0.3 } as const;
+const TEETH = { count: 13, step: 0.3, long: [0.42, 0.52] } as const;
+/**
+ * One lobe of the plant with teeth, laid flat. The hinge is the x axis, and the lobe lies along +z. Its rim lies in
+ * the plane of the hinge and its belly below, so two of them can stand upright like the halves of a shell and
+ * only their rims touch.
+ */
 function jungleSnapperJaw(): Sculpt {
   const s = new Sculptor();
-  const [W, L] = [1.06, 0.7];
   const dish = (x: number, z: number): { q: number; h: number } => {
-    const q = hypot(x / W, (z - L) / L);
-    return { q, h: HINGE + 0.26 * q * q };
+    const q = hypot(x / LOBE.w, (z - LOBE.z) / LOBE.d);
+    return { q, h: LOBE.deep * (q * q - 1) };
   };
-  const lobe = (up: number, thick: number) =>
+  const shell = (up: number, thick: number, edge: number) =>
     shape(
       (x, y, z) => {
         const { q, h } = dish(x, z);
-        return max(abs(y - h - up) - thick, (q - 1) * 0.68) * 0.72;
+        return max(abs(y - h - up) - thick, (q - edge) * 0.68, -z) * 0.72;
       },
-      [0, 0.18, L],
-      1.36,
+      [0, -0.15, LOBE.z],
+      1.4,
     );
   s.layer(vary(LEAF, { rough: 0.5 }), {
     relief: (x, _y, z) => abs(sin(atan2(x, z + 0.3) * 13)) * 0.012,
     reliefMax: 0.012,
-  }).add(lobe(-0.022, 0.026));
+  }).add(shell(-0.028, 0.026, 1));
   s.layer(GUM, { relief: (x, y, z) => fbm(x * 9, y * 9, z * 9, 3) * 0.02, reliefMax: 0.02 }).add(
-    shape(
-      (x, y, z) => {
-        const { q, h } = dish(x, z);
-        return max(abs(y - h - 0.018) - 0.018, (q - 0.9) * 0.68) * 0.72;
-      },
-      [0, 0.18, L],
-      1.3,
-    ),
+    shell(0.012, 0.018, 0.92),
   );
   const teeth = s.layer(THORN);
-  for (let i = 0; i < 13; i++) {
-    const a = ((i / 12 - 0.5) * PI * 2 * 200) / 360;
-    const long = 0.4 + (i % 2) * 0.12;
-    const from: V3 = [sin(a) * W * 0.97, HINGE + 0.25, L + cos(a) * L * 0.97];
-    const middle = add(from, [sin(a) * 0.1, long * 0.6, cos(a) * 0.1]);
+  for (let i = 0; i < TEETH.count; i++) {
+    // A quarter of a step to one side. The other lobe is the same one turned around, so its teeth fit in between.
+    const a = (i - (TEETH.count - 1) / 2 + 0.25) * TEETH.step;
+    const long = TEETH.long[i % 2];
+    const from: V3 = [sin(a) * LOBE.w, -0.02, LOBE.z + cos(a) * LOBE.d];
+    // Outwards as well, past the rim of the other lobe.
+    const middle = add(from, [sin(a) * 0.15, long * 0.55, cos(a) * 0.15]);
     teeth
-      .add(capsule(from, middle, 0.044, 0.028), undefined, 0.01)
+      .add(capsule(from, middle, 0.042, 0.027), undefined, 0.01)
       .add(
-        capsule(middle, add(middle, [sin(a) * -0.05, long * 0.6, cos(a) * -0.05]), 0.028, 0.003),
+        capsule(middle, add(middle, [sin(a) * 0.05, long * 0.55, cos(a) * 0.05]), 0.027, 0.003),
         undefined,
         0.01,
       );
@@ -178,31 +178,31 @@ function jungleSnapperJaw(): Sculpt {
   // Hairs that feel every step
   const hair = s.layer(vary(EYE, { glow: 1.2 }));
   for (const [x, z] of [
-    [-0.36, 0.62],
-    [0.34, 0.74],
-    [0.02, 0.98],
+    [-0.36, 0.56],
+    [0.34, 0.68],
+    [0.02, 0.96],
   ])
     hair.add(
       capsule([x, dish(x, z).h, z], [x * 1.05, dish(x, z).h + 0.19, z], 0.017, 0.006),
       undefined,
       0.004,
     );
-  return done('jungleSnapperJaw', s, [-1.24, -0.05, -0.12], [1.24, 0.96, 1.62], 0.0165, 1900);
+  return done('jungleSnapperJaw', s, [-1.32, -0.4, -0.04], [1.32, 0.66, 1.68], 0.0165, 1900);
 }
 
-/** What the lobes grow from. */
+/** What the lobes grow from. It stays flat, because the open lobes hang down almost to the ground. */
 function jungleSnapperRoot(): Sculpt {
   const s = new Sculptor();
   const wood = s.layer(ROOT, knots(0.018));
-  wood.add(capsule([-0.86, 0.02, 0], [0.86, 0.02, 0], 0.115), undefined, 0.05);
+  wood.add(capsule([-0.62, 0.06, 0], [0.62, 0.06, 0], 0.09), undefined, 0.05);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * PI * 2 + 0.4;
     cord(
       wood,
       curve(
         [
-          [sin(a) * 0.3, 0.06, 0],
-          [sin(a) * 0.95, 0.05, cos(a) * 0.7],
+          [sin(a) * 0.3, 0.02, 0],
+          [sin(a) * 0.95, 0, cos(a) * 0.7],
           [sin(a + 0.2) * 1.55, -0.05, cos(a + 0.2) * 1.4],
         ],
         4,

@@ -22,7 +22,7 @@ const PARK = {
 } as const;
 
 /** The same stream for the same level, whatever else changes in the generator. */
-const seedOf = (realm: Realm): number =>
+export const seedOf = (realm: Realm): number =>
   realm.packs.reduce((h, p) => Math.imul(h ^ Math.round(p.x * 100 + p.z * 7), 16777619), 2166136261) >>> 0;
 
 /** Metres that a cart can roll from here before something solid stops it. */

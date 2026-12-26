@@ -237,3 +237,15 @@ The friend asked for carts that can be used. A cart that also runs over whoever 
 
 _Accepted, 2026-12-25._
 The friend wanted the second map on a second press of the same key. A key of its own would be faster, but there would be one more to remember. The way back is the third press. Escape leaves the paper map without the clear one, so nobody gets a map that they did not ask for.
+
+## D47. More enemies alone make a game easier
+
+_Accepted, 2026-12-26._
+The friend called the game a three to four out of ten and asked for a six, with more enemies in bigger groups. The first try had 60 % more enemies and nothing else, and the automatic players came through it without falling more often: every enemy also brings experience, gold and equipment, so they were two levels stronger. So the same amount is shared among more enemies now. What makes the game harder is that more of them attack at the same time, that the first levels of the mine and the ice hit a fifth harder, and that a fight lasts longer than one bottle. Late in the Lava Chambers and the Tombs a single enemy even became weaker: these places were hard before, and the hordes alone would have made them a wall. The measure was the health that travellers lose in each level, about 1.41 times as much as before. They fall about twice as often.
+
+Small groups fight for themselves. They call nobody and nobody calls them. Otherwise one shout brought half of the level, and thirty enemies at once are no longer a fight that somebody can read.
+
+## D48. No place in a boss hall is safe
+
+_Accepted, 2026-12-26._
+The Flame Colossus has only his hands, and they do not reach the bridge at the entrance. A wall that shuts behind the hero would have been simpler. But the bridge is the place where somebody drinks a bottle and looks at him for the first time, and it should stay a place. So he throws lava at whoever stays there. The first idea was that the bridge itself burns, but burning ground heals whoever wears the Salamander Hide.

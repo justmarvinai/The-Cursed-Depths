@@ -53,6 +53,10 @@ export function reachable(
   return (x, z) => seen[index(x, z)] === 1;
 }
 
+/** Metres to the next rock, lava, void, poison or water. */
+export const firmGround = (field: RoomField, x: number, z: number): number =>
+  Math.min(field.dry(x, z), -field.bogDistance(x, z), -field.pondDistance(x, z));
+
 /** One cell of a level while it is being filled. Finds free ground, and remembers what already stands somewhere. */
 export class Site {
   readonly rng: Rng;
@@ -86,13 +90,9 @@ export class Site {
 
   /** Can the hero stand here? */
   open(x: number, z: number, room: number): boolean {
-    return this.field.wallDistance(x, z) >= room && this.firm(x, z) >= room * 0.8 && this.can(x, z);
-  }
-
-  /** Metres to the next rock, lava, void, poison or water. */
-  private firm(x: number, z: number): number {
-    const { field } = this;
-    return Math.min(field.dry(x, z), -field.bogDistance(x, z), -field.pondDistance(x, z));
+    return (
+      this.field.wallDistance(x, z) >= room && firmGround(this.field, x, z) >= room * 0.8 && this.can(x, z)
+    );
   }
 
   /** Free ground with this much room around it, close to a point or anywhere in the cell. */
@@ -133,7 +133,8 @@ export class Site {
       if (n.z < facing || !this.free(x, z, keep)) continue;
       // In front of it somebody has to be able to stand.
       const [fx, fz] = [x + n.x * 1.1, z + n.z * 1.1];
-      if (this.firm(x, z) < dry || !this.can(fx, fz) || field.wallDistance(fx, fz) < far + 0.5) continue;
+      if (firmGround(field, x, z) < dry || !this.can(fx, fz) || field.wallDistance(fx, fz) < far + 0.5)
+        continue;
       // Not in the mouth of a tunnel, where nobody would get past it.
       if (narrows(field, x, z, far)) continue;
       return { x, z, nx: n.x, nz: n.z };

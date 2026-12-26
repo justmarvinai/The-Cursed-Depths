@@ -6,18 +6,18 @@ export const STRENGTH = {
   health: [
     { base: 1, rise: 1.25 },
     { base: 3.3, rise: 0.67 },
-    { base: 8.2, rise: 0.34 },
+    { base: 8.2, rise: 0.3 },
     { base: 14.5, rise: 0.255 },
     { base: 24.5, rise: 0.24 },
     { base: 37.5, rise: 0.25 },
   ],
   damage: [
-    { base: 1.15, rise: 1.6 },
-    { base: 4.5, rise: 0.3 },
-    { base: 6.3, rise: 0.2 },
-    { base: 9.9, rise: 0.09 },
-    { base: 14, rise: 0.108 },
-    { base: 17.3, rise: 0.15 },
+    { base: 1.42, rise: 1.28 },
+    { base: 5.4, rise: 0.175 },
+    { base: 6.1, rise: 0.11 },
+    { base: 10.7, rise: 0.09 },
+    { base: 14.4, rise: 0.06 },
+    { base: 18.4, rise: 0.15 },
   ],
 } as const;
 
@@ -76,16 +76,15 @@ export const HIT_STOP = {
 export const TOKENS = {
   /** How many may attack at the same time, up to these depths. Throwers have their own share. */
   melee: [
-    [1, 2],
-    [4, 3],
+    [1, 3],
     [99, 4],
   ],
   ranged: [
-    [5, 2],
+    [3, 2],
     [99, 3],
   ],
   /** Two enemies never start their attacks closer together than this. */
-  minGap: 0.24,
+  minGap: 0.2,
 } as const;
 
 /** Endless practice waves. Milestone 3 replaces this with real floors. */
@@ -107,4 +106,4 @@ export const WAVES = {
 } as const;
 
 /** Chance that a killed enemy leaves a potion. */
-export const DROPS = { normal: 0.03, elite: 0.2 } as const;
+export const DROPS = { normal: 0.02, elite: 0.2 } as const;

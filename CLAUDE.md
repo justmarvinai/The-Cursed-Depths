@@ -44,7 +44,7 @@
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
 - The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
-- The first download has to stay under 10 MB (9.96 in version 0.11.2, so the next thing for the first level has to replace something). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The first download has to stay under 10 MB (9.97 in version 0.11.4, so the next thing for the first level has to replace something). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - Shafts of boots and greaves belong to the shin (`knee…`), only the shoe to the foot. A whole boot on the foot stands still while the leg walks through it. Cloth in front of the legs needs softer weights than trousers (`legWeights` in `armour.ts`), or the knees come through.
 - Look at how a weapon is held from the side and from the front, while standing, walking and carrying (`heroStyles.ts`). From above alone nobody noticed for five versions that the war hammer showed its side to the enemy.
@@ -65,6 +65,7 @@
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
 
 - The names of models are unique over all files in `art/models`. Parts that touch when modelled but move apart later need a `piece` of their own, or they are welded together.
+- Enemies far outside the picture have no figure (`FIGURE` in `gameView.ts`). Whoever asks for the actor of an enemy may get nothing.
 - Flashes of light only fade while pictures are drawn. After many steps without pictures the first one is far too bright.
 - `fight.body` of a boss stays after the victory. Ask for `phase`, not for the body.
 - A lane on the ground gets `until`, then it is measured again while the enemy turns (`freeWay` in `groundMarks.ts`).
@@ -88,6 +89,7 @@
 - Banners disappear after 2.3 seconds of real time. Photograph them in a step of their own.
 
 - Screens that must be visible as a whole carry `data-whole`. The size of all text then follows the window (`base.css`).
+- Every menu takes the whole HUD away and builds it again afterwards. Whatever the store still holds is then shown once more, with its animation. A new kind of message needs `useOnce` in `Hud.tsx`, and somebody who speaks needs `interrupt` in `quest.ts`.
 - The equipment screen repaints when `changes` in the store grows. Always change pieces through `game.act`.
 
 **Test facts learned so far:**
@@ -117,10 +119,22 @@
 - Whoever carries something for a tale needs hands. Look at the kind of enemy that a seed gives it (`bearer` in `PackSpot`), once it was a rat with a pickaxe.
 - `node tests/shots/tales.ts` photographs whoever asks for something, in the level where the seed has put them. Look at one tale of each kind in each layer after a change.
 - Unit tests and pages with pictures never at the same time: both run into their time limits. One page beside three travellers works.
+- More enemies alone make a game easier: they bring experience, gold and equipment. Compare `trips.ts` of two versions (a worktree of the old one), and look at the health lost in each level, not only at the deaths.
+- Eight travellers through five layers need 20 minutes here when nothing else runs, and hours beside other work. Measure alone, with an empty `cursed-heroes`. The runs of one style can differ by a factor of five, so look at the sum of all eight.
+- A group at the edge of the peace around a fire gives up and comes back for ever when the hero steps back into it. The traveller once walked in circles there until the tool stopped.
+- Burning ground heals whoever wears the Salamander Hide. A place that shall be dangerous needs blows, not flames.
+- `node tests/tools/trips.ts` imports the game at its start. Numbers that are changed afterwards only count for travellers that start later.
+- Where many attack already, more enemies of the old strength become a wall (layers 3 and 5 in 0.11.4: 50 falls). Single enemies there had to become weaker.
+- Never type a measured number into a document by hand. "1.7 times as much health" in 0.11.4 had no measurement behind it, the real value was 1.4. Let a script read the logs and write the sentence.
+- When a traveller stands still, prove with real input that a player gets out (`p.place` hides it), then repair the tool: calm plants at a fire, islands in the poison and caves behind lava all stopped it in 0.11.4, and the game was right each time.
+- Text that a browser test looks for after a walk may already be gone on a slow machine. Start waiting for it before the walk (`story.spec.ts`).
 - Everything that is added to a finished level needs its own random stream and comes after everything else (`settle.ts`). Otherwise all old saved games get other levels.
 - Things placed along a wall are asked with `site.foot` or a cheap search of their own. Asking for much free ground around them places almost nothing. Count how many a level really has, for several seeds and all layers.
 
 - Something that is placed in a finished level can make `passable` fail, and then the whole level is thrown away for another one. Place it after that check and give it up if it closes a way (`parkCarts` in `layers.ts`). To see such a change, compare `realm`, traps and start of many seeds with a worktree of the released version.
+- `clearings` also keeps the ground before the doors free. Whoever wants to stand exactly there asks with `door: null` (`doorFire.ts`), or it lands 8 m away.
+- A fire at a door is called `fire-1.3-door`. `camp-door` is a handmade camp of the tombs, so ask with `doorFireOf`, not with the ending of the name.
+- Delete the old result files before levels are compared. A tool that stopped with an error left the old ones lying there, and two levels seemed to have changed.
 - The village has no `realm`. Whatever starts with `if (!realm) return` does nothing there.
 - Never edit files in `src` while a tool like `shaders.ts` runs against the dev server: the page reloads and the tool ends without a word.
 - `cd.play` draws every step. A loop until something happens needs `cd.bot(seconds, { until })`, or it takes minutes.

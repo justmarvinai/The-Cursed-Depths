@@ -193,6 +193,16 @@ function Keys() {
   );
 }
 
+/** All games together, from the first day on. */
+function Playtime() {
+  const total = useUi((s) => s.records.total);
+  return (
+    <p className={css.playtime}>
+      {TEXT.playtime} <b>{TEXT.playtimeOf(total)}</b>
+    </p>
+  );
+}
+
 export function SettingsPanel() {
   const set = useUi((s) => s.set);
   const [tab, setTab] = useState<Tab>('picture');
@@ -244,10 +254,11 @@ export function SettingsPanel() {
           )}
           {tab === 'keys' && <Keys />}
         </div>
-        <div className={css.panelFoot}>
+        <div className={`${css.panelFoot} ${css.withTime}`}>
           <button type="button" className={css.button} onClick={close}>
             {TEXT.back}
           </button>
+          <Playtime />
         </div>
       </Panel>
     </div>

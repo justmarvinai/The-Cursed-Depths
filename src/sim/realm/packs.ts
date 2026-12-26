@@ -277,12 +277,12 @@ export class Pack {
   }
 
   private appear(world: World, m: Member, rises?: { x: number; z: number }): void {
-    const { x, z, radius, id } = this.spot;
+    const { x, z, radius, id, small = false } = this.spot;
     const at = rises ?? this.placeAtHome(world, m.champion || m.guard ? 0.3 : 1);
     const { cost } = ENEMIES[m.kind];
     m.body = world.spawn(m.kind, at.x, at.z, {
       floor: this.depth,
-      home: { pack: id, x, z, radius },
+      home: { pack: id, x, z, radius, small },
       ...(rises && { rises: true }),
       ...(m.elite && { elite: m.elite }),
       ...(m.guard && { guard: true, size: ELITE.guard.size(cost), health: ELITE.guard.health(cost) }),

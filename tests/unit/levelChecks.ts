@@ -10,6 +10,7 @@ import { errandsOf } from '../../src/content/quests/deal.ts';
 import { QUEST } from '../../src/content/quests/rules.ts';
 import { CAMP, DOOR, EXIT_REACH, KEEPSAKE, LEVER } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
+import { doorFireOf } from '../../src/content/world/doorFire.ts';
 import { barId } from '../../src/sim/realm/ambush.ts';
 import { bossBar } from '../../src/sim/realm/bossFight.ts';
 import { type Level, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
@@ -151,12 +152,39 @@ export function checkLevels(layer: number): void {
       },
     );
 
+    // Feedback after 0.11.2: a fire in front of every door to the next level
+    it.each(numbers.filter((n) => n < LEVELS))('level %i has a fire in front of its door', (n) => {
+      for (const seed of [1, 4]) {
+        const { realm, field } = level(layer, n, seed);
+        const fire = realm.camps.find((c) => c.id === doorFireOf(layer, n));
+        const { door } = realm;
+        if (!fire || !door) throw new Error(`no fire in ${layer}.${n} of ${seed}`);
+        // It is the last one in the list, so everything else still counts as before.
+        expect(realm.camps.indexOf(fire)).toBe(realm.camps.length - 1);
+        const far = Math.hypot(fire.x - door.x, fire.z - door.z);
+        expect(far).toBeGreaterThan(CAMP.reach + 1.4);
+        expect(far).toBeLessThan(9);
+        // Whoever wakes up beside it has a place to stand.
+        expect(field.distance(fire.x, fire.z + 1.7)).toBeGreaterThan(PLAYER.radius);
+        // Beside the way, not on it: two can pass next to each other.
+        let wide = 0;
+        let free = 0;
+        for (let x = door.x - 5; x < door.x + 5; x += 0.1) {
+          free = field.distance(x, fire.z) > 0 ? free + 0.1 : 0;
+          wide = Math.max(wide, free);
+        }
+        expect(wide, `${layer}.${n} of ${seed}`).toBeGreaterThan(2);
+      }
+    });
+
     // Feedback after 0.10: "way too many empty rooms"
     it.each(numbers.filter((n) => n < LEVELS))('level %i has no empty rooms', (n) => {
       const to = level(layer, n);
       const { realm, map, field } = to;
       doors(to, true);
-      const calm = [{ x: map.start[0], z: map.start[1] }, ...realm.camps, ...realm.traders];
+      // The fire at the door is no excuse. The strongest ones wait in front of it.
+      const camps = realm.camps.filter((c) => c.id !== doorFireOf(layer, n));
+      const calm = [{ x: map.start[0], z: map.start[1] }, ...camps, ...realm.traders];
       const busy = [...realm.packs, ...realm.ambushes];
       const can = reach(to, map.start);
       let [all, empty] = [0, 0];

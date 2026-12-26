@@ -355,6 +355,33 @@ describe('words on the screen', () => {
     expect(e.w.realm?.errands.open).toEqual([]);
   });
 
+  // Feedback after 0.11.2: the thanks of the thief came back whenever the quest log was closed.
+  it('do not come back after a menu, but a request that is not finished does', () => {
+    const e = found();
+    const { errands } = e.w.realm ?? {};
+    if (!errands) throw new Error('No realm');
+    for (let i = 0; i < 40 && !e.q.talks; i++) run(e.w, 0.1);
+    const { gold, shards } = e.w.player;
+    e.w.drainEvents();
+    expect(errands.interrupt(e.w)).toBe(false);
+    const events = [...e.w.drainEvents(), ...run(e.w, 12)];
+    expect(phases(events)).toEqual(['done']);
+    expect(events.some((o) => o.type === 'tell')).toBe(false);
+    // The reward is not lost.
+    const p = e.w.player;
+    expect(p.gold + (e.w.realm?.coins.length ?? 0) + p.shards).toBeGreaterThan(gold + shards);
+
+    const other = new Errand(taleFor('search'));
+    other.visit();
+    other.use();
+    expect(other.w.realm?.errands.interrupt(other.w)).toBe(true);
+    expect(other.q.talks).toBe(true);
+    // After its last line there is nothing to wait for.
+    other.hear();
+    expect(other.w.realm?.errands.interrupt(other.w)).toBe(false);
+    expect(other.q.open).toBe(true);
+  });
+
   it('wait for the end of a fight, and follow whoever has gone on', () => {
     const e = found();
     const { realm } = e.w;

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
@@ -5,6 +6,18 @@ import { defineConfig } from 'vitest/config';
 
 // Release builds (VITE_RELEASE=1) leave out the developer menu.
 const devTools = process.env.VITE_RELEASE !== '1';
+
+/** The version of the game, and the exact state of the code it was built from. */
+function versionOf(): string {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+  let commit = process.env.VERCEL_GIT_COMMIT_SHA ?? '';
+  try {
+    commit ||= execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: 'pipe' }).trim();
+  } catch {
+    // Built from a copy without its history. The number alone has to do.
+  }
+  return [version, commit.slice(0, 7)].filter(Boolean).join(' · ');
+}
 
 /** Everything of others that reaches the player. Their licences want to be passed on with it. */
 const BORROWED = [
@@ -52,7 +65,7 @@ function licences(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), licences()],
-  define: { __DEV_TOOLS__: JSON.stringify(devTools) },
+  define: { __DEV_TOOLS__: JSON.stringify(devTools), __VERSION__: JSON.stringify(versionOf()) },
   worker: { format: 'es' },
   build: {
     target: 'es2022',

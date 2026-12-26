@@ -15,6 +15,7 @@ import {
 import { decodeModel, encodeModel, type ModelData } from '../../src/shared/modelFormat.ts';
 import { Rng } from '../../src/shared/rng.ts';
 import { World } from '../../src/sim/world.ts';
+import { forget, useUi } from '../../src/ui/store.ts';
 import { memory } from './helpers.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -23,6 +24,13 @@ const filesIn = (dir: string): string[] =>
   readdirSync(join(ROOT, dir), { recursive: true, encoding: 'utf8' })
     .filter((f) => /\.tsx?$/.test(f))
     .map((f) => join(dir, f));
+
+// The number in the corner of the screen comes from package.json. It is only of use if somebody raises it.
+it('the version is the one on top of the changelog', () => {
+  const read = (file: string): string => readFileSync(join(ROOT, file), 'utf8');
+  const { version } = JSON.parse(read('package.json')) as { version: string };
+  expect(read('CHANGELOG.md').match(/^## \[(\d+\.\d+\.\d+)\]/m)?.[1]).toBe(version);
+});
 
 describe('boundaries', () => {
   it('the simulation knows nothing about drawing, sound or the browser', () => {
@@ -153,6 +161,11 @@ describe('records', () => {
     });
   });
 
+  it('from before 0.11.3 start the whole time with the time in the mine', () => {
+    const old = '{"version":2,"data":{"games":3,"played":5400,"deaths":7,"bosses":{}}}';
+    expect(loadRecords(memory({ records: old }))).toMatchObject({ played: 5400, total: 5400, deaths: 7 });
+  });
+
   it('remember the best of all victories over a boss', () => {
     const first = bestOf(undefined, { fight: 120, time: 9000, deaths: 7, hard: false });
     expect(bestOf(first, { fight: 95, time: 9900, deaths: 0, hard: true })).toEqual({
@@ -162,6 +175,23 @@ describe('records', () => {
       deaths: 0,
       hard: true,
     });
+  });
+});
+
+describe('messages', () => {
+  it('are forgotten one by one, so nothing comes back after a menu', () => {
+    const { set } = useUi.getState();
+    const banner = { id: 1, text: 'Thief!', sub: '', kind: 'danger' } as const;
+    set({ banner, toast: { id: 2, text: 'A line' } });
+    forget(1);
+    expect(useUi.getState()).toMatchObject({ banner: null, toast: { id: 2 } });
+    // A newer one stays when the time of an older one is over.
+    set({ banner: { ...banner, id: 3 } });
+    forget(1);
+    expect(useUi.getState().banner?.id).toBe(3);
+    forget(2);
+    forget(3);
+    expect(useUi.getState()).toMatchObject({ banner: null, toast: null });
   });
 });
 

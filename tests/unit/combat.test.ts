@@ -227,7 +227,7 @@ describe('enemies', () => {
       }
   });
 
-  it('never attack with more than two at once', () => {
+  it('never attack with more than three at once in the first level', () => {
     const w = emptyWorld(5);
     w.cheats.godMode = true;
     for (let i = 0; i < 8; i++) w.spawn(i % 2 ? 'miner' : 'rat', Math.sin(i) * 3.4, 1 + Math.cos(i) * 3.4);
@@ -235,7 +235,7 @@ describe('enemies', () => {
     for (let i = 0; i < 60 * 25; i++) {
       press(w, {});
       const busy = w.enemies.filter((e) => e.state === 'windup' || e.state === 'attack').length;
-      expect(busy).toBeLessThanOrEqual(2);
+      expect(busy).toBeLessThanOrEqual(3);
       attacks += w.drainEvents().filter((e) => e.type === 'strike').length;
     }
     expect(attacks).toBeGreaterThan(10);

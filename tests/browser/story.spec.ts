@@ -20,6 +20,8 @@ const world = (page: Page) =>
 const track = (page: Page) => page.evaluate(() => window.__cd?.game.audio.playing);
 
 test('the first minutes of a new player: scene, village, talk, boards, mine', async ({ page }) => {
+  // The longest way of all tests: three levels are built and the page is loaded twice.
+  test.setTimeout(300_000);
   const problems = await open(page, FEW_PICTURES);
   // Silent until the first key.
   expect(await track(page)).toBeNull();
@@ -34,7 +36,8 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
   await expect(page.getByRole('status').first()).not.toBeEmpty();
   await page.keyboard.press('Space');
   await playing(page);
-  await expect(page.getByText('Ashfold').first()).toBeVisible();
+  // The first picture of the village takes long without a graphics card, and the name waits for the black bars.
+  await expect(page.getByText('Ashfold').first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-lesson="move"]')).toBeVisible({ timeout: 20_000 });
 
   // Closing the game here leads back to the village, not into the mine.
@@ -67,11 +70,14 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
   await page.mouse.down();
   await expect.poll(async () => (await world(page)).boards ?? 0, { timeout: 30_000 }).toBeLessThanOrEqual(0);
   await page.mouse.up();
+  // These words are only there for a moment. On a slow machine they are gone again before anybody looks for them.
+  const words = page.getByText('The way back is gone.').waitFor({ timeout: 90_000 });
+  words.catch(() => undefined);
   await page.keyboard.down('KeyW');
   await expect.poll(async () => (await world(page)).place, { timeout: 45_000 }).toBe('old-adit');
   await page.keyboard.up('KeyW');
   await playing(page);
-  await expect(page.getByText('The way back is gone.')).toBeVisible();
+  await words;
   await expect.poll(() => track(page)).toBe('mine');
   const at = await player(page);
   expect(at.health).toBe(at.most);
