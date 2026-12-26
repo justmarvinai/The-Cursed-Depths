@@ -88,6 +88,7 @@
 - Banners disappear after 2.3 seconds of real time. Photograph them in a step of their own.
 
 - Screens that must be visible as a whole carry `data-whole`. The size of all text then follows the window (`base.css`).
+- Every menu takes the whole HUD away and builds it again afterwards. Whatever the store still holds is then shown once more, with its animation. A new kind of message needs `useOnce` in `Hud.tsx`, and somebody who speaks needs `interrupt` in `quest.ts`.
 - The equipment screen repaints when `changes` in the store grows. Always change pieces through `game.act`.
 
 **Test facts learned so far:**
@@ -121,6 +122,9 @@
 - Things placed along a wall are asked with `site.foot` or a cheap search of their own. Asking for much free ground around them places almost nothing. Count how many a level really has, for several seeds and all layers.
 
 - Something that is placed in a finished level can make `passable` fail, and then the whole level is thrown away for another one. Place it after that check and give it up if it closes a way (`parkCarts` in `layers.ts`). To see such a change, compare `realm`, traps and start of many seeds with a worktree of the released version.
+- `clearings` also keeps the ground before the doors free. Whoever wants to stand exactly there asks with `door: null` (`doorFire.ts`), or it lands 8 m away.
+- A fire at a door is called `fire-1.3-door`. `camp-door` is a handmade camp of the tombs, so ask with `doorFireOf`, not with the ending of the name.
+- Delete the old result files before levels are compared. A tool that stopped with an error left the old ones lying there, and two levels seemed to have changed.
 - The village has no `realm`. Whatever starts with `if (!realm) return` does nothing there.
 - Never edit files in `src` while a tool like `shaders.ts` runs against the dev server: the page reloads and the tool ends without a word.
 - `cd.play` draws every step. A loop until something happens needs `cd.bot(seconds, { until })`, or it takes minutes.

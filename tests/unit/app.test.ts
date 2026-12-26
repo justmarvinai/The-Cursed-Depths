@@ -15,6 +15,7 @@ import {
 import { decodeModel, encodeModel, type ModelData } from '../../src/shared/modelFormat.ts';
 import { Rng } from '../../src/shared/rng.ts';
 import { World } from '../../src/sim/world.ts';
+import { forget, useUi } from '../../src/ui/store.ts';
 import { memory } from './helpers.ts';
 
 const ROOT = join(import.meta.dirname, '../..');
@@ -167,6 +168,23 @@ describe('records', () => {
       deaths: 0,
       hard: true,
     });
+  });
+});
+
+describe('messages', () => {
+  it('are forgotten one by one, so nothing comes back after a menu', () => {
+    const { set } = useUi.getState();
+    const banner = { id: 1, text: 'Thief!', sub: '', kind: 'danger' } as const;
+    set({ banner, toast: { id: 2, text: 'A line' } });
+    forget(1);
+    expect(useUi.getState()).toMatchObject({ banner: null, toast: { id: 2 } });
+    // A newer one stays when the time of an older one is over.
+    set({ banner: { ...banner, id: 3 } });
+    forget(1);
+    expect(useUi.getState().banner?.id).toBe(3);
+    forget(2);
+    forget(3);
+    expect(useUi.getState()).toMatchObject({ banner: null, toast: null });
   });
 });
 
