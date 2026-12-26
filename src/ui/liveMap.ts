@@ -1,5 +1,10 @@
 import type { Game } from '../app/game.ts';
-import { lampOf } from './mapPainter.ts';
+import { lampOf, type MapMark } from './mapPainter.ts';
+
+/** What a shut door may have asked for. */
+const ASKED: ReadonlySet<MapMark> = new Set([
+  ...(['strong', 'keepsake', 'works', 'buried', 'relic', 'riddle', 'horn'] as const),
+]);
 
 /** A map that moves along with the hero, while the game goes on. */
 export interface LiveMap {
@@ -45,10 +50,7 @@ export function drawLive(ctx: CanvasRenderingContext2D, game: Game, map: LiveMap
   for (const m of painter.marks(world, lampOf(p))) {
     const far = out(m.x, m.z);
     // The door that waits shows its direction on the rim. So does everything that a shut door has asked for.
-    const pinned =
-      m.pinned ||
-      (m.kind === 'door' && ready) ||
-      (realm.wanting && (m.kind === 'strong' || m.kind === 'keepsake'));
+    const pinned = m.pinned || (m.kind === 'door' && ready) || (realm.wanting && ASKED.has(m.kind));
     if (far > 1 && !pinned) continue;
     painter.sign(ctx, m.kind, ...at(m.x, m.z, pinned ? Math.min(1, 0.9 / far) : 1), map.sign, 'dark');
   }

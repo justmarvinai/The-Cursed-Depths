@@ -1,5 +1,6 @@
 import { clamp } from '../../shared/math.ts';
 import type { RoomField } from '../../sim/room/field.ts';
+import type { CoursePlan } from '../courses/course.ts';
 import { KEG } from '../hazards.ts';
 import { hollowCarve } from '../hollows.ts';
 import type { Kit } from '../levels/kits.ts';
@@ -28,8 +29,12 @@ import {
   type PropPlacement,
   type RoomLight,
   type RoomTraps,
+  type ShadowHall,
 } from '../rooms/types.ts';
 import { HIDINGS } from '../sleepers.ts';
+import { turnOf } from '../turns.ts';
+import { joinedWorks, movedWorks } from '../works/move.ts';
+import type { Skin } from '../works/types.ts';
 import { digDens } from './dens.ts';
 import { narrows } from './furnish.ts';
 import type { CellPlan, PlacePlan } from './plan.ts';
@@ -48,6 +53,8 @@ export interface LayerPlan {
   exit: Spot | null;
   dress: Dress;
   kit: Kit;
+  /** Levels that are more than caves full of enemies, by their number. */
+  courses?: Readonly<Partial<Record<number, CoursePlan>>>;
 }
 type Dress = (
   map: GameMap,
@@ -66,6 +73,12 @@ export interface LevelPlan {
   /** The handmade place that gives the level its name and its light. */
   home: PlacePlan;
   cells: readonly CellPlan[];
+  /** Made of chambers with machines. Only somebody who uses them gets to the end. */
+  course?: Skin;
+  /** Melted rock lies below its holes. */
+  molten?: true;
+  /** Not only one place for a scene: it shows what grows in from the neighbours. */
+  whole?: true;
   start: Spot;
   exit: Spot | null;
   door: DoorSpot | null;
@@ -186,6 +199,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
   const wells: Spot[] = [];
   const candles: Spot[] = [];
   const glooms: GloomPath[] = [];
+  const shadows: ShadowHall[] = [];
   const plants = { vines: [] as Spot[], snappers: [] as Spot[], puffs: [] as Spot[], dewcups: [] as Spot[] };
   for (const p of plans) {
     const { x, z } = p;
@@ -221,8 +235,13 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     wells.push(...spots(p.wells, x, z));
     candles.push(...spots(p.candles, x, z));
     for (const g of p.glooms ?? []) glooms.push({ ...g, points: spots(g.points, x, z) });
+    for (const h of p.shadows ?? []) {
+      const [a, b, c, d] = h.area;
+      shadows.push({ ...h, area: [a + x, b + z, c + x, d + z] });
+    }
     for (const k of ['vines', 'snappers', 'puffs', 'dewcups'] as const) plants[k].push(...spots(p[k], x, z));
   }
+  const works = joinedWorks(plans.map((p) => movedWorks(p.works ?? {}, p.x, p.z)));
   const all = <T extends { x: number; z: number }>(pick: (p: CellPlan) => readonly T[] | undefined): T[] =>
     plans.flatMap((p) => move(pick(p), p.x, p.z));
   const realm: Realm = {
@@ -280,7 +299,9 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     exit,
     door,
     back,
+    ...(plan.course && { works: { ...works, parts: works.parts ?? [], skin: plan.course } }),
   };
+  const turn = plan.whole ? turnOf(layer, level) : null;
   const map: GameMap = {
     id,
     layer,
@@ -296,10 +317,20 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     ...(bog.length > 0 && { bog }),
     ...(ponds.length > 0 && { ponds }),
     ...(chasm.length > 0 && { chasm }),
+    ...(plan.molten && { molten: true as const }),
+    ...(turn?.stone && { stone: turn.stone }),
+    ...(turn?.growth && {
+      growth: {
+        ...{ ...turn.growth, from: start, to: door ? ([door.x, door.z] as const) : (exit ?? start) },
+        ...(turn.sprouts && { visits: true as const }),
+      },
+    }),
+    ...(works.basins?.length && { basins: works.basins }),
     traps: {
       ...{ spikes, kegs, rockfall, vents, spears, jets, geysers, slabs },
       ...plants,
       ...{ rifts, wells, candles, glooms },
+      ...(shadows.length > 0 && { shadows }),
     },
     start,
     spawns: [],
@@ -367,6 +398,7 @@ const soaked = (field: RoomField, { x, z }: PropPlacement): boolean =>
     field.bogDistance(x, z),
     field.pondDistance(x, z),
     field.chasmDistance(x, z),
+    field.sunken(x, z) - 0.2,
   ) > 0.05;
 
 /** Half the width of every way that somebody has to take. Nobody should have to search for the gap. */
@@ -377,7 +409,7 @@ function open(field: RoomField, realm: Realm, { bounds, start }: GameMap): boole
   const { door, back, camps, packs, keepsakes, cracks, gates, traders } = realm;
   // Scenes have no doors, and nobody has to walk anywhere.
   if (!door && !back) return true;
-  const can = reachable(field, bounds, start, cracks, gates, WAY);
+  const can = reachable(field, bounds, start, cracks, gates, WAY, realm.works !== undefined);
   const near = ({ x, z }: { x: number; z: number }): boolean => {
     for (let dz = -1.5; dz <= 1.5; dz += 0.5)
       for (let dx = -1.5; dx <= 1.5; dx += 0.5) if (can(x + dx, z + dz)) return true;
@@ -434,17 +466,34 @@ function railed(map: GameMap, realm: Realm, field: RoomField): GameMap {
  * Digs one level and fills it. `build` makes the collision map. It is handed in because it lives in the
  * simulation. Returns nothing if something important cannot be reached.
  */
-export function buildLevel(
-  plan: LevelPlan,
-  build: (map: GameMap) => RoomField,
-): { map: GameMap; field: RoomField } | null {
+export function buildLevel(plan: LevelPlan, build: (map: GameMap) => RoomField): Built | null {
+  return finish(raise(plan, build));
+}
+
+interface Built {
+  map: GameMap;
+  field: RoomField;
+}
+
+/** Does all steps of a longer piece of work at once. */
+export function finish<T>(work: Generator<void, T>): T {
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** The same in steps, for whoever builds a level while somebody plays in another one. */
+export function* raise(plan: LevelPlan, build: (map: GameMap) => RoomField): Generator<void, Built | null> {
   const { map: whole, realm: empty } = compose(plan);
   // Somebody could be in there. What they stand on is only solid as long as they sleep.
   const [shells, rest] = split(whole.props, (p) => !!HIDINGS[p.kind] && !p.tilt && !p.y);
   const map: GameMap = { ...whole, props: rest };
   const field = build(map);
+  yield;
   const more = plan.settle(map, empty, field, shells);
   if (!more) return null;
+  yield;
   const realm: Realm = {
     ...empty,
     packs: [...empty.packs, ...more.packs],
@@ -477,6 +526,7 @@ export function buildLevel(
   field.addProps(more.props);
   for (const h of realm.hollows) field.addHollow(h.id, hollowCarve(h));
   const { props: loose, lights } = plan.dress(full, realm, plan.cells, field);
+  yield;
   const props = fixtures(realm, field);
   field.addProps(props);
   for (const p of loose) {
@@ -491,6 +541,7 @@ export function buildLevel(
     props.push(p);
     field.addProps([p]);
   }
+  yield;
   if (!open(field, realm, full)) return null;
   const done: GameMap = { ...full, props: [...full.props, ...props], lights: [...full.lights, ...lights] };
   const last = done.tracks.length > 0 ? railed(done, realm, field) : done;

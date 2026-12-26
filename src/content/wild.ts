@@ -1,4 +1,4 @@
-/** Numbers of poison, roots and clear water, the rules that make the fourth layer different. Damage is before layer scaling. */
+/** Numbers of poison, roots and clear water, the rules that make the Enchanted Jungle different. Damage is before layer scaling. */
 
 /**
  * Poison in the blood of the hero. The green part of the health bar is what it will still take. It never kills on its

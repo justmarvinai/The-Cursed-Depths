@@ -44,6 +44,8 @@ export class AudioEngine {
   private readonly lastTime = new Map<SoundName, number>();
   private volumes: Volumes = { master: 0.8, music: 0.7, effects: 1, ambience: 0.7, interface: 0.8 };
   private readonly weather: Weather = { paused: false, dull: false, hidden: false };
+  /** The ears of the hero are below the surface. */
+  private under = false;
   private voices = 0;
   private listenerX = 0;
   private ear: Seen['ear'] = null;
@@ -112,8 +114,13 @@ export class AudioEngine {
 
   setStage(stage: Stage): void {
     this.stage = stage;
-    this.weather.dull = stage === 'death';
-    this.level(0.5);
+    this.muffle(0.5);
+  }
+
+  /** After a death, and below the surface, everything sounds far away. */
+  private muffle(time: number): void {
+    this.weather.dull = this.stage === 'death' || this.under;
+    this.level(time);
   }
 
   /** Sounds that are still being computed. */
@@ -137,11 +144,18 @@ export class AudioEngine {
     const { mixer, stage } = this;
     if (!mixer) return;
     this.music?.follow(this.conductor.cue(stage, world, dt));
+    if (world.player.dives !== this.under) {
+      this.under = world.player.dives;
+      this.muffle(0.25);
+    }
     const outside = stage !== 'title' && world.prologue !== null;
     mixer.cave.gain.value = outside ? ECHO_OUTSIDE : 1;
     const village = world.prologue?.morning ? 'morning' : 'ashfold';
     const place = stage === 'title' ? 'title' : outside ? village : (world.realm?.place.id ?? '');
-    const call = this.air?.follow(surroundings(place), world.fighting || this.weather.paused);
+    const call = this.air?.follow(
+      surroundings(place),
+      world.fighting || world.works.tense || this.weather.paused,
+    );
     if (call && stage !== 'death')
       this.play(call, {
         x: this.listenerX + (Math.random() - 0.5) * 18,

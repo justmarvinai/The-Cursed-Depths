@@ -5,6 +5,7 @@ import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
 import { ITEM_TEXT } from './items.ts';
 import { KEEPSAKES, MINERS } from './miners.ts';
+import { TASK_TEXT } from './works.ts';
 
 /** Every word the player can read. */
 export const TEXT = {
@@ -98,18 +99,18 @@ export const TEXT = {
   layers: [
     '',
     'The Old Mine',
+    'The Enchanted Jungle',
     'The Frost Caverns',
     'The Lava Chambers',
-    'The Enchanted Jungle',
     'The Forgotten Tombs',
     'The Origin of the Curse',
   ] as readonly string[],
   /** What somebody reads on the way down, by the number of the layer they come to. */
   descent: {
-    2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
-    3: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
-    4: 'The last steps are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
-    5: 'The roots stop where the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is digging.',
+    2: 'Roots have pushed the last planks of the mine apart, and the steps below them are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
+    3: 'First only the edges of the leaves are white. Then whole trees are made of glass. The path goes on down, the forest does not. Nothing here has been warm for a hundred years.',
+    4: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
+    5: 'The last of the lava has gone cold long before the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is digging.',
     6: 'Below the last grave there are no more names on the walls. The steps are older than whoever made them, and at the bottom somebody hums a song that you have known all your life.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
@@ -117,6 +118,7 @@ export const TEXT = {
   /** The fire behind the door of a level. */
   threshold: (level: number): string => `Fire of level ${level}`,
   doorFire: 'Fire at the Door',
+  middleFire: 'Fire Halfway Down',
   lastStairs: 'Fire at the Last Stairs',
   camps: {
     'camp-adit': 'Entrance Camp',
@@ -214,9 +216,9 @@ export const TEXT = {
     /** What Runa says, one line for every layer. */
     friend: [
       'Same chimney, other fire. Put your gems on the anvil. I have wanted to do this since I was six.',
+      'The roots have left the fire alone. Clever roots.',
       'Cold outside, warm in here. That is the whole secret of a smithy.',
       'They cast bells down here. We will cast something louder.',
-      'The roots have left the fire alone. Clever roots.',
       'Whoever was buried here had good taste in anvils.',
     ],
     alone:
@@ -287,10 +289,18 @@ export const TEXT = {
   ambushWon: 'The way is open',
   sealed: 'It does not move. A lever must be somewhere.',
   /** What the door to the next level still waits for. */
-  doorShut: (keepsake: boolean, foes: number): string => {
+  doorShut: (keepsake: boolean, foes: number, tasks: readonly string[] = []): string => {
     const strong = foes === 1 ? 'one strong enemy' : `${foes} strong enemies`;
-    const parts = [...(keepsake ? ['the keepsake of this level'] : []), ...(foes > 0 ? [strong] : [])];
-    return `The door stays shut. Still missing: ${parts.join(' and ')}. Your map shows where.`;
+    const parts = [
+      ...tasks.map((t) => TASK_TEXT[t].missing),
+      ...(keepsake ? ['the keepsake of this level'] : []),
+      ...(foes > 0 ? [strong] : []),
+    ];
+    const list =
+      parts.length > 2
+        ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+        : parts.join(' and ');
+    return `The door stays shut. Still missing: ${list}. Your map shows where.`;
   },
   doorReady: 'The door to the next level can be opened',
   strongLeft: (left: number): string =>
@@ -337,7 +347,7 @@ export const TEXT = {
       open: 'Her guard is broken. Strike now!',
       pillar: 'The ice breaks. There is less and less to hide behind.',
       won: 'Relieved of duty',
-      wonSub: 'The Warden sits down, for the first time',
+      wonSub: 'The Warden sits down, for the first time. Below the ice, something warm breathes in',
     },
     flameColossus: {
       name: 'The Flame Colossus',
@@ -363,7 +373,7 @@ export const TEXT = {
       open: 'Its heart lies open. Strike now!',
       pillar: 'The heart is closed. Cut the three nodes that feed it.',
       won: 'The leaves fall',
-      wonSub: 'All of the jungle holds its breath, and far below something opens an eye',
+      wonSub: 'All of the jungle holds its breath, and far below somebody turns over in their sleep',
     },
     gravedigger: {
       name: 'The Gravedigger',
@@ -500,6 +510,12 @@ export const TEXT = {
     ore: 'Gems in the rock',
     cart: 'Mine cart to push',
     shrine: 'Altar with a gift',
+    lever: 'Lever',
+    works: 'Valve or trap works',
+    buried: 'Somebody who needs help',
+    relic: 'Something for an altar',
+    riddle: 'Riddle',
+    horn: 'Horn of the great hall',
     well: 'Wishing well',
     you: 'You',
     keepsakes: (n: number, all: number): string => `Keepsakes ${n} / ${all}`,

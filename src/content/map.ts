@@ -1,9 +1,11 @@
 import type { ChampionId } from './champions.ts';
 import type { BossKind, EnemyKind } from './enemies.ts';
+import type { GrowthKind } from './growth.ts';
 import type { Rarity, Slot } from './items/types.ts';
 import type { QuestSpot } from './quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 import type { BlessingId } from './wonders.ts';
+import type { Basin, WorksPlan } from './works/types.ts';
 import { barred } from './world/dens.ts';
 
 export type Spot = readonly [number, number];
@@ -26,6 +28,8 @@ export interface Track {
   points: readonly Spot[];
   /** Runaway carts use this track. `called`: only when somebody rings for them. */
   carts?: boolean | 'called';
+  /** Somebody rides on it, from one hall to the next. */
+  ride?: true;
   /** The dark chambers in which it begins and ends. */
   dens?: readonly [Den | null, Den | null];
 }
@@ -220,6 +224,8 @@ export interface Realm {
   sleepers: readonly SleeperSpot[];
   ambushes: readonly AmbushSpot[];
   bosses: readonly BossSpot[];
+  /** Levers, bridges, traps and everything else that moves. */
+  works?: WorksPlan;
   /** The shaft behind a boss. */
   exit: Spot | null;
   /** The door to the next level, and the one the hero came through. */
@@ -256,6 +262,17 @@ export interface Village {
   fire: Spot;
 }
 
+/** It gets thicker (or thinner) from one point to the other. 0: nothing, 1: everything is covered. */
+export interface Growth {
+  kind: GrowthKind;
+  from: Spot;
+  to: Spot;
+  low: number;
+  high: number;
+  /** It comes from the neighbouring stage, and brings its light along. */
+  visits?: true;
+}
+
 /** One connected world without loading screens: a practice room, the village or a level. */
 export interface GameMap {
   id: string;
@@ -276,6 +293,14 @@ export interface GameMap {
   ponds?: readonly Carve[];
   /** Ground that is not there. Pillars are islands and bridges in it. */
   chasm?: readonly Carve[];
+  /** Melted rock glows below it, instead of nothing at all. */
+  molten?: true;
+  /** Deep water. The ground really goes down there. */
+  basins?: readonly Basin[];
+  /** What has crept in from another stage. */
+  growth?: Growth;
+  /** The look whose rock or walls it borrows: old halls in the jungle, a shift of the mine in the ice. */
+  stone?: number;
   props: readonly PropPlacement[];
   lights: readonly RoomLight[];
   tracks: readonly Track[];

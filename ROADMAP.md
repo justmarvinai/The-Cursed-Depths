@@ -1,29 +1,29 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its playtests (0.11.1 to 0.11.4), and waits for your test. The next one starts after your approval.**
+**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its playtests. The updates 0.11.1 to 0.11.4 are merged, 0.11.5 waits for your test. The next one starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
-|     # | Milestone           | Version | What you get                                      | Status        |
-| ----: | ------------------- | ------- | ------------------------------------------------- | ------------- |
-|     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right   | done          |
-|     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer          | done          |
-|     3 | Into the Deep       | 0.3     | A large open mine: camps, map, secrets, saving    | done          |
-|     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant            | done          |
-|     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete | done          |
-|     6 | Frost Caverns       | 0.6     | Layer 2 complete, hordes and champions in layer 1 | done          |
-|     7 | Lava Chambers       | 0.7     | Layer 3 complete, twin hammers                    | done          |
-|     8 | Enchanted Jungle    | 0.8     | Layer 4 complete                                  | done          |
-|     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending                       | done          |
-|   9.1 | Ten Levels Deep     | 0.10    | Ten levels in every layer, new boss of the tombs  | done          |
-|   9.2 | Living Depths       | 0.11    | Sidequests, gems and a forge, things that break   | ready to test |
-|   9.3 | Layer 6             | 0.12    | Ten levels, a boss, the sixth miner               | planned       |
-|   9.4 | Layer 7             | 0.13    | Ten levels, a boss, the seventh miner             | planned       |
-|   9.5 | Layer 8             | 0.14    | Ten levels, a boss, the eighth miner              | planned       |
-|   9.6 | Layer 9             | 0.15    | Ten levels, a boss, the ninth miner               | planned       |
-|   9.7 | The Last Layer      | 0.16    | Layer 10: the way to the grave, the ending        | planned       |
-|    10 | Release             | 1.0     | Balance, polish, performance, launch              | planned       |
-| later | Windows version     | -       | Electron. Not part of this plan                   | after 1.0     |
+|     # | Milestone           | Version | What you get                                        | Status        |
+| ----: | ------------------- | ------- | --------------------------------------------------- | ------------- |
+|     1 | First Blood         | 0.1     | One beautiful room, and combat that feels right     | done          |
+|     2 | Dangers of the Mine | 0.2     | All enemies and traps of the first layer            | done          |
+|     3 | Into the Deep       | 0.3     | A large open mine: camps, map, secrets, saving      | done          |
+|     4 | Loot and Power      | 0.4     | Equipment, inventory, levels, merchant              | done          |
+|     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete   | done          |
+|     6 | Frost Caverns       | 0.6     | The ice complete, hordes and champions in layer 1   | done          |
+|     7 | Lava Chambers       | 0.7     | The fire complete, twin hammers                     | done          |
+|     8 | Enchanted Jungle    | 0.8     | The jungle complete (the second layer since 0.11.5) | done          |
+|     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending                         | done          |
+|   9.1 | Ten Levels Deep     | 0.10    | Ten levels in every layer, new boss of the tombs    | done          |
+|   9.2 | Living Depths       | 0.11    | Sidequests, gems and a forge, things that break     | ready to test |
+|   9.3 | Layer 6             | 0.12    | Ten levels, a boss, the sixth miner                 | planned       |
+|   9.4 | Layer 7             | 0.13    | Ten levels, a boss, the seventh miner               | planned       |
+|   9.5 | Layer 8             | 0.14    | Ten levels, a boss, the eighth miner                | planned       |
+|   9.6 | Layer 9             | 0.15    | Ten levels, a boss, the ninth miner                 | planned       |
+|   9.7 | The Last Layer      | 0.16    | Layer 10: the way to the grave, the ending          | planned       |
+|    10 | Release             | 1.0     | Balance, polish, performance, launch                | planned       |
+| later | Windows version     | -       | Electron. Not part of this plan                     | after 1.0     |
 
 The first five milestones build the systems and finish layer 1 to final quality. The others fill the game with content on that proven base. Combat comes first, because nothing else can save a game that does not feel good.
 
@@ -192,6 +192,19 @@ Three more wishes: a campfire in front of every door to the next level, the whol
 Four wishes: the version number on every screen, a Flame Colossus who also reaches the bridge at the entrance, snapping plants whose halves fit together, and a clearly harder game with more and bigger groups everywhere.
 
 **Please test:** is it a six out of ten now? Which level is too hard, which is still too easy, and with which weapon? Does the game stay fluent in the biggest fights?
+
+### Update 0.11.5
+
+**The game was too repetitive.** 32 levels got a task of their own (rescue, traps, rides, waves, water, jump and run, riddles, altars, storm, machines, flight, darkness, echoes), the jungle became the second stage, the stages grow into each other, and nobody sees a loading picture between two levels any more. All fifty levels are listed in [CONTENT.md](docs/CONTENT.md).
+
+**Please test:**
+
+- Is it a six out of ten now? Which level is too hard, which is still too easy, and with which weapon?
+- Which kinds of level are fun, and which one would you rather skip? Is there a riddle that nobody can understand?
+- The rides: are they too fast, too slow, too long? Do you see in time what comes?
+- Jumping with the dash key at an edge: does it do what you want?
+- Does the way from one stage to the next feel like one world?
+- Does the game stay fluent in the biggest fights?
 
 ## Milestones 9.3 to 9.6: four more layers (0.12 to 0.15)
 

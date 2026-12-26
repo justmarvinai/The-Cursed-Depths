@@ -3,12 +3,14 @@ import { taleOf } from '../content/quests/tales.ts';
 import { SEAL_COUNT } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { type Fame, VILLAGE_TEXT } from '../content/text/village.ts';
-import { doorFireOf } from '../content/world/doorFire.ts';
+import { DRAINED, SIEGE_TEXT, TASK_TEXT } from '../content/text/works.ts';
+import { doorFireOf, middleFireOf } from '../content/world/doorFire.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { depthOfCamp, homeOf, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
 import { nameOf } from '../ui/itemText.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
+import { machine } from './machines.ts';
 
 /** What the village knows about those who came before this hero. */
 export function fame(games: number, bosses: Readonly<Record<string, unknown>>): Fame {
@@ -29,6 +31,7 @@ export function speech(who: VillagerId, line: number, fame: Fame): { text: strin
 export const campName = (camp: string): string => {
   const { layer, level } = depthOfCamp(camp);
   if (camp === doorFireOf(layer, level)) return TEXT.doorFire;
+  if (camp === middleFireOf(layer, level)) return TEXT.middleFire;
   return TEXT.camps[camp] ?? (levelsOf(layer) > 1 ? TEXT.threshold(level) : TEXT.lastStairs);
 };
 
@@ -55,7 +58,9 @@ export function firesOf(layer: number, fires: readonly string[]): LevelFires[] {
       line = { level: at.level, start: null, camp: null, door: null };
       out.push(line);
     }
-    line[id === doorFireOf(layer, at.level) ? 'door' : id in TEXT.camps ? 'camp' : 'start'] = id;
+    const { level } = at;
+    const middle = id in TEXT.camps || id === middleFireOf(layer, level);
+    line[id === doorFireOf(layer, level) ? 'door' : middle ? 'camp' : 'start'] = id;
   }
   return out.sort((a, b) => a.level - b.level);
 }
@@ -137,8 +142,24 @@ export function tell(e: SimEvent, world: World): Consequence {
       return null;
     }
     case 'shut':
-      hint(TEXT.doorShut(e.keepsake, e.foes));
+      hint(TEXT.doorShut(e.keepsake, e.foes, e.tasks));
       return null;
+    case 'task':
+      if (e.done >= e.of) hint(TASK_TEXT[e.text].done);
+      else hint(`${TASK_TEXT[e.text].line} ${e.done} / ${e.of}`);
+      return 'save';
+    case 'drained':
+      hint(DRAINED);
+      return 'save';
+    case 'siege':
+      if (e.what === 'begins') announce(SIEGE_TEXT.begins, 'danger');
+      else if (e.what === 'wave') announce(SIEGE_TEXT.wave(e.wave, e.of), 'wave');
+      else if (e.what === 'cleared') announce(TEXT.waveCleared, 'cleared', SIEGE_TEXT.next);
+      if (e.what !== 'won') return null;
+      announce(SIEGE_TEXT.won, 'cleared', SIEGE_TEXT.wonSub);
+      return 'victory';
+    case 'work':
+      return machine(e, world);
     case 'ready':
       hint(TEXT.doorReady);
       return 'save';

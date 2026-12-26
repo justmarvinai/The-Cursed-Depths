@@ -46,7 +46,7 @@ import {
   wraps,
 } from '../parts/tomb.ts';
 
-/** What the dead have worn: trims for every ordinary piece of the fifth layer, and two unique ones. */
+/** What the dead have worn: trims for every ordinary piece of the Forgotten Tombs, and two unique ones. */
 const { abs, atan2, cos, hypot, max, PI, sin } = Math;
 
 export const WAX = vary(M.bone, {

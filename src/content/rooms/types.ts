@@ -4,6 +4,12 @@
  */
 export type PropKind =
   | 'crate'
+  | 'workBlock'
+  | 'workLampMine'
+  | 'workLampFire'
+  | 'workLampSoul'
+  | 'workLampBud'
+  | 'workLampIce'
   | 'barrel'
   | 'mineCart'
   | 'rockA'
@@ -237,6 +243,7 @@ export interface RoomTemplate {
 /** Ground shapes that block movement: circle radius, or box half-width and half-depth. */
 export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: number; d: number }>> = {
   crate: { w: 0.5, d: 0.5 },
+  workBlock: { w: 0.7, d: 0.7 },
   shrine: { r: 0.55 },
   wishWell: { r: 0.98 },
   gongFrame: { w: 1.0, d: 0.3 },

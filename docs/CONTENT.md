@@ -12,6 +12,8 @@ Everything that is in the game. Rules are in [GAME_DESIGN.md](GAME_DESIGN.md), f
 | Bosses, with the one of the last layer                   |         1 |                    6 |
 | Trap types                                               |    3 to 4 |                   17 |
 | Handmade places, one for each level                      |        10 |     50, and the last |
+| Levels with a task of their own                          |    6 or 7 |                   32 |
+| Kinds of machines, riddles and dangers in them           |         - |             about 30 |
 | Champions                                                |         8 |                   40 |
 | Unique items                                             |   6 to 10 |                   41 |
 | Weapon classes                                           |         - |                    7 |
@@ -22,7 +24,7 @@ Every layer also gets nine keepsakes, about 45 chests, a fire in every level and
 
 ## How a level is made
 
-`src/content/levels`. Every new game gets other levels, and one game always the same ones. The same number gives the same level again.
+`src/content/levels`. Every new game gets other levels, and one game always the same ones. The same number gives the same level again. What follows is about the 13 levels of caves. The bosses have halls made by hand. The 32 levels with a task are put together from rooms (`src/content/courses`), see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 1. A grid of cells of 60 x 44 metres. One cell is the beginning (the door that has fallen shut, a fire, no enemies), one the end (the door to the next level and those who guard it).
 2. In between lies the handmade place that gives the level its name, sometimes mirrored, and one place that visits from a neighbouring level.
@@ -37,9 +39,9 @@ The tables "The ten places" below tell what the heart of each level looks like. 
 | Layer | Who sleeps there                                                         |
 | ----: | ------------------------------------------------------------------------ |
 |     1 | Two kinds of graves of miners with a cross of planks, and heaps of earth |
-|     2 | Blocks of ice in the walls with somebody inside                          |
-|     3 | Kneeling figures of ash and statues with horns                           |
-|     4 | Somebody who sat down and was held by roots, and faces of stone          |
+|     2 | Somebody who sat down and was held by roots, and faces of stone          |
+|     3 | Blocks of ice in the walls with somebody inside                          |
+|     4 | Kneeling figures of ash and statues with horns                           |
 |     5 | Open and closed graves, guards and mourners of stone                     |
 
 6. Hidden rooms, veins, sidequests, altars, wells, gongs and small animals come last. They have their own random streams, so none of them changes the level itself. The names inside a level (`fire-2.4`) stay as they were.
@@ -67,25 +69,25 @@ The tables "The ten places" below tell what the heart of each level looks like. 
 |     1 | Tobias, carpenter        | search  | Three tin soldiers for his boy                                                          |
 |     1 | Anselm, clerk            | letter  | His first letter, for Tilda at the pumps                                                |
 |     1 | Hannes, gambler          | bet     | Somebody who still bets                                                                 |
-|     2 | Mila, the best at hiding | rescue  | Nobody has found her, not even the spring                                               |
-|     2 | Jorunn, cook             | defend  | Eleven men may still see her fire                                                       |
-|     2 | Rasmus, sled driver      | search  | Three bells, so his dogs find him                                                       |
-|     2 | Sister Alma, organist    | song    | Somebody who plays the second part on her organ of ice                                  |
-|     2 | Ansgar, bell ringer      | pieces  | The bell of the chapel                                                                  |
-|     2 | Ingrid, skater           | bet     | A dance against the clock                                                               |
-|     3 | Old Veit, blind stoker   | rescue  | Somebody has moved the stones                                                           |
-|     3 | Ada, furnace girl        | defend  | One casting is still in the mould                                                       |
-|     3 | Kilian, glass blower     | search  | Three birds that he has hidden too well                                                 |
-|     3 | Master Brand, smith      | song    | An apprentice who can hold the beat, on four anvils                                     |
-|     3 | Deacon Pell              | race    | Five fires for those who died                                                           |
-|     3 | Captain Rook             | bet     | A decent fight to look at                                                               |
-|     3 | Livia                    | letter  | Her brother Marek. It was about a clock                                                 |
-|     4 | Fritz, a patient         | rescue  | He was told not to lie down. That was a long time ago                                   |
-|     4 | Marthe, midwife          | defend  | A flower that opens once in a hundred years                                             |
-|     4 | Ilse, gardener, nine     | search  | Three moon seeds                                                                        |
-|     4 | Jonas, beekeeper         | song    | Somebody who answers the flowers                                                        |
-|     4 | Klara, an apprentice     | pieces  | Three pages out of the herbal of Hanna Voss                                             |
-|     4 | Vera, a mother           | letter  | Lorenz. He has her eyes                                                                 |
+|     2 | Fritz, a patient         | rescue  | He was told not to lie down. That was a long time ago                                   |
+|     2 | Marthe, midwife          | defend  | A flower that opens once in a hundred years                                             |
+|     2 | Ilse, gardener, nine     | search  | Three moon seeds                                                                        |
+|     2 | Jonas, beekeeper         | song    | Somebody who answers the flowers                                                        |
+|     2 | Klara, an apprentice     | pieces  | Three pages out of the herbal of Hanna Voss                                             |
+|     2 | Vera, a mother           | letter  | Lorenz. He has her eyes                                                                 |
+|     3 | Mila, the best at hiding | rescue  | Nobody has found her, not even the spring                                               |
+|     3 | Jorunn, cook             | defend  | Eleven men may still see her fire                                                       |
+|     3 | Rasmus, sled driver      | search  | Three bells, so his dogs find him                                                       |
+|     3 | Sister Alma, organist    | song    | Somebody who plays the second part on her organ of ice                                  |
+|     3 | Ansgar, bell ringer      | pieces  | The bell of the chapel                                                                  |
+|     3 | Ingrid, skater           | bet     | A dance against the clock                                                               |
+|     4 | Old Veit, blind stoker   | rescue  | Somebody has moved the stones                                                           |
+|     4 | Ada, furnace girl        | defend  | One casting is still in the mould                                                       |
+|     4 | Kilian, glass blower     | search  | Three birds that he has hidden too well                                                 |
+|     4 | Master Brand, smith      | song    | An apprentice who can hold the beat, on four anvils                                     |
+|     4 | Deacon Pell              | race    | Five fires for those who died                                                           |
+|     4 | Captain Rook             | bet     | A decent fight to look at                                                               |
+|     4 | Livia                    | letter  | Her brother Marek. It was about a clock                                                 |
 |     5 | Ysolde, handmaid         | rescue  | She has seen nothing but stone for a thousand years                                     |
 |     5 | Brother Malachai         | defend  | Time to finish one prayer                                                               |
 |     5 | Nobody                   | search  | Three pieces of a name                                                                  |
@@ -101,9 +103,9 @@ Each of them took one golden seal from the grave and ran. Each fell in another d
 |    Layer | Miner         | Who they were                                                       | Keepsakes in the order of the levels                                                                               |
 | -------: | ------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 |        1 | Konrad        | The foreman. He saw daylight and turned round to count the others   | lamp, whistle, watch, portrait, shift book, wedding ring, letter, broken pick, his hammer                          |
-|        2 | Mats          | The water boy, twelve years old, son of Karin                       | red mitten, tin cup, bone skate, Lund's diary, harmonica, snow goggles, brass tag, compass, small boots            |
-|        3 | Bertil        | The blaster, with his dog Cinder. He blew up the bridge behind them | burnt rope, clay pipe, dry flask, apron, melted coin, dog collar, black candle, clay mould, last fuse              |
-|        4 | Hanna         | A miner in winter, the doctor of Ashfold for the rest of the year   | pressed seedling, herbs, shard of a mirror, spoon, mossy pillow, single boot, dry petal, broken oar, garden shears |
+|        2 | Hanna         | A miner in winter, the doctor of Ashfold for the rest of the year   | pressed seedling, herbs, shard of a mirror, spoon, mossy pillow, single boot, dry petal, broken oar, garden shears |
+|        3 | Mats          | The water boy, twelve years old, son of Karin                       | red mitten, tin cup, bone skate, Lund's diary, harmonica, snow goggles, brass tag, compass, small boots            |
+|        4 | Bertil        | The blaster, with his dog Cinder. He blew up the bridge behind them | burnt rope, clay pipe, dry flask, apron, melted coin, dog collar, black candle, clay mould, last fuse              |
 |        5 | Ivo           | The tally keeper. Somebody down there likes people who count        | matches, chalk, dented helmet, roll of wick, shift bell, tally stick, abacus, plumb line, folding rule             |
 |   6 to 9 | still to come | The last of them will be the lamplighter, the father of Lene        |                                                                                                                    |
 | the last | nobody        |                                                                     | a straw doll that somebody promised to bring home                                                                  |
@@ -159,22 +161,22 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 
 **The ten places** (all in `src/content/mine`):
 
-| Depth | Place            | Mood and special things                                                             |
-| ----: | ---------------- | ----------------------------------------------------------------------------------- |
-|     1 | Old Adit         | The collapsed entrance, warm lamps, first camp. A lever gate leads to it from below |
-|     2 | Rail Hub         | The big crossing of the rails. Ways in all directions                               |
-|     3 | Powder Store     | Kegs everywhere. Camp, **first seal**                                               |
-|     4 | Spike Gallery    | Old traps in narrow halls, several ways around them                                 |
-|     5 | Cart Crossing    | Carts still run here. Camp in the middle of the mine                                |
-|     6 | Fallen Hall      | The ceiling comes down. **Second seal**, lever gate to the Old Adit                 |
-|     7 | Drowned Quarters | The flooded home of the workers. Camp, Lantern Bearers                              |
-|     8 | Deep Shaft       | The hole where the digging began to go wrong. **Third seal**, lever gate            |
-|     9 | Crystal Vein     | The curse grows openly. Last camp, elites, the Foreman's Gate                       |
-|    10 | Foreman's Hall   | Four wooden pillars, two pairs of rails, one man. The gate behind him leads down    |
+| Depth | Place            | Kind         | What is there                                                                                                                                                                                        |
+| ----: | ---------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|     1 | Old Adit         | Caves        | The collapsed entrance, warm lamps, first fire                                                                                                                                                       |
+|     2 | Rail Hub         | Rescue       | Three miners are still alive: under stones, on the last beam of a scaffold, behind a wall of loose rock                                                                                              |
+|     3 | Powder Store     | Caves        | Kegs everywhere. The lowest caves stand under water: wade or swim through them. **Seal**                                                                                                             |
+|     4 | Spike Gallery    | Traps        | The old security system. Four of six kinds of trap halls and a lane with rolling stones. Every hall has a box that stops its traps                                                                   |
+|     5 | Cart Crossing    | Ride         | A cart without brakes, twice: change the track, jump over gaps, duck under beams, hit the signal in front of a closed gate, choose a branch. The second time a boulder comes after the hero          |
+|     6 | Fallen Hall      | Waves        | One huge hall. A horn hangs in its middle                                                                                                                                                            |
+|     7 | Drowned Quarters | Water        | Two flooded halls: turn the valve on the island and wait for the water to run off, or dive through a side tunnel to a second lever. One tunnel can only be dived through, and one hall has a current |
+|     8 | Deep Shaft       | Jump and run | A shaft without a floor: stones, lifts, loose slabs, a turning wheel                                                                                                                                 |
+|     9 | Crystal Vein     | Caves        | The curse grows openly. The first green things: roots in the walls, moss, ferns between the rails. The door to the Foreman                                                                           |
+|    10 | Foreman's Hall   | Boss         | Four wooden pillars, two pairs of rails, one man, and leaves on everything that he has not swept                                                                                                     |
 
 **Before the mine: Ashfold** (`src/content/village`). A small village at night with three people: Odo, the tenth miner, who turned back; Karin, mother of Mats; and Lene, whose father promised to come up on Sunday. The boards in front of the mine take three blows or one heavy and one light blow. They say something else to a player who has been here before, and again after a victory.
 
-**Boss: The Cursed Foreman.** 4700 health, which level 10 turns into about 17,600. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
+**Boss: The Cursed Foreman.** 4250 health, which level 10 turns into about 15,500. Arena: the hall behind the Foreman's Gate with rails and four wooden pillars. He stands with his back to the door and still works. All numbers are in `src/content/foreman.ts`.
 
 He never stands still for long. He runs after the hero, leaps at whoever keeps away or drinks, pushes away whoever stands too close, jumps back when he has lost much health, and joins blows to strings that differ from fight to fight. The openings are at the end of a string, after a leap, after a whirl and whenever he is dazed.
 
@@ -202,177 +204,7 @@ The ring of the leap stops at pillars. While he is dazed he takes 35 % more dama
 
 Teaches: delayed attacks, positioning, using the environment. Key: First Grave Seal.
 
-## Layer 2: Frost Caverns
-
-Blue ice, soft light from below, breath in the air, frozen miners inside the walls. In the game since 0.6.
-
-**What is new here:** ice under the feet, cold in the bones, and cover. All numbers are in `src/content/frost.ts`.
-
-- **Ice.** Everybody slides, those who live here less than strangers. Whoever is hit on ice flies far and is hurt by the rock at the end of the way.
-- **Cold.** Blows with frost make the hero slower and slower. The edge of the screen freezes over. At the end the hero stands still in a block of ice, and pressing any key breaks it. Fires and potions drive the cold out.
-- **Cover.** Icicles, the Warden's beam and her storm stop at pillars and rocks.
-
-| Enemy        | Role        | Health | Damage | Cost | From | Behaviour                                                                                |
-| ------------ | ----------- | -----: | -----: | ---: | ---: | ---------------------------------------------------------------------------------------- |
-| Frostling    | swarm melee |     14 |      6 |    1 |    1 | Slides across the ice into the player.                                                   |
-| Frozen Miner | melee       |     40 |     12 |    2 |    1 | Two blows with an icy pickaxe. Bursts into ice a moment after his death.                 |
-| Frost Spider | assassin    |     24 |     10 |    2 |    2 | Shoots a web that holds the legs, then jumps.                                            |
-| Ice Hunter   | ranged      |     28 |     14 |  2.5 |    3 | Aims a long icicle along a visible line. Steps aside after each shot.                    |
-| Ice Golem    | defender    |     95 |     18 |  4.5 |    7 | Two plates of ice. Without them it is faster, but every blow hurts. Splits the ground.   |
-| Frost Wraith | support     |     34 |      8 |  3.5 |    5 | Puts ice around a friend that nothing gets through. Breathes out when somebody is close. |
-
-**How to beat them:**
-
-| Enemy        | Warning                                   | Answer                                                                                     |
-| ------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Frostling    | chirp, short red lane                     | Step sideways. On ice it needs a long way to stop.                                         |
-| Frozen Miner | groan, red cone. After death a red circle | Kill him and leave, or let his ice hit his friends.                                        |
-| Frost Spider | hiss, red circle where web or body lands  | Leave the circle of the web, then dash away from the jump.                                 |
-| Ice Hunter   | tense string, thin red line               | Stand behind a pillar, or dash as soon as the line stops moving.                           |
-| Ice Golem    | grinding ice, red cone and lanes          | Heavy blows and the end of a combo break the plates, fire melts them. Then it is helpless. |
-| Frost Wraith | singing glass, blue thread to its friend  | Hit the wraith itself: the ice breaks. Or one heavy blow at the ice.                       |
-
-**Traps:** frost vents (hiss, then a jet of cold along the ground that pushes everybody) and ice spears (out of the ground, and out of walls as soon as somebody walks past). With the slippery ice these are the three dangers of the layer, and all of them work against enemies as well.
-
-**The ten places** (all in `src/content/caverns`):
-
-| Depth | Place             | Mood and special things                                                                |
-| ----: | ----------------- | -------------------------------------------------------------------------------------- |
-|     1 | The Landing       | Bottom of the shaft. First fire, first ice, a crack in the wall                        |
-|     2 | Icicle Gallery    | Long halls with ice spears in the walls                                                |
-|     3 | Mirror Lake       | A frozen lake with an island. **First seal**, lever gate                               |
-|     4 | Lost Expedition   | The tents of Lund's people. Fire, trader, a hidden store                               |
-|     5 | Glass Tunnels     | Narrow, blue and full of frostlings. Fire                                              |
-|     6 | The White Web     | Everything is spun in. **Second seal**, lever gate                                     |
-|     7 | The Frozen Shift  | Forty miners stand in the ice as if they were still at work                            |
-|     8 | Breathing Hall    | Frost vents in rows. Fire, **third seal**                                              |
-|     9 | Blue Quarry       | Where the ice was cut. Golems, fire, the Warden's Gate, one more secret                |
-|    10 | The Warden's Lake | Last fire, six pillars of ice in a round lake, one woman. The way down lies behind her |
-
-**Champions:**
-
-| Champion         | Is a         | Powers               | Place            |
-| ---------------- | ------------ | -------------------- | ---------------- |
-| Whitetooth       | Frostling    | Swift, Commanding    | Icicle Gallery   |
-| One-Eyed Halvar  | Ice Hunter   | Shielded, Swift      | Lost Expedition  |
-| The Gnawer       | Frostling    | Splitting, Volatile  | Glass Tunnels    |
-| The Silk Mother  | Frost Spider | Commanding, Swift    | The White Web    |
-| Brannok          | Frozen Miner | Enraged, Splitting   | The Frozen Shift |
-| Surveyor Lund    | Ice Hunter   | Volatile, Commanding | The Frozen Shift |
-| The Pale Sister  | Frost Wraith | Defiling, Shielded   | Breathing Hall   |
-| The Old Colossus | Ice Golem    | Vampiric, Commanding | Blue Quarry      |
-
-**Boss: The Frost Warden.** 4200 health, which level 10 turns into about 34,300. A tall woman in frozen armour with a spear and a shield of ice. She kept the second seal for so long that she forgot what for. All numbers are in `src/content/warden.ts`.
-
-1. _Duty (100 to 68 %)._ Strings of two or three thrusts and sweeps from behind her shield, always with the long lunge at the end. Then the spear is stuck, and the shield is far away. Hammering against the shield gets it back into the face. A heavy blow opens it.
-2. _Blizzard (68 to 34 %)._ The wind sweeps the snow off the lake: only ice is left. A beam of cold turns over the whole lake, and a storm pushes everybody. Behind a pillar both cannot reach the hero, but the beam wears pillars out.
-3. _Shattered (34 to 0 %)._ The shield bursts. She leaps, dances over the ice with the spear, runs from shore to shore up to three times, and takes 20 % more damage.
-
-| Attack | Warning | Sign on the ground    | Answer                                                      |
-| ------ | ------: | --------------------- | ----------------------------------------------------------- |
-| Thrust |  0.52 s | narrow wedge          | One step to the side. The second one comes 0.4 s later      |
-| Sweep  |  0.58 s | wide half circle      | Dash through her or step back                               |
-| Lunge  |  0.98 s | long wedge            | Step aside, then hit her: this is the opening               |
-| Bash   |   0.4 s | short half circle     | Do not beat against the shield three times in a row         |
-| Run    |  0.95 s | lane over the lake    | Stand in front of a pillar, then dash aside. She hits it    |
-| Spikes |   0.7 s | circles that follow   | Keep moving in one direction                                |
-| Hail   |  0.62 s | fan of thin lines     | Between two lines, behind a pillar, or strike the splinters |
-| Beam   |  1.35 s | long lane that turns  | Behind a pillar, or run with it close to her                |
-| Storm  |  0.75 s | streaks of snow       | Behind a pillar, or walk against it                         |
-| Leap   |  0.72 s | circle and five lines | Leave the circle, then stand between the cracks             |
-| Dance  |  0.72 s | circle around her     | Run. She is dizzy afterwards                                |
-| Skate  |  0.35 s | none                  | It does not hurt. Look where she stops                      |
-
-A pillar that she runs into breaks, costs her 3 % of her health and dazes her for 2.6 seconds. Reward: Warden's Vigil, two more pieces, 260 gold and the Second Grave Seal.
-
-Teaches: guard breaking, cover, movement on ice. Key: Second Grave Seal.
-
-## Layer 3: Lava Chambers
-
-Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.7.
-
-**What is new here:** ground that kills, ground that is safe, and both of them change. All numbers are in `src/content/fire.ts`.
-
-- **Lava.** It burns and slows. A dash carries over a stream. Thin dark crust at the edge still holds. Enemies who are thrown in take a lot of damage and climb out, those who are made of fire just wade through.
-- **Burning ground.** Golems, geysers and salamanders leave it behind for two to three seconds. It never burns at once: it has to grow first.
-- **Burning clothes.** Fire keeps burning on the hero for 2.2 seconds. The wind of a dash puts it out.
-- **Slabs.** Basalt that floats on the lava. It carries for a second, sinks and comes up again.
-
-| Enemy         | Role     | Health | Damage | Cost | From | Behaviour                                                                                 |
-| ------------- | -------- | -----: | -----: | ---: | ---: | ----------------------------------------------------------------------------------------- |
-| Magma Tick    | swarm    |     11 |     14 |  1.2 |    1 | Runs at the hero, swells and bursts. A dead one is a bomb that flies where it was hit.    |
-| Salamander    | melee    |     40 |   10.6 |  2.3 |    1 | Darts in a line and leaves a burning trail. Strikes with its tail all around it.          |
-| Fire Demon    | ranged   |     30 |     14 |  2.5 |    2 | Three fireballs in a fan. Cornered, it is gone in smoke and stands somewhere else.        |
-| Ash Hound     | assassin |     26 |     12 |  2.4 |    3 | Hunts in pairs. They go to opposite sides, and when one leaps, the other does too.        |
-| Lava Golem    | defender |     97 |   17.5 |  7.5 |    6 | Hard crust in front, open core in its back. Its fists leave pools, and it throws lava.    |
-| Cinder Priest | support  |     36 |      9 |  3.5 |    6 | Sets the weapon of a friend on fire, and calls somebody back who has fallen not long ago. |
-
-**How to beat them:**
-
-| Enemy         | Warning                                      | Answer                                                                                |
-| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Magma Tick    | hiss that rises, red circle                  | Hit it towards its friends. It hurts them more than it hurts you.                     |
-| Salamander    | crackling, red lane or red circle            | Step aside, away from the trail. The tail comes when somebody stands behind it.       |
-| Fire Demon    | deep breath, three red lanes                 | Between two lanes, or strike the balls with the blade. Do not chase it into the pack. |
-| Ash Hound     | growl from two sides, red lane               | Dash through one of them. Both land where you were.                                   |
-| Lava Golem    | rumble, red cone, or a circle where it lands | Walk around it. From behind every blow counts 1.7 times, from the front about half.   |
-| Cinder Priest | chant, orange ring, or a purple one          | Always first. Raising the dead takes 2.3 seconds, and any stagger ends it.            |
-
-**Traps:** flames out of walls in a rhythm that runs like a wave (a good second of fire, then almost three seconds of peace), geysers (the ground swells for 1.2 seconds, then a column of lava), floating slabs, and lava itself. All of them work against enemies that are not made of fire.
-
-**The ten places** (all in `src/content/chambers`):
-
-| Depth | Place               | Mood and special things                                                             |
-| ----: | ------------------- | ----------------------------------------------------------------------------------- |
-|     1 | The Scorched Stair  | A stair somebody cut long ago. First fire, first stream, a crack in the wall        |
-|     2 | The Basalt Organ    | Black columns like the pipes of an organ. The first flames out of the wall          |
-|     3 | River of Embers     | A wide river with slabs in it. **First seal**, lever gate                           |
-|     4 | The Old Foundry     | Ovens, moulds and rails from a time nobody remembers. Fire, trader, a hidden store  |
-|     5 | The Smoking Mouths  | Geysers everywhere. Fire                                                            |
-|     6 | Ash Fields          | Everything is grey and soft, and hounds hunt in it. **Second seal**                 |
-|     7 | Cinder Chapel       | They prayed to the fire here. Sacristy with a fire, and a secret behind the altar   |
-|     8 | The Broken Causeway | What is left of a road over the lake. A fire at its beginning, slabs to two islands |
-|     9 | The Slag Works      | They poured away what nobody could carry. **Third seal**, fire, the Hearth Gate     |
-|    10 | The Burning Lake    | Last fire, a platform of stone, and all around it something that is not only a lake |
-
-**Champions:**
-
-| Champion           | Is a          | Powers               | Place               |
-| ------------------ | ------------- | -------------------- | ------------------- |
-| Emberjaw           | Salamander    | Swift, Commanding    | The Basalt Organ    |
-| Twotail            | Salamander    | Enraged, Splitting   | River of Embers     |
-| Abel of the Embers | Fire Demon    | Shielded, Swift      | The Old Foundry     |
-| Grey Vesna         | Ash Hound     | Commanding, Swift    | The Smoking Mouths  |
-| Cinder             | Ash Hound     | Enraged, Splitting   | Ash Fields          |
-| Mother Ash         | Cinder Priest | Defiling, Shielded   | Cinder Chapel       |
-| Kilnheart          | Lava Golem    | Volatile, Commanding | The Broken Causeway |
-| Slagfist           | Lava Golem    | Vampiric, Shielded   | The Slag Works      |
-
-**Boss: The Flame Colossus.** 3000 health, which level 10 turns into about 43,000. It fills the lake behind the platform, and only its hands can be reached. All numbers are in `src/content/colossus.ts`.
-
-1. _Rising (100 to 70 %)._ Slams and sweeps in strings of up to two, rain of lava, fans of fire. A hand that ends a string stays stuck in the rock for more than two seconds, and that is when it can be hit. When the hands have taken enough, the whole giant falls onto the platform for about four seconds.
-2. _Tide (70 to 36 %)._ The lake rises over parts of the platform, always in a pattern that glows first for 2.2 seconds. Walls of fire run over it with two holes in them. The hands clap.
-3. _Meltdown (36 to 0 %)._ It climbs up and burns everything around it. Then it lies there empty, with three open cores. A heavy blow puts one out, which costs it 7 % of its health. One core each time it lies there. The third one ends the fight.
-
-| Attack      | Warning | Sign on the ground            | Answer                                                          |
-| ----------- | ------: | ----------------------------- | --------------------------------------------------------------- |
-| Slam        |     1 s | circle that follows           | Keep walking, leave the circle when it stops. Then hit the hand |
-| Second slam |  0.74 s | circle that follows           | The same, a little faster                                       |
-| Sweep       |     1 s | band over the whole platform  | Dash through the hand, or stand in front of or behind the band  |
-| Clap        |  1.15 s | two lanes that meet           | Away from the middle. A ring of fire follows                    |
-| Rain        |   0.7 s | circles                       | Walk in one direction                                           |
-| Spit        |   0.8 s | a deep breath, then balls     | Between two balls, or strike them                               |
-| Wall        |  1.05 s | burning line with two holes   | Through a hole, or dash through the flames                      |
-| Tide        |     3 s | glowing parts of the platform | To the dark parts                                               |
-| Nova        |   1.9 s | circle around the Colossus    | Run south. Then come back and use the heavy attack              |
-
-**The bridge** at the entrance is too far away for the hands. Whoever stays there for more than a second gets lava thrown at them, a piece every 0.7 seconds and from both sides in turn. Every second piece flies to where the hero is going. Circles show where they land **[feedback after 0.11]**. In every hall of a boss something hits every place: `tests/unit/bossHalls.test.ts` stands still in all corners.
-
-Reward: Colossus' Fists, two more pieces, 320 gold and the Third Grave Seal.
-
-Teaches: patience, reading safe zones, target priority. Key: Third Grave Seal.
-
-## Layer 4: Enchanted Jungle
+## Layer 2: Enchanted Jungle
 
 An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In the game since 0.8.
 
@@ -408,18 +240,18 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 
 **The ten places** (all in `src/content/jungle`):
 
-| Depth | Place               | Mood and special things                                                                |
-| ----: | ------------------- | -------------------------------------------------------------------------------------- |
-|     1 | The Green Gate      | The last step of the shaft is overgrown. Fire, two ponds, loose stones                 |
-|     2 | Fern Hollow         | Ferns as high as a house, and something walks between them                             |
-|     3 | The Mirror Ponds    | Water so clear that the ceiling lies in it. **First seal**, lever gate                 |
-|     4 | The Hollow Tree     | The stump of one tree with a village in it. Fire, trader, lever gate, a hidden room    |
-|     5 | The Mushroom Halls  | One cap for each who lay down here to rest. Fire, puffballs everywhere                 |
-|     6 | The Snare Garden    | Everything has teeth or fingers and waits for a foot. **Second seal**                  |
-|     7 | The Hanging Gardens | Everything grows downwards. Fire, and somebody behind the loose stones                 |
-|     8 | The Green Mire      | A lake that has gone bad, with islands to jump between. Fire                           |
-|     9 | The Court of Thorns | Hedges in straight rows, planted to keep something in. **Third seal**, fire, last gate |
-|    10 | The Heartwood       | Last fire, a round clearing, and in its middle a tree that has never seen the sun      |
+| Depth | Place               | Kind         | What is there                                                                                                                |
+| ----: | ------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+|     1 | The Green Gate      | Caves        | The last beams and rails of the mine, overgrown. Two ponds, loose stones                                                     |
+|     2 | Fern Hollow         | Altar        | Three gifts out of seed, blossom, dew and flower, each of them guarded. The altar at the end wants all of them               |
+|     3 | The Mirror Ponds    | Riddles      | Overgrown ruins: stones to push, runes in the right order, tiles of light, levers, plates, and a pool that has to be drained |
+|     4 | The Hollow Tree     | Caves        | The stump of one tree with a village in it. Trader, lever gate, a hidden room                                                |
+|     5 | The Mushroom Halls  | Jump and run | Mushrooms that throw the hero across the holes, and stones that crumble                                                      |
+|     6 | The Snare Garden    | Traps        | Darts, a floor of which only some tiles hold, lids over holes, spikes and plates                                             |
+|     7 | The Hanging Gardens | Caves        | Everything grows downwards. Somebody behind the loose stones                                                                 |
+|     8 | The Green Mire      | Ride         | A raft on a wild river, twice: lean aside, jump over rapids, duck under branches, choose an arm                              |
+|     9 | The Court of Thorns | Waves        | The court still sits here. Hoarfrost lies on the hedges, and the first leaves are frozen                                     |
+|    10 | The Heartwood       | Boss         | A round clearing, and in its middle a tree that has never seen the sun. It snows                                             |
 
 **Champions:**
 
@@ -434,7 +266,7 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Sickle          | Blade Mantis   | Enraged, Splitting   | The Green Mire      |
 | The Hollow King | Rootwalker     | Vampiric, Commanding | The Court of Thorns |
 
-**Boss: The Ancient Root.** 3500 health, which level 10 turns into about 79,000. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
+**Boss: The Ancient Root.** 3500 health, which level 10 turns into about 27,300. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
 
 1. _Awakening (100 to 68 %)._ Roots as thick as barrels fall on the hero, alone or two in a row. The last one of a string stays on the ground for 2.7 seconds, and that is the moment to hit: its bark takes 62 % of the damage, the end of a fallen root 150 %. Spears run away from the trunk, three rings strike one after the other, one arm wipes around the whole clearing.
 2. _Growth (68 to 34 %)._ The heart closes. Walls of roots cut the clearing into three parts, and in each of them a node feeds the heart. Walls can be cut down. When all three nodes are gone, the heart lies open for 5.4 seconds.
@@ -454,9 +286,179 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Seeds  |         0.8 s | yellow circles                  | Step on them                                                    |
 | Poison |   0.8 + 2.6 s | green edge that comes closer    | To the trunk. It goes back after 6.5 seconds                    |
 
-Reward: Heart and Root, two more pieces, 420 gold and the Fourth Grave Seal.
+Reward: Heart and Root, two more pieces, 420 gold and the Second Grave Seal.
 
-Teaches: area control, choosing between adds and boss. Key: Fourth Grave Seal.
+Teaches: area control, choosing between adds and boss. Key: Second Grave Seal.
+
+## Layer 3: Frost Caverns
+
+Blue ice, soft light from below, breath in the air, frozen miners inside the walls. In the game since 0.6.
+
+**What is new here:** ice under the feet, cold in the bones, and cover. All numbers are in `src/content/frost.ts`.
+
+- **Ice.** Everybody slides, those who live here less than strangers. Whoever is hit on ice flies far and is hurt by the rock at the end of the way.
+- **Cold.** Blows with frost make the hero slower and slower. The edge of the screen freezes over. At the end the hero stands still in a block of ice, and pressing any key breaks it. Fires and potions drive the cold out.
+- **Cover.** Icicles, the Warden's beam and her storm stop at pillars and rocks.
+
+| Enemy        | Role        | Health | Damage | Cost | From | Behaviour                                                                                |
+| ------------ | ----------- | -----: | -----: | ---: | ---: | ---------------------------------------------------------------------------------------- |
+| Frostling    | swarm melee |     14 |      6 |    1 |    1 | Slides across the ice into the player.                                                   |
+| Frozen Miner | melee       |     40 |     12 |    2 |    1 | Two blows with an icy pickaxe. Bursts into ice a moment after his death.                 |
+| Frost Spider | assassin    |     24 |     10 |    2 |    2 | Shoots a web that holds the legs, then jumps.                                            |
+| Ice Hunter   | ranged      |     28 |     14 |  2.5 |    3 | Aims a long icicle along a visible line. Steps aside after each shot.                    |
+| Ice Golem    | defender    |     95 |     18 |  4.5 |    7 | Two plates of ice. Without them it is faster, but every blow hurts. Splits the ground.   |
+| Frost Wraith | support     |     34 |      8 |  3.5 |    5 | Puts ice around a friend that nothing gets through. Breathes out when somebody is close. |
+
+**How to beat them:**
+
+| Enemy        | Warning                                   | Answer                                                                                     |
+| ------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Frostling    | chirp, short red lane                     | Step sideways. On ice it needs a long way to stop.                                         |
+| Frozen Miner | groan, red cone. After death a red circle | Kill him and leave, or let his ice hit his friends.                                        |
+| Frost Spider | hiss, red circle where web or body lands  | Leave the circle of the web, then dash away from the jump.                                 |
+| Ice Hunter   | tense string, thin red line               | Stand behind a pillar, or dash as soon as the line stops moving.                           |
+| Ice Golem    | grinding ice, red cone and lanes          | Heavy blows and the end of a combo break the plates, fire melts them. Then it is helpless. |
+| Frost Wraith | singing glass, blue thread to its friend  | Hit the wraith itself: the ice breaks. Or one heavy blow at the ice.                       |
+
+**Traps:** frost vents (hiss, then a jet of cold along the ground that pushes everybody) and ice spears (out of the ground, and out of walls as soon as somebody walks past). With the slippery ice these are the three dangers of the layer, and all of them work against enemies as well.
+
+**The ten places** (all in `src/content/caverns`):
+
+| Depth | Place             | Kind         | What is there                                                                                                                            |
+| ----: | ----------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+|     1 | The Landing       | Caves        | Ice over the last ferns. First ice, a crack in the wall                                                                                  |
+|     2 | Icicle Gallery    | Traps        | A glacier full of teeth: spears, falling ice, a bridge with blades, rolling blocks                                                       |
+|     3 | Mirror Lake       | Riddles      | Blocks slide on the lake until something stops them. In between levers, plates and fires                                                 |
+|     4 | Lost Expedition   | Rescue       | Three of Lund's people stand in the ice. All fires around them have to burn at the same time                                             |
+|     5 | Glass Tunnels     | Caves        | Caves in a glacier with walls that shine through, full of frostlings                                                                     |
+|     6 | The White Web     | Waves        | The web hangs over one single hall                                                                                                       |
+|     7 | The Frozen Shift  | Storm        | A blizzard. Only the light of a fire keeps the cold away, so the way leads from fire to fire. It stops for good when all of a field burn |
+|     8 | Breathing Hall    | Jump and run | Wind comes and goes and carries away whoever is in the air                                                                               |
+|     9 | Blue Quarry       | Ride         | A sled through a glacier, twice, the second time with an avalanche of ice behind it. The ice gets thinner, the rock below is warm        |
+|    10 | The Warden's Lake | Boss         | Six pillars of ice in a round lake, one woman, and ash in the snow                                                                       |
+
+**Champions:**
+
+| Champion         | Is a         | Powers               | Place            |
+| ---------------- | ------------ | -------------------- | ---------------- |
+| Whitetooth       | Frostling    | Swift, Commanding    | Icicle Gallery   |
+| One-Eyed Halvar  | Ice Hunter   | Shielded, Swift      | Lost Expedition  |
+| The Gnawer       | Frostling    | Splitting, Volatile  | Glass Tunnels    |
+| The Silk Mother  | Frost Spider | Commanding, Swift    | The White Web    |
+| Brannok          | Frozen Miner | Enraged, Splitting   | The Frozen Shift |
+| Surveyor Lund    | Ice Hunter   | Volatile, Commanding | The Frozen Shift |
+| The Pale Sister  | Frost Wraith | Defiling, Shielded   | Breathing Hall   |
+| The Old Colossus | Ice Golem    | Vampiric, Commanding | Blue Quarry      |
+
+**Boss: The Frost Warden.** 3300 health, which level 10 turns into about 58,100. A tall woman in frozen armour with a spear and a shield of ice. She kept the second seal for so long that she forgot what for. All numbers are in `src/content/warden.ts`.
+
+1. _Duty (100 to 68 %)._ Strings of two or three thrusts and sweeps from behind her shield, always with the long lunge at the end. Then the spear is stuck, and the shield is far away. Hammering against the shield gets it back into the face. A heavy blow opens it.
+2. _Blizzard (68 to 34 %)._ The wind sweeps the snow off the lake: only ice is left. A beam of cold turns over the whole lake, and a storm pushes everybody. Behind a pillar both cannot reach the hero, but the beam wears pillars out.
+3. _Shattered (34 to 0 %)._ The shield bursts. She leaps, dances over the ice with the spear, runs from shore to shore up to three times, and takes 20 % more damage.
+
+| Attack | Warning | Sign on the ground    | Answer                                                      |
+| ------ | ------: | --------------------- | ----------------------------------------------------------- |
+| Thrust |  0.52 s | narrow wedge          | One step to the side. The second one comes 0.4 s later      |
+| Sweep  |  0.58 s | wide half circle      | Dash through her or step back                               |
+| Lunge  |  0.98 s | long wedge            | Step aside, then hit her: this is the opening               |
+| Bash   |   0.4 s | short half circle     | Do not beat against the shield three times in a row         |
+| Run    |  0.95 s | lane over the lake    | Stand in front of a pillar, then dash aside. She hits it    |
+| Spikes |   0.7 s | circles that follow   | Keep moving in one direction                                |
+| Hail   |  0.62 s | fan of thin lines     | Between two lines, behind a pillar, or strike the splinters |
+| Beam   |  1.35 s | long lane that turns  | Behind a pillar, or run with it close to her                |
+| Storm  |  0.75 s | streaks of snow       | Behind a pillar, or walk against it                         |
+| Leap   |  0.72 s | circle and five lines | Leave the circle, then stand between the cracks             |
+| Dance  |  0.72 s | circle around her     | Run. She is dizzy afterwards                                |
+| Skate  |  0.35 s | none                  | It does not hurt. Look where she stops                      |
+
+A pillar that she runs into breaks, costs her 3 % of her health and dazes her for 2.6 seconds. Reward: Warden's Vigil, two more pieces, 260 gold and the Third Grave Seal.
+
+Teaches: guard breaking, cover, movement on ice. Key: Third Grave Seal.
+
+## Layer 4: Lava Chambers
+
+Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.7.
+
+**What is new here:** ground that kills, ground that is safe, and both of them change. All numbers are in `src/content/fire.ts`.
+
+- **Lava.** It burns and slows. A dash carries over a stream. Thin dark crust at the edge still holds. Enemies who are thrown in take a lot of damage and climb out, those who are made of fire just wade through.
+- **Burning ground.** Golems, geysers and salamanders leave it behind for two to three seconds. It never burns at once: it has to grow first.
+- **Burning clothes.** Fire keeps burning on the hero for 2.2 seconds. The wind of a dash puts it out.
+- **Slabs.** Basalt that floats on the lava. It carries for a second, sinks and comes up again.
+
+| Enemy         | Role     | Health | Damage | Cost | From | Behaviour                                                                                 |
+| ------------- | -------- | -----: | -----: | ---: | ---: | ----------------------------------------------------------------------------------------- |
+| Magma Tick    | swarm    |     11 |     14 |  1.2 |    1 | Runs at the hero, swells and bursts. A dead one is a bomb that flies where it was hit.    |
+| Salamander    | melee    |     40 |   10.6 |  2.3 |    1 | Darts in a line and leaves a burning trail. Strikes with its tail all around it.          |
+| Fire Demon    | ranged   |     30 |     14 |  2.5 |    2 | Three fireballs in a fan. Cornered, it is gone in smoke and stands somewhere else.        |
+| Ash Hound     | assassin |     26 |     12 |  2.4 |    3 | Hunts in pairs. They go to opposite sides, and when one leaps, the other does too.        |
+| Lava Golem    | defender |     97 |   17.5 |  7.5 |    6 | Hard crust in front, open core in its back. Its fists leave pools, and it throws lava.    |
+| Cinder Priest | support  |     36 |      9 |  3.5 |    6 | Sets the weapon of a friend on fire, and calls somebody back who has fallen not long ago. |
+
+**How to beat them:**
+
+| Enemy         | Warning                                      | Answer                                                                                |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Magma Tick    | hiss that rises, red circle                  | Hit it towards its friends. It hurts them more than it hurts you.                     |
+| Salamander    | crackling, red lane or red circle            | Step aside, away from the trail. The tail comes when somebody stands behind it.       |
+| Fire Demon    | deep breath, three red lanes                 | Between two lanes, or strike the balls with the blade. Do not chase it into the pack. |
+| Ash Hound     | growl from two sides, red lane               | Dash through one of them. Both land where you were.                                   |
+| Lava Golem    | rumble, red cone, or a circle where it lands | Walk around it. From behind every blow counts 1.7 times, from the front about half.   |
+| Cinder Priest | chant, orange ring, or a purple one          | Always first. Raising the dead takes 2.3 seconds, and any stagger ends it.            |
+
+**Traps:** flames out of walls in a rhythm that runs like a wave (a good second of fire, then almost three seconds of peace), geysers (the ground swells for 1.2 seconds, then a column of lava), floating slabs, and lava itself. All of them work against enemies that are not made of fire.
+
+**The ten places** (all in `src/content/chambers`):
+
+| Depth | Place               | Kind         | What is there                                                                             |
+| ----: | ------------------- | ------------ | ----------------------------------------------------------------------------------------- |
+|     1 | The Scorched Stair  | Caves        | The last ice melts. First stream of lava, a crack in the wall                             |
+|     2 | The Basalt Organ    | Riddles      | An organ of stone plays a melody, and somebody has to play it back                        |
+|     3 | River of Embers     | Jump and run | Islands, loose slabs, lifts and geysers over a lake of lava                               |
+|     4 | The Old Foundry     | Machines     | Belts that carry the hero away, presses at their ends. Three machines have to stand still |
+|     5 | The Smoking Mouths  | Caves        | Geysers everywhere                                                                        |
+|     6 | Ash Fields          | Waves        | Everything is grey and soft, and hounds hunt in it                                        |
+|     7 | Cinder Chapel       | Altar        | Coal, candle and heart for the altar, and bowls of fire that burn only for a short time   |
+|     8 | The Broken Causeway | Flight       | The lava rises behind the hero. Run, jump, do not look back. Twice                        |
+|     9 | The Slag Works      | Caves        | The rock gets paler, the first bricks and graves show. **Seal**, the door to the Colossus |
+|    10 | The Burning Lake    | Boss         | A platform of stone, and all around it something that is not only a lake                  |
+
+**Champions:**
+
+| Champion           | Is a          | Powers               | Place               |
+| ------------------ | ------------- | -------------------- | ------------------- |
+| Emberjaw           | Salamander    | Swift, Commanding    | The Basalt Organ    |
+| Twotail            | Salamander    | Enraged, Splitting   | River of Embers     |
+| Abel of the Embers | Fire Demon    | Shielded, Swift      | The Old Foundry     |
+| Grey Vesna         | Ash Hound     | Commanding, Swift    | The Smoking Mouths  |
+| Cinder             | Ash Hound     | Enraged, Splitting   | Ash Fields          |
+| Mother Ash         | Cinder Priest | Defiling, Shielded   | Cinder Chapel       |
+| Kilnheart          | Lava Golem    | Volatile, Commanding | The Broken Causeway |
+| Slagfist           | Lava Golem    | Vampiric, Shielded   | The Slag Works      |
+
+**Boss: The Flame Colossus.** 2650 health, which level 10 turns into about 58,700. It fills the lake behind the platform, and only its hands can be reached. All numbers are in `src/content/colossus.ts`.
+
+1. _Rising (100 to 70 %)._ Slams and sweeps in strings of up to two, rain of lava, fans of fire. A hand that ends a string stays stuck in the rock for more than two seconds, and that is when it can be hit. When the hands have taken enough, the whole giant falls onto the platform for about four seconds.
+2. _Tide (70 to 36 %)._ The lake rises over parts of the platform, always in a pattern that glows first for 2.2 seconds. Walls of fire run over it with two holes in them. The hands clap.
+3. _Meltdown (36 to 0 %)._ It climbs up and burns everything around it. Then it lies there empty, with three open cores. A heavy blow puts one out, which costs it 7 % of its health. One core each time it lies there. The third one ends the fight.
+
+| Attack      | Warning | Sign on the ground            | Answer                                                          |
+| ----------- | ------: | ----------------------------- | --------------------------------------------------------------- |
+| Slam        |     1 s | circle that follows           | Keep walking, leave the circle when it stops. Then hit the hand |
+| Second slam |  0.74 s | circle that follows           | The same, a little faster                                       |
+| Sweep       |     1 s | band over the whole platform  | Dash through the hand, or stand in front of or behind the band  |
+| Clap        |  1.15 s | two lanes that meet           | Away from the middle. A ring of fire follows                    |
+| Rain        |   0.7 s | circles                       | Walk in one direction                                           |
+| Spit        |   0.8 s | a deep breath, then balls     | Between two balls, or strike them                               |
+| Wall        |  1.05 s | burning line with two holes   | Through a hole, or dash through the flames                      |
+| Tide        |     3 s | glowing parts of the platform | To the dark parts                                               |
+| Nova        |   1.9 s | circle around the Colossus    | Run south. Then come back and use the heavy attack              |
+
+**The bridge** at the entrance is too far away for the hands. Whoever stays there for more than a second gets lava thrown at them, a piece every 0.7 seconds and from both sides in turn. Every second piece flies to where the hero is going. Circles show where they land **[feedback after 0.11]**. In every hall of a boss something hits every place: `tests/unit/bossHalls.test.ts` stands still in all corners.
+
+Reward: Colossus' Fists, two more pieces, 320 gold and the Fourth Grave Seal.
+
+Teaches: patience, reading safe zones, target priority. Key: Fourth Grave Seal.
 
 ## Layer 5: The Forgotten Tombs
 
@@ -494,18 +496,18 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 
 **The ten places** (all in `src/content/origin`):
 
-| Depth | Place               | Mood and special things                                                                 |
-| ----: | ------------------- | --------------------------------------------------------------------------------------- |
-|     1 | The Broken Door     | In front of the wall is the miners' tunnel, behind it something much older. Fire        |
-|     2 | Hall of Names       | Every stone has a name on it, and the last nine are written in chalk. Fire              |
-|     3 | The First Watch     | Statues without faces that were put here to keep something in. **First seal**           |
-|     4 | The Candle Gallery  | Somebody lights them every evening. Fire, trader, lever gate, loose stones              |
-|     5 | The Hanging Shift   | The bell rang, and no tool fell to the ground. Fire, an island over the void            |
-|     6 | The Ossuary         | They ran out of coffins long before they ran out of dead. **Second seal**, lever gate   |
-|     7 | House of Echoes     | Four rooms, four times the same dream: mine, ice, fire and jungle. Fire, trader         |
-|     8 | The Bottomless Nave | A church for something that did not want to be prayed to. Half the floor has left. Fire |
-|     9 | The Nine Graves     | All nine were dug before anybody was dead. **Third seal**, last gate                    |
-|    10 | The Last Acre       | Last fire, trader, a square hall that is one large graveyard, and somebody still digs   |
+| Depth | Place               | Kind         | What is there                                                                                    |
+| ----: | ------------------- | ------------ | ------------------------------------------------------------------------------------------------ |
+|     1 | The Broken Door     | Caves        | In front of the wall is the miners' tunnel with ash on the floor, behind it something much older |
+|     2 | Hall of Names       | Riddles      | The names have to be touched in the order that a slab shows                                      |
+|     3 | The First Watch     | Traps        | Five of six trap halls. The guards never sleep                                                   |
+|     4 | The Candle Gallery  | Darkness     | Three halls without light. Candles bring them back, and the dark bites whoever stays in it       |
+|     5 | The Hanging Shift   | Jump and run | Platforms on chains over nothing, a wheel, a bridge with blades                                  |
+|     6 | The Ossuary         | Waves        | They have been waiting for somebody who gives the sign                                           |
+|     7 | House of Echoes     | Echoes       | 3.6 seconds later somebody repeats every step of the hero. Plates and gates need both of them    |
+|     8 | The Bottomless Nave | Ride         | A boat on a river of souls, twice                                                                |
+|     9 | The Nine Graves     | Caves        | All nine were dug before anybody was dead. **Seal**, last door                                   |
+|    10 | The Last Acre       | Boss         | Last fire, trader, a square hall that is one large graveyard, and somebody still digs            |
 
 **Champions:**
 
@@ -648,7 +650,7 @@ A piece of level 1 has the lower number, one of level 50 the upper one, and the 
 
 ## Unique items
 
-Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, the eight of layer 4 since 0.8, the six of layer 5 since 0.9 and the seventh since 0.10, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+Uniques are Legendary, with one fixed effect plus three random affixes. The eight of the mine are in the game since 0.4, the ten of the ice since 0.6, the eight of the fire since 0.7, the eight of the jungle since 0.8, the six of the tombs since 0.9 and the seventh since 0.10, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
 | Layer | Item                       | Slot         | Effect                                                                                                        |
 | ----: | -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -660,32 +662,32 @@ Uniques are Legendary, with one fixed effect plus three random affixes. The eigh
 |     1 | Canary's Cage              | accessory    | A last-moment dash slows everything else for 0.6 s.                                                           |
 |     1 | Miner's Last Lamp          | accessory    | +25 % gold. The map shows secrets and chests within 40 m.                                                     |
 |     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers leave a small charge.                                                   |
-|     2 | Frost Amulet **G**         | accessory    | Blows slow enemies. The cold bites deeper and stays twice as long.                                            |
-|     2 | Blade of the Gale **G**    | longsword    | 18 % less damage. Every third blow sends a blade of wind through everybody in its way.                        |
-|     2 | Warden's Vigil **B**       | spear        | Heavy attacks send a row of ice through the ground ahead.                                                     |
-|     2 | Winterheart                | accessory    | You cannot be frozen. Every 12 s it freezes everybody around you.                                             |
-|     2 | Lund's Cleats              | boots        | No slipping on ice, and cold does not slow you down.                                                          |
-|     2 | Pale Gloves                | gloves       | Enemies that die cold burst into ice and hurt others.                                                         |
-|     2 | Halvar's Avalanche         | greatsword   | 35 % more damage to dazed and frozen enemies.                                                                 |
-|     2 | Ember Flask                | accessory    | Potions burn everybody around you and drive out the cold.                                                     |
-|     2 | Silkwalkers                | trousers     | Webs and mire do not hold you. Dashing past somebody chills them.                                             |
-|     2 | Colossus Plate             | chest        | Whoever hits you is chilled. Every 15 s ice takes half of the next blow.                                      |
-|     3 | Colossus' Fists **B**      | gloves       | Heavy attacks open a line of lava.                                                                            |
-|     3 | Salamander Hide            | chest        | Ground fire heals instead of hurting.                                                                         |
-|     3 | Ember Twins                | twin daggers | Hits stack burn. The finisher detonates all stacks.                                                           |
-|     3 | Ashwalkers                 | boots        | Dashes leave a burning trail.                                                                                 |
-|     3 | Crown of Cinders           | helmet       | Up to +50 % damage as health falls.                                                                           |
-|     3 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                                                                   |
-|     3 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                                                                |
-|     3 | Slag Greaves               | trousers     | Standing still builds armour.                                                                                 |
-|     4 | Heart and Root **B**       | accessory    | Heavy attacks let roots hold everybody they hit for 1.8 s.                                                    |
-|     4 | Mooncap Hood               | helmet       | Poison cannot hurt you. Poisoned enemies that die give back 3 % of your health.                               |
-|     4 | Rootwalker’s Boots         | boots        | Nothing can hold you, slow you in the mire, push you back or stagger you.                                     |
-|     4 | Whisper                    | shortsword   | Hidden after 1.6 s without a blow. The first blow out of hiding deals +120 %.                                 |
-|     4 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                                                   |
-|     4 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.                                   |
-|     4 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                                           |
-|     4 | Thunderhorn                | twin hammers | When the copies fade, thunder throws everybody off balance.                                                   |
+|     2 | Heart and Root **B**       | accessory    | Heavy attacks let roots hold everybody they hit for 1.8 s.                                                    |
+|     2 | Mooncap Hood               | helmet       | Poison cannot hurt you. Poisoned enemies that die give back 3 % of your health.                               |
+|     2 | Rootwalker’s Boots         | boots        | Nothing can hold you, slow you in the mire, push you back or stagger you.                                     |
+|     2 | Whisper                    | shortsword   | Hidden after 1.6 s without a blow. The first blow out of hiding deals +120 %.                                 |
+|     2 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                                                   |
+|     2 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.                                   |
+|     2 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                                           |
+|     2 | Thunderhorn                | twin hammers | When the copies fade, thunder throws everybody off balance.                                                   |
+|     3 | Frost Amulet **G**         | accessory    | Blows slow enemies. The cold bites deeper and stays twice as long.                                            |
+|     3 | Blade of the Gale **G**    | longsword    | 18 % less damage. Every third blow sends a blade of wind through everybody in its way.                        |
+|     3 | Warden's Vigil **B**       | spear        | Heavy attacks send a row of ice through the ground ahead.                                                     |
+|     3 | Winterheart                | accessory    | You cannot be frozen. Every 12 s it freezes everybody around you.                                             |
+|     3 | Lund's Cleats              | boots        | No slipping on ice, and cold does not slow you down.                                                          |
+|     3 | Pale Gloves                | gloves       | Enemies that die cold burst into ice and hurt others.                                                         |
+|     3 | Halvar's Avalanche         | greatsword   | 35 % more damage to dazed and frozen enemies.                                                                 |
+|     3 | Ember Flask                | accessory    | Potions burn everybody around you and drive out the cold.                                                     |
+|     3 | Silkwalkers                | trousers     | Webs and mire do not hold you. Dashing past somebody chills them.                                             |
+|     3 | Colossus Plate             | chest        | Whoever hits you is chilled. Every 15 s ice takes half of the next blow.                                      |
+|     4 | Colossus' Fists **B**      | gloves       | Heavy attacks open a line of lava.                                                                            |
+|     4 | Salamander Hide            | chest        | Ground fire heals instead of hurting.                                                                         |
+|     4 | Ember Twins                | twin daggers | Hits stack burn. The finisher detonates all stacks.                                                           |
+|     4 | Ashwalkers                 | boots        | Dashes leave a burning trail.                                                                                 |
+|     4 | Crown of Cinders           | helmet       | Up to +50 % damage as health falls.                                                                           |
+|     4 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                                                                   |
+|     4 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                                                                |
+|     4 | Slag Greaves               | trousers     | Standing still builds armour.                                                                                 |
 |     5 | Shadow Blade **G**         | shortsword   | One blow in five is struck a second time by a blade of shadow, for 80 % of your normal hit.                   |
 |     5 | Hollow Mantle              | chest        | The dash becomes a teleport, through enemies and over the void. Whoever stands in its way is hurt and marked. |
 |     5 | Echo Ring                  | accessory    | Every fifth blow is repeated by your shadow, for 80 % of its damage.                                          |

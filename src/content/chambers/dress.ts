@@ -3,13 +3,13 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
 import { clearings, DEG, type Ring, Spread, survey } from '../world/furnish.ts';
-import { type CellPlan, PLACE_HALF } from '../world/plan.ts';
+import { type CellPlan, halfOf } from '../world/plan.ts';
 
 /** Metres between two lights over the lava. */
 const GLOW = 6.4;
 
 /**
- * Furnishes the caves of the third layer: columns of basalt, glowing rock, ash in the corners, and everything that
+ * Furnishes the caves of the Lava Chambers: columns of basalt, glowing rock, ash in the corners, and everything that
  * the smelters of old have left behind. The result is always the same.
  */
 export function dress(
@@ -57,8 +57,9 @@ export function dress(
     const wall = (f: { nx: number; nz: number }): number => Math.atan2(f.nx, f.nz) * DEG;
 
     // The rivers light their own banks, and the walls above them.
-    for (let z = plan.z - PLACE_HALF.d; z < plan.z + PLACE_HALF.d; z += 0.9)
-      for (let x = plan.x - PLACE_HALF.w; x < plan.x + PLACE_HALF.w; x += 0.9) {
+    const half = halfOf(plan);
+    for (let z = plan.z - half.d; z < plan.z + half.d; z += 0.9)
+      for (let x = plan.x - half.w; x < plan.x + half.w; x += 0.9) {
         const deep = field.lavaDistance(x, z);
         if (deep < 0.3 || field.wallDistance(x, z) < 0.6 || !glows.free(x, z, GLOW)) continue;
         lights.push({

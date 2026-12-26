@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Lessons } from '../../src/app/lessons.ts';
-import { deal } from '../../src/content/quests/deal.ts';
+import { CAVES, deal } from '../../src/content/quests/deal.ts';
 import { HOLD, LAMPS, LEAD, MELODY, QUEST, THIEF, WAGER } from '../../src/content/quests/rules.ts';
 import { readingTime, TALES } from '../../src/content/quests/tales.ts';
 import { HOW, STORIES } from '../../src/content/text/stories.ts';
@@ -12,7 +12,7 @@ import type { MelodyQuest, WagerQuest } from '../../src/sim/quests/games.ts';
 import type { ThiefQuest } from '../../src/sim/quests/thief.ts';
 import type { HoldQuest, LeadQuest } from '../../src/sim/quests/walks.ts';
 import { findWay } from '../../src/sim/quests/way.ts';
-import { openLevel } from '../../src/sim/realm/layers.ts';
+import { openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { memory, run } from './helpers.ts';
 import { BLOW, Errand, levelOf, taleFor } from './questLevels.ts';
 
@@ -83,7 +83,12 @@ describe('the tales', () => {
         const told = new Set(levels.flat().map((e) => e.tale.id));
         expect(told.size).toBe(TALES.filter((t) => t.layer === layer).length);
         expect(Math.max(...levels.map((l) => l.length))).toBeLessThan(4);
-        expect(levels.filter((l) => l.length === 0).length, `${layer}/${seed}`).toBeLessThan(2);
+        // Whoever has to be led or looked for lives in caves. The others also wait between riddles and bridges.
+        expect(levels.filter((l) => l.length === 0).length, `${layer}/${seed}`).toBeLessThan(4);
+        levels.forEach((l, i) => {
+          const roaming = l.some((e) => /pickaxe|lead|lamps|thief|search/.test(e.tale.kind));
+          if (roaming) expect(CAVES[layer], `${layer}.${i + 1}`).toContain(i + 1);
+        });
         for (const l of levels) expect(new Set(l.map((e) => e.tale.id)).size).toBe(l.length);
         for (const t of ['letter', 'parts'] as const) {
           const at = levels.flatMap((l, n) => l.filter((e) => e.tale.kind === t).map((e) => [e.part, n]));
@@ -94,6 +99,12 @@ describe('the tales', () => {
       expect(deal(5, layer)).toEqual(deal(5, layer));
     }
     expect(deal(1, 1)[1].map((e) => e.tale.id)).toEqual(['runa']);
+  });
+
+  it('know which levels are caves', () => {
+    for (const { layer, courses, plans } of PLANS)
+      if (plans.length > 1)
+        expect(CAVES[layer]).toEqual(plans.flatMap((p, i) => (p.bosses || courses?.[i + 1] ? [] : [i + 1])));
   });
 
   it('survive a saved game that somebody has played with', () => {
@@ -414,7 +425,11 @@ describe('the list of all promises', () => {
     expect(at('button')).toMatchObject({ done: true, level: levelOf('button').level });
     expect(at(letter)).toMatchObject({ done: false, level: levelOf(letter, 1).level });
     // The next piece, not the one that the hero has.
-    expect(at(parts)).toMatchObject({ layer: 2, got: 1, level: levelOf(parts, 2).level });
+    expect(at(parts)).toMatchObject({
+      layer: TALES.find((t) => t.id === parts)?.layer,
+      got: 1,
+      level: levelOf(parts, 2).level,
+    });
     const order = e.w.realm?.errands.log.map((o) => o.layer * 100 + o.level) ?? [];
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });

@@ -2,6 +2,42 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
+## [0.11.5] - 2026-12-26
+
+**No two levels are alike.** The friend found the game too repetitive, so most levels now ask for something else than fighting your way through caves. The jungle is the second stage, and every stage grows into the next one.
+
+### Added
+
+- **32 levels with a task of their own**, six or seven in every stage. The others are caves as before. Where the rooms lie, which ones come and what solves them is different in every new game
+  - **Old Mine:** help three miners out of collapsed shafts (2), take the old security system apart (4), ride a mine cart without brakes (5), stand against waves in one huge hall (6), drain flooded halls or dive around them (7), jump and run in a shaft without a floor (8). Level 3 is partly under water
+  - **Enchanted Jungle:** three offerings for an altar (2), riddles in overgrown ruins (3), mushrooms that throw you over holes (5), the traps of those who built the ruins (6), a raft on a wild river (8), waves (9)
+  - **Frost Caverns:** a glacier full of teeth (2), stones that slide on a frozen lake (3), an expedition to thaw (4), waves (6), a blizzard in which only fires keep you warm (7), wind that carries you away (8), a sled through the glacier (9). Level 5 is a cave inside the glacier
+  - **Lava Chambers:** an organ that wants to hear its melodies again (2), jumps over a lake of lava (3), a foundry with belts and presses (4), waves (6), a chapel with an altar and fires that burn only for a moment (7), a flight from rising lava (8)
+  - **Forgotten Tombs:** names in the right order (2), the traps of the first watch (3), dark halls that have to be won back with candles (4), platforms over nothing (5), waves (6), a house in which somebody repeats all your steps (7), a boat on a river of souls (8)
+- **Four rides:** mine cart, raft, sled and soul boat. Change the lane, jump over gaps, duck under beams, strike whoever jumps on, hit the signal before a closed gate, choose a branch. On some of them something large rolls behind you
+- **Machines:** levers, pressure plates, valves, boxes to take apart, gates, bridges, lifts, turning wheels, trapdoors, belts, presses, stones to push, bells, runes, tiles of light, winches
+- **Traps:** darts, falling blocks, swinging blades, rolling stones, floors that give way
+- Rides, waves and the rising lava have the music of a fight
+- **Deep water.** The hero swims, dives with one breath of nine seconds, and is carried away by currents. Valves drain whole halls
+- **Jumping.** The dash key becomes a jump at the edge of a hole. A fall costs health and never kills
+- **The stages grow into each other.** Moss, roots and ferns take over the last levels of the mine, snow falls at the end of the jungle, ash lies in the last snow, graves show in the last lava. The first levels of a stage still remember the one above. Most stages also have levels in a different stone: masonry in the jungle, a glacier, a mine under snow
+- **You walk through the doors.** No loading picture between two levels any more, only a short moment of dark in the passage
+- **A fire in the middle** of every special level. In every second one a ladder leads from there into a small cellar with a chest
+- **A reward for every task:** gold for each step, two good pieces of equipment (one of them a weapon) and a potion at the end
+
+### Changed
+
+- **The Enchanted Jungle is the second stage**, before the Frost Caverns and the Lava Chambers. Its enemies, its boss, its finds and the strength of all stages have been fitted to that
+- The strength of all stages has been measured and set again, because the order is new and the special levels have fewer enemies
+- The strong enemies in front of the doors are a little less often golems, and golems in this place have a fifth less health. They had become walls
+- **The bosses stand on the new strength of their stages.** The Foreman, the Frost Warden and the Flame Colossus have a little less health and strike a little softer, because the hero arrives with other equipment now. In the tests the six bosses together are a little harder to beat than in 0.11.4, but each of the four styles that were tested has beaten each of them
+
+### For old saved games
+
+- **The hero keeps everything:** level, equipment, bag, gold, gems, keepsakes, beaten bosses and champions, finished sidequests, and the fires at the beginning of all levels
+- **The levels themselves are new**, so chests, enemies, secrets and open sidequests in them begin anew. Whatever a thief had taken lies in the bag again
+- Whoever was in the ice or in the fire and has never seen the jungle finds themselves at its first fire. All fires that burned further down still do, so the way back is one journey
+
 ## [0.11.4] - 2026-12-26
 
 A small update to "Living Depths" with four more wishes from the playtest. The game is clearly harder now.

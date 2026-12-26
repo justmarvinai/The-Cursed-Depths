@@ -1,6 +1,6 @@
 import type { Spot } from '../map.ts';
 import { type Errand, errandsOf } from '../quests/deal.ts';
-import { HOLD, LAMPS, LEAD, MELODY, PICK, SEARCH, WAGER } from '../quests/rules.ts';
+import { HOLD, LAMPS, LEAD, MELODY, PICK, SEARCH, voices, WAGER } from '../quests/rules.ts';
 import type { QuestKind } from '../quests/types.ts';
 import type { Extras } from '../world/compose.ts';
 import { DEG, type Foot, type Ring } from '../world/furnish.ts';
@@ -86,10 +86,12 @@ const PLACERS: Record<QuestKind, Placer> = {
     };
   },
 
-  /** As far from the fire as a good walk. */
+  /** As far from a fire as a good walk. */
   lead: ({ task, out, ways, caves, site }) => {
-    const camps = [...task.realm.camps, ...out.camps];
-    const far = camps.map((c) => ({ c, to: ways.from([c.x, c.z]) }));
+    const camps = [...out.camps, ...task.realm.camps];
+    // The first one burns from the beginning. It is nicer to be led to one that somebody has to light.
+    const cold = camps.length > 1 ? camps.slice(1) : camps;
+    const far = cold.map((c) => ({ c, to: ways.from([c.x, c.z]) }));
     let best: { at: Spot; fire: Spot; d: number } | null = null;
     for (const cell of caves()) {
       const at = site(cell).ground(1.7, 1.8);
@@ -149,15 +151,11 @@ const PLACERS: Record<QuestKind, Placer> = {
     return null;
   },
 
-  /** Four voices in a half circle, and somebody in the middle of it. */
   melody: (desk, errand) => {
     const found = round(MELODY.radius + 0.7)(desk, errand);
     if (!found) return null;
     const [x, z] = found.at;
-    const points = MELODY.notes.map((_, i): Spot => {
-      const a = ((i - 1.5) / 1.5) * 1.15;
-      return [x + Math.sin(a) * MELODY.radius, z + 0.4 - Math.cos(a) * MELODY.radius];
-    });
+    const points = voices(x, z);
     const { field } = desk.task;
     return points.every(([px, pz]) => field.wallDistance(px, pz) > 0.6) ? { ...found, points } : null;
   },

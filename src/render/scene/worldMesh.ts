@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Stuff } from '../../content/breakables.ts';
+import { GROWTH } from '../../content/growth.ts';
 import { hollowAt } from '../../content/hollows.ts';
 import type { GameMap, Spot } from '../../content/map.ts';
 import { RAIL_HUB } from '../../content/rooms.ts';
@@ -13,11 +14,12 @@ import { GLACIER_GLSL, LAKE_GLSL, SLATE_GLSL, SNOW_GLSL } from '../materials/fro
 import { createGlassMaterial } from '../materials/glassMaterial.ts';
 import { createJungleFloorMaterial, createRootWallMaterial } from '../materials/jungleMaterials.ts';
 import { HUMUS_GLSL, MOSS_GLSL, ROOTROCK_GLSL, WATER_GLSL } from '../materials/jungleTextures.ts';
+import { createLand, type Land, landFloor, landRock } from '../materials/land.ts';
 import { createBasaltMaterial, createLavaFloorMaterial } from '../materials/lavaMaterials.ts';
 import { ASH_GLSL, BASALT_GLSL, COLUMN_GLSL, LAVA_GLSL } from '../materials/lavaTextures.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import { createStoneMap, type StoneMap } from '../materials/stoneMap.ts';
-import type { TextureLab } from '../materials/textureLab.ts';
+import type { Surface, TextureLab } from '../materials/textureLab.ts';
 import { createMasonryMaterial, createTombFloorMaterial } from '../materials/tombMaterials.ts';
 import { ABYSS_GLSL, BONEDUST_GLSL, MASONRY_GLSL, SLAB_GLSL } from '../materials/tombTextures.ts';
 import { EARTH_GLSL, FLOOR_GLSL, GRAVEL_GLSL, MEADOW_GLSL, ROCK_GLSL } from '../materials/worldTextures.ts';
@@ -25,7 +27,7 @@ import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow, markShadowRange } from '../models/shadowRange.ts';
 import type { ChunkFactory } from './chunkFactory.ts';
 import { CHUNK, type ChunkPart, type GroundPlan, STEP_SCALE } from './chunkMesher.ts';
-import { groundHeight } from './ground.ts';
+import { evenGround } from './ground.ts';
 import { type Batch, type Piece, PropField } from './propField.ts';
 import { mergeStatic, railGeometry } from './staticMesh.ts';
 
@@ -41,23 +43,19 @@ const MOST_AT_ONCE = 6;
 /** Materials that all maps share. */
 export interface WorldLook {
   sculpt: SculptMaterial;
-  floor: THREE.Material;
-  rock: THREE.Material;
   stone: StoneMap;
+  land: Land;
   /** Grass and trees that move in the wind. */
   leaves: THREE.Material;
   glass: THREE.Material;
-  /** The ground of the village. Painted when it is needed for the first time. */
-  meadow: () => THREE.Material;
-  /** Snow, ice and glacier walls. Painted when the second layer is needed. */
-  frost: () => { floor: THREE.Material; rock: THREE.Material };
-  /** Basalt, ash and lava. Painted when the third layer is needed. */
-  lava: () => { floor: THREE.Material; rock: THREE.Material };
-  /** Moss, roots and two kinds of water. Painted when the fourth layer is needed. */
-  jungle: () => { floor: THREE.Material; rock: THREE.Material };
-  /** Slabs, masonry and the void. Painted when the fifth layer is needed. */
-  tomb: () => { floor: THREE.Material; rock: THREE.Material };
+  /** Floor and walls of a kind of world. Painted when they are needed for the first time. */
+  shell: (kind: Shell) => { floor: THREE.Material; rock: THREE.Material };
+  /** The picture of what grows over a map. */
+  over: (map: GameMap) => Surface | null;
 }
+
+/** What a world is dug into. */
+export type Shell = 'mine' | 'village' | 'frost' | 'lava' | 'jungle' | 'tomb';
 
 export function createWorldLook(
   lab: TextureLab,
@@ -67,90 +65,91 @@ export function createWorldLook(
   textureSize: number,
 ): WorldLook {
   const stone = createStoneMap();
-  let meadow: THREE.Material | null = null;
-  let frost: ReturnType<WorldLook['frost']> | null = null;
-  let lava: ReturnType<WorldLook['lava']> | null = null;
-  let jungle: ReturnType<WorldLook['jungle']> | null = null;
-  let tomb: ReturnType<WorldLook['tomb']> | null = null;
+  const land = createLand();
+  const painted = new Map<string, Surface>();
+  /** Pictures that several worlds share are painted only once. */
+  const paint = (body: string, relief: number): Surface => {
+    const s = painted.get(body) ?? lab.surface(textureSize, body, relief);
+    painted.set(body, s);
+    return s;
+  };
+  const moss = (): Surface => paint(MOSS_GLSL, 0.03);
+  const snow = (): Surface => paint(SNOW_GLSL, 0.03);
+  const ash = (): Surface => paint(ASH_GLSL, 0.026);
+  const bone = (): Surface => paint(BONEDUST_GLSL, 0.028);
+  const lake = (): Surface => paint(LAKE_GLSL, 0.01);
+  const gravel = (): Surface => paint(GRAVEL_GLSL, 0.028);
+  const surfaces = { moss, snow, ash, bone, gravel, lake };
+  const rock = (): Surface => paint(ROCK_GLSL, 0.045);
+  const build: Record<Shell, () => { floor: THREE.Material; rock: THREE.Material }> = {
+    mine: () => ({
+      floor: landFloor(createFloorMaterial(paint(FLOOR_GLSL, 0.03), gravel(), time, stone), land, 'uGrav'),
+      rock: landRock(createRockMaterial(rock(), stone), land),
+    }),
+    village: () => ({
+      floor: landFloor(
+        createFloorMaterial(paint(MEADOW_GLSL, 0.03), paint(EARTH_GLSL, 0.028), time, stone),
+        land,
+        'uGrav',
+      ),
+      rock: shell('mine').rock,
+    }),
+    frost: () => ({
+      floor: landFloor(
+        createFrostFloorMaterial(paint(SLATE_GLSL, 0.03), snow(), lake(), time, stone),
+        land,
+        'uSnow',
+      ),
+      rock: landRock(createGlacierMaterial(paint(GLACIER_GLSL, 0.05), snow(), stone), land),
+    }),
+    lava: () => {
+      const basalt = paint(BASALT_GLSL, 0.05);
+      return {
+        floor: landFloor(
+          createLavaFloorMaterial(basalt, ash(), paint(LAVA_GLSL, 0.05), time, stone),
+          land,
+          'uSlab',
+        ),
+        rock: landRock(createBasaltMaterial(paint(COLUMN_GLSL, 0.05), basalt, ash(), time, stone), land),
+      };
+    },
+    jungle: () => {
+      const water = paint(WATER_GLSL, 0.03);
+      return {
+        floor: landFloor(
+          createJungleFloorMaterial(paint(HUMUS_GLSL, 0.032), moss(), water, time, stone),
+          land,
+          'uSlab',
+        ),
+        rock: landRock(createRootWallMaterial(paint(ROOTROCK_GLSL, 0.045), moss(), water, time, stone), land),
+      };
+    },
+    tomb: () => {
+      const abyss = paint(ABYSS_GLSL, 0.01);
+      return {
+        floor: landFloor(
+          createTombFloorMaterial(paint(SLAB_GLSL, 0.03), bone(), abyss, time, stone),
+          land,
+          null,
+        ),
+        rock: landRock(createMasonryMaterial(paint(MASONRY_GLSL, 0.04), bone(), abyss, time, stone), land),
+      };
+    },
+  };
+  const ready = new Map<Shell, ReturnType<WorldLook['shell']>>();
+  const shell = (kind: Shell): ReturnType<WorldLook['shell']> => {
+    const pair = ready.get(kind) ?? build[kind]();
+    ready.set(kind, pair);
+    return pair;
+  };
   return {
     sculpt,
     stone,
-    floor: createFloorMaterial(
-      lab.surface(textureSize, FLOOR_GLSL, 0.03),
-      lab.surface(textureSize, GRAVEL_GLSL, 0.028),
-      time,
-      stone,
-    ),
-    rock: createRockMaterial(lab.surface(textureSize, ROCK_GLSL, 0.045), stone),
+    land,
     leaves: createSculptMaterial(detail, 0, undefined, time),
     glass: createGlassMaterial(0x9fdcff, 0.14),
-    meadow: () => {
-      meadow ??= createFloorMaterial(
-        lab.surface(textureSize, MEADOW_GLSL, 0.03),
-        lab.surface(textureSize, EARTH_GLSL, 0.028),
-        time,
-        stone,
-      );
-      return meadow;
-    },
-    frost: () => {
-      if (frost) return frost;
-      const snow = lab.surface(textureSize, SNOW_GLSL, 0.03);
-      frost = {
-        floor: createFrostFloorMaterial(
-          lab.surface(textureSize, SLATE_GLSL, 0.03),
-          snow,
-          lab.surface(textureSize, LAKE_GLSL, 0.01),
-          time,
-          stone,
-        ),
-        rock: createGlacierMaterial(lab.surface(textureSize, GLACIER_GLSL, 0.05), snow, stone),
-      };
-      return frost;
-    },
-    lava: () => {
-      if (lava) return lava;
-      const basalt = lab.surface(textureSize, BASALT_GLSL, 0.05);
-      const ash = lab.surface(textureSize, ASH_GLSL, 0.026);
-      const melt = lab.surface(textureSize, LAVA_GLSL, 0.05);
-      lava = {
-        floor: createLavaFloorMaterial(basalt, ash, melt, time, stone),
-        rock: createBasaltMaterial(lab.surface(textureSize, COLUMN_GLSL, 0.05), basalt, ash, time, stone),
-      };
-      return lava;
-    },
-    jungle: () => {
-      if (jungle) return jungle;
-      const moss = lab.surface(textureSize, MOSS_GLSL, 0.03);
-      const water = lab.surface(textureSize, WATER_GLSL, 0.03);
-      jungle = {
-        floor: createJungleFloorMaterial(
-          lab.surface(textureSize, HUMUS_GLSL, 0.032),
-          moss,
-          water,
-          time,
-          stone,
-        ),
-        rock: createRootWallMaterial(
-          lab.surface(textureSize, ROOTROCK_GLSL, 0.045),
-          moss,
-          water,
-          time,
-          stone,
-        ),
-      };
-      return jungle;
-    },
-    tomb: () => {
-      if (tomb) return tomb;
-      const dust = lab.surface(textureSize, BONEDUST_GLSL, 0.028);
-      const abyss = lab.surface(textureSize, ABYSS_GLSL, 0.01);
-      tomb = {
-        floor: createTombFloorMaterial(lab.surface(textureSize, SLAB_GLSL, 0.03), dust, abyss, time, stone),
-        rock: createMasonryMaterial(lab.surface(textureSize, MASONRY_GLSL, 0.04), dust, abyss, time, stone),
-      };
-      return tomb;
-    },
+    shell,
+    over: (map) => (map.growth ? surfaces[GROWTH[map.growth.kind].surface]() : null),
   };
 }
 
@@ -158,14 +157,18 @@ export function createWorldLook(
 const mapSeed = (id: string): number =>
   id === RAIL_HUB.id ? 0 : [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
 
-/** The second layer is a world of ice. */
+/** The Frost Caverns are a world of ice. */
 export const isFrozen = (map: GameMap): boolean => map.look === 2;
-/** The third layer is a world of fire. */
+/** The Lava Chambers are a world of fire. */
 export const isMolten = (map: GameMap): boolean => map.look === 3;
-/** The fourth layer is a world of roots and moss. */
+/** The jungle is a world of roots and moss. */
 export const isWild = (map: GameMap): boolean => map.look === 4;
-/** The fifth layer is a tomb. */
-export const isTomb = (map: GameMap): boolean => map.look === 5;
+/** The Forgotten Tombs, and old halls that somebody has built elsewhere. */
+export const isHewn = (map: GameMap): boolean => (map.stone ?? map.look) === 5;
+
+const SHELLS: Readonly<Record<number, Shell>> = { 1: 'mine', 2: 'frost', 3: 'lava', 4: 'jungle', 5: 'tomb' };
+export const shellOf = (map: GameMap): Shell =>
+  map.village ? 'village' : (SHELLS[map.stone ?? map.look ?? 1] ?? 'mine');
 
 /** What lies on the ground when something is broken. Plants leave nothing behind. */
 const WRECK: Partial<Record<Stuff, string>> = {
@@ -212,6 +215,8 @@ export class WorldMesh {
   private waiting: { x: number; z: number; done: () => void }[] = [];
   private focusX: number;
   private focusZ: number;
+  /** The ground of this map, which may not be on screen yet. */
+  private readonly height: (x: number, z: number) => number;
   private readonly ground: THREE.Material;
   private readonly rock: THREE.Material;
   private disposed = false;
@@ -243,17 +248,12 @@ export class WorldMesh {
     this.lasting = map.realm !== undefined;
     this.whole = map.village !== undefined;
     this.group.name = 'world';
-    const special = isFrozen(map)
-      ? look.frost()
-      : isMolten(map)
-        ? look.lava()
-        : isWild(map)
-          ? look.jungle()
-          : isTomb(map)
-            ? look.tomb()
-            : null;
-    this.ground = map.village ? look.meadow() : (special?.floor ?? look.floor);
-    this.rock = special?.rock ?? look.rock;
+    const shell = look.shell(shellOf(map));
+    // The picture has to be ready before the world is shown.
+    look.over(map);
+    this.ground = shell.floor;
+    this.rock = shell.rock;
+    this.height = (x, z) => evenGround(x, z) - field.sunken(x, z);
     this.props = new PropField(library, look.sculpt, look.leaves, look.glass);
     this.group.add(this.props.group);
 
@@ -445,13 +445,11 @@ export class WorldMesh {
       square.meshes.push(rock);
     }
     if (part.floor) {
-      const count = part.floor.position.length / 3;
-      const up = new Int8Array(count * 4);
-      for (let i = 0; i < count; i++) up[i * 4 + 1] = 127;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(part.floor.position, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(up, 4, true));
+      g.setAttribute('normal', new THREE.BufferAttribute(part.floor.normal, 4, true));
       g.setAttribute('aZone', new THREE.BufferAttribute(part.floor.zone, 4, true));
+      g.setAttribute('aLand', new THREE.BufferAttribute(part.floor.land, 2, true));
       g.setIndex(new THREE.BufferAttribute(part.floor.index, 1));
       const floor = new THREE.Mesh(g, this.ground);
       floor.receiveShadow = true;
@@ -487,7 +485,7 @@ export class WorldMesh {
       const s = prop.scale ?? 1;
       const st = prop.stretch ?? [1, 1, 1];
       const y = prop.y ?? 0;
-      const lift = y < 1.2 ? groundHeight(prop.x, prop.z) : 0;
+      const lift = y < 1.2 ? this.height(prop.x, prop.z) : 0;
       const piece = this.props.put(
         prop.kind === 'pickaxeProp' ? 'pickaxe' : prop.kind,
         m.compose(
@@ -529,7 +527,7 @@ export class WorldMesh {
   /** Pieces on the ground that nobody trips over. */
   wreck(model: string, x: number, z: number, size: number, seed: number): Batch {
     const m = new THREE.Matrix4().makeRotationY(seed * 2.4).scale(new THREE.Vector3(size, size, size));
-    m.setPosition(x, groundHeight(x, z) + 0.004, z);
+    m.setPosition(x, this.height(x, z) + 0.004, z);
     return this.props.add(model, new Float32Array(m.elements), new Float32Array([0.92]), 1);
   }
 
@@ -562,11 +560,11 @@ export class WorldMesh {
     for (let i = 0; i < ties; i++) {
       rail.at(((i + 0.5) / ties) * rail.length, spot);
       e.set(rng.range(-0.02, 0.02), spot.angle + rng.range(-0.05, 0.05), rng.range(-0.02, 0.02));
-      at.set(spot.x, groundHeight(spot.x, spot.z) + 0.012 + rng.range(-0.012, 0.008), spot.z);
+      at.set(spot.x, this.height(spot.x, spot.z) + 0.012 + rng.range(-0.012, 0.008), spot.z);
       scale.set(rng.range(0.94, 1.06), 1, rng.range(0.9, 1.15));
       this.props.put('sleeper', m.compose(at, q.setFromEuler(e), scale), rng.range(0.82, 1.1));
     }
-    const points = rail.points.map((v) => new THREE.Vector3(v.x, groundHeight(v.x, v.z) + 0.078, v.z));
+    const points = rail.points.map((v) => new THREE.Vector3(v.x, this.height(v.x, v.z) + 0.078, v.z));
     const pieces = Math.max(1, Math.round(rail.length / RAIL_PIECE));
     const unit = new THREE.Matrix4();
     for (let i = 0; i < pieces; i++) {
@@ -618,15 +616,16 @@ function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): Grou
     water: (map.realm?.places ?? []).map((p) => [...p.area, p.water] as const),
     rails,
     clearing: field.clearing,
-    frozen: isFrozen(map),
-    molten: isMolten(map),
-    wild: isWild(map),
-    hewn: isTomb(map),
+    frozen: isFrozen(map) && !map.stone,
+    molten: isMolten(map) && !map.stone,
+    wild: isWild(map) && !map.stone,
+    hewn: isHewn(map),
     lava: field.lava,
     bog: field.bog,
     pond: field.pond,
     chasm: field.chasm,
     ice: field.ice,
+    basins: field.basins.map(({ map: edge, depth, slope }) => ({ map: edge, depth, slope })),
     roads: (map.village?.roads ?? []).flatMap(({ points, half }) => along(points, half)),
     crystals: map.lights
       .filter((l) => l.kind === 'crystal' && !l.hollow)

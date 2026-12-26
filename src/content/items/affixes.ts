@@ -1,3 +1,4 @@
+import { STAGE } from '../realm.ts';
 import type { Rarity, Slot, StatId } from './types.ts';
 
 export interface AffixDef {
@@ -49,7 +50,7 @@ export const AFFIXES: readonly AffixDef[] = [
     slots: [...ARMOUR, 'accessory'],
     weight: 0.5,
     group: 'resist',
-    layer: 2,
+    layer: STAGE.frost,
   },
   {
     stat: 'resistPoison',
@@ -58,7 +59,7 @@ export const AFFIXES: readonly AffixDef[] = [
     slots: [...ARMOUR, 'accessory'],
     weight: 0.5,
     group: 'resist',
-    layer: 4,
+    layer: STAGE.jungle,
   },
   { stat: 'lowGuard', from: 0.05, to: 0.15, slots: ['helmet', 'chest', 'accessory'], weight: 0.6 },
   { stat: 'moveSpeed', from: 0.02, to: 0.08, slots: ['boots', 'trousers', 'accessory'], weight: 1.2 },

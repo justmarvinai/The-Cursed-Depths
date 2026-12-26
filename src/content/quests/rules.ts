@@ -1,3 +1,4 @@
+import type { Spot } from '../map.ts';
 import type { QuestKind } from './types.ts';
 
 /** Numbers of the sidequests. Reasons: docs/BALANCE.md */
@@ -116,6 +117,13 @@ export const MELODY = {
   /** Half tones above the first one. Every mixture of these sounds well. */
   notes: [0, 4, 7, 12],
 } as const;
+
+/** Four voices in a half circle, and somebody in the middle of it. */
+export const voices = (x: number, z: number): Spot[] =>
+  MELODY.notes.map((_, i): Spot => {
+    const a = ((i - 1.5) / 1.5) * 1.15;
+    return [x + Math.sin(a) * MELODY.radius, z + 0.4 - Math.cos(a) * MELODY.radius];
+  });
 
 export const WAGER = {
   radius: 7,

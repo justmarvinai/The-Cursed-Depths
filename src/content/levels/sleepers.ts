@@ -15,10 +15,11 @@ const EMPTY = 2;
 
 /** Decides which graves and statues of a level are not empty, and adds some where there are too few. */
 export function lull(
-  { map, realm, cells, rooms, field, rng, level, prefix, plan, shells }: Task,
+  { map, realm, cells, rooms, field, rng, level, prefix, plan, shells }: Omit<Task, 'seed'>,
   can: (x: number, z: number) => boolean,
   taken: Ring[],
   out: Extras,
+  wanted = SLEEPER.count(level),
 ): void {
   if (realm.bosses.length > 0) {
     out.props.push(...shells);
@@ -43,7 +44,6 @@ export function lull(
   const all = [...shells, ...out.props.filter((p) => HIDINGS[p.kind])];
   const fit = all.filter((p) => wild(p) && near(p));
   rng.shuffle(fit);
-  const wanted = SLEEPER.count(level);
   const most = Math.min(wanted, Math.ceil(fit.length * SHARE));
   for (const p of fit) {
     if (chosen.length >= most) break;

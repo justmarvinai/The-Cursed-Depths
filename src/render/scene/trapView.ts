@@ -58,7 +58,7 @@ export class TrapView {
   private readonly rocks: THREE.Mesh[] = [];
   private readonly potions: Part[] = [];
   private readonly lines: Line[] = [];
-  /** Mouths in the wall that blow ice. Their models belong to the second layer. */
+  /** Mouths in the wall that blow ice. Their models belong to the Frost Caverns. */
   private readonly vents: THREE.Mesh[] = [];
   private readonly shared: SculptMaterial;
   private readonly detail: THREE.Texture;

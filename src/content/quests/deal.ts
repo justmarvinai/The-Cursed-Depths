@@ -1,4 +1,5 @@
 import { Rng } from '../../shared/rng.ts';
+import { STAGE } from '../realm.ts';
 import { TALES } from './tales.ts';
 import type { QuestKind, Tale } from './types.ts';
 
@@ -10,6 +11,18 @@ export interface Errand {
 
 /** Levels of a layer that can hold a tale. The tenth belongs to the boss. */
 const LAST = 9;
+/**
+ * Levels that are caves and nothing else. Whoever has to be led, hunted or looked for needs them: between
+ * bridges, traps and riddles the way would be too short or too dangerous.
+ */
+export const CAVES: Readonly<Record<number, readonly number[]>> = {
+  [STAGE.mine]: [1, 3, 9],
+  [STAGE.jungle]: [1, 4, 7],
+  [STAGE.frost]: [1, 5],
+  [STAGE.lava]: [1, 5, 9],
+  [STAGE.tombs]: [1, 9],
+};
+const ROAMING: ReadonlySet<QuestKind> = new Set(['pickaxe', 'lead', 'lamps', 'thief', 'search']);
 /** Tales that lead through several levels, and how many parts they have. */
 const PARTS: Partial<Record<QuestKind, number>> = { letter: 2, parts: 4 };
 
@@ -37,15 +50,22 @@ export function deal(seed: number, layer: number): Errand[][] {
       at = Math.min(LAST - (2 - part), at + rng.int(1, 3));
     }
   }
-  for (const tale of tales) {
-    if (PARTS[tale.kind]) continue;
+  // Those who need caves choose before the others, who are content with any level.
+  const short = tales.filter((t) => !PARTS[t.kind]);
+  for (const tale of [
+    ...short.filter((t) => ROAMING.has(t.kind)),
+    ...short.filter((t) => !ROAMING.has(t.kind)),
+  ]) {
     if (tale.kind === 'pickaxe') {
       levels[1].push({ tale, part: 0 });
       continue;
     }
     let best: number[] = [];
     let least = Number.POSITIVE_INFINITY;
-    for (let n = layer === 1 ? 2 : 1; n <= LAST; n++) {
+    // The very first level has enough to tell already.
+    const first = layer === STAGE.mine ? 2 : 1;
+    for (let n = first; n <= LAST; n++) {
+      if (ROAMING.has(tale.kind) && !CAVES[layer]?.includes(n)) continue;
       if (levels[n].length > least) continue;
       if (levels[n].length < least) best = [];
       least = levels[n].length;

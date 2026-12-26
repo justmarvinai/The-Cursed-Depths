@@ -93,10 +93,15 @@ const everyId = ({ realm: r }: Level): string[] =>
     ...(r.back ? [r.back] : []),
   ].map((t) => t.id);
 
+/** Levels that are caves. The others have a way of their own, and `courses.test.ts` walks through each of them. */
+export const cavesOf = (layer: number): number[] =>
+  Array.from({ length: LEVELS }, (_, i) => i + 1).filter((n) => !PLANS[layer - 1].courses?.[n]);
+
 /** What is true for every level of every layer, whatever the caves look like in this game. */
 export function checkLevels(layer: number): void {
   const plan = PLANS[layer - 1];
   const numbers = Array.from({ length: LEVELS }, (_, i) => i + 1);
+  const caves = cavesOf(layer);
 
   describe(`all levels of ${plan.id}`, () => {
     it.each(numbers)('level %i asks for one keepsake and some strong enemies, or it has a boss', (n) => {
@@ -130,7 +135,7 @@ export function checkLevels(layer: number): void {
     });
 
     // The second game once had a tunnel that was two centimetres too narrow.
-    it.each([1, 4].flatMap((seed) => numbers.map((n) => [n, seed] as const)))(
+    it.each([1, 4].flatMap((seed) => caves.map((n) => [n, seed] as const)))(
       'level %i of game %i can be walked to its end without a single jump',
       (n, seed) => {
         const to = level(layer, n, seed);
@@ -178,7 +183,7 @@ export function checkLevels(layer: number): void {
     });
 
     // Feedback after 0.10: "way too many empty rooms"
-    it.each(numbers.filter((n) => n < LEVELS))('level %i has no empty rooms', (n) => {
+    it.each(caves.filter((n) => n < LEVELS))('level %i has no empty rooms', (n) => {
       const to = level(layer, n);
       const { realm, map, field } = to;
       doors(to, true);
@@ -202,7 +207,12 @@ export function checkLevels(layer: number): void {
     it.each(numbers)('level %i keeps nothing out of reach for good', (n) => {
       const to = level(layer, n);
       doors(to, false);
-      const all = reach(to, to.map.start, true);
+      const ground = reach(to, to.map.start, true);
+      // A ladder leads into a cellar that has no other way in.
+      const below = (to.realm.works?.parts ?? []).flatMap((p) =>
+        p.kind === 'ladder' && ground(p, 1.5) ? [reach(to, p.to, true)] : [],
+      );
+      const all: typeof ground = (spot, near) => [ground, ...below].some((can) => can(spot, near));
       for (const c of to.realm.chests) expect(all(c, 1.5), c.id).toBe(true);
       for (const p of to.realm.packs) expect(all(p, 1.7), p.id).toBe(true);
       for (const o of to.realm.ores) expect(all(o, ORE.reach - 0.3), o.id).toBe(true);

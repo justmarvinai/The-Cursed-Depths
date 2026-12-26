@@ -32,6 +32,8 @@ function dangers({ traps, tracks }: GameMap): Spot[] {
 }
 
 export const doorFireOf = (layer: number, level: number): string => `fire-${layer}.${level}-door`;
+/** The same for the fire halfway through a level whose handmade place never had one. */
+export const middleFireOf = (layer: number, level: number): string => `fire-${layer}.${level}-mid`;
 
 /**
  * The fire in front of the door to the next level: the last rest before the way down. It comes after everything

@@ -171,7 +171,8 @@ const tub = (grow: number): Shape =>
     1.05,
   );
 
-function mineCart(): Sculpt {
+/** `loaded`: with ore. Without it there is room for somebody who wants to ride. */
+function cart(name: string, loaded: boolean): Sculpt {
   const s = new Sculptor();
   const dents = (x: number, y: number, z: number): number => fbm(x * 4, y * 4, z * 4, 3) * 0.028;
   s.layer(vary(M.rust, { wear: 0.6 }), { relief: dents, reliefMax: 0.028 }).add(
@@ -226,6 +227,22 @@ function mineCart(): Sculpt {
       iron.add(place(cylinder([0, 0, 0], 0.05, 0.055, 0.01), [x, 0.17, z], [PI / 2, 0, 0]), undefined, 0);
     }
   }
+  if (!loaded) {
+    s.layer(woodInside, { relief: splinter('x', 0.012), reliefMax: 0.012 }).add(
+      box([0, 0.42, 0], [0.66, 0.02, 0.36], 0.01),
+      undefined,
+      0,
+    );
+    // A lantern in front, so whoever rides sees what comes.
+    iron
+      .add(capsule([0.76, 0.6, 0], [0.98, 0.74, 0], 0.022), undefined, 0.01)
+      .add(cylinder([0.99, 0.54, 0], 0.085, 0.022, 0.006), undefined, 0)
+      .add(cylinder([0.99, 0.76, 0], 0.09, 0.024, 0.008), undefined, 0);
+    s.layer(vary(M.flame, { color: hex('#ffb35a'), glow: 4 })).add(
+      capsule([0.99, 0.6, 0], [0.99, 0.7, 0], 0.062),
+    );
+    return done(name, s, [-0.95, -0.03, -0.6], [1.12, 1.2, 0.6], 0.0155, 5200);
+  }
   // The load: rock with veins of ore that should have stayed in the ground
   const r = new Rng(5, 2);
   const ore = s.layer(vary(M.stone, { color: hex('#4a4340') }), {
@@ -259,8 +276,11 @@ function mineCart(): Sculpt {
       );
     ore.add(cut, undefined, 0.008);
   }
-  return done('mineCart', s, [-0.95, -0.03, -0.6], [0.97, 1.2, 0.6], 0.0145, 6500);
+  return done(name, s, [-0.95, -0.03, -0.6], [0.97, 1.2, 0.6], 0.0145, 6500);
 }
+const mineCart = (): Sculpt => cart('mineCart', true);
+const rideCart = (): Sculpt => cart('rideCart', false);
+const woodInside = vary(alongX, { color: grainColor('x', '#4a3520', '#77593a') });
 
 /** A cart that has met something harder: half of its bowl, two axles, and the ore that was in it. */
 function wreckCart(): Sculpt {
@@ -823,6 +843,7 @@ export const MODELS = {
   crate,
   barrel,
   mineCart,
+  rideCart,
   wreckCart,
   crystals,
   bucket,

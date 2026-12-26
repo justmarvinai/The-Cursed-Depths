@@ -99,9 +99,9 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
 });
 
 for (const { layer, level, name } of [
-  { layer: 2, level: 4, name: 'Frost Caverns' },
-  { layer: 3, level: 4, name: 'Lava Chambers' },
-  { layer: 4, level: 4, name: 'Enchanted Jungle' },
+  { layer: 2, level: 4, name: 'Enchanted Jungle' },
+  { layer: 3, level: 4, name: 'Frost Caverns' },
+  { layer: 4, level: 4, name: 'Lava Chambers' },
   { layer: 5, level: 4, name: 'Forgotten Tombs' },
   { layer: 6, level: 1, name: 'Origin of the Curse' },
 ])
@@ -348,11 +348,11 @@ const boss = (page: Page, layer: number) =>
   }, layer);
 
 for (const { layer, level, name } of [
-  { layer: 1, level: 4, name: 'Old Mine' },
-  { layer: 2, level: 7, name: 'Frost Caverns' },
-  { layer: 3, level: 5, name: 'Lava Chambers' },
-  { layer: 4, level: 8, name: 'Enchanted Jungle' },
-  { layer: 5, level: 6, name: 'Forgotten Tombs' },
+  { layer: 1, level: 3, name: 'Old Mine' },
+  { layer: 2, level: 7, name: 'Enchanted Jungle' },
+  { layer: 3, level: 5, name: 'Frost Caverns' },
+  { layer: 4, level: 5, name: 'Lava Chambers' },
+  { layer: 5, level: 9, name: 'Forgotten Tombs' },
 ])
   test(`through a level of the ${name} and out of its door: no errors, never a black picture`, async ({
     page,
@@ -366,7 +366,66 @@ for (const { layer, level, name } of [
     expect(problems).toEqual([]);
   });
 
-test('past the Foreman, down to the ice and back up again', async ({ page }) => {
+for (const { layer, level, name } of [
+  { layer: 1, level: 5, name: 'the ride on the mine cart' },
+  { layer: 2, level: 3, name: 'the riddles of the ruins' },
+  { layer: 3, level: 7, name: 'the blizzard' },
+  { layer: 4, level: 8, name: 'the flight from the lava' },
+  { layer: 5, level: 4, name: 'the dark halls' },
+])
+  test(`${name}: the task of a level can be done, and its door opens`, async ({ page }) => {
+    test.setTimeout(300_000);
+    const problems = await open(page, '?manual');
+    const result = await page.evaluate(
+      async ([atLayer, atLevel]) => {
+        const cd = window.__cd;
+        if (!cd) throw new Error('no test access');
+        await cd.begin(false, 7, atLayer, atLevel);
+        const { world } = cd.game;
+        const { realm } = world;
+        if (!realm) throw new Error('no realm');
+        world.cheats.godMode = true;
+        world.cheats.oneHitKills = true;
+        for (const p of realm.packs) {
+          if (!p.strong) continue;
+          await cd.go(p.spot.x, p.spot.z + 1);
+          cd.bot(60, { until: () => !p.strong });
+        }
+        // The guide knows every answer, but never fights: a crowd would only push them around.
+        for (const p of realm.packs) p.restore([]);
+        const [startX, startZ] = realm.data.camps[0]
+          ? [realm.data.camps[0].x, realm.data.camps[0].z + 1.7]
+          : [0, 0];
+        await cd.go(startX, startZ);
+        world.dismiss(() => true);
+        const tasks = () => realm.goals.tasks;
+        const done = () => tasks().every((t) => t.done >= t.of);
+        // Somebody who knows the way, with a picture from time to time.
+        for (let i = 0; i < 60 && !done(); i++) {
+          cd.bot(15, { guide: true, until: done });
+          cd.draw();
+        }
+        for (const { spot } of realm.keepsakes) {
+          await cd.go(spot.x, spot.z);
+          cd.use();
+          cd.bot(0.5, { fight: false });
+        }
+        const { door } = realm.data;
+        if (!door) throw new Error('no door');
+        await cd.go(door.x, door.z + 1.8);
+        cd.bot(60, { until: () => !realm.threatened(world) });
+        await cd.go(door.x, door.z + 1.8);
+        cd.use();
+        cd.bot(3, { fight: false });
+        return { tasks: tasks().map((t) => t.done - t.of), some: tasks().length > 0, open: realm.goals.open };
+      },
+      [layer, level] as const,
+    );
+    expect(result).toEqual({ tasks: result.tasks.map(() => 0), some: true, open: true });
+    expect(problems).toEqual([]);
+  });
+
+test('past the Foreman, down to the jungle and back up again', async ({ page }) => {
   // Two worlds in one test.
   test.setTimeout(360_000);
   const problems = await open(page, '?manual');
@@ -385,12 +444,12 @@ test('past the Foreman, down to the ice and back up again', async ({ page }) => 
     };
     const seen = [];
     await cd.settle();
-    for (const camp of ['camp-foreman', 'camp-landing']) {
+    for (const camp of ['camp-foreman', 'camp-gate']) {
       const { world } = game;
       seen.push(at());
       if (world.layer === 2) {
         // The first fire below has to be found before anybody can travel back to it.
-        const fire = world.realm?.camps.find((c) => c.spot.id === 'camp-landing')?.spot;
+        const fire = world.realm?.camps.find((c) => c.spot.id === 'camp-gate')?.spot;
         if (!fire) throw new Error('no fire');
         await cd.go(fire.x, fire.z + 1.7);
         cd.use();
@@ -410,9 +469,9 @@ test('past the Foreman, down to the ice and back up again', async ({ page }) => 
 });
 
 for (const { layer, name } of [
-  { layer: 2, name: 'Frost Warden' },
-  { layer: 3, name: 'Flame Colossus' },
-  { layer: 4, name: 'Ancient Root' },
+  { layer: 2, name: 'Ancient Root' },
+  { layer: 3, name: 'Frost Warden' },
+  { layer: 4, name: 'Flame Colossus' },
   { layer: 5, name: 'Gravedigger' },
 ])
   test(`past the ${name}, into the layer below`, async ({ page }) => {

@@ -1,6 +1,6 @@
 import type { ShotShape } from './frost.ts';
 
-/** Numbers of the void, of darkness and light, the rules that make the fifth layer different. Damage is before layer scaling. */
+/** Numbers of the void, of darkness and light, the rules that make the Forgotten Tombs different. Damage is before layer scaling. */
 
 /**
  * Ground that is not there. Whoever walks on at its edge falls, and a blow or a dash carries people over it.
@@ -8,9 +8,11 @@ import type { ShotShape } from './frost.ts';
  */
 export const VOID = {
   /** Whoever is thrown faster than this, in m/s, does not stop at the edge. */
-  thrown: 1.4,
+  thrown: 1.1,
   /** Seconds the hero hesitates at the edge before the next step goes into nothing. */
   brink: 0.2,
+  /** Metres per second with which somebody who was pushed to the edge steps back from it. */
+  regain: 1.6,
   /** Metres beyond the edge that still carry. */
   rim: 0.1,
   /** Seconds until the hero is back, and the share of all health it costs. */

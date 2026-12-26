@@ -19,6 +19,9 @@ export const WIDE = {
   middle: { zoom: 0.7, tilt: (60 * Math.PI) / 180, follows: 0.46, up: 1.5 },
 } as const satisfies Record<string, Wide>;
 
+/** On a ride: metres that the camera looks ahead, and how far it steps back. */
+const AHEAD = { x: 7.6, z: 6.4, low: 0.6, zoom: 0.8 } as const;
+
 /** Follows the hero, looks a little ahead to where the player aims, and shakes with every impact. */
 export class CameraRig {
   /** 0 to 1, from the settings. */
@@ -40,6 +43,8 @@ export class CameraRig {
   private lastFoe = { x: 0, z: 0 };
   private pull = 0;
   private last = { x: 0, z: 0 };
+  /** Direction of a ride, and how much of it there is. The camera looks far ahead then. */
+  lead: { x: number; z: number; on: number } | null = null;
   /** Small practice rooms keep the camera near their middle. */
   roomy = false;
   private x = 0;
@@ -108,7 +113,13 @@ export class CameraRig {
       gx += (mx + (x - mx) * view.follows - gx) * this.wide;
       gz += (mz + (z - mz) * view.follows - gz) * this.wide;
     }
-    const k = damp(5.5, dt);
+    const on = this.lead?.on ?? 0;
+    if (this.lead && on > 0.001) {
+      // Nobody aims on a ride. More is to be seen to the sides than above and below.
+      gx = lerp(gx, x + this.lead.x * AHEAD.x, on);
+      gz = lerp(gz, z + this.lead.z * AHEAD.z + AHEAD.low, on);
+    }
+    const k = damp(lerp(5.5, 9, on), dt);
     this.x += (gx - this.x) * k;
     this.z += (gz - this.z) * k;
     this.trauma = Math.max(0, this.trauma - dt * 1.9);
@@ -121,7 +132,10 @@ export class CameraRig {
     stage.aim(
       this.x + this.kickX * this.shakeScale,
       this.z + this.kickZ * this.shakeScale,
-      this.zoom * (1 + this.punch * this.shakeScale + this.pull * 0.22) * lerp(1, view.zoom, this.wide),
+      this.zoom *
+        (1 + this.punch * this.shakeScale + this.pull * 0.22) *
+        lerp(1, view.zoom, this.wide) *
+        lerp(1, AHEAD.zoom, on),
       noise3(t, 0, 3) * 0.75 * s,
       noise3(0, t, 9) * 0.6 * s,
       noise3(7, 2, t) * 0.03 * s,

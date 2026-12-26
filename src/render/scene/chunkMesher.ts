@@ -3,7 +3,7 @@ import { cells3, fbm, noise3 } from '../../shared/noise.ts';
 import type { RailPoint } from '../../shared/rail.ts';
 import { Rng } from '../../shared/rng.ts';
 import { surfaceNets } from '../../shared/surfaceNets.ts';
-import { groundHeight } from './ground.ts';
+import { evenGround } from './ground.ts';
 
 /** Edge length of one square of the world, in metres. */
 export const CHUNK = 16;
@@ -39,6 +39,8 @@ export interface GroundPlan {
   bog: Float32Array | null;
   pond: Float32Array | null;
   chasm: Float32Array | null;
+  /** Deep water: distance to its edge, how deep it is and how steep its banks are. */
+  basins: readonly { map: Float32Array; depth: number; slope: number }[];
   /** Distance to the edge of slippery ground, positive on it. */
   ice: Float32Array | null;
   /** Crystals: x, z and strength. */
@@ -66,6 +68,10 @@ export interface FloorPart {
   position: Float32Array;
   /** Distance to walls, gravel, water, curse. In the frozen world: walls, snow, ice, curse. In the world of fire: walls, ash, lava, heat. In the jungle: walls, moss, poison, clear water. In the tomb: walls, dust, void, curse. */
   zone: Uint8Array;
+  /** Distance to the edge of a pit, and depth of the water above. */
+  land: Uint8Array;
+  /** Straight up, except on the banks of deep water. Short where the ground lies hidden under the rock. */
+  normal: Int8Array;
   index: Uint32Array;
 }
 /** Loose stones: a matrix and a brightness for each, sorted by kind. */
@@ -81,6 +87,9 @@ export interface ChunkPart {
   pebbles: PebblePart;
 }
 
+/** Metres that the ground goes down where it ends. */
+export const PIT_DEPTH = 8;
+
 /** Cells along one side of a chunk. Blocks of five fit in evenly. */
 const N = 120;
 const H = CHUNK / N;
@@ -90,6 +99,8 @@ const RIM = 10;
 const NX = N + RIM * 2 + 1;
 const Y0 = -0.35;
 const NY = 36;
+/** So many metres behind the near edge of the void the glow would show below the rock. */
+const LID = 9;
 /** Rock deeper than this is completely dark, so nobody misses it. */
 const DEEP = -2.8;
 /** The height of the rock depends on open ground up to this many cells further north. */
@@ -445,6 +456,14 @@ export class ChunkMesher {
     return { position, normal, data, index: all, full: index.length };
   }
 
+  /** Metres that the ground lies below the floor, because water stands there. */
+  private sunken(x: number, z: number): number {
+    let down = 0;
+    for (const b of this.plan.basins)
+      down = Math.max(down, Math.min(b.depth, Math.max(0, this.wall(x, z, b.map)) * b.slope));
+    return down;
+  }
+
   private waterAt(x: number, z: number): number {
     let sum = 0;
     let weight = 0;
@@ -477,9 +496,12 @@ export class ChunkMesher {
         wall[i + n * k] = this.wall(ox + i * size, oz + k * size);
         if (wall[i + n * k] > -0.7) any = true;
       }
-    if (!any) return null;
+    const lids = this.lids(wall, n, (i, k) => [ox + i * size, oz + k * size]);
+    if (!any && lids.length === 0) return null;
     const position: number[] = [];
     const zone: number[] = [];
+    const land: number[] = [];
+    const normal: number[] = [];
     // The edge of the void has to be a clean line: corners next to it move onto it.
     const { chasm } = q;
     const snap = (x: number, z: number): [number, number] => {
@@ -528,7 +550,25 @@ export class ChunkMesher {
         curse = Math.max(curse, smoothstep(reach, 0.3, Math.hypot(lx - x, lz - z) + rough * 0.9));
       }
       slot[o] = position.length / 3;
-      position.push(x, groundHeight(x, z), z);
+      // Broken rock has teeth, cut stone has not.
+      const teeth = chasm && !q.hewn ? fbm(x * 1.9 + 7, 8.3, z * 1.9, 2) * 0.24 : 0;
+      const pit = chasm ? this.wall(x, z, chasm) + teeth : -9;
+      const sunk = this.sunken(x, z);
+      // The floor of the tomb falls into the void by itself.
+      const fall = q.hewn ? 0 : smoothstep(0.02, 0.16, pit) * PIT_DEPTH;
+      position.push(x, evenGround(x, z) - sunk - fall, z);
+      // Banks are lit as round slopes, not as single triangles.
+      const e = size * 1.5;
+      const bank = new Float32Array([0, 1, 0]);
+      if (sunk > 0) {
+        bank[0] = (this.sunken(x + e, z) - this.sunken(x - e, z)) / (2 * e);
+        bank[2] = (this.sunken(x, z + e) - this.sunken(x, z - e)) / (2 * e);
+      }
+      // The bed of the water reaches a little under the rock. A short arrow tells the material to stay black there.
+      const hidden = d < (sunk > 0.6 ? 0.3 : 0.02) && sunk > 0;
+      const long = (hidden ? 19 : 127) / Math.hypot(...bank);
+      normal.push(Math.round(bank[0] * long), Math.round(bank[1] * long), Math.round(bank[2] * long), 0);
+      for (const value of [pit / 4 + 0.5, sunk / 4]) land.push(Math.round(clamp(value, 0, 1) * 255));
       const lava = q.lava ? this.wall(x, z, q.lava) : -9;
       const ash = Math.max(
         smoothstep(1.5, 0.1, d + rough * 1.5) * (0.6 + this.waterAt(x, z) * 0.4),
@@ -545,7 +585,7 @@ export class ChunkMesher {
               smoothstep(1.3, 0.05, d + rough * 1.7) * (0.55 + this.waterAt(x, z) * 0.45),
               smoothstep(0.36, 0, 0.4 - this.waterAt(x, z) * 0.4 - rough * 1.2) * 0.8,
             ),
-            chasm ? this.wall(x, z, chasm) / 4 + 0.5 : 0,
+            chasm ? pit / 4 + 0.5 : 0,
             curse,
           ]
         : q.wild
@@ -580,11 +620,55 @@ export class ChunkMesher {
         const d = corner(i + 1, k + 1);
         index.push(a, c, b, b, c, d);
       }
+    const over = new Int32Array(n * n).fill(-1);
+    const lid = (i: number, k: number): number => {
+      const o = i + n * k;
+      if (over[o] >= 0) return over[o];
+      over[o] = position.length / 3;
+      position.push(ox + i * size, 0, oz + k * size);
+      land.push(0, 0);
+      normal.push(0, 127, 0, 0);
+      // The material knows this mark and stays black.
+      zone.push(0, 255, 0, 255);
+      return over[o];
+    };
+    for (const [i, k] of lids) {
+      const [a, b, c, d] = [lid(i, k), lid(i + 1, k), lid(i, k + 1), lid(i + 1, k + 1)];
+      index.push(a, c, b, b, c, d);
+    }
     return {
       position: new Float32Array(position),
       zone: new Uint8Array(zone),
+      land: new Uint8Array(land),
+      normal: new Int8Array(normal),
       index: new Uint32Array(index),
     };
+  }
+
+  /**
+   * The void of a tomb glows far below. Seen from the side its light would come out behind the rock at the near edge,
+   * where nothing is built any more. A black lid covers these cells.
+   */
+  private lids(
+    wall: Float32Array,
+    n: number,
+    at: (i: number, k: number) => [number, number],
+  ): [number, number][] {
+    const { chasm, hewn } = this.plan;
+    const cells: [number, number][] = [];
+    if (!chasm || !hewn) return cells;
+    for (let k = 0; k < n - 1; k++)
+      for (let i = 0; i < n - 1; i++) {
+        const o = i + n * k;
+        if (Math.max(wall[o], wall[o + 1], wall[o + n], wall[o + n + 1]) >= -0.7) continue;
+        const [x, z] = at(i, k);
+        for (let up = 1; up <= LID; up++)
+          if (this.wall(x, z - up, chasm) > -0.5) {
+            cells.push([i, k]);
+            break;
+          }
+      }
+    return cells;
   }
 
   /** Loose stones, thick along the walls and thin in the open. */
@@ -624,7 +708,7 @@ export class ChunkMesher {
         (1 - 2 * (qx * qx + qy * qy)) * size,
         0,
         x,
-        groundHeight(x, z) + 0.012 * size,
+        evenGround(x, z) - this.sunken(x, z) + 0.012 * size,
         z,
         1,
       );

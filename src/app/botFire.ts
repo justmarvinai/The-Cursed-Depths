@@ -190,7 +190,7 @@ export const wantsHeavy = (e: unknown): boolean =>
 
 /** The last word on every step: nobody walks into lava or poison on purpose. */
 export function keepDry(w: World, input: PlayerInput): void {
-  if (!w.field.lava && !w.field.bog && !w.wild.mire && !w.field.chasm) return;
+  if (!w.field.lava && !w.field.bog && !w.wild.mire && !w.field.hollow) return;
   const p = w.player;
   if (!safe(w, p.x, p.z) && !input.dash) {
     // Out of it, the shortest way.

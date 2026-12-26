@@ -13,7 +13,8 @@ import type {
   Track,
   TraderSpot,
 } from '../map.ts';
-import type { GloomPath, PropPlacement, RoomLight, RoomTemplate } from '../rooms/types.ts';
+import type { GloomPath, PropPlacement, RoomLight, RoomTemplate, ShadowHall } from '../rooms/types.ts';
+import type { WorksBit } from '../works/move.ts';
 
 /** How the space between the handmade spots is furnished. */
 export interface Style {
@@ -89,6 +90,8 @@ export interface PlacePlan {
   wells?: readonly Spot[];
   candles?: readonly Spot[];
   glooms?: readonly GloomPath[];
+  /** Halls that belong to the shadow. */
+  shadows?: readonly ShadowHall[];
   camps?: readonly CampSpot[];
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];
@@ -98,6 +101,8 @@ export interface PlacePlan {
   cracks?: readonly CrackSpot[];
   ambushes?: readonly AmbushSpot[];
   bosses?: readonly BossSpot[];
+  /** Levers, bridges, traps, deep water and everything else that moves. */
+  works?: WorksBit;
 }
 
 /** One cell of a level: a handmade place, or a cave that was dug for this game. */
@@ -107,9 +112,14 @@ export interface CellPlan extends PlacePlan {
   z: number;
   /** Decides how it is furnished. */
   seed: number;
+  /** Half of its width and depth, if it is smaller than the caves of an ordinary level. */
+  half?: { w: number; d: number };
 }
 
 export const PLACE_HALF = { w: 30, d: 22 } as const;
+
+/** How far around its middle a cell is furnished. */
+export const halfOf = (p: CellPlan): { w: number; d: number } => p.half ?? PLACE_HALF;
 
 /** Turn of a door that closes a way running in this direction. */
 export const across = (dx: number, dz: number): number => Math.round((Math.atan2(dx, dz) * 180) / Math.PI);

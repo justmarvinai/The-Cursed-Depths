@@ -1,5 +1,6 @@
 import type { Carve, Spot } from '../map.ts';
 import type { PropKind, PropPlacement, RoomLight, ShadowHall } from '../rooms/types.ts';
+import { CANDLE } from '../tomb.ts';
 import { DEG } from '../world/furnish.ts';
 import type { PlacePlan } from '../world/plan.ts';
 import type { CaveKind } from './caves.ts';
@@ -11,7 +12,7 @@ export interface Kit {
   square: boolean;
   half: number;
   /** What rivers and lakes are here. */
-  pool: 'lava' | 'bog' | 'chasm' | null;
+  pool: 'lava' | 'bog' | 'chasm' | 'water' | null;
   /** Slippery ground, or clear water, in some of the rooms. */
   patches: 'ice' | 'ponds' | null;
   /** Traps and plants for one cave. Later levels have more of them. */
@@ -104,6 +105,15 @@ function inTunnel(site: Site): Spot | null {
 }
 /** One more for every so many levels. */
 const more = (level: number, every: number): number => Math.floor(level / every);
+
+/** The same caves after the water has come. */
+export const drenched = (kit: Kit): Kit => ({
+  ...kit,
+  pool: 'water',
+  caves: kit.caves.filter((c) => c !== 'twins' && c !== 'den'),
+});
+/** These are dug before any other cave of a flooded level. */
+export const WET_CAVES: readonly CaveKind[] = ['river', 'island', 'river'];
 
 export const MINE: Kit = {
   shells: ['mineGrave'],
@@ -375,8 +385,13 @@ export const TOMB: Kit = {
     }
     if (rng.chance(0.45)) {
       const [a, b] = [site.ground(2.4, 0), site.ground(2.4, 0)];
-      if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 7)
-        out.glooms.push({ points: [a, b], radius: 4.2 });
+      const radius = 4.2;
+      // Every way that the darkness takes leads past a candle.
+      const lit = [a, b].some(
+        (p) => p && out.candles.some(([x, z]) => Math.hypot(x - p[0], z - p[1]) < radius + CANDLE.radius),
+      );
+      if (a && b && lit && Math.hypot(a[0] - b[0], a[1] - b[1]) > 7)
+        out.glooms.push({ points: [a, b], radius });
     }
   },
   scenes: [

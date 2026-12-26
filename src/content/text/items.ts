@@ -141,7 +141,7 @@ export const ITEM_TEXT = {
     amulet: 'Overgrown Amulet',
     charm: 'Overgrown Charm',
   } satisfies Record<BaseId, string>,
-  /** Taken from the graves of the fifth layer. */
+  /** Taken from the graves of the Forgotten Tombs. */
   tombBase: {
     shortsword: 'Graveforged Shortsword',
     longsword: 'Graveforged Longsword',

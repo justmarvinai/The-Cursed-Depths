@@ -65,12 +65,19 @@ export class Pack {
 
   /**
    * Nobody comes back after a rest. Small groups count when all of them are beaten, so nobody has to clear a corner
-   * twice. Beside a strong one every single enemy counts: each try gets a step further.
+   * twice. Around a strong one and beside it every single enemy counts: each try gets a step further.
    */
   get stays(): boolean {
-    const { small, beside } = this.spot;
     if (this.members.length === 0) return false;
-    return beside ? this.survivors.length < this.members.length : !!small && this.survivors.length === 0;
+    return this.counts
+      ? this.survivors.length < this.members.length
+      : !!this.spot.small && this.survivors.length === 0;
+  }
+
+  /** Is every single one of them beaten for good? */
+  private get counts(): boolean {
+    const { beside, guard, champion } = this.spot;
+    return beside === true || guard === true || champion !== undefined;
   }
 
   /** New enemies move in. */
@@ -83,7 +90,7 @@ export class Pack {
     }
     const { budget, kinds, elite, beside } = this.spot;
     // Whoever stays has to be the same after every rest.
-    const rng = new Rng(hash(`${seed}/${this.spot.id}/${beside ? 0 : night}`), 11);
+    const rng = new Rng(hash(`${seed}/${this.spot.id}/${this.counts ? 0 : night}`), 11);
     const crowd = HORDE.crowd(this.depth);
     const { champion } = this.spot;
     const guard = this.spot.guard ? this.leader(seed) : null;
@@ -118,16 +125,17 @@ export class Pack {
       (k) => !ENEMIES[k].plain && ENEMIES[k].role !== 'support' && ENEMIES[k].cost >= ELITE.guard.from,
     );
     // The heavier, the likelier. But not always the same golem in front of every door.
+    const weight = (k: EnemyKind): number => Math.min(ENEMIES[k].cost, ELITE.guard.most);
     const { bearer } = this.spot;
     const kinds = bearer ? [bearer] : able.length > 0 ? able : this.spot.kinds;
     let at = rng.range(
       0,
-      kinds.reduce((sum, k) => sum + ENEMIES[k].cost, 0),
+      kinds.reduce((sum, k) => sum + weight(k), 0),
     );
     let kind = kinds[0];
     for (const k of kinds) {
       kind = k;
-      at -= ENEMIES[k].cost;
+      at -= weight(k);
       if (at <= 0) break;
     }
     const fitting = ELITE_MODIFIERS.filter(

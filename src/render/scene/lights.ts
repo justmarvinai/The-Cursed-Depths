@@ -284,6 +284,16 @@ export class WorldLights {
       }
       return source;
     });
+    // Braziers and torches of a level burn only when somebody has lit them.
+    for (const w of map.realm?.works?.parts ?? []) {
+      if (w.kind !== 'brazier') continue;
+      const source = make('fire', w.x, 1.75, w.z, 0.7, false);
+      source.awayX = source.awayZ = 0;
+      source.lit = false;
+      this.hidden.push({ hollow: w.id, source });
+      this.sources.push(source);
+    }
+    // Whoever is freed shines for a moment.
     this.candles = this.sources.length;
     for (const [x, z] of map.traps?.candles ?? []) {
       const c = make('candle', x, 1.55, z, 1, true);

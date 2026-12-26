@@ -3,8 +3,10 @@ import { DASH, PLAYER } from '../../content/balance.ts';
 import { ELEMENTS, type Element, POTION, PUSH } from '../../content/hazards.ts';
 import { ORE } from '../../content/ores.ts';
 import type { WeaponClass } from '../../content/weapons.ts';
+import { RIDE } from '../../content/works/numbers.ts';
 import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import type { Player } from '../../sim/entities/player.ts';
+import type { Ride } from '../../sim/works/ride.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
@@ -21,6 +23,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 const turn = new THREE.Quaternion();
 const size = new THREE.Vector3();
 const RAD = Math.PI / 180;
+/** Seconds of one pull at a machine or a stone. */
+const PULL = 0.62;
 /** The light of an element along the blade. */
 const ELEMENT_LIGHT: Readonly<Record<Element, readonly [number, number, number]>> = {
   frost: [0.18, 0.5, 1],
@@ -43,6 +47,9 @@ export class HeroActor {
   trailCount = 0;
   /** Kneels, for example at a fire. */
   resting = false;
+  /** What carries the hero right now, and how high they stand on it. */
+  riding: Ride | null = null;
+  deck = 0;
   /** Which pair of trails is filled. */
   dual = false;
   readonly wardrobe: Wardrobe;
@@ -50,6 +57,8 @@ export class HeroActor {
   emptyHands = false;
   private dressed = -1;
   private time = 0;
+  /** Rounds that the arms have made in the water. */
+  private stroke = 0;
   private readonly bottle: THREE.Mesh;
   /** The pickaxe of Runa, in both hands while the hero digs. */
   private readonly pick: THREE.Mesh;
@@ -193,6 +202,38 @@ export class HeroActor {
         i.clip = 'dig';
         i.phase = clamp(t / ORE.swing, 0, 1);
         break;
+      case 'leap':
+        i.clip = 'leap';
+        i.phase = clamp(p.leaps, 0, 1);
+        i.fade = 0.05;
+        break;
+      case 'labour':
+        i.clip = 'labour';
+        i.phase = (t / PULL) % 1;
+        break;
+      case 'climb':
+        i.clip = 'climb';
+        i.phase = (t / 0.24) % 1;
+        i.fade = 0.06;
+        break;
+      case 'ride':
+        i.fade = 0.09;
+        if (p.sips) {
+          i.clip = 'drink';
+          i.phase = p.sipped;
+        } else if (this.riding && this.riding.swing < RIDE.swing.time) {
+          // Every blow is the first one of this weapon.
+          i.clip = p.weapon.combo[0].id;
+          i.phase = (this.riding.swing / RIDE.swing.time) * 3;
+        } else if (this.riding && this.riding.ducks > 0) {
+          i.clip = 'duck';
+          i.phase = 0.5;
+          i.fade = 0.07;
+        } else {
+          i.clip = 'ride';
+          i.phase = (this.time * 0.9) % 1;
+        }
+        break;
       case 'dash':
         i.clip = 'dash';
         i.phase = clamp(t / DASH.duration, 0, 1);
@@ -211,11 +252,20 @@ export class HeroActor {
         i.fade = 0.08;
         break;
       default:
+        if (p.swims) {
+          // Whoever stands still treads water.
+          this.stroke += dt * (0.35 + Math.min(1, Math.hypot(p.vx, p.vz) / 3) * 0.75);
+          i.clip = 'swim';
+          i.phase = this.stroke % 1;
+          i.fade = 0.25;
+          break;
+        }
         i.clip = this.resting ? 'rest' : null;
         i.phase = 0;
         if (this.resting) i.fade = 0.5;
     }
-    i.key = `${p.state}${p.attack?.id ?? ''}${this.action}${i.clip === 'rest' ? 'rest' : ''}`;
+    i.gliding = p.state === 'leap' || p.state === 'ride' || p.state === 'climb' || i.clip === 'swim';
+    i.key = `${i.clip === 'swim' ? 'swim' : p.state === 'ride' ? i.clip : p.state}${p.attack?.id ?? ''}${this.action}${i.clip === 'rest' ? 'rest' : ''}`;
     this.animator.update(i, dt);
     const pose = this.animator.current;
     this.sampleTrail(i, p, yaw);
@@ -231,7 +281,7 @@ export class HeroActor {
       pose[P.tilt],
     );
     this.holdWeapon(p.stats.elements);
-    this.updateBottle(p.state === 'drink' ? i.phase : -1);
+    this.updateBottle(i.clip === 'drink' ? i.phase : -1);
     this.updateCape(dt);
     this.flash = Math.max(0, this.flash - dt * 7);
     this.material.u.uFlash.value = this.flash * 0.75;
@@ -311,7 +361,8 @@ export class HeroActor {
   private sampleTrail(i: HumanInput, p: Player, facing: number): void {
     const last = this.previous;
     this.trailCount = 0;
-    const cutting = p.state === 'attack' && i.clip !== null && i.phase > 0.96 && last.phase < 2.3;
+    const strikes = p.state === 'attack' || (p.state === 'ride' && i.clip === p.weapon.combo[0].id);
+    const cutting = strikes && i.clip !== null && i.phase > 0.96 && last.phase < 2.3;
     if (cutting && i.clip && i.phase > last.phase && last.attack === i.clip) {
       const pose = this.animator.current.slice();
       const steps = (i.phase - last.phase) * 9;
@@ -339,10 +390,11 @@ export class HeroActor {
         s.tip.copy(weaponBase).addScaledVector(bladeDirection, to).applyMatrix4(this.root);
         o.base.copy(offBase).addScaledVector(offDirection, from).applyMatrix4(this.root);
         o.tip.copy(offBase).addScaledVector(offDirection, to).applyMatrix4(this.root);
+        if (this.deck !== 0) for (const v of [s.base, s.tip, o.base, o.tip]) v.y += this.deck;
       }
       this.animator.solver.solve(pose);
     }
-    last.phase = p.state === 'attack' ? i.phase : 0;
+    last.phase = strikes ? i.phase : 0;
     last.x = i.x;
     last.z = i.z;
     last.yaw = facing;

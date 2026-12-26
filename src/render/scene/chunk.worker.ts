@@ -40,6 +40,13 @@ scope.onmessage = ({ data }) => {
       part.rock.data.buffer,
       part.rock.index.buffer,
     );
-  if (part.floor) transfer.push(part.floor.position.buffer, part.floor.zone.buffer, part.floor.index.buffer);
+  if (part.floor)
+    transfer.push(
+      part.floor.position.buffer,
+      part.floor.zone.buffer,
+      part.floor.land.buffer,
+      part.floor.normal.buffer,
+      part.floor.index.buffer,
+    );
   scope.postMessage({ map, cx, cz, part }, transfer as Transferable[]);
 };

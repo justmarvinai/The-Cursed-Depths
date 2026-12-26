@@ -6,7 +6,7 @@ import { clearings, DEG, type Ring, Spread, survey } from '../world/furnish.ts';
 import type { CellPlan } from '../world/plan.ts';
 
 /**
- * Furnishes the caves of the second layer: glowing ice, icicles below every ledge, snow in the corners,
+ * Furnishes the caves of the Frost Caverns: glowing ice, icicles below every ledge, snow in the corners,
  * and people inside the walls. The result is always the same.
  */
 export function dress(

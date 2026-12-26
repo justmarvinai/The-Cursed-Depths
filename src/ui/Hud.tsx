@@ -4,7 +4,9 @@ import { BOSS_PLANS } from '../content/bosses.ts';
 import { CHAMPION, type ChampionId } from '../content/champions.ts';
 import { POTION } from '../content/hazards.ts';
 import type { Rarity } from '../content/items/types.ts';
+import { readingTime } from '../content/quests/tales.ts';
 import { TEXT } from '../content/text/en.ts';
+import { AIR } from '../content/text/works.ts';
 import { LANTERN } from '../content/tomb.ts';
 import type { BlessingId } from '../content/wonders.ts';
 import { Art } from './art.tsx';
@@ -248,6 +250,30 @@ function Lantern() {
   );
 }
 
+/** One breath under water: a bubble that empties. */
+function Air() {
+  const air = useUi((s) => s.hud.air);
+  if (air === null) return null;
+  return (
+    <div className={css.air} data-low={air < 0.35} role="img" aria-label={AIR(air)}>
+      <i style={{ scale: `${air} 1` }} />
+    </div>
+  );
+}
+
+/** Which wave it is, and how many still stand. */
+function Siege() {
+  const line = useUi((s) => s.hud.siege);
+  if (!line) return null;
+  const [wave, left] = line.split('\n');
+  return (
+    <div className={css.siege}>
+      <strong>{wave}</strong>
+      <span>{left}</span>
+    </div>
+  );
+}
+
 /** The candle of the Lanternbearer's Grace. */
 function Candle() {
   const burns = useUi((s) => s.hud.grace);
@@ -332,14 +358,27 @@ function Line({ id, text }: Toast) {
   );
 }
 
+/** The first sentences about a new stage. They wait until its name is gone. */
+function Tidings({ id, text }: Toast) {
+  const stay = readingTime(text) + 2;
+  useOnce(id, stay);
+  return (
+    <p className={world.tidings} role="status" style={{ animationDuration: `${stay}s` }}>
+      {text}
+    </p>
+  );
+}
+
 /** What has just happened. While somebody speaks, news has to wait. */
 function News() {
   const banner = useUi((s) => s.banner);
   const toast = useUi((s) => s.toast);
+  const tidings = useUi((s) => s.tidings);
   const talking = useUi((s) => s.talk !== null);
   return (
     <>
       {banner && <BigWords key={banner.id} {...banner} />}
+      {tidings && !talking && <Tidings key={tidings.id} {...tidings} />}
       {toast && !talking && <Line key={toast.id} {...toast} />}
     </>
   );
@@ -419,6 +458,8 @@ export function Hud({ game }: { game: Game }) {
         <Potions />
       </div>
       {!open && <WaveCount />}
+      <Siege />
+      <Air />
       {open && game.world.realm && <Minimap game={game} />}
       <BossBar />
       {showFps && <div className={css.fps}>{fps} fps</div>}

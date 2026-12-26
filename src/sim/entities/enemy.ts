@@ -469,7 +469,7 @@ export class Enemy {
         break;
     }
     this.stepKnockback(world, dt);
-    if (world.field.chasm && this.state !== 'dead' && this.state !== 'spawn') plunge(world, this);
+    if (world.field.hollow && this.state !== 'dead' && this.state !== 'spawn') plunge(world, this);
     // Roots around the legs. The arms are free.
     if (this.snared > 0) this.vx = this.vz = 0;
     if (this.vx !== 0 || this.vz !== 0) {

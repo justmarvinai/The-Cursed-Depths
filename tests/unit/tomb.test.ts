@@ -164,11 +164,26 @@ describe('the void', () => {
     // Along the hole, not across it.
     const events = run(w, DASH.duration + 0.3);
     expect(of(events, 'heroFalls')).toHaveLength(field.chasmDistance(-14, -8) > 0 ? 1 : 0);
-    const v = crypt(-8, -6);
+    // The edge is not a straight line, so the distance to it is what counts.
+    let edge = -6;
+    while (field.chasmDistance(-8, edge) < -0.43) edge -= 0.01;
+    const v = crypt(-8, edge);
     sturdy(v);
-    run(v, 0.1, { moveZ: -1 });
     v.player.takeHit(v, 5, Math.PI, true);
     expect(of(run(v, 1), 'heroFalls')).toHaveLength(1);
+    // Whoever only gets close to it steps back, without a jump.
+    const u = crypt(-8, edge + 0.25);
+    sturdy(u);
+    u.player.takeHit(u, 5, Math.PI, true);
+    let nearest = -1;
+    for (let i = 0; i < 60; i++) {
+      const { x, z } = u.player;
+      expect(of(run(u, 1 / 60), 'heroFalls')).toHaveLength(0);
+      nearest = Math.max(nearest, field.chasmDistance(u.player.x, u.player.z));
+      if (u.player.z > z) expect(Math.hypot(u.player.x - x, u.player.z - z)).toBeLessThan(0.06);
+    }
+    expect(nearest).toBeGreaterThan(-0.2);
+    expect(field.chasmDistance(u.player.x, u.player.z)).toBeLessThan(-0.35);
   });
 
   it('gives an elite back, hurt', () => {
@@ -392,10 +407,11 @@ describe('the shadow and the lantern', () => {
     expect(w.player.health).toBe(w.player.maxHealth);
   });
 
-  it('is in most levels of the tomb, never around a fire, and always with enough candles', () => {
+  it('is in the caves of the tomb and in the level without light, with enough candles and never around a fire', () => {
     let halls = 0;
-    for (let n = 1; n < 10; n++) {
+    for (const n of [1, 4, 9]) {
       const { map: m, realm } = openLevel(1, 5, n);
+      expect(m.traps?.shadows?.length ?? 0, `level ${n}`).toBeGreaterThan(0);
       for (const { area, needs } of m.traps?.shadows ?? []) {
         const inside = (x: number, z: number): boolean =>
           x > area[0] && x < area[2] && z > area[1] && z < area[3];
@@ -408,7 +424,7 @@ describe('the shadow and the lantern', () => {
         expect(inside(...m.start)).toBe(false);
       }
     }
-    expect(halls).toBeGreaterThan(11);
+    expect(halls).toBeGreaterThan(5);
   });
 
   it('is remembered', () => {

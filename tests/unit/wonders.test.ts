@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { WonderSpot } from '../../src/content/map.ts';
+import { STAGE } from '../../src/content/realm.ts';
 import { BLESSING, BLESSINGS, CRITTERS, GONG, WELL } from '../../src/content/wonders.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Level } from '../../src/sim/realm/layers.ts';
 import { wishPrice } from '../../src/sim/realm/wonders.ts';
 import type { World } from '../../src/sim/world.ts';
 import { run } from './helpers.ts';
-import { enter, level, reach } from './levelChecks.ts';
+import { cavesOf, enter, level, reach } from './levelChecks.ts';
 
 type Kind = WonderSpot['kind'];
 const of = <T extends SimEvent['type']>(events: SimEvent[], type: T): Extract<SimEvent, { type: T }>[] =>
@@ -57,7 +58,9 @@ describe('things that answer', () => {
   });
 
   it('give each layer an animal of its own', () => {
-    const kinds = [1, 2, 3, 4, 5].map((l) => enter(level(l, 1, 5)).realm?.critters.kind);
+    const kinds = ['mine', 'frost', 'lava', 'jungle', 'tombs'].map(
+      (l) => enter(level(STAGE[l as keyof typeof STAGE], 1, 5)).realm?.critters.kind,
+    );
     expect(kinds).toEqual([...CRITTERS]);
   });
 });
@@ -221,7 +224,7 @@ describe('a gong', () => {
 describe('crystals', () => {
   it('sing in every layer, and others answer, quieter each time', { timeout: 40_000 }, () => {
     for (const layer of [1, 2, 3, 4, 5]) {
-      const w = enter(level(layer, 2, 5));
+      const w = enter(level(layer, cavesOf(layer)[1], 5));
       w.cheats.godMode = true;
       const list = w.realm?.chimes.list ?? [];
       expect(list.length, `layer ${layer}`).toBeGreaterThan(5);

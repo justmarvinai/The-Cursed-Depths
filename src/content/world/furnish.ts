@@ -2,7 +2,8 @@ import type { Rng } from '../../shared/rng.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import { taleOf } from '../quests/tales.ts';
-import { type CellPlan, PLACE_HALF } from './plan.ts';
+import type { PartSpot, Step } from '../works/types.ts';
+import { type CellPlan, halfOf } from './plan.ts';
 
 export type Ring = readonly [number, number, number];
 
@@ -16,6 +17,39 @@ export interface Foot {
 
 const STEP = 0.7;
 export const DEG = 180 / Math.PI;
+
+/** Ground that machines and traps need for themselves. */
+function busy(parts: readonly PartSpot[]): Ring[] {
+  const out: Ring[] = [];
+  /** Boards of riddles stay free as a whole. */
+  const boards = new Set<string>();
+  const line = (ax: number, az: number, bx: number, bz: number, r: number): void => {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / r));
+    for (let k = 0; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, r]);
+  };
+  for (const p of parts) {
+    const [dx, dz] = [Math.sin((p.turn ?? 0) / DEG), Math.cos((p.turn ?? 0) / DEG)];
+    if (p.kind === 'dart') line(p.x, p.z, p.x + dx * p.reach, p.z + dz * p.reach, 1.1);
+    else if (p.kind === 'boulder') line(p.x, p.z, ...p.to, 1.6);
+    else if (p.kind === 'blade')
+      line(p.x - dx * p.reach, p.z - dz * p.reach, p.x + dx * p.reach, p.z + dz * p.reach, 1);
+    else if (p.kind === 'mover')
+      for (let i = 0; i < p.path.length - 1; i++)
+        line(...p.path[i], ...p.path[i + 1], Math.max(p.w, p.d) + 0.4);
+    else if (p.kind === 'gate') out.push([p.x, p.z, p.w + 1]);
+    else if (p.kind === 'stone') {
+      const [x0, z0, x1, z1] = p.within ?? [p.x, p.z, p.x, p.z];
+      const key = `${x0}/${z0}`;
+      if (!boards.has(key) || !p.within) for (let x = x0; x <= x1; x += 2) line(x, z0, x, z1, 1.9);
+      boards.add(key);
+    } else if ('w' in p) {
+      const long = Math.max(p.w, p.d);
+      const [ux, uz] = p.w > p.d ? [dz, -dx] : [dx, dz];
+      line(p.x - ux * long, p.z - uz * long, p.x + ux * long, p.z + uz * long, Math.min(p.w, p.d) + 0.6);
+    } else if (p.kind !== 'order' && p.kind !== 'latch' && p.kind !== 'brood') out.push([p.x, p.z, 1.7]);
+  }
+  return out;
+}
 
 /** Everything that needs free ground around it. */
 export function clearings(map: GameMap, realm: Realm): Ring[] {
@@ -74,10 +108,34 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
       const n = Math.ceil(Math.hypot(bx - ax, bz - az));
       for (let k = 0; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, 1.35]);
     }
+  out.push(...busy(realm.works?.parts ?? []), ...trodden(realm.works?.guide ?? []));
+  const siege = realm.works?.siege;
+  if (siege) {
+    out.push([siege.x, siege.z, 6]);
+    for (const [x, z] of siege.bars) out.push([x, z, 3]);
+    // Whoever comes out of a hole has to get into the hall, and a hero who was thrown into one has to get out.
+    for (const [x, z] of siege.spawns) {
+      const far = Math.hypot(siege.x - x, siege.z - z) || 1;
+      const [dx, dz] = [(siege.x - x) / far, (siege.z - z) / far];
+      for (const by of [0, 2.2, 4.4]) out.push([x + dx * by, z + dz * by, 2]);
+    }
+  }
   if (realm.exit) out.push([realm.exit[0], realm.exit[1], 3]);
   for (const d of [realm.door, realm.back])
     if (d) for (const far of [0, 2.4, 4.8]) out.push([d.x, d.z + far, 2.9]);
   return out;
+}
+
+/** Where the way through a level leads. Nothing may stand there. */
+function trodden(guide: readonly Step[]): (readonly [number, number, number])[] {
+  return guide.flatMap((s): (readonly [number, number, number])[] => {
+    if ('unless' in s) return trodden(s.steps);
+    return Object.values(s).flatMap((v: unknown) =>
+      Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number')
+        ? [[v[0], v[1], 1.1] as const]
+        : [],
+    );
+  });
 }
 
 const LOOKS = 24;
@@ -119,11 +177,16 @@ export function survey(
   const n = { x: 0, z: 0 };
   const feet: Foot[] = [];
   const floor: Foot[] = [];
-  for (let z = plan.z - PLACE_HALF.d; z < plan.z + PLACE_HALF.d; z += STEP)
-    for (let x = plan.x - PLACE_HALF.w; x < plan.x + PLACE_HALF.w; x += STEP) {
+  const half = halfOf(plan);
+  // Nothing stands over a hole or at the bottom of deep water. Only levels with machines ask, older ones stay as they are.
+  const firm = (x: number, z: number): boolean =>
+    !plan.works || (field.chasmDistance(x, z) < -0.7 && field.sunken(x, z) < 0.4);
+  for (let z = plan.z - half.d; z < plan.z + half.d; z += STEP)
+    for (let x = plan.x - half.w; x < plan.x + half.w; x += STEP) {
       const px = x + rng.range(-0.3, 0.3);
       const pz = z + rng.range(-0.3, 0.3);
       const d = field.wallDistance(px, pz);
+      if (!firm(px, pz)) continue;
       if (d > 0.25 && d < 0.75) {
         field.away(px, pz, n);
         feet.push({ x: px, z: pz, nx: n.x, nz: n.z });

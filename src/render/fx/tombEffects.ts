@@ -30,7 +30,7 @@ const VIOLET = 0x9040ff;
 
 /** Everything the tomb and its dead do: cracks, wells, candles, shadows, threads and crystals. */
 export class TombEffects {
-  /** The things themselves. There are none before the fifth layer has been loaded. */
+  /** The things themselves. There are none before the tombs have been loaded. */
   view: TombView | null = null;
   private readonly fx: Emitter;
   private readonly boss: BossView;

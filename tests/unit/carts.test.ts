@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { tell } from '../../src/app/story.ts';
 import { STANDING_CART } from '../../src/content/hazards.ts';
 import { TEXT } from '../../src/content/text/en.ts';
+import { parkCarts } from '../../src/content/world/carts.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
+import { openLevel } from '../../src/sim/realm/layers.ts';
 import { passable } from '../../src/sim/realm/passable.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import type { StandingCart } from '../../src/sim/room/carts.ts';
@@ -31,7 +33,7 @@ function behind(w: World, cart: StandingCart, side = 1): void {
 }
 
 describe('mine carts that stand around', () => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9])('wait in level %i, where the hero can reach them', (at) => {
+  it.each([1, 3, 9])('wait in the caves of level %i, where the hero can reach them', (at) => {
     for (const seed of [3, 7]) {
       const to = level(1, at, seed);
       const { carts } = enter(to);
@@ -46,18 +48,21 @@ describe('mine carts that stand around', () => {
     }
   });
 
-  it.each([
-    [3, 93.71],
-    [4, 93.85],
-  ])('never throw away a level that old saved games know (seed %i)', (seed, x) => {
-    // In both of them the best place for the cart would close the only way to something.
-    const { map, realm, field } = level(2, 2, seed);
-    expect(map.start[0]).toBeCloseTo(x, 1);
+  it('never throw away a level that old saved games know, even if they close every way', () => {
+    // A new object, because the carts stay in its ground.
+    const { map, realm, field } = openLevel(3, 2, 4);
+    expect(map.start[0]).toBeCloseTo(33.49, 1);
+    const before = field.solid.slice();
+    let asked = 0;
+    const none = parkCarts(map, realm, field, () => ++asked < 0);
+    expect(asked).toBeGreaterThan(0);
+    expect(none).toEqual([]);
+    expect(field.solid).toEqual(before);
     expect(passable(field, realm, map)).toBe(true);
   });
 
   it('roll away from whoever pushes them, and run over the first in the way', () => {
-    const { w, cart } = stand(4, 7);
+    const { w, cart } = stand(3, 7);
     expect(w.realm?.near).toMatchObject({ use: 'cart', id: cart.id });
     const { angle } = w.carts.aim(cart, w.field, w.player.x, w.player.z);
     const [dx, dz] = [Math.sin(angle), Math.cos(angle)];
@@ -68,7 +73,7 @@ describe('mine carts that stand around', () => {
     const { health } = w.player;
     press(w, { interact: true });
     expect(w.player.state).toBe('push');
-    const events = run(w, 4);
+    const events = run(w, 6);
     expect(phases(events)).toEqual(['rolls', 'crashes']);
     expect(e.health).toBeLessThan(before - 40);
     // Never the one who pushed it.
@@ -83,7 +88,7 @@ describe('mine carts that stand around', () => {
   });
 
   it('are sent off by a heavy blow and by explosions, but not by light blows', () => {
-    const { w, cart } = stand(4, 7);
+    const { w, cart } = stand(3, 7);
     const strike = (weight: 'light' | 'heavy'): boolean =>
       w.carts.strike(w, w.player.x, w.player.z, cart.angle, 2, -1, 1, weight, new Set());
     expect(strike('light')).toBe(true);
@@ -96,13 +101,13 @@ describe('mine carts that stand around', () => {
   });
 
   it('follow their rails into the dark chamber and break at its bars', () => {
-    const { w, cart } = stand(2, 7);
+    const { w, cart } = stand(9, 6);
     expect(cart.rails).not.toBeNull();
     const dens = w.map.tracks.flatMap((t) => t.dens ?? []).filter((d) => d !== null);
     const near = (): number => Math.min(...dens.map((d) => Math.hypot(d.x - cart.x, d.z - cart.z)));
     const ends: number[] = [];
     for (const side of [1, -1]) {
-      const again = stand(2, 7);
+      const again = stand(9, 6);
       behind(again.w, again.cart, side);
       again.w.carts.shove(again.w, again.cart.id);
       expect(phases(run(again.w, 6))).toContain('crashes');
@@ -116,7 +121,7 @@ describe('mine carts that stand around', () => {
   it('always come to an end, whichever way they are pushed', () => {
     for (const layer of [1, 2])
       for (const side of [1, -1]) {
-        const w = enter(level(layer, 5, 3));
+        const w = enter(level(layer, layer === 1 ? 9 : 4, 3));
         for (const c of w.carts.list) {
           behind(w, c, side);
           w.carts.shove(w, c.id);
@@ -131,8 +136,8 @@ describe('mine carts that stand around', () => {
   });
 
   it('stay broken in a saved game, and the thing that was in them stays the same', () => {
-    const to = level(1, 4, 7);
-    const { w, cart } = stand(4, 7);
+    const to = level(1, 3, 7);
+    const { w, cart } = stand(3, 7);
     w.carts.shove(w, cart.id);
     run(w, 4);
     const run1 = w.realm?.snapshot(w);

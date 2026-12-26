@@ -33,7 +33,8 @@ export function passable(field: RoomField, realm: Realm, { bounds, start }: Game
 
   // As a new hero finds it, without a jump: everything that the door asks for, and every fire.
   shut(true);
-  const walk = reachable(field, bounds, start, [], [], WAY);
+  // Where bridges have to be let down first, only the bots of the tests know whether there is a way.
+  const walk = reachable(field, bounds, start, [], [], WAY, realm.works !== undefined);
   const needed: [readonly Place[], number][] = [
     [realm.camps, 2],
     [realm.keepsakes, KEEPSAKE.reach - 0.2],
@@ -51,5 +52,9 @@ export function passable(field: RoomField, realm: Realm, { bounds, start }: Game
   for (const h of realm.hollows) field.setBuried(h.id, false);
   const leap = reachable(field, bounds, start, [], [], WAY, true);
   for (const h of realm.hollows) field.setBuried(h.id, true);
-  return [...realm.chests, ...realm.packs].every((p) => near(leap, p, 1.5));
+  // A ladder leads into a room that has no other way in.
+  const cellars = (realm.works?.parts ?? []).flatMap((p) =>
+    p.kind === 'ladder' && near(leap, p, 1.5) ? [reachable(field, bounds, p.to, [], [], WAY, true)] : [],
+  );
+  return [...realm.chests, ...realm.packs].every((p) => [leap, ...cellars].some((can) => near(can, p, 1.5)));
 }

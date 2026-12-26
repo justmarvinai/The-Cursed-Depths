@@ -1,5 +1,6 @@
 import type { Carve, Spot, Track } from '../map.ts';
 import type { GloomPath, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from '../rooms/types.ts';
+import { mirroredWorks } from '../works/move.ts';
 import type { PlacePlan } from '../world/plan.ts';
 import type { Side } from './arms.ts';
 
@@ -79,12 +80,19 @@ export function mirrored(p: PlacePlan): PlacePlan {
     wells: spots(p.wells),
     candles: spots(p.candles),
     glooms: (p.glooms ?? []).map(gloom),
+    ...(p.shadows && {
+      shadows: p.shadows.map((h) => ({
+        ...h,
+        area: [-h.area[2], h.area[1], -h.area[0], h.area[3]] as const,
+      })),
+    }),
     camps: (p.camps ?? []).map(thing),
     packs: (p.packs ?? []).map(thing),
     chests: (p.chests ?? []).map(thing),
     keepsakes: (p.keepsakes ?? []).map(thing),
     traders: (p.traders ?? []).map(thing),
     cracks: (p.cracks ?? []).map(thing),
+    ...(p.works && { works: mirroredWorks(p.works) }),
     ambushes: (p.ambushes ?? []).map((a) => ({ ...thing(a), bars: turned(a.bars), spawns: spots(a.spawns) })),
   };
 }

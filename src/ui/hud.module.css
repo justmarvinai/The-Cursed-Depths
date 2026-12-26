@@ -669,3 +669,49 @@
     0 0 0.3rem #000,
     0 1px 0.15rem #000;
 }
+
+/* The waves of a hall, where nothing else is written. */
+.siege {
+  position: absolute;
+  left: 2rem;
+  top: 2.6rem;
+  text-shadow:
+    0 2px 4px #000,
+    0 0 14px #000;
+}
+.siege strong {
+  display: block;
+  font: 600 2rem / 1.1 var(--title);
+  color: var(--bone);
+}
+.siege span {
+  font: 700 1.1rem / 1.3 var(--caps);
+  color: var(--bone-dim);
+}
+
+/* One breath under water. It hangs below the hero, where everybody looks who is in trouble. */
+.air {
+  position: absolute;
+  top: calc(50% + 4.6rem);
+  left: 50%;
+  width: 7.5rem;
+  height: 0.62rem;
+  translate: -50% 0;
+  border: 1px solid rgb(168 214 226 / 75%);
+  border-radius: 1rem;
+  background: rgb(4 14 20 / 75%);
+  overflow: hidden;
+}
+.air i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(#d6f6ff, #58b4cc);
+}
+.air[data-low="true"] {
+  border-color: #ff8a6a;
+  animation: gutter 0.3s steps(2, jump-none) infinite alternate;
+}
+.air[data-low="true"] i {
+  background: linear-gradient(#ffc4a8, #d8492a);
+}

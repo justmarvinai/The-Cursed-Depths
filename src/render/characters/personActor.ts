@@ -68,6 +68,8 @@ const CLIP: Readonly<Record<Soul['mood'], string | null>> = {
 /** Somebody made of light, or of flesh and blood if a material is given. */
 export class HumanPerson implements PersonActor {
   readonly group = new THREE.Group();
+  /** How strongly a soul shines, compared with the others. */
+  shine = 1;
   readonly light = new THREE.Vector4();
   readonly animator: HumanAnimator;
   /** Share of the present blow of a hammer that is over. */
@@ -85,7 +87,13 @@ export class HumanPerson implements PersonActor {
   };
   private time = Math.random() * 9;
 
-  constructor(library: ModelLibrary, body: PersonBody, material?: SculptMaterial, tool?: THREE.Mesh) {
+  constructor(
+    library: ModelLibrary,
+    body: PersonBody,
+    material?: SculptMaterial,
+    tool?: THREE.Mesh,
+    tint = body === 'thief' ? GREEDY : NIGHT,
+  ) {
     this.body = body;
     this.tool = tool ?? null;
     if (tool) {
@@ -93,7 +101,7 @@ export class HumanPerson implements PersonActor {
       this.group.add(tool);
     }
     this.animator = new HumanAnimator(PERSON[body]);
-    this.tint = body === 'thief' ? GREEDY : NIGHT;
+    this.tint = tint;
     this.ghost = material ? null : soulMaterial(this.tint);
     this.mesh = createSkinned(
       library.get(PERSON_MODEL[body]),
@@ -163,7 +171,7 @@ export class HumanPerson implements PersonActor {
     const { uPower, uColor } = this.ghost.uniforms;
     const flicker = 0.9 + noise3(this.time * 2.2, 5, 1) * 0.22;
     // Everybody has to see him run.
-    const bright = this.body === 'thief' ? 1.55 : 1;
+    const bright = this.body === 'thief' ? 1.55 : this.shine;
     uPower.value = clamp(soul.seen, 0, 1) * bright * flicker * (1 + Math.min(1, gone) * 0.8);
     uColor.value.lerpColors(this.tint, HOME, Math.min(1, gone * 0.9));
     this.light.w = clamp(soul.seen, 0, 1);

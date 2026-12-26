@@ -12,6 +12,7 @@ import { clamp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import type { SoundName } from './sounds.ts';
+import { works } from './workReactions.ts';
 
 export interface PlayOptions {
   /** Position in the room, for left and right. */
@@ -545,6 +546,7 @@ const SEAL_TONES = [0.749, 1, 1.26, 1.498, 2] as const;
 
 /** Decides which sound belongs to what just happened. */
 export function react(out: Player, e: SimEvent, world: World): void {
+  if (works(out, e)) return;
   switch (e.type) {
     case 'swing':
       swing(out, e);
@@ -1251,6 +1253,9 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'locked':
       out.play('sealed', { x: e.x, pitch: 1.3, gain: 0.6 });
+      break;
+    case 'shutBehind':
+      out.play('sealed', { x: e.x, gain: 0.7, pitch: 0.9 });
       break;
     case 'door':
       out.play('doorOpens', { x: e.x });

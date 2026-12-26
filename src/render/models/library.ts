@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { UNIQUES } from '../../content/items/uniques.ts';
+import { STAGE } from '../../content/realm.ts';
 import { decodeModel } from '../../shared/modelFormat.ts';
 import { markShadowRange } from './shadowRange.ts';
 
@@ -17,6 +18,8 @@ export interface LoadedModel {
 export const TREASURES = 0;
 /** The layer whose people come from everywhere. */
 const LAST = 5;
+/** Levers, traps, bridges and all the other machines. The very first level has none. */
+export const WORKS = 6;
 
 /** Things that belong to the tales of a deeper layer. */
 const LATER: Readonly<Record<number, readonly string[]>> = {
@@ -29,14 +32,26 @@ const LATER: Readonly<Record<number, readonly string[]>> = {
   3: ['critterNewt', 'glassBird', 'songAnvil'],
   4: ['critterFrog', 'moonSeed', 'songFlower', 'soulBlossom', 'herbPage'],
   5: ['critterBeetle', 'namePlate', 'soulShrine', 'crownPiece'],
+  // The way down behind a boss.
+  [WORKS]: ['deepShaft'],
+};
+
+/** Which group holds the special pieces of a layer: the groups follow the looks, not the order of the stages. */
+const GROUP: Readonly<Record<number, number>> = {
+  [STAGE.mine]: TREASURES,
+  [STAGE.jungle]: 4,
+  [STAGE.frost]: 2,
+  [STAGE.lava]: 3,
+  [STAGE.tombs]: LAST,
 };
 
 /** The first download holds only what the first minutes need. The rest follows while somebody plays. */
 const groupOf = (name: string): number => {
   if (name === 'foremans-maul') return 1;
   for (const [group, names] of Object.entries(LATER)) if (names.includes(name)) return Number(group);
+  if (/^(work|ride)/.test(name)) return WORKS;
   const layer = UNIQUES.find((u) => u.id === name)?.layer;
-  if (layer) return layer === 1 ? TREASURES : layer;
+  if (layer) return GROUP[layer];
   return /^frost/.test(name)
     ? 2
     : /^lava/.test(name)
@@ -48,23 +63,36 @@ const groupOf = (name: string): number => {
           : 1;
 };
 
+function groupsFor(layer: number, level: number): number[] {
+  if (layer === STAGE.mine && level === 1) return [1];
+  const last = Math.min(STAGE.tombs, level > 7 ? layer + 1 : layer);
+  return [1, WORKS, ...Array.from({ length: last }, (_, i) => GROUP[i + 1])];
+}
+
 /** Loads the baked models once and hands out their geometry. */
 export class ModelLibrary {
   private readonly models = new Map<string, LoadedModel>();
   private readonly groups = new Map<number, Promise<void>>();
+  private readonly here = new Set<number>();
 
   /** Models of one layer, or the treasures. What is not special to a deeper layer belongs to the first. */
   need(layer: number, onProgress?: (share: number) => void): Promise<void> {
     // Everything ends where it began: the tomb remembers all the other layers.
-    if (layer === LAST) return this.all([2, 3, 4, LAST]);
+    if (layer === LAST) return this.all([2, 3, 4, LAST, WORKS]);
     return this.group(layer, onProgress);
   }
 
-  /** Everything that one level can show. The very first one is content with the first download. */
+  /**
+   * Everything that one level can show: the looks of all stages down to this one, and of the next one where
+   * both grow into each other. The very first level is content with the first download.
+   */
   needFor(layer: number, level: number): Promise<void> {
-    if (layer === 1 && level === 1) return this.need(1);
-    // Some things of the tales are shared by neighbours.
-    return this.all([1, TREASURES, ...Array.from({ length: layer - 1 }, (_, i) => i + 2)]);
+    return this.all(groupsFor(layer, level));
+  }
+
+  /** Is all of that here already? */
+  hasFor(layer: number, level: number): boolean {
+    return groupsFor(layer, level).every((g) => this.here.has(g));
   }
 
   private async all(layers: readonly number[]): Promise<void> {
@@ -77,7 +105,10 @@ export class ModelLibrary {
       group = this.load(layer, onProgress);
       this.groups.set(layer, group);
       // Whoever comes back later may try again.
-      group.catch(() => this.groups.delete(layer));
+      group.then(
+        () => this.here.add(layer),
+        () => this.groups.delete(layer),
+      );
     }
     return group;
   }

@@ -22,6 +22,11 @@ export const PACK = {
   astray: 2.5,
 } as const;
 
+/**
+ * The stages from top to bottom. Since 0.11.5 the jungle comes right behind the mine. Nothing else in the code
+ * counts on a number: whoever means the jungle writes `STAGE.jungle`.
+ */
+export const STAGE = { mine: 1, jungle: 2, frost: 3, lava: 4, tombs: 5, origin: 6 } as const;
 /** How many layers can be played so far. */
 export const LAYERS = 6;
 /** Every layer above the last one hides a seal, and the last one has a place for each of them. */
@@ -61,6 +66,8 @@ export const GOLD = {
   pull: 2.6,
   chest: [22, 34],
   rich: [70, 95],
+  /** For the whole task of a special level, a share with every step. Fewer enemies live there to take it from. */
+  trial: 320,
   /** Share that is lost with every death. */
   lost: 0.25,
 } as const;
@@ -71,6 +78,8 @@ export const LEVER = { reach: 1.6, time: 0.6 } as const;
 export const EXIT_REACH = 3;
 /** The door to the next level: half its width and depth, how close somebody has to stand, and the seconds it takes. */
 export const DOOR = { w: 2.3, d: 0.4, reach: 2.7, opens: 1.1 } as const;
+/** The way out of the dark behind a door: metres before and after it, and seconds. */
+export const ENTRANCE = { behind: 1, ahead: 3.2, most: 1.8, shuts: 0.7 } as const;
 export const GATE = { w: 2, d: 0.35, reach: 2.6 } as const;
 export const CRACK = { w: 1.75, d: 0.6 } as const;
 export const KEEPSAKE = { reach: 1.5, health: 5 } as const;

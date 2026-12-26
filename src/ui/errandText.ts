@@ -1,6 +1,7 @@
 import { wordsOf } from '../content/quests/tales.ts';
 import { TEXT } from '../content/text/en.ts';
 import { TALE_TEXT } from '../content/text/tales.ts';
+import { SKIN_USE, WORK_USE } from '../content/text/works.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Progress } from '../sim/quests/quest.ts';
 import type { Target } from '../sim/realm/realm.ts';
@@ -36,5 +37,7 @@ export function keyWords(world: World, near: Target): string {
     return TALE_TEXT[tale]?.thing ?? TEXT.use.thing;
   }
   if (near.use === 'well') return TEXT.wish(wishPrice(world.layer));
-  return TEXT.use[near.use];
+  const own = SKIN_USE[world.works.plan?.skin ?? '']?.[near.use];
+  if (own) return own;
+  return near.use in TEXT.use ? TEXT.use[near.use as keyof typeof TEXT.use] : WORK_USE[near.use];
 }

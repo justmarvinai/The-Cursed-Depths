@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
+import { TASK_TEXT } from '../content/text/works.ts';
 import { Art } from './art.tsx';
 import { drawLive } from './liveMap.ts';
 import { useUi } from './store.ts';
@@ -32,9 +33,15 @@ function Goals() {
         {own}
       </ul>
     );
-  const { keepsake, beaten, foes } = goals;
+  const { keepsake, beaten, foes, tasks } = goals;
   return (
     <ul className={css.goals} aria-label={TEXT.goals.title}>
+      {tasks.map(({ id, text, done, of }) => (
+        <li key={id} className={done >= of ? css.done : ''}>
+          {TASK_TEXT[text].line}
+          {of > 1 && ` ${done} / ${of}`}
+        </li>
+      ))}
       {keepsake !== null && <li className={keepsake ? css.done : ''}>{TEXT.goals.keepsake}</li>}
       <li className={beaten === foes ? css.done : ''}>{TEXT.goals.foes(beaten, foes)}</li>
       {light}

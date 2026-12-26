@@ -15,7 +15,7 @@ export const TITLE: Cue = { track: 'title', levels: { bed: 1, melody: 1, choir: 
 /** The end of the story, and the names of those who made it. */
 export const DAWN: Cue = { track: 'dawn', levels: { melody: 1, bed: 1 }, fade: 1 };
 export const VILLAGE: Cue = { track: 'title', levels: { bed: 0.8, choir: 0.45 }, fade: 2.5 };
-/** Every layer has its own music, for walking and for fighting. */
+/** Every layer has its own music, for walking and for fighting. Rides, waves and rising lava count as a fight. */
 export const LAYERS: readonly { calm: Cue; combat: Cue }[] = [
   {
     calm: { track: 'mine', levels: { calm: 1 }, fade: 3 },
@@ -120,7 +120,7 @@ export class Conductor {
       if (world.player.state !== 'dead') this.awe = AWE;
     }
     if (this.awe > 0) return SILENCE;
-    this.fight = world.fighting ? CALM_AFTER : Math.max(0, this.fight - dt);
+    this.fight = world.fighting || world.works.tense ? CALM_AFTER : Math.max(0, this.fight - dt);
     const { calm, combat } = LAYERS[Math.min(LAYERS.length, world.map.look ?? 1) - 1];
     return this.fight > 0 ? combat : calm;
   }

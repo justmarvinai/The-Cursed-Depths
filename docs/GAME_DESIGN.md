@@ -47,9 +47,9 @@ The GDD uses "Level" for both dungeon stages and character level, so code and do
 ```
 Title -> opening scene -> the village Ashfold -> the entrance collapses
   -> Layer 1 Old Mine             nine levels, then the Cursed Foreman
-  -> Layer 2 Frost Caverns        ... the Frost Warden
-  -> Layer 3 Lava Chambers        ... the Flame Colossus
-  -> Layer 4 Enchanted Jungle     ... the Ancient Root
+  -> Layer 2 Enchanted Jungle     ... the Ancient Root
+  -> Layer 3 Frost Caverns        ... the Frost Warden
+  -> Layer 4 Lava Chambers        ... the Flame Colossus
   -> Layer 5 Forgotten Tombs      ... the Gravedigger
   -> (layers 6 to 9 are still to come)
   -> The last layer: Origin of the Curse, the burial chamber, the Unquiet One
@@ -59,16 +59,17 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 - **Scope [feedback after 0.9]:** nine layers, one for each of the nine miners who died down there, and a tenth, the last one, where the curse is sealed. Five of the nine exist, and the last one with a single level. Until the others are built, the way leads from the Forgotten Tombs straight into the last layer.
 - **Ten levels in each layer**, as the GDD planned it from the beginning. Nine to explore, the tenth belongs to the boss.
-- **Length:** a level takes an automatic player 3 to 10 minutes, a layer about 45. People need longer. The first plan **[Q4]** was 2 to 3 hours for the whole game, the owner's new wish makes it clearly longer.
+- **Length:** the times of automatic players are in [BALANCE.md](BALANCE.md): about an hour for each layer. People need longer. The first plan **[Q4]** was 2 to 3 hours for the whole game, the owner's new wish makes it clearly longer.
 
 ## 4. The world
 
 ### One layer
 
 - Ten levels. Each is a map of its own, about 190 x 100 m or 130 x 140 m. A whole layer used to be 240 x 132 m. A door leads from one to the next, with a short dark picture in between.
-- In the middle of each level lies one handmade place with its own mood, colour of rock, water and curse. A second one visits from another level, smaller and turned around. Between them and around them are caves that the game digs anew for every new game.
+- **Two or three of the first nine levels of a layer are caves, the other six or seven have a task of their own** (next chapter) **[feedback after 0.11]**.
+- In the middle of each level of caves lies one handmade place with its own mood, colour of rock, water and curse. A second one visits from another level, smaller and turned around. Between them and around them are caves that the game digs anew for every new game.
 - The start of a level is always calm: the door that fell shut behind the hero, a fire, and in every second level the trader.
-- **The door to the next level** opens when two things are done: the keepsake of the level is found, and all of its strong enemies are beaten. These are the leaders who stand guard before the door and at the great places, and the champion if there is one. Crystals on the door and two lines below the minimap show what is still missing. Whoever tries the shut door sees on the map and on the rim of the minimap where to look.
+- **The door to the next level** opens when the keepsake of the level is found, all of its strong enemies are beaten, and the task of a special level is done. These are the leaders who stand guard before the door and at the great places, and the champion if there is one. Crystals on the door and the lines below the minimap show what is still missing. Whoever tries the shut door sees on the map and on the rim of the minimap where to look.
 - **A campfire burns in front of every door to the next level** **[feedback after 0.11]**, once it is lit: about 4.6 m from the door, beside the way. It is the last rest before the way down. The guards of the door stand at least 10 m away from it, and nobody rests while they are fighting. Behind a boss there is none, because the next layer begins with a fire.
 - The way back up is always open. Whoever comes back finds everything as they left it.
 - The tenth level is short: a fire, a trader, and the hall of the boss, which has not changed since it was built.
@@ -153,28 +154,57 @@ A fall -> the last campfire. Nothing is lost except some gold.
 - Enemies walk around lava, water, the void and gravity wells on their own. Only blows can carry them into it **[feedback after 0.9]**.
 - Resting or falling brings the packs back, except for the strong ones that the door has counted, and except for the small groups that only fill a corner: once beaten, they stay away until the hero leaves the level. The same is true for everybody who stands beside a strong enemy: each try gets a step further **[feedback after 0.10]**. The new pack at the same spot is not the same as before.
 
+### Levels with a task of their own **[feedback after 0.11]**
+
+The friend found the game too repetitive. So about two of three levels are no longer caves full of enemies but ask for something else. [CONTENT.md](CONTENT.md) lists all fifty.
+
+| Kind         | What it asks for                                                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rescue       | Three people are buried or frozen. Dig, turn a winch, break a wall, or let all fires around them burn at the same time                                                                 |
+| Traps        | Halls full of spikes, darts, plates, blades, lids over holes, blocks from the ceiling, rolling stones. In each of them a box stops everything for good                                 |
+| Ride         | A mine cart, a raft, a sled, a boat. Change the lane, jump, duck, strike, choose a branch. Twice in a level                                                                            |
+| Waves        | One huge hall and a horn. Whoever blows it stands against six or seven waves, and each of them comes in another way. After a fall it goes on one wave before the one that was too much |
+| Water        | Drain a hall with a valve, or dive through a side tunnel to a lever. One breath lasts nine seconds                                                                                     |
+| Jump and run | Holes without a ground: stones, lifts, loose slabs, turning wheels, mushrooms that throw, wind                                                                                         |
+| Riddles      | Stones on plates (on ice they slide), runes in the right order, tiles of light, levers after a slab, melodies, fires that burn only for a moment                                       |
+| Altar        | Three offerings, each with somebody who guards it, and an altar that opens the way                                                                                                     |
+| Storm        | Cold everywhere except beside a fire. The way leads from fire to fire. When all of them burn, the storm is over                                                                        |
+| Machines     | Belts, presses and boxes. Everything has to stand still                                                                                                                                |
+| Flight       | Lava rises behind the hero. Whoever stops is caught                                                                                                                                    |
+| Darkness     | Halls of the shadow that have to be won back with candles                                                                                                                              |
+| Echoes       | 3.6 seconds later somebody repeats every step of the hero. Two of them can stand on two plates                                                                                         |
+
+- **Between two rooms with a task there are always fights.** Nobody goes through a level without their weapon.
+- **One fire more in the middle** of each special level, besides the one at the beginning and the one at the door.
+- **Everything is fair:** each danger has a warning, a fall into a hole costs health but never kills, and whatever was solved stays solved. `tests/unit/courses.test.ts` walks through every one of these levels with somebody who knows the way: machines and rides may hit them twice at most in a whole level.
+- **Each task pays** gold for every step, and two good pieces of equipment and a potion at the end. There are fewer enemies who could carry something.
+- The rooms of a level, their order and their solutions come from the seed. Every new game asks other riddles, in the same game they stay the same.
+- **Jumping needs no new key.** The dash key becomes a jump as soon as the hero runs towards an edge, up to 3.7 m far. The landing is always on firm ground if there is any in reach. Whoever only walks stops at the edge.
+
 ### Doors
 
 Only special fights lock the hero in **[Q21]**. Everything else can be left at any time.
 
 ### From layer to layer
 
-The grave seal of the boss opens the way down behind him. Every layer is a world of its own. All of them belong to the same saved game: from any fire the hero can travel to every other fire that burns, in all layers. The title screen shows the world where the last game stopped.
+The grave seal of the boss opens the way down behind him. **One layer grows into the next [feedback after 0.11].** The last levels of the mine turn green: moss, roots through the walls, ferns between the rails. The jungle begins between the last beams of the mine and ends under hoarfrost and snow. In the first caves of ice there are still frozen ferns, at the end ash lies in the snow. The lava begins under melting ice, and at its end bricks and graves show in the rock. The hero walks through the door and down the next passage. There is no loading picture in between, only a short moment of dark.
+
+All layers belong to the same saved game: from any fire the hero can travel to every other fire that burns, in all layers. The title screen shows the world where the last game stopped.
 
 ### Ground that fights along
 
-- **Ice** (from layer 2 on): everybody slides, strangers more than those who live there. Whoever is hit flies far.
-- **Lava** (layer 3): it burns, and it slows down. A dash carries over a stream. Whoever is thrown in takes a lot of damage, except for those who are made of fire.
-- **Burning ground** (layer 3): grows for a moment before it hurts, and is gone after two to three seconds.
-- **Safe ground that changes** (layer 3): slabs in the lava sink under the hero after a second, and the lake of the third boss rises over parts of the platform. What will drown glows long before.
-- **Poison** (layer 4): it takes the green part of the health bar slowly, never kills by itself, and can be washed out: in clear ponds, with a dewcup or with a potion. Green water and puddles poison whoever stands in them.
-- **Ground that holds** (layer 4): vines and roots grab the feet. Every swing and every press of the dash key tears at them. For a short time afterwards nothing can catch the hero again.
-- **Things that hide** (layer 4): bushes, plants with teeth and hunters that nobody sees. All of them give themselves away, and whoever strikes them first gets a stronger blow.
+- **Ice** (layer 3): everybody slides, strangers more than those who live there. Whoever is hit flies far.
+- **Lava** (layer 4): it burns, and it slows down. A dash carries over a stream. Whoever is thrown in takes a lot of damage, except for those who are made of fire.
+- **Burning ground** (layer 4): grows for a moment before it hurts, and is gone after two to three seconds.
+- **Safe ground that changes** (layer 4): slabs in the lava sink under the hero after a second, and the lake of the fourth boss rises over parts of the platform. What will drown glows long before.
+- **Poison** (layer 2): it takes the green part of the health bar slowly, never kills by itself, and can be washed out: in clear ponds, with a dewcup or with a potion. Green water and puddles poison whoever stands in them.
+- **Ground that holds** (layer 2): vines and roots grab the feet. Every swing and every press of the dash key tears at them. For a short time afterwards nothing can catch the hero again.
+- **Things that hide** (layer 2): bushes, plants with teeth and hunters that nobody sees. All of them give themselves away, and whoever strikes them first gets a stronger blow.
 - **Halls of the shadow** (layer 5) **[feedback after 0.9]**: some halls belong to the shadow. In the dark it bites after one second, and then again and again, 5 % of all health each time. Every candle that burns is a safe place, and when enough of them burn the hall is free for good. A line below the minimap tells how many are missing. The hero carries a **grave lantern** that keeps the shadow away for 17 seconds. The less oil is left, the smaller its light. In the light and outside of these halls it fills up again.
 - **Darkness** (layer 5): it wanders, and in it everybody sees only as far as their lantern reaches. Marks on the ground stay visible. A blow lights a candle, and candlelight keeps the dark away and makes the dead weaker.
 - **The void** (layer 5): whoever is not careful walks over its edge **[feedback after 0.9]**. The hero first totters for a moment and can still step back. A fall costs 14 % of health, and the hero wakes on firm ground. Nobody dies by falling. Every gap on the way to a chest is narrow enough for a dash.
 - **Dread** (layer 5): a shadow on the hero that makes the next heavy blow worse, until it is used up or the light takes it.
-- **Cover:** some attacks stop at pillars and rocks. Bosses have such attacks from layer 2 on, and their hall has something to hide behind.
+- **Cover:** some attacks stop at pillars and rocks. The Frost Warden and the Flame Colossus have such attacks, and their hall has something to hide behind.
 
 ## 5. Camera
 

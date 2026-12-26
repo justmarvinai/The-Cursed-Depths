@@ -574,7 +574,15 @@ export class Gloom {
   /** Right after the hero has moved, before anybody else can push them back to the edge. */
   footing(world: World): void {
     const { field, player: p } = world;
-    if (!field.chasm || p.state === 'dead' || p.state === 'dash' || p.state === 'fall') return;
+    if (
+      !field.hollow ||
+      p.state === 'dead' ||
+      p.flies ||
+      p.state === 'climb' ||
+      p.state === 'ride' ||
+      p.state === 'fall'
+    )
+      return;
     const over = field.chasmDistance(p.x, p.z);
     if (over > VOID.rim) p.fall(world);
     else if (over < -VOID.firm && field.distance(p.x, p.z) > PLAYER.radius) p.remember(p.x, p.z);

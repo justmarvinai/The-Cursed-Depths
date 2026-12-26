@@ -47,6 +47,8 @@ export class RealmView {
   private arms: (THREE.Mesh | null)[] = [];
   private gates: Door[] = [];
   private wings: THREE.Mesh[] = [];
+  /** The door that the hero has come through. */
+  private behind: THREE.Mesh[] = [];
   /** One crystal for each strong enemy that is still alive, and the light of the keepsake. */
   private seals: THREE.Mesh[] = [];
   private sun: THREE.Mesh | null = null;
@@ -143,14 +145,14 @@ export class RealmView {
     );
   }
 
-  /** The door to the next level, and the one behind the hero, which nobody sees open. */
+  /** The door to the next level, and the one behind the hero. */
   private hang(realm: Realm): void {
     const { back } = realm.data;
     const pair = ({ x, z }: { x: number; z: number }): THREE.Mesh[] => [
       this.add('doorLeaf', x - WINGS.x, 0, z),
       this.add('doorLeaf', x + WINGS.x, 0, z, 180),
     ];
-    if (back) pair(back);
+    this.behind = back ? pair(back) : [];
     this.wings = [];
     this.seals = [];
     this.sun = null;
@@ -165,7 +167,12 @@ export class RealmView {
     this.sun = this.add('doorLight', x, SOCKET.y, z + SOCKET.z);
   }
 
-  private swing({ door, goals }: Realm): void {
+  private swing({ door, goals, entrance }: Realm): void {
+    if (this.behind.length > 0) {
+      const wide = entrance.open * entrance.open * WINGS.swing;
+      this.behind[0].rotation.y = wide;
+      this.behind[1].rotation.y = Math.PI - wide;
+    }
     if (!door) return;
     const open = door.done ? smoothstep(0.15, DOOR.opens, door.since) * WINGS.swing : 0;
     const [left, right] = this.wings;

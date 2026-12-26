@@ -3,7 +3,7 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
 import { clearings, DEG, type Foot, type Ring, Spread, survey } from '../world/furnish.ts';
-import { type CellPlan, PLACE_HALF } from '../world/plan.ts';
+import { type CellPlan, halfOf } from '../world/plan.ts';
 
 /** Metres between two lights in the ponds. */
 const GLOW = 4.6;
@@ -77,8 +77,9 @@ export function dress(
       });
 
     // The ponds glow from below, and leaves swim on them.
-    for (let z = plan.z - PLACE_HALF.d; z < plan.z + PLACE_HALF.d; z += 0.8)
-      for (let x = plan.x - PLACE_HALF.w; x < plan.x + PLACE_HALF.w; x += 0.8) {
+    const half = halfOf(plan);
+    for (let z = plan.z - half.d; z < plan.z + half.d; z += 0.8)
+      for (let x = plan.x - half.w; x < plan.x + half.w; x += 0.8) {
         const deep = field.pondDistance(x, z);
         if (deep < 0.3 || field.wallDistance(x, z) < 0.3) continue;
         if (deep > 0.6 && glows.free(x, z, GLOW)) {

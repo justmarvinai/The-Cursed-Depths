@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type EnemyAttack, MIN_WARNING } from '../../src/content/enemies.ts';
-import { SEAL_COUNT } from '../../src/content/realm.ts';
+import { SEAL_COUNT, STAGE } from '../../src/content/realm.ts';
 import { CANDLE } from '../../src/content/tomb.ts';
 import {
   UNQUIET_MOVES as MOVES,
@@ -17,7 +17,7 @@ import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const den = openLevel(3, 6, 1);
+const den = openLevel(3, STAGE.origin, 1);
 const { map, field } = den;
 const LIGHT = { weight: 'light', poise: 10, knockback: 0, guardBreak: false } as const;
 

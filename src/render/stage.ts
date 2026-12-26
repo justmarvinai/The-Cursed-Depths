@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { GROWTH, growthAt } from '../content/growth.ts';
 import type { GameMap } from '../content/map.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { createReflections } from './environment.ts';
+import { growOver } from './materials/land.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
 import { paintStone } from './materials/stoneMap.ts';
 import { DETAIL_GLSL, TextureLab } from './materials/textureLab.ts';
@@ -10,6 +12,7 @@ import { PostStack } from './post.ts';
 import type { Quality } from './quality.ts';
 import { Atmosphere } from './scene/atmosphere.ts';
 import { ChunkFactory } from './scene/chunkFactory.ts';
+import { setBed } from './scene/ground.ts';
 import { PLAIN_MOOD, WorldLights } from './scene/lights.ts';
 import { createWorldLook, isFrozen, isMolten, isWild, type WorldLook, WorldMesh } from './scene/worldMesh.ts';
 
@@ -30,6 +33,7 @@ export class Stage {
   post!: PostStack;
   /** The world on screen. */
   world: WorldMesh | null = null;
+  private map: GameMap | null = null;
   /** Called when the background workers fail. */
   onError: (e: Error) => void = (e) => {
     throw e;
@@ -72,12 +76,17 @@ export class Stage {
     this.scene.add(this.lights.group, this.atmosphere.group);
   }
 
+  /** The map on the screen. */
+  get shows(): GameMap | null {
+    return this.map;
+  }
+
   /** Builds the first map and everything that depends on the size of the window. */
   async load(map: GameMap, field: RoomField, x: number, z: number): Promise<void> {
     this.show(map, field, await this.prepare(map, field, x, z));
     this.resize();
     this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality);
-    this.post.set('uHeat', isMolten(map) ? 1 : 0);
+    this.breathe(...map.start);
     this.resize();
   }
 
@@ -100,15 +109,35 @@ export class Stage {
     this.world = world;
     this.lights.place(map, field);
     paintStone(this.look.stone, map);
-    this.look.sculpt.u.uSnow.value = isFrozen(map) ? 1 : 0;
-    this.look.sculpt.u.uMoss.value = isWild(map) ? 1 : 0;
-    this.atmosphere.setHeat(isMolten(map));
-    this.atmosphere.setSpores(isWild(map));
-    this.post?.set('uHeat', isMolten(map) ? 1 : 0);
+    growOver(this.look.land, map.growth, this.look.over(map));
+    this.look.land.uMolten.value = map.molten ? 1 : 0;
+    this.look.land.uVoid.value = map.look === 5 ? 1 : 0;
+    setBed(field.basins.length > 0 ? (x, z) => field.sunken(x, z) : null);
+    this.map = map;
+    this.breathe(...map.start);
     this.lights.setMood(PLAIN_MOOD, true);
     this.atmosphere.setMist(PLAIN_MOOD.mist, true);
     this.scene.add(world.group);
     this.jump();
+  }
+
+  /** The air and whatever lies on things follow the growth on the ground. Returns how much of it is here. */
+  breathe(x: number, z: number): number {
+    const { map } = this;
+    if (!map) return 0;
+    const { growth } = map;
+    const amount = growth ? growthAt(growth, x, z) : 0;
+    const look = growth ? GROWTH[growth.kind] : null;
+    const share = (own: boolean, other: boolean): number =>
+      own ? 1 - (other ? 0 : amount * 0.8) : other ? amount : 0;
+    const { u } = this.look.sculpt;
+    u.uSnow.value = share(isFrozen(map), look?.lies === 'snow');
+    u.uMoss.value = share(isWild(map), look?.lies === 'moss');
+    this.atmosphere.setSpores(share(isWild(map), look?.spores === true));
+    const heat = share(isMolten(map), look?.heat === true);
+    this.atmosphere.setHeat(heat);
+    this.post?.set('uHeat', heat);
+    return amount;
   }
 
   /** The camera is suddenly somewhere else: lamps do not fade in this time. */

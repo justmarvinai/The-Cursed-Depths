@@ -1,6 +1,6 @@
 import type { ShotShape } from './frost.ts';
 
-/** Numbers of lava and fire, the rules that make the third layer different. Damage is before layer scaling. */
+/** Numbers of lava and fire, the rules that make the Lava Chambers different. Damage is before layer scaling. */
 
 /** Melted rock. A dash carries over it, everything else burns. */
 export const LAVA = {

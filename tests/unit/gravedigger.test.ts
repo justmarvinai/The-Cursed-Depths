@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type EnemyAttack, MIN_WARNING } from '../../src/content/enemies.ts';
 import { DIGGER, DIGGER_STRINGS, GRAVEDIGGER, DIGGER_MOVES as MOVES } from '../../src/content/gravedigger.ts';
+import { STAGE } from '../../src/content/realm.ts';
 import { angleOf } from '../../src/shared/math.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
@@ -10,7 +11,7 @@ import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const den = openLevel(3, 5, 10);
+const den = openLevel(3, STAGE.tombs, 10);
 const { map, field } = den;
 
 type Input = Partial<ReturnType<typeof idleInput>>;

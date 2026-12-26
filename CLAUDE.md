@@ -44,7 +44,7 @@
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
 - The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
-- The first download has to stay under 10 MB (9.97 in version 0.11.4, so the next thing for the first level has to replace something). `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The first download has to stay under 10 MB (9.92 in version 0.11.5, so the next big thing for the first level has to replace something). `deepShaft` moved to the group of the machines for that. `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - Shafts of boots and greaves belong to the shin (`knee…`), only the shoe to the foot. A whole boot on the foot stands still while the leg walks through it. Cloth in front of the legs needs softer weights than trousers (`legWeights` in `armour.ts`), or the knees come through.
 - Look at how a weapon is held from the side and from the front, while standing, walking and carrying (`heroStyles.ts`). From above alone nobody noticed for five versions that the war hammer showed its side to the enemy.
@@ -138,6 +138,25 @@
 - The village has no `realm`. Whatever starts with `if (!realm) return` does nothing there.
 - Never edit files in `src` while a tool like `shaders.ts` runs against the dev server: the page reloads and the tool ends without a word.
 - `cd.play` draws every step. A loop until something happens needs `cd.bot(seconds, { until })`, or it takes minutes.
+
+- `layer` is the position, `look` the stage. The jungle is layer 2 and look 4. Files, models, materials and `cd.begin(hard, seed, layer, level)` are easy to mix up: only the last one counts positions. The remembered heroes `4.*` are those of the lava.
+- A level with a task is proven by its guide (`app/guide.ts`), who really walks. If one gets stuck, print its steps first. Three times out of four the tool was wrong (it pressed F beside a boat and was carried back, or had been thrown past a machine), but the fourth time the hall could really not be left.
+- Machines close their gates with the first `world.step`. Whoever asks the field before that finds every way open.
+- Lifts that meet need the same period, or somebody waits for minutes for a gap that only comes now and then.
+- Levels with a task have fewer enemies, and enemies carry gold, experience and pieces. Without a reward of its own for the task, travellers came out weaker than out of a cave and died one level later.
+- Everything new that is used with F needs a prompt height (`ui/promptHeight.ts`), or its words hang inside of it. A test counts them.
+- Compare the travellers in a worktree of a commit, not in the folder where somebody works. Commit first: the tool runs what is committed. All eight need about 15 minutes through five layers when four run at once.
+- A few per cent more strength can double the falls of one stage, because fighters close to the enemy live just above the edge. Always look at all eight travellers, never at the first four that are finished.
+- A kind of machine that no level uses is easy to forget. Ladders were finished, drawn and had a sound for days before somebody noticed that nobody could find one. Count each kind over some seeds.
+
+- Look at whoever draws a thing before it is put somewhere else. Deep water belonged to the picture of the machines, and a cave without machines had a pool that nobody saw: the hero swam in dry air for days.
+- A shape for water, void or lava may reach further than the cave. Whatever is drawn from it is cut with `field.walls`, or it lies in the dark behind the rock. The camera looks over the near edge of every room: what is hidden from inside is seen from there (`lids` and `normal` in `chunkMesher.ts`, `surface` in `water.ts`).
+- `cd.bot` with `guide` begins its jump anew after every pause. Whoever wants to look at each half second of a way does it in `until`, not in many short calls.
+- The guide never fights. Beat the strong enemies first and send the others away, or a crowd pushes them around (`world.spec.ts`).
+- A stone that is pushed needs free ground behind it for whoever pushes, also where the rock is crooked.
+- After changes to rooms run all unit tests, not only those of the levels. 17 of 2085 fell because a helper knew no ladders.
+- Bosses: look at each hero of the strongest skill. The Frost Warden was beaten by 16 of 32, but three of the eight heroes never won once.
+- Before work goes on, ask GitHub whether the last pull request has been merged. 0.11.4 went live in the middle of this work, so it became 0.11.5.
 
 **Sound facts learned so far:**
 

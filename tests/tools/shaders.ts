@@ -5,11 +5,12 @@ import { chromium } from 'playwright';
  * Visits every group, chest, keepsake and fire of the levels 1 to 9 of a layer and prints what comes too late.
  * node tests/tools/shaders.ts [layer] [levels, for example 1,2,3] [things]
  * With `things` it takes every sidequest, digs, prays, rings, breaks one of everything and uses the forge instead.
+ * With `task` somebody who knows the way plays the task of each level, from the first machine to the last ride.
  * Needs a running server, like load.ts. The address can be given as SHOT_URL.
  */
 const layer = Number(process.argv[2] ?? 1);
 const levels = (process.argv[3] ?? '1,2,3,4,5,6,7,8,9').split(',').map(Number);
-const things = process.argv[4] === 'things';
+const mode = process.argv[4] ?? '';
 const base = process.env.SHOT_URL ?? 'http://localhost:5199/';
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
@@ -20,7 +21,8 @@ await page.waitForFunction(() => window.__cd && window.__cd.ui.getState().screen
   timeout: 100_000,
 });
 await page.evaluate(
-  async ([of, list, only]) => {
+  async ([of, list, what]) => {
+    const only = what === 'things';
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
     const keys = (): Map<string, WebGLProgram> =>
@@ -91,12 +93,7 @@ await page.evaluate(
           ...forges.map((f) => ({ ...f, id: 'forge', act: again })),
         );
       }
-      for (const s of spots) {
-        await cd.go(s.x, s.z + (only ? 1 : 1.5));
-        cd.draw();
-        s.act?.();
-        cd.bot(0.4, { fight: !only });
-        cd.draw();
+      const check = (id: string): void => {
         const now = keys();
         for (const [key, program] of now) {
           if (had.has(key)) continue;
@@ -119,14 +116,44 @@ await page.evaluate(
               );
           });
           console.log(
-            `late ${of}.${level} ${s.id}: ${owner.join(' < ')} | ${lines.join(' ').replace(/\s+/g, ' ').slice(0, 300)}`,
+            `late ${of}.${level} ${id}: ${owner.join(' < ')} | ${lines.join(' ').replace(/\s+/g, ' ').slice(0, 300)}`,
           );
         }
         had = now;
+      };
+      if (what === 'task') {
+        // The guide never fights.
+        for (const p of realm.packs) p.restore([]);
+        world.dismiss(() => true);
+        spots.length = 0;
+        const done = () => realm.goals.tasks.every((t) => t.done >= t.of);
+        let steps = 0;
+        // One long walk: every pause would make the guide begin their jump anew.
+        cd.bot(500, {
+          guide: true,
+          until: () => {
+            if (++steps % 36 === 0) {
+              // Nests open on the way.
+              world.dismiss(() => true);
+              cd.draw();
+              check(`${Math.round(steps / 60)} s`);
+            }
+            return done();
+          },
+        });
+        console.log(`late ${of}.${level} the task is ${done() ? 'done' : 'NOT done'}`);
+      }
+      for (const s of spots) {
+        await cd.go(s.x, s.z + (only ? 1 : 1.5));
+        cd.draw();
+        s.act?.();
+        cd.bot(0.4, { fight: !only });
+        cd.draw();
+        check(s.id);
       }
       console.log(`late ${of}.${level} ${start} shaders, ${late} too late, ${spots.length} places`);
     }
   },
-  [layer, levels, things] as const,
+  [layer, levels, mode] as const,
 );
 await browser.close();

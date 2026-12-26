@@ -27,13 +27,16 @@ import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
 import { MINE_SOUNDS } from './mineSounds.ts';
+import { MOOD_SOUNDS } from './moodSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
+import { RIDE_SOUNDS } from './rideSounds.ts';
 import { TALE_SOUNDS } from './taleSounds.ts';
 import { TOMB_SOUNDS } from './tombSounds.ts';
 import { UNQUIET_SOUNDS } from './unquietSounds.ts';
 import { VILLAGE_SOUNDS } from './villageSounds.ts';
 import { WARDEN_SOUNDS } from './wardenSounds.ts';
 import { WONDER_SOUNDS } from './wonderSounds.ts';
+import { WORK_SOUNDS } from './workSounds.ts';
 import { WORLD_SOUNDS } from './worldSounds.ts';
 
 export type { SoundDef };
@@ -58,6 +61,9 @@ export const SOUNDS = {
   ...DEPTH_SOUNDS,
   ...TALE_SOUNDS,
   ...WONDER_SOUNDS,
+  ...WORK_SOUNDS,
+  ...RIDE_SOUNDS,
+  ...MOOD_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

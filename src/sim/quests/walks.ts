@@ -73,6 +73,8 @@ export class LeadQuest extends Quest {
     const far = Math.hypot(p.x - soul.x, p.z - soul.z);
     // Whoever comes back after a break is known already.
     if (!this.following && far < 4 && p.state !== 'dead') this.begin(world);
+    // Whoever waits at a cold fire sees it burn, wherever the hero stands.
+    if (this.cold && this.burns(world)) this.following = true;
     if (!this.following) return;
     const last = this.steps.at(-1) ?? soul;
     if (Math.hypot(p.x - last.x, p.z - last.z) > STRIDE) this.steps.push({ x: p.x, z: p.z });
@@ -89,7 +91,7 @@ export class LeadQuest extends Quest {
       soul.speed = 0;
       return;
     }
-    if (far > LEAD.waits) {
+    if (far > LEAD.waits && !this.cold) {
       this.rest(soul);
       // Too far to be heard. They wait here until somebody comes back.
       this.following = false;

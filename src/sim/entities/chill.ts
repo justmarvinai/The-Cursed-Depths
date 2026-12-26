@@ -30,6 +30,11 @@ export class Chill {
     world.emit({ type: 'heroFrozen', x: p.x, z: p.z });
   }
 
+  /** Somebody stands at a fire. */
+  warm(amount: number): void {
+    this.value = Math.max(0, this.value - amount);
+  }
+
   /** A press of any button breaks a piece off. */
   struggle(world: World): void {
     this.frozen -= CHILL.struggle;

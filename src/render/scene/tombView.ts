@@ -133,7 +133,7 @@ interface Thread {
   look: THREE.ShaderMaterial;
 }
 
-/** What the fifth layer has besides walls: candles, cracks, places that pull, shadows, crystals, threads and seals. */
+/** What the Forgotten Tombs have besides walls: candles, cracks, places that pull, shadows, crystals, threads and seals. */
 export class TombView {
   readonly group = new THREE.Group();
   /** The hall of the Gravedigger. */
@@ -167,7 +167,7 @@ export class TombView {
   constructor(library: ModelLibrary, detail: THREE.Texture, lights: WorldLights) {
     this.lights = lights;
     const herd = (name: string, most: number, material: THREE.Material, shadow = true): Herd => {
-      const h = new Herd(library, name, material, most, this.group, shadow);
+      const h = new Herd(library, name, material, most, this.group, { shadow });
       this.herds.push(h);
       return h;
     };

@@ -117,7 +117,7 @@ test('the pickaxe of Runa brings gems, and the forge behind the Foreman takes th
 
   expect(await smithy(page, 120)).toEqual({ before: false, after: true, screen: 'forge' });
   await expect(page.getByRole('heading', { name: 'The Forge' })).toBeVisible();
-  await page.getByRole('button', { name: 'Rimesteel Hammer' }).click();
+  await page.getByRole('button', { name: 'Greenbronze Hammer' }).click();
   await page.getByRole('button', { name: 'Epic' }).click();
   await page.getByRole('button', { name: 'Forge it' }).click();
   await page.getByRole('button', { name: 'Put it on' }).click();

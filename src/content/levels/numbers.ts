@@ -4,6 +4,8 @@
 export const LEVELS = 10;
 
 export const LEVEL = {
+  /** How many of the caves from level 3 on have a treasure chamber behind bars, at least. */
+  vaults: 0.6,
   /** Caves in one level, the handmade ones included. */
   cells: (level: number): number => (level < 3 ? 5 : 6),
   /** Tunnels between the beginning and the door, at least. */
@@ -12,6 +14,8 @@ export const LEVEL = {
   strong: (level: number): number => (level < 2 ? 2 : level < 4 ? 3 : level < 7 ? 4 : 5),
   /** What a group in a cave costs. */
   budget: (level: number): number => 3.6 + 0.65 * level,
+  /** Levels made of chambers have fewer groups, so each of them is larger. */
+  chambers: 1.28,
   /** Share of that for the company of a strong one. The strong one itself comes on top. */
   escort: 0.7,
   /** Groups in one cave, and in a handmade place that visits this level. */

@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest';
+import { STAGE } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
-import { at, checkLevels, doors, level, reach } from './levelChecks.ts';
+import { at, cavesOf, checkLevels, doors, level, reach } from './levelChecks.ts';
 
-checkLevels(4);
+checkLevels(STAGE.jungle);
 const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+/** Caves only: the other levels have machines instead. */
+const CAVES = cavesOf(STAGE.jungle).filter((n) => n < 10);
 
 describe('the enchanted jungle', () => {
   it('has a name for what waits behind the boss', () => {
-    const [boss] = level(4, 10).realm.bosses;
+    const [boss] = level(STAGE.jungle, 10).realm.bosses;
     expect(TEXT.graveSeals[boss.id]).toBeTruthy();
     expect(TEXT.layers[4]).toBeTruthy();
     expect(TEXT.descent[4]).toBeTruthy();
   });
 
   it('keeps the clearing of the Root free, and what lies behind it closed', () => {
-    const den = level(4, 10);
+    const den = level(STAGE.jungle, 10);
     const { map, realm } = den;
     doors(den, true);
     const [root] = realm.bosses;
@@ -28,8 +31,8 @@ describe('the enchanted jungle', () => {
     }
   });
 
-  it.each(NUMBERS)('plants its dangers on dry, open ground in level %i, far enough apart to be fair', (n) => {
-    const { map, field, realm } = level(4, n);
+  it.each(CAVES)('plants its dangers on dry, open ground in level %i, far enough apart to be fair', (n) => {
+    const { map, field, realm } = level(STAGE.jungle, n);
     const { vines = [], snappers = [], puffs = [], dewcups = [] } = map.traps ?? {};
     const all = [...vines, ...snappers, ...puffs, ...dewcups];
     expect(all.length).toBeGreaterThan(5);
@@ -46,7 +49,7 @@ describe('the enchanted jungle', () => {
   });
 
   it.each(NUMBERS)('keeps solid things out of the water in level %i', (n) => {
-    const { map, field } = level(4, n);
+    const { map, field } = level(STAGE.jungle, n);
     for (const p of map.props) {
       // Leaves swim, and curtains of vines hang above it.
       if (/junglePads|jungleVines/.test(p.kind) || (p.y ?? 0) > 0.6) continue;
@@ -55,8 +58,8 @@ describe('the enchanted jungle', () => {
     }
   });
 
-  it.each(NUMBERS)('has clear water against the poison in level %i', (n) => {
-    const { map } = level(4, n);
+  it.each(CAVES)('has clear water against the poison in level %i', (n) => {
+    const { map } = level(STAGE.jungle, n);
     expect((map.traps?.dewcups?.length ?? 0) + (map.ponds?.length ?? 0)).toBeGreaterThan(1);
   });
 });
