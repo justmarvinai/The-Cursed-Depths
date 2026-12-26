@@ -145,7 +145,7 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 - Packs live at fixed spots. They wake up before they come into the picture and wait until they notice the hero: they see to the front, and hear what is close.
 - Whoever notices the hero calls the others nearby. It takes a moment until they run, marked by a sound and a sign above the head.
-- No room is empty **[feedback after 0.10]**. Nobody walks farther than 13 to 17 m without meeting somebody. Only the beginning of a level, the fires and the way to a boss stay calm.
+- No room is empty **[feedback after 0.10]**. Nobody walks farther than 9 to 11 m without meeting somebody **[feedback after 0.11: "more scattered around"]**. Only the beginning of a level, the fires and the way to a boss stay calm.
 - A group is larger than it looks. Reserves climb out of the ground while the fight goes on **[feedback after 0.5]**.
 - They give up when the hero is far from their home, walk back and recover.
 - **Champions** are enemies with a name, two powers and good loot, about one in a level. They stay dead once they are beaten, and the door to the next level waits for it.
@@ -244,7 +244,7 @@ E for the equipment and F for traders, camps, chests and levers is the owner's w
 ## 7. Combat rules
 
 - **Telegraphs.** Every enemy attack has a wind-up pose, a sound, and for area attacks a ground marker. Minimum warning is 0.35 s for light attacks and 0.7 s for heavy ones.
-- **Attack tokens.** At most 2 melee and 2 ranged enemies attack at once (3 and 2 from layer 3). The others circle. This keeps crowds readable.
+- **Attack tokens.** At most 3 melee enemies attack at once in the first level of a layer and 4 in all others, together with 2 or 3 who throw. The others circle. This keeps crowds readable. It was 2 to 4 before the playtest of 0.11, which called the game too easy.
 - **Hit reactions.** Light hits flinch weak enemies. Strong enemies have poise, and heavies break it.
 - **Hit-stop.** 40 ms on light hits, 90 ms on heavies, 140 ms on kills of elites. Only the two fighters freeze, not the room.
 - **Mercy window.** After being hit, the player is invulnerable for 0.5 seconds.

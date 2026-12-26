@@ -1,15 +1,18 @@
 import { FROST_CAVERNS } from '../../content/caverns/frostCaverns.ts';
 import { LAVA_CHAMBERS } from '../../content/chambers/lavaChambers.ts';
 import { ENCHANTED_JUNGLE } from '../../content/jungle/enchantedJungle.ts';
+import { prowlers } from '../../content/levels/crowd.ts';
 import { planLevel, planPlace } from '../../content/levels/level.ts';
+import { crowds } from '../../content/levels/settle.ts';
 import type { CampSpot, GameMap, Realm, Spot } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
 import { FORGOTTEN_TOMBS } from '../../content/origin/forgottenTombs.ts';
 import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
 import { GATE } from '../../content/realm.ts';
-import { parkCarts } from '../../content/world/carts.ts';
+import { parkCarts, seedOf } from '../../content/world/carts.ts';
 import { buildLevel, type LayerPlan, type LevelPlan } from '../../content/world/compose.ts';
 import { doorFireOf, placeDoorFire } from '../../content/world/doorFire.ts';
+import { Rng } from '../../shared/rng.ts';
 import { RoomField } from '../room/field.ts';
 import { passable } from './passable.ts';
 import { addBarriers } from './realm.ts';
@@ -64,10 +67,23 @@ function build(plan: LevelPlan): Level | null {
   const last = placeDoorFire(parked, realm, field, doorFireOf(layer, level), (camp) =>
     passable(field, lit(camp), map),
   );
-  const whole = last ? lit(last.camp) : realm;
+  const calm = last ? lit(last.camp) : realm;
+  const furnished = { ...parked, props: last ? [...parked.props, last.prop] : parked.props };
+  // Single places are only built for scenes. Nobody disturbs them.
+  const late =
+    realm.door || realm.back
+      ? prowlers(
+          { map: furnished, realm: calm, field },
+          crowds(PLANS[layer - 1], level),
+          new Rng(seedOf(realm), 47),
+          level,
+          `${layer}.${level}`,
+        )
+      : [];
+  const whole = { ...calm, packs: [...calm.packs, ...late] };
   return {
     ...{ layer, level, field, realm: whole },
-    map: { ...parked, realm: whole, props: last ? [...parked.props, last.prop] : parked.props },
+    map: { ...furnished, realm: whole },
     middle: [cell.x, cell.z],
   };
 }

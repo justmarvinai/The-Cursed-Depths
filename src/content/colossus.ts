@@ -161,7 +161,7 @@ export const FLAME_COLOSSUS: EnemyDef = {
   ...BODY,
   kind: 'flameColossus',
   health: 3000,
-  damage: 6.8,
+  damage: 7.4,
   radius: 2.1,
   attacks: Object.values(COLOSSUS_MOVES),
 };
@@ -275,6 +275,12 @@ export const COLOSSUS = {
     /** Burning ground behind a hand that wipes over the platform. */
     trail: { gap: 2.1, radius: 0.7, lasts: 1.2 },
   },
+  /**
+   * No hand and no wave reaches the bridge at the entrance. Whoever stays there for longer than `patience` gets
+   * lava thrown at them out of the lake, one piece after the other, from both sides. `ahead` is how far it aims
+   * in front of somebody who runs, in seconds.
+   */
+  bridge: { patience: 1, every: 0.7, damage: 0.65, ahead: 0.4, aside: 5.2 },
   /** Seconds on the ground after its hands gave way. */
   fallen: [4.2, 3.8, 3.4],
   /** Seconds in which it cannot reach anything after a nova. */

@@ -70,11 +70,14 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
   await page.mouse.down();
   await expect.poll(async () => (await world(page)).boards ?? 0, { timeout: 30_000 }).toBeLessThanOrEqual(0);
   await page.mouse.up();
+  // These words are only there for a moment. On a slow machine they are gone again before anybody looks for them.
+  const words = page.getByText('The way back is gone.').waitFor({ timeout: 90_000 });
+  words.catch(() => undefined);
   await page.keyboard.down('KeyW');
   await expect.poll(async () => (await world(page)).place, { timeout: 45_000 }).toBe('old-adit');
   await page.keyboard.up('KeyW');
   await playing(page);
-  await expect(page.getByText('The way back is gone.')).toBeVisible();
+  await words;
   await expect.poll(() => track(page)).toBe('mine');
   const at = await player(page);
   expect(at.health).toBe(at.most);

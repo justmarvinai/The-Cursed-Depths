@@ -35,6 +35,7 @@ export const TEXT = {
     hard: 'One life',
     hardHint: 'Death is final. The saved game is gone with you.',
   },
+  version: (version: string): string => `Version ${version}`,
   bestWave: (wave: number): string => `Deepest wave ${wave}`,
   wave: (wave: number): string => `Wave ${wave}`,
   waveCleared: 'Wave cleared',

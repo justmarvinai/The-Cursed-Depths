@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHAMPION, CHAMPIONS, type ChampionId } from '../../src/content/champions.ts';
 import { ENEMIES } from '../../src/content/enemies.ts';
 import { BLAST, CRACK_LINE } from '../../src/content/hazards.ts';
+import { LEVEL } from '../../src/content/levels/numbers.ts';
 import { HORDE } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
@@ -11,6 +12,7 @@ import { openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 import { emptyWorld, run } from './helpers.ts';
+import { reach } from './levelChecks.ts';
 
 const has = (events: readonly SimEvent[], type: SimEvent['type']): boolean =>
   events.some((e) => e.type === type);
@@ -163,6 +165,69 @@ describe('hordes', () => {
     expect(count(hub)).toBeGreaterThan(4);
     expect(count(crossing)).toBeGreaterThan(count(hub));
     expect(count(crystals)).toBeGreaterThan(count(crossing));
+  });
+});
+
+// Feedback after 0.11.2: "add more enemies. bigger groups and more scattered around".
+describe('those who came later', () => {
+  it.each([1, 2, 3, 4, 5])('stand between all others, so nobody walks far alone in layer %i', (layer) => {
+    for (const n of [2, 6]) {
+      const to = openLevel(3, layer, n);
+      const { realm, map, field } = to;
+      const calm = [{ x: map.start[0], z: map.start[1] }, ...realm.camps, ...realm.traders];
+      const walk = reach(to, map.start);
+      let [all, alone] = [0, 0];
+      for (let x = map.bounds[0]; x < map.bounds[2]; x += 2)
+        for (let z = map.bounds[1]; z < map.bounds[3]; z += 2) {
+          if (field.wallDistance(x, z) < 1.8 || !walk({ x, z }, 0.6)) continue;
+          if (calm.some((c) => Math.hypot(c.x - x, c.z - z) < LEVEL.prowlers.calm + 1)) continue;
+          all++;
+          const near = Math.min(
+            ...[...realm.packs, ...realm.ambushes].map((p) => Math.hypot(p.x - x, p.z - z)),
+          );
+          if (near > LEVEL.prowlers.reach + 1) alone++;
+        }
+      expect(all).toBeGreaterThan(100);
+      expect(alone / all, `${layer}.${n}`).toBeLessThan(0.06);
+    }
+  });
+
+  it('come after everybody else, so an old saved game finds its groups where they were', () => {
+    for (const layer of [1, 2, 3, 4, 5]) {
+      const { packs } = openLevel(3, layer, 4).realm;
+      const late = packs.filter((p) => p.id.includes('-prowl'));
+      expect(late.length, `${layer}`).toBeGreaterThan(4);
+      expect(packs.slice(-late.length)).toEqual(late);
+      // Whoever has beaten them once has done it for good, or every rest would fill the whole level again.
+      expect(late.every((p) => p.small)).toBe(true);
+    }
+  });
+
+  it('fight for themselves: they call no other group, and no other group calls them', () => {
+    // Two enemies side by side who have not seen the hero. One of them does.
+    const joins = (one: boolean, other: boolean, same = false): boolean => {
+      const w = emptyWorld();
+      w.player.place(0, 9);
+      const [a, b] = [one, other].map((small, i) => {
+        const home = { pack: same ? 'one' : `${i}`, x: i, z: 0, radius: 2, small };
+        return w.spawn('miner', i, 0, { home });
+      });
+      expect([a.state, b.state]).toEqual(['idle', 'idle']);
+      a.mind?.wake(w, a);
+      expect(a.state).toBe('alert');
+      return b.state === 'alert';
+    };
+    expect(joins(false, false)).toBe(true);
+    expect(joins(true, false)).toBe(false);
+    expect(joins(false, true)).toBe(false);
+    expect(joins(true, true)).toBe(false);
+    // Within the group everybody helps.
+    expect(joins(true, true, true)).toBe(true);
+  });
+
+  it('leave the last way to a boss and the handmade scenes alone', () => {
+    for (const layer of [1, 3, 5])
+      expect(openLevel(3, layer, 10).realm.packs.some((p) => p.id.includes('-prowl'))).toBe(false);
   });
 });
 

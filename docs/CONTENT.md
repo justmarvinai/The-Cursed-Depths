@@ -27,7 +27,7 @@ Every layer also gets nine keepsakes, about 45 chests, a fire in every level and
 1. A grid of cells of 60 x 44 metres. One cell is the beginning (the door that has fallen shut, a fire, no enemies), one the end (the door to the next level and those who guard it).
 2. In between lies the handmade place that gives the level its name, sometimes mirrored, and one place that visits from a neighbouring level.
 3. The other cells are caves of six kinds, dug from the seed. Tunnels connect all of them, usually in a circle, so there are two ways.
-4. Lamps, crystals, debris, traps, packs, chests and sleepers follow, with the pieces of the layer. At the end `crowd.ts` measures the way from every corner to the next group, and small groups move into whatever is still too empty. No gap of lava, water or void on the way is wider than a dash.
+4. Lamps, crystals, debris, traps, packs, chests and sleepers follow, with the pieces of the layer. At the end `crowd.ts` measures the way from every corner to the next group, and small groups move into whatever is still too empty. When the level is finished, more small groups come and stand between all the others (`prowlers`), with luck of their own, so nothing else in the level changes its place. No gap of lava, water or void on the way is wider than a dash.
 5. The keepsake lies at the far end of the place that gives the level its name or of the caves behind it. The leaders of the guard stand in front of the door and at the great places.
 
 The tables "The ten places" below tell what the heart of each level looks like. What they call "seal" is a special fight for a strongbox. The levers and gates in them still open short ways.
@@ -142,7 +142,7 @@ Warm lantern light, wet rock, broken timber. Curse crystals break through the wa
 | Driller        | rising motor, long red lane                  | Step aside in front of a wall. It gets stuck there.                                      |
 | Dowser         | humming rod, chain of circles on the ground  | Keep moving to the side, then get close. It can do nothing at close range.               |
 
-**Hordes.** Groups are 1.5 to 2 times as large as in 0.5. Only eight enemies stand around at once. The others lie in the ground and climb out during the fight, four at a time, as soon as half of the first ones are gone. The map stays open: whoever runs far enough gets away.
+**Hordes.** Groups are two to three times as large as in 0.5 **[feedback after 0.11: bigger groups]**. Up to eleven enemies stand around at once. The others lie in the ground and climb out during the fight, five at a time, as soon as half of the first ones are gone. Never more than 18 are after the hero because of reserves. The map stays open: whoever runs far enough gets away.
 
 **Champions** (`src/content/champions.ts`). Eight enemies with a name live in corners of their own, marked with a skull on the map once they have been seen. They have two powers, call for help twice, guard good loot (Rare or better) and stay dead for the rest of the game.
 
@@ -366,6 +366,8 @@ Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.
 | Tide        |     3 s | glowing parts of the platform | To the dark parts                                               |
 | Nova        |   1.9 s | circle around the Colossus    | Run south. Then come back and use the heavy attack              |
 
+**The bridge** at the entrance is too far away for the hands. Whoever stays there for more than a second gets lava thrown at them, a piece every 0.7 seconds and from both sides in turn. Every second piece flies to where the hero is going. Circles show where they land **[feedback after 0.11]**. In every hall of a boss something hits every place: `tests/unit/bossHalls.test.ts` stands still in all corners.
+
 Reward: Colossus' Fists, two more pieces, 320 gold and the Third Grave Seal.
 
 Teaches: patience, reading safe zones, target priority. Key: Third Grave Seal.
@@ -402,7 +404,7 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Horned Beetle  | stamping, a long red lane up to the wall     | Stand in front of a wall and step aside. On its back it takes 1.4 times the damage.      |
 | Spore Mother   | hum, purple threads around her               | Lure her patient out of the ring. Step on the seeds before they hatch after 3.4 seconds. |
 
-**Traps:** vines that close around a foot (they can be cut before), snapping plants (0.78 seconds, then their jaws shut), puffball mushrooms full of poison, and dewcups, which are good: a blow opens them, and they wash out the poison and heal 7 %. Snapping plants bite enemies three times as hard, and poison hurts everybody who is not a plant.
+**Traps:** vines that close around a foot (they can be cut before), snapping plants (they wait half open, gape for 0.78 seconds, then their two shells shut and the teeth of one fit between those of the other), puffball mushrooms full of poison, and dewcups, which are good: a blow opens them, and they wash out the poison and heal 7 %. Snapping plants bite enemies three times as hard, and poison hurts everybody who is not a plant.
 
 **The ten places** (all in `src/content/jungle`):
 

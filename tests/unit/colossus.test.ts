@@ -106,6 +106,38 @@ describe('the Flame Colossus', () => {
       expect(field.dry(x, z), `${x}/${z}`).toBeGreaterThan(0.1);
   });
 
+  // Feedback after 0.11.2: at the entrance nothing could ever hit the hero.
+  it('throws lava at whoever hides on the bridge, and announces every piece', () => {
+    const l = lake();
+    l.begin();
+    const { fight, w } = l;
+    const [bx, bz] = fight.spot.bars[0];
+    const south = fight.spot.hall[3];
+    for (const x of [bx - 1.8, bx, bx + 1.8])
+      for (const z of [south + 1.2, (south + bz) / 2, bz - 1.2]) {
+        w.heat.clear();
+        w.player.place(x, z);
+        const events: SimEvent[] = [];
+        for (let i = 0; i < 300; i++) {
+          w.player.place(x, z);
+          events.push(...l.steps(STEP));
+        }
+        expect(hits(events), `${x.toFixed(1)}/${z.toFixed(1)}`).toBeGreaterThan(2);
+        const flying = events.filter((e) => e.type === 'lump');
+        expect(flying.length).toBeGreaterThan(3);
+        for (const e of flying) if (e.type === 'lump') expect(e.duration).toBeGreaterThan(0.8);
+      }
+  });
+
+  it('leaves whoever only crosses the bridge alone', () => {
+    const l = lake();
+    l.begin();
+    const { fight, w } = l;
+    w.heat.clear();
+    w.player.place(fight.spot.bars[0][0], fight.spot.hall[3] + 1);
+    expect(l.steps(0.8).filter((e) => e.type === 'lump')).toHaveLength(0);
+  });
+
   it('warns before every move, and longer before the heavy ones', () => {
     for (const a of ENEMIES.flameColossus.attacks)
       expect(a.windup, a.id).toBeGreaterThanOrEqual(a.heavy ? MIN_WARNING.heavy : MIN_WARNING.light);

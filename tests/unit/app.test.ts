@@ -25,6 +25,13 @@ const filesIn = (dir: string): string[] =>
     .filter((f) => /\.tsx?$/.test(f))
     .map((f) => join(dir, f));
 
+// The number in the corner of the screen comes from package.json. It is only of use if somebody raises it.
+it('the version is the one on top of the changelog', () => {
+  const read = (file: string): string => readFileSync(join(ROOT, file), 'utf8');
+  const { version } = JSON.parse(read('package.json')) as { version: string };
+  expect(read('CHANGELOG.md').match(/^## \[(\d+\.\d+\.\d+)\]/m)?.[1]).toBe(version);
+});
+
 describe('boundaries', () => {
   it('the simulation knows nothing about drawing, sound or the browser', () => {
     for (const file of filesIn('src/sim')) {

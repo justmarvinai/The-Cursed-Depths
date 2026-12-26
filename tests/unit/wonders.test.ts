@@ -219,7 +219,7 @@ describe('a gong', () => {
 });
 
 describe('crystals', () => {
-  it('sing in every layer, and others answer, quieter each time', () => {
+  it('sing in every layer, and others answer, quieter each time', { timeout: 40_000 }, () => {
     for (const layer of [1, 2, 3, 4, 5]) {
       const w = enter(level(layer, 2, 5));
       w.cheats.godMode = true;

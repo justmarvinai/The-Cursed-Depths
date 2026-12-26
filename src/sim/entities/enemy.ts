@@ -84,6 +84,8 @@ export interface Home {
   x: number;
   z: number;
   radius: number;
+  /** A small group. It fights for itself: it calls nobody else, and nobody else calls it. */
+  small?: boolean;
 }
 
 export class Enemy {

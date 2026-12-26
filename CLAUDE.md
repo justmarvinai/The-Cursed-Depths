@@ -65,6 +65,7 @@
 - Look at each hero of `boss.ts`, not only at the sum. One piece (the Salamander Hide) won nearly all fights and hid that the others had no chance.
 
 - The names of models are unique over all files in `art/models`. Parts that touch when modelled but move apart later need a `piece` of their own, or they are welded together.
+- Enemies far outside the picture have no figure (`FIGURE` in `gameView.ts`). Whoever asks for the actor of an enemy may get nothing.
 - Flashes of light only fade while pictures are drawn. After many steps without pictures the first one is far too bright.
 - `fight.body` of a boss stays after the victory. Ask for `phase`, not for the body.
 - A lane on the ground gets `until`, then it is measured again while the enemy turns (`freeWay` in `groundMarks.ts`).
@@ -118,6 +119,13 @@
 - Whoever carries something for a tale needs hands. Look at the kind of enemy that a seed gives it (`bearer` in `PackSpot`), once it was a rat with a pickaxe.
 - `node tests/shots/tales.ts` photographs whoever asks for something, in the level where the seed has put them. Look at one tale of each kind in each layer after a change.
 - Unit tests and pages with pictures never at the same time: both run into their time limits. One page beside three travellers works.
+- More enemies alone make a game easier: they bring experience, gold and equipment. Compare `trips.ts` of two versions (a worktree of the old one), and look at the health lost in each level, not only at the deaths.
+- Eight travellers through five layers need 20 minutes here when nothing else runs, and hours beside other work. Measure alone, with an empty `cursed-heroes`. The runs of one style can differ by a factor of five, so look at the sum of all eight.
+- A group at the edge of the peace around a fire gives up and comes back for ever when the hero steps back into it. The traveller once walked in circles there until the tool stopped.
+- Burning ground heals whoever wears the Salamander Hide. A place that shall be dangerous needs blows, not flames.
+- `node tests/tools/trips.ts` imports the game at its start. Numbers that are changed afterwards only count for travellers that start later.
+- Where many attack already, more enemies of the old strength become a wall (layers 3 and 5 in 0.11.4: 50 falls). Single enemies there had to become weaker.
+- Text that a browser test looks for after a walk may already be gone on a slow machine. Start waiting for it before the walk (`story.spec.ts`).
 - Everything that is added to a finished level needs its own random stream and comes after everything else (`settle.ts`). Otherwise all old saved games get other levels.
 - Things placed along a wall are asked with `site.foot` or a cheap search of their own. Asking for much free ground around them places almost nothing. Count how many a level really has, for several seeds and all layers.
 

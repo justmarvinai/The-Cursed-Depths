@@ -125,6 +125,11 @@ function Failure() {
   );
 }
 
+/** In one corner of every screen, so everybody who reports something can say which version they have played. */
+function Version({ large }: { large: boolean }) {
+  return <p className={`${css.version} ${large ? css.large : ''}`}>{TEXT.version(__VERSION__)}</p>;
+}
+
 export function App({ game }: { game: Game }) {
   const screen = useUi((s) => s.screen);
   const settingsOpen = useUi((s) => s.settingsOpen);
@@ -150,6 +155,8 @@ export function App({ game }: { game: Game }) {
       {screen === 'ending' && <Ending game={game} />}
       {screen === 'dead' && <Death game={game} />}
       {screen === 'error' && <Failure />}
+      {/* Nothing disturbs a scene. */}
+      {screen !== 'opening' && screen !== 'ending' && <Version large={screen === 'title'} />}
       {settingsOpen && screen !== 'loading' && <SettingsPanel />}
       {DevMenu && devOpen && screen !== 'loading' && (
         <Suspense>

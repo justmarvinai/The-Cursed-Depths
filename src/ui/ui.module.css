@@ -499,3 +499,22 @@
     opacity: 0;
   }
 }
+
+/* Very small and dim: it has to be found, not seen. */
+.version {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.25rem;
+  margin: 0;
+  font: 500 0.8rem / 1 var(--text);
+  color: var(--bone-dim);
+  text-shadow: 0 1px 2px #000;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.version.large {
+  right: 1.1rem;
+  bottom: 0.8rem;
+  font-size: 1.15rem;
+  opacity: 0.8;
+}

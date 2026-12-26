@@ -36,6 +36,8 @@ export class EnemyLook {
   readonly material: SculptMaterial;
   /** One of many: drawn with fewer triangles. */
   simple = false;
+  /** Among so many others that nobody sees the shadow of a single tool. */
+  throng = false;
   private flash = 0;
   private charge = 0;
   private time = Math.random() * 9;

@@ -8,7 +8,7 @@ import { Style, type StyleName } from './styles.ts';
 
 /**
  * How hard is the boss? Travellers collect their equipment in all levels above, then fight him again and again.
- * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [layer] [new|ready]
+ * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [layer] [ready]
  * With `ready` the heroes get usual pieces of this depth instead of walking there. Quick, but only a first look.
  */
 const skills = (process.argv[2] ?? '0.2,0.5,0.8').split(',').map(Number);
@@ -73,9 +73,7 @@ const list = STYLES.flatMap((name) => [1, 2].map((seed) => [name, seed] as const
     ([name, seed]) =>
       [
         `${name}/${seed}`,
-        process.argv[5] === 'ready'
-          ? readyAt(name, seed, layer)
-          : heroAt(name, seed, layer, levelsOf(layer), process.argv[5] === 'new'),
+        process.argv[5] === 'ready' ? readyAt(name, seed, layer) : heroAt(name, seed, layer, levelsOf(layer)),
       ] as const,
   );
 for (const skill of skills) {

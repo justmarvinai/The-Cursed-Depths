@@ -509,6 +509,7 @@ export class Traveller {
     let closed = doors();
     let down = 0;
     let bored = 0;
+    let vain = 0;
     let last = '';
     while (!this.done(goal) || this.nearest()) {
       if (this.down) break;
@@ -533,6 +534,9 @@ export class Traveller {
         // In a locked fight there is nowhere else to go. Whoever walks back never catches an archer.
         const locked = realm.ambushes.some((a) => a.phase === 'fight');
         bored = now === last && !locked ? bored + STEP : 0;
+        // At the edge of a fire a group gives up and comes back again and again. Then straight through it.
+        vain = now === last && !locked ? vain + STEP : 0;
+        if (vain > 12) [bored, vain] = [9, 0];
         last = now;
       } else if (this.nearest()) this.collect(this.nearest() as Fallen);
       else {

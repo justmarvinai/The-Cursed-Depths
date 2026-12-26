@@ -43,17 +43,27 @@ export function rest(t: Traveller, world: World, style: Style, { goal }: Leg): v
  * A hero who has seen a whole level and stands in front of its door, or at the last fire before a boss.
  * Walking there takes a while, so it is remembered.
  */
-export function heroAt(name: StyleName, seed: number, layer: number, level: number, fresh = false): RunState {
+export function heroAt(
+  name: StyleName,
+  seed: number,
+  layer: number,
+  level: number,
+  /** Looks over the shoulder of a hero who still has to walk there. */
+  watch?: { enter(world: World): void; step(world: World): void; leave(world: World): void },
+): RunState {
   const file = `${FOLDER}/${layer}.${level}-${name}-${seed}.json`;
-  if (!fresh && existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   const world = arrival(name, seed, layer, level);
   const style = new Style(name);
   const t = new Traveller(world, 0.6, seed, style);
   t.patience = 1500;
+  watch?.enter(world);
+  t.onStep = () => watch?.step(world);
   t.explore(
     ({ kind }) => kind === 'door' || kind === 'boss',
     (leg) => rest(t, world, style, leg),
   );
+  watch?.leave(world);
   const run = world.realm?.snapshot(world);
   if (!run) throw new Error('no realm');
   mkdirSync(FOLDER, { recursive: true });

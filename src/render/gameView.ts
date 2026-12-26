@@ -84,6 +84,15 @@ const MEETS = 20;
 
 /** With more enemies than this around, each is drawn with fewer triangles. */
 const CROWD = 4;
+/** With more than this in the picture, tools cast no shadow. */
+const THRONG = 14;
+/**
+ * Whoever is this many metres outside the picture only moves every so many seconds. In a full level that is most of
+ * them. Those who are closer may carry a lamp or burn, and their light still falls into the picture.
+ */
+const UNSEEN = { far: 9, every: 0.12 } as const;
+/** A figure is handed out this many metres outside the picture, and taken back a bit further away. */
+const FIGURE = { gets: 12, leaves: 17 } as const;
 
 const NOWHERE = { x: 0, z: 0 } as const;
 
@@ -116,7 +125,8 @@ export class GameView {
   private readonly sight = new THREE.Matrix4();
   private readonly ball = new THREE.Sphere();
   private readonly free = new Map<EnemyKind, EnemyActor[]>();
-  private readonly active = new Map<number, { actor: EnemyActor; kind: EnemyKind }>();
+  /** The figure of each enemy near the picture, and for how many seconds it has not moved. */
+  private readonly active = new Map<number, { actor: EnemyActor; kind: EnemyKind; still: number }>();
   private readonly seen = new Set<number>();
   private readonly lamp = new THREE.Vector3();
   private readonly projected = new THREE.Vector3();
@@ -383,15 +393,25 @@ export class GameView {
       this.sight.multiplyMatrices(this.stage.camera.projectionMatrix, this.stage.camera.matrixWorldInverse),
     );
     const crowd = world.enemies.length > CROWD;
+    let shown = 0;
+    for (const { actor } of this.active.values()) if (actor.group.visible) shown++;
+    const throng = shown > THRONG;
     const { cursed } = this.stage.lights;
     cursed.intensity = 0;
     let steps = 0;
     for (const e of world.enemies) {
-      this.seen.add(e.id);
       let slot = this.active.get(e.id);
+      // The shadow of somebody just outside may still fall into the picture.
+      const boss = e.def.role === 'boss';
+      const body = 2.6 * e.size;
+      this.ball.center.set(e.x, 1.2, e.z);
+      this.ball.radius = body + (slot ? FIGURE.leaves : FIGURE.gets);
+      // A level has more people than anybody could draw. Without a figure they still walk around.
+      if (!boss && !this.frustum.intersectsSphere(this.ball)) continue;
+      this.seen.add(e.id);
       if (!slot) {
         const actor = this.free.get(e.def.kind)?.pop() ?? this.createActor(e.def.kind);
-        slot = { actor, kind: e.def.kind };
+        slot = { actor, kind: e.def.kind, still: 0 };
         actor.begin(e);
         actor.group.visible = true;
         this.active.set(e.id, slot);
@@ -402,13 +422,17 @@ export class GameView {
         actor.watch(x, z);
         actor.carry(e);
       }
-      actor.update(e, alpha, dt);
+      this.ball.radius = body;
+      actor.group.visible = boss || this.frustum.intersectsSphere(this.ball);
+      slot.still += dt;
+      this.ball.radius += UNSEEN.far;
+      if (slot.still < UNSEEN.every && !actor.group.visible && !this.frustum.intersectsSphere(this.ball))
+        continue;
+      actor.update(e, alpha, slot.still);
+      slot.still = 0;
       actor.group.position.y = e.fell ? -FALL * e.t ** 2 : 0;
-      // The shadow of somebody just outside may still fall into the picture.
-      this.ball.center.set(e.x, 1.2, e.z);
-      this.ball.radius = 2.6 * e.size;
-      actor.group.visible = e.def.role === 'boss' || this.frustum.intersectsSphere(this.ball);
-      actor.look.simple = crowd && e.def.role !== 'boss';
+      actor.look.simple = crowd && !boss;
+      actor.look.throng = throng;
       if (world.map.look === 5) {
         const shine = this.effects.tomb.follow(e, actor, dt, this.lamp);
         if (shine > cursed.intensity) {

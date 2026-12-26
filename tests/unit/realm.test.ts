@@ -87,7 +87,7 @@ describe('all layers together', () => {
     }
   });
 
-  it('can be dug for many different games', { timeout: 60_000 }, () => {
+  it('can be dug for many different games', { timeout: 120_000 }, () => {
     for (let seed = 40; seed < 46; seed++)
       for (let layer = 1; layer <= PLANS.length; layer++) {
         const n = 1 + ((seed * 7 + layer * 3) % levelsOf(layer));

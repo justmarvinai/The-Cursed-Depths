@@ -191,6 +191,8 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 
 **Measured in milestone 9.2** (High, at three places in each of the ten levels of every layer, `node tests/tools/load.ts "" "" <layer>`), in millions of triangles: the Old Mine 0.70 to 1.49 on average and 1.63 at most, the Frost Caverns 0.61 to 1.30 on average and 1.48 at most, the Lava Chambers 0.57 to 1.24 on average and 1.34 at most, the Enchanted Jungle 0.70 to 1.29 on average and 1.42 at most, the Forgotten Tombs 0.63 to 1.19 on average and 1.40 at most, the village 1.40. The bot of this tool cannot die and hardly kills anybody, so up to 28 enemies stand in the picture at once, more than a player has around them. In that state one place out of 150 is 2 % above the limit (the Deep Shaft), and four have more than 300 draw calls, 349 at most (the Breathing Hall). The fights of the bosses were measured in milestones 5 to 9.1 and have not changed since: the Gravedigger has up to 0.94 million, the Flame Colossus is the heaviest with up to 1.60. No shader is prepared while somebody plays: `node tests/tools/shaders.ts <layer>` visits every group, chest and fire of all levels. The first download is 9.3 MB, measured in the browser until the title appears. The unique pieces and the models of the ice, the fire, the jungle and the tomb follow quietly (`groupOf` in `render/models/library.ts`). Frame rates could not be measured, because the development container has no graphics card.
 
+**Measured in 0.11.4**, in the three biggest groups of level 9 of each layer: up to 1.70 million triangles and 335 draw calls in the Old Mine with 23 enemies in the picture, 1.46 and 304 in the ice, 1.29 and 311 in the lava, 1.52 and 326 in the jungle, 1.30 and 303 in the tombs. In 0.11 the worst place of all had 1.63 and 349. So the biggest hordes are a little above the budget for a moment, on purpose.
+
 | Measure            | Budget                                                   |
 | ------------------ | -------------------------------------------------------- |
 | Frame rate         | 60 fps, never below 50 in the busiest boss moment        |
@@ -208,6 +210,7 @@ Rules that keep it there:
 - The number of lights never changes at runtime. In three.js that would recompile shaders and stutter. Unused lights are set to zero.
 - All shaders are compiled behind the loading screen.
 - Repeated props use instancing. Particles, decals, projectiles and damage numbers come from pools.
+- Only enemies near the picture have a figure (`FIGURE` in `gameView.ts`), and those just outside move eight times a second. With more than 14 figures in the picture their tools cast no shadow. So a level with 250 enemies costs no more than one with 100.
 - Models carry a second, simple set of triangles for shadows, and lamps take turns redrawing theirs. The rock has one as well (`simplify` in `chunkMesher.ts`), which saves a quarter of all triangles.
 - Planned for milestone 10: the render scale adapts automatically on slow machines.
 - Quality levels: Low, Medium, High, Ultra. They change resolution, shadows, ambient occlusion and particle count, never gameplay information.
@@ -227,6 +230,8 @@ Rules that keep it there:
 ## Vercel Hobby
 
 The owner manages Vercel **[Q16]**. We push to GitHub and make sure the repository builds without manual settings.
+
+The version on the screen comes from `package.json` and the commit, which Vercel hands over as `VERCEL_GIT_COMMIT_SHA` (`versionOf` in `vite.config.ts`). A new version only needs a new number in `package.json` and its lock file.
 
 | Limit          | Value                     | Our use                                                                                                           |
 | -------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- |

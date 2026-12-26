@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 to 9.2 and the updates 0.11.1 and 0.11.2 are merged. The update 0.11.3 (a fire at every door, the time played, no old messages after a menu) is finished and waits for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
+**Milestones 1 to 9.2 and the updates 0.11.1 and 0.11.2 are merged. The updates 0.11.3 (a fire at every door, the time played, no old messages after a menu) and 0.11.4 (version number, more enemies and a harder game, no safe place in front of the Flame Colossus, a snapping plant that closes properly) are finished and wait for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
 
 ## What we are building
 
@@ -42,6 +42,7 @@ node tests/tools/balance.ts 0.6 1 sword short 3 # one line, in another layer: 3 
 node tests/tools/levels.ts 3 1,5,9 7,8 out.png # digs levels of a layer for some seeds and draws their maps
 node tests/tools/deaths.ts lancer 2 0.6 3 # who kills a traveller, and where, last argument = layer
 node tests/tools/hurts.ts lancer 2 0.6 3 # what costs a traveller their health
+node tests/tools/trips.ts lancer 2 1 5 # one walk through several layers: deaths, health lost, kills and level for each level. The best view of the difficulty
 node tests/tools/weapons.ts        # compares the seven weapon classes
 node tests/tools/load.ts "" "" 3  # triangles in every level of a layer, needs the dev server on 5199
 node tests/tools/shaders.ts 3     # does anything have to be prepared while somebody plays? Must say "0 too late"
