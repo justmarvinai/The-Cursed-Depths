@@ -60,8 +60,8 @@ export function farewell(c: Course, champion = true): Chamber {
       props,
       packs: [
         boss ?? group(c, 'door', door - 1, 3, 1, { guard: true }),
-        group(c, 'beside', -8, 6.4, 0.8, { small: true }),
-        ...(c.level > 3 ? [group(c, 'dark', 9, 6.6, 0.6, { small: true })] : []),
+        group(c, 'beside', -8, 6.4, 0.7, { small: true }),
+        ...(c.level > 3 ? [group(c, 'dark', 9, 6.6, 0.5, { small: true })] : []),
       ],
       works: { guide: go([-9, 4], [door - 1, 3], [door, -8.4]) },
     },
