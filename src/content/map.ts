@@ -269,6 +269,8 @@ export interface Growth {
   to: Spot;
   low: number;
   high: number;
+  /** It comes from the neighbouring stage, and brings its light along. */
+  visits?: true;
 }
 
 /** One connected world without loading screens: a practice room, the village or a level. */
@@ -297,8 +299,8 @@ export interface GameMap {
   basins?: readonly Basin[];
   /** What has crept in from another stage. */
   growth?: Growth;
-  /** Old walls that somebody has built, in a stage where there is otherwise only rock. */
-  ruins?: true;
+  /** The look whose rock or walls it borrows: old halls in the jungle, a shift of the mine in the ice. */
+  stone?: number;
   props: readonly PropPlacement[];
   lights: readonly RoomLight[];
   tracks: readonly Track[];

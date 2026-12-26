@@ -1,3 +1,4 @@
+import type { Rng } from '../../../shared/rng.ts';
 import type { PackSpot, Spot } from '../../map.ts';
 import type { PropPlacement } from '../../rooms/types.ts';
 import type { PartSpot } from '../../works/types.ts';
@@ -5,7 +6,7 @@ import { box, oval, way } from '../../world/plan.ts';
 import { type Chamber, type Course, go, group, rubble } from '../chamber.ts';
 
 /** The floor of a plain chamber: a cave, or a hall with corners. */
-export const floor = (c: Course, x: number, z: number, w: number, d: number) =>
+export const floor = (c: Pick<Course, 'square'>, x: number, z: number, w: number, d: number) =>
   c.square ? box(x, z, w, d * 0.95) : oval(x, z, w * 1.06, d * 1.1);
 
 /** Bars in the tunnel behind a chamber. They stay open once `when` was true. */
@@ -80,7 +81,7 @@ export function guards(
   const bay: Spot = [rng.range(-3, 4), side * (d - 0.4)];
   const share = o.share ?? 1;
   return {
-    ...{ w, d: d + 2, in: rng.range(-2, 2), out: rng.range(-2, 2) },
+    ...{ w, d: d + 2, in: rng.range(-2, 2), out: rng.range(-2, 2), host: true },
     plan: {
       carve: [
         floor(c, 0, 0, w, d),
@@ -99,6 +100,18 @@ export function guards(
         ? { keepsakes: keep(c, bay[0], bay[1]), chests: [chest] }
         : { chests: [{ id: c.id('chest'), x: bay[0], z: bay[1] + side * 0.8, turn: side > 0 ? 180 : 0 }] }),
       works: { guide: go([-w + 3, 0], [bay[0], bay[1] - side * 2.4], [w - 3, 0]) },
+    },
+  };
+}
+
+/** A quiet cave for somebody who asks for something. It is wide enough for a light, a duel or an instrument. */
+export function parlour(square: boolean, rng: Rng): Chamber {
+  const [w, d] = [rng.range(8.6, 9.8), rng.range(8, 8.8)];
+  return {
+    ...{ w, d, in: rng.range(1.5, 4), out: rng.range(1.5, 4) },
+    plan: {
+      carve: [floor({ square }, 0, 0, w, d)],
+      works: { guide: go([-w + 2.5, 3.6], [w - 2.5, 3.6]) },
     },
   };
 }

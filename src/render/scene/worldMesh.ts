@@ -164,11 +164,11 @@ export const isMolten = (map: GameMap): boolean => map.look === 3;
 /** The jungle is a world of roots and moss. */
 export const isWild = (map: GameMap): boolean => map.look === 4;
 /** The Forgotten Tombs, and old halls that somebody has built elsewhere. */
-export const isHewn = (map: GameMap): boolean => map.look === 5 || map.ruins === true;
+export const isHewn = (map: GameMap): boolean => (map.stone ?? map.look) === 5;
 
 const SHELLS: Readonly<Record<number, Shell>> = { 1: 'mine', 2: 'frost', 3: 'lava', 4: 'jungle', 5: 'tomb' };
 export const shellOf = (map: GameMap): Shell =>
-  map.village ? 'village' : isHewn(map) ? 'tomb' : (SHELLS[map.look ?? 1] ?? 'mine');
+  map.village ? 'village' : (SHELLS[map.stone ?? map.look ?? 1] ?? 'mine');
 
 /** What lies on the ground when something is broken. Plants leave nothing behind. */
 const WRECK: Partial<Record<Stuff, string>> = {
@@ -619,9 +619,9 @@ function plan(map: GameMap, field: RoomField, rails: readonly RailPoint[]): Grou
     water: (map.realm?.places ?? []).map((p) => [...p.area, p.water] as const),
     rails,
     clearing: field.clearing,
-    frozen: isFrozen(map) && !map.ruins,
-    molten: isMolten(map) && !map.ruins,
-    wild: isWild(map) && !map.ruins,
+    frozen: isFrozen(map) && !map.stone,
+    molten: isMolten(map) && !map.stone,
+    wild: isWild(map) && !map.stone,
     hewn: isHewn(map),
     lava: field.lava,
     bog: field.bog,

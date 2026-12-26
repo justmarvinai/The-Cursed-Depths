@@ -3,11 +3,16 @@ import { mirrored } from '../levels/mirror.ts';
 import { LEVEL } from '../levels/numbers.ts';
 import { crowds } from '../levels/settle.ts';
 import type { Carve, DoorSpot, GameMap, Spot } from '../map.ts';
+import { type Errand, errandsOf } from '../quests/deal.ts';
+import { voices } from '../quests/rules.ts';
+import type { QuestSpot } from '../quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
+import { turnOf } from '../turns.ts';
 import type { Skin } from '../works/types.ts';
 import type { Extras, LayerPlan, LevelPlan } from '../world/compose.ts';
 import { type CellPlan, type PlacePlan, way } from '../world/plan.ts';
 import type { Chamber, Course } from './chamber.ts';
+import { parlour } from './rooms/basics.ts';
 
 /** How a level that asks for more than a sword is put together. */
 export interface CoursePlan {
@@ -105,10 +110,11 @@ export function planCourse(
   attempt: number,
 ): LevelPlan {
   const home = plan.plans[level - 1];
+  const square = plan.kit.square || (turnOf(plan.layer, level)?.stone ?? 1) === 5;
   const rng = new Rng(seed + plan.layer * 6007 + level * 90_001, 70 + attempt);
   let n = 0;
   const rooms = course.rooms({
-    ...{ rng, level, layer: plan.layer, skin: course.skin, hard: (level - 1) / 8, square: plan.kit.square },
+    ...{ rng, level, layer: plan.layer, skin: course.skin, hard: (level - 1) / 8, square },
     // Saved games remember these names.
     id: (name) => `${plan.layer}.${level}.${n++}-${name}`,
     groups: crowds(plan, level),
@@ -116,6 +122,17 @@ export function planCourse(
     home,
     task: course.task ?? null,
     rubble: plan.kit.rubble,
+  });
+  // Sidequests get caves of their own, behind the places where somebody has fought.
+  const errands = errandsOf(seed, plan.layer, level);
+  const visits = new Map<Chamber, Errand>();
+  const quiet = new Rng(seed + plan.layer * 6007 + level * 90_001, 170 + attempt);
+  errands.forEach((errand, i) => {
+    const hosts = rooms.filter((r) => r.host);
+    const behind = hosts.length > 0 ? rooms.indexOf(hosts[Math.min(i, hosts.length - 1)]) : rooms.length - 2;
+    const room = parlour(square, quiet);
+    visits.set(room, errand);
+    rooms.splice(behind + 1, 0, room);
   });
   const { placed, w, d } = rows(rooms, course.row ?? 118, rng);
   let door: DoorSpot | null = null;
@@ -152,12 +169,27 @@ export function planCourse(
     ...{ id: `${plan.id}-${level}`, layer: plan.layer, look: plan.look, level, home, cells },
     bounds: [0, 0, w, d] as GameMap['bounds'],
     course: course.skin,
+    whole: true,
     ...(course.molten && { molten: true as const }),
     start: [x, z + 3.2],
     exit: null,
     ...{ door, back },
     dress: plan.dress,
-    settle: (_map, _realm, _field, shells) => ({ ...nothing(), props: [...shells] }),
+    settle: (_map, _realm, _field, shells) => ({
+      ...nothing(),
+      props: [...shells],
+      quests: placed.flatMap(({ room, x, z }): QuestSpot[] => {
+        const errand = visits.get(room);
+        if (!errand) return [];
+        const { tale, part } = errand;
+        return [
+          {
+            ...{ id: `${plan.layer}.${level}-${tale.id}`, tale: tale.id, part, x, z },
+            points: tale.kind === 'melody' ? voices(x, z) : [],
+          },
+        ];
+      }),
+    }),
   };
 }
 

@@ -32,6 +32,7 @@ import {
   type ShadowHall,
 } from '../rooms/types.ts';
 import { HIDINGS } from '../sleepers.ts';
+import { turnOf } from '../turns.ts';
 import { joinedWorks, movedWorks } from '../works/move.ts';
 import type { Skin } from '../works/types.ts';
 import { digDens } from './dens.ts';
@@ -76,6 +77,8 @@ export interface LevelPlan {
   course?: Skin;
   /** Melted rock lies below its holes. */
   molten?: true;
+  /** Not only one place for a scene: it shows what grows in from the neighbours. */
+  whole?: true;
   start: Spot;
   exit: Spot | null;
   door: DoorSpot | null;
@@ -298,6 +301,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     back,
     ...(plan.course && { works: { ...works, parts: works.parts ?? [], skin: plan.course } }),
   };
+  const turn = plan.whole ? turnOf(layer, level) : null;
   const map: GameMap = {
     id,
     layer,
@@ -314,6 +318,13 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     ...(ponds.length > 0 && { ponds }),
     ...(chasm.length > 0 && { chasm }),
     ...(plan.molten && { molten: true as const }),
+    ...(turn?.stone && { stone: turn.stone }),
+    ...(turn?.growth && {
+      growth: {
+        ...{ ...turn.growth, from: start, to: door ? ([door.x, door.z] as const) : (exit ?? start) },
+        ...(turn.sprouts && { visits: true as const }),
+      },
+    }),
     ...(works.basins?.length && { basins: works.basins }),
     traps: {
       ...{ spikes, kegs, rockfall, vents, spears, jets, geysers, slabs },

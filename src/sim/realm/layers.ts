@@ -10,9 +10,11 @@ import { OLD_MINE } from '../../content/mine/oldMine.ts';
 import { FORGOTTEN_TOMBS } from '../../content/origin/forgottenTombs.ts';
 import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
 import { GATE } from '../../content/realm.ts';
+import { turnOf } from '../../content/turns.ts';
 import { parkCarts, seedOf } from '../../content/world/carts.ts';
 import { buildLevel, type LayerPlan, type LevelPlan } from '../../content/world/compose.ts';
 import { doorFireOf, placeDoorFire } from '../../content/world/doorFire.ts';
+import { sprout } from '../../content/world/sprouts.ts';
 import { Rng } from '../../shared/rng.ts';
 import { RoomField } from '../room/field.ts';
 import { passable } from './passable.ts';
@@ -84,9 +86,18 @@ function build(plan: LevelPlan): Level | null {
         )
       : [];
   const whole = { ...calm, packs: [...calm.packs, ...late] };
+  const turn = plan.whole ? turnOf(layer, level) : null;
+  const grown =
+    turn && map.growth ? sprout(furnished, whole, field, cells, turn, map.growth, seedOf(realm)) : null;
   return {
     ...{ layer, level, field, realm: whole },
-    map: { ...furnished, realm: whole },
+    map: {
+      ...{ ...furnished, realm: whole },
+      ...(grown && {
+        props: [...furnished.props, ...grown.props],
+        lights: [...furnished.lights, ...grown.lights],
+      }),
+    },
     middle: [cell.x, cell.z],
   };
 }

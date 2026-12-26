@@ -142,8 +142,8 @@ export class Atmosphere {
   }
 
   /** Dust turns into ash and embers. */
-  setHeat(hot: boolean): void {
-    this.heat.value = hot ? 1 : 0;
+  setHeat(amount: number): void {
+    this.heat.value = amount;
   }
 
   /** 1: the mist over the meadows and the specks in the air have caught the sun. */
@@ -152,8 +152,8 @@ export class Atmosphere {
   }
 
   /** Some of the dust begins to glow and to wander. */
-  setSpores(alive: boolean): void {
-    this.spores.value = alive ? 1 : 0;
+  setSpores(amount: number): void {
+    this.spores.value = amount;
   }
 
   /** 1 is normal, more is thicker. */

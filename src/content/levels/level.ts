@@ -1,11 +1,12 @@
 import { Rng } from '../../shared/rng.ts';
 import type { ChestSpot, DoorSpot, PackSpot, Spot, Track } from '../map.ts';
 import type { PropPlacement } from '../rooms/types.ts';
+import { turnOf } from '../turns.ts';
 import type { LayerPlan, LevelPlan } from '../world/compose.ts';
 import { type CellPlan, type PlacePlan, pillar, way } from '../world/plan.ts';
 import { ARMS, mouthOf, type Side } from './arms.ts';
 import { CAVES, type Cave, type CaveKind, type Room } from './caves.ts';
-import { type Kit, patch } from './kits.ts';
+import { drenched, type Kit, patch, WET_CAVES } from './kits.ts';
 import { CELL, type Cell, closedArms, layout, type Wish } from './layout.ts';
 import { type Arms, mirrored, mirroredArms } from './mirror.ts';
 import { LEVEL } from './numbers.ts';
@@ -76,13 +77,18 @@ function wallUp(cell: Cell, kit: Kit, rng: Rng): Pick<PlacePlan, 'carve' | 'prop
   return { carve, props };
 }
 
+/** Deep enough to swim, with a shore that somebody can walk out on. */
+const WATERS = { depth: 2.1, slope: 1 } as const;
+
 /** A cave as a cell: the look comes from the place that gives the level its name. */
 function dug(cave: Cave, home: PlacePlan, kit: Kit, prefix: string): PlacePlan {
   return {
     ...{ id: prefix, depth: home.depth, mood: home.mood, water: home.water, stone: home.stone },
     ...{ veins: home.veins, style: home.style },
     carve: cave.carve,
-    ...(cave.pool && kit.pool && { [kit.pool]: cave.pool }),
+    ...(cave.pool && kit.pool === 'water'
+      ? { works: { basins: [{ id: `${prefix}-water`, shape: cave.pool, ...WATERS }] } }
+      : cave.pool && kit.pool && { [kit.pool]: cave.pool }),
     ...(cave.tracks && { tracks: cave.tracks }),
     ...(cave.props && { props: cave.props }),
     ...(cave.gate && { gates: [{ id: `${prefix}-gate`, x: cave.gate[0], z: cave.gate[1], turn: 0 }] }),
@@ -174,9 +180,11 @@ export function planLevel(plan: LayerPlan, level: number, seed: number, attempt:
   for (let i = 0; i < 20 && !made; i++) made = draft(plan, level, rng, prefix);
   if (!made) return null;
   const { cells, places } = made;
-  const { kit } = plan;
+  const flooded = turnOf(plan.layer, level)?.flooded === true;
+  const kit = flooded ? drenched(plan.kit) : plan.kit;
   const kinds: CaveKind[] = [...kit.caves];
   rng.shuffle(kinds);
+  if (flooded) kinds.push(...WET_CAVES);
   const rooms = new Map<Cell, Room[]>();
   const door = (cell: Cell, [x, z]: Spot, id: string): DoorSpot => ({ id, x: cell.x + x, z: cell.z + z });
   let ahead: DoorSpot | null = null;
@@ -217,6 +225,7 @@ export function planLevel(plan: LayerPlan, level: number, seed: number, attempt:
   const gate = back as DoorSpot | null;
   return {
     id: `${plan.id}-${level}`,
+    whole: true,
     layer: plan.layer,
     look: plan.look,
     level,

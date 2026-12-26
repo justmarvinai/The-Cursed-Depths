@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
  * beside it, `~2.5` for seconds that pass before the picture, and `*` presses the key for using it.
  * `>1.5` plays on from there with a bot, for so many seconds. That is how a ride is photographed.
  * `g1.5` does the same with the bot that knows the way through the level.
- * `list` prints what the level has.
+ * `#2.9` goes on in another level: layer 2, level 9. `list` prints what the level has.
  */
 const [out, layer, level, seed, size, ...jobs] = process.argv.slice(2);
 const [width, height] = size.split('x').map(Number);
@@ -29,11 +29,19 @@ const ask = <T>(code: string): Promise<T> =>
     (c) => new Function('cd', `return (async () => { ${c} })()`)(window.__cd),
     code,
   ) as Promise<T>;
-await ask(`await cd.begin(false, ${seed}, ${layer}, ${level})`);
-const parts = await ask<{ kind: string; id: string; x: number; z: number }[]>(
-  'return cd.game.world.works.parts.map((p) => ({ kind: p.spot.kind, id: p.id, x: p.x, z: p.z }))',
-);
+type Found = { kind: string; id: string; x: number; z: number }[];
+const enter = async (depth: string): Promise<Found> => {
+  await ask(`await cd.begin(false, ${seed}, ${depth.replace('.', ', ')})`);
+  return ask<Found>(
+    'return cd.game.world.works.parts.map((p) => ({ kind: p.spot.kind, id: p.id, x: p.x, z: p.z }))',
+  );
+};
+let parts = await enter(`${layer}.${level}`);
 for (const [n, job] of jobs.entries()) {
+  if (job.startsWith('#')) {
+    parts = await enter(job.slice(1));
+    continue;
+  }
   if (job === 'list') {
     for (const p of parts) console.log(p.kind, p.id, p.x.toFixed(1), p.z.toFixed(1));
     continue;

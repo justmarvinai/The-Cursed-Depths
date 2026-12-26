@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { type EnemyKind, kindsOf } from '../content/enemies.ts';
+import { GROWTH } from '../content/growth.ts';
 import type { GameMap, Mood } from '../content/map.ts';
 import { damp, lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
@@ -55,6 +56,18 @@ import { Stage } from './stage.ts';
 
 /** Height at which the mouse is read: chest level feels right from this camera. */
 const AIM_HEIGHT = 0.75;
+
+const [here, there] = [new THREE.Color(), new THREE.Color()];
+/** The light between two stages. */
+function blended(a: Mood, b: Mood, k: number): Mood {
+  const color = (from: number, to: number): number => here.setHex(from).lerp(there.setHex(to), k).getHex();
+  return {
+    sky: color(a.sky, b.sky),
+    ground: color(a.ground, b.ground),
+    light: lerp(a.light, b.light, k),
+    mist: lerp(a.mist, b.mist, k),
+  };
+}
 
 /** The hall gets darker and redder with every phase of a boss. */
 const RAGE: readonly Partial<Mood>[] = [
@@ -153,6 +166,7 @@ export class GameView {
   private known: { mesh: WorldMesh; brittle: Breakables } | null = null;
   /** The place whose light and air are shown. */
   private place = '';
+  private grown = 0;
 
   /** `icons` holds the painted pictures of all pieces. They outlive a change of the quality. */
   constructor(
@@ -680,9 +694,17 @@ export class GameView {
     const place = world.realm?.place;
     const rage = world.realm?.bosses.find((b) => b.active)?.body?.phase ?? 0;
     const id = `${place?.id ?? world.map.id}${rage}`;
-    if (id === this.place) return;
-    const mood = { ...(place?.mood ?? world.map.village?.mood ?? PLAIN_MOOD), ...RAGE[rage] };
+    const { growth } = world.map;
+    // Where another stage grows in, its light comes along step by step.
+    const grown = growth ? Math.round(this.stage.breathe(world.player.x, world.player.z) * 24) / 24 : 0;
+    if (id === this.place && grown === this.grown) return;
+    const own = place?.mood ?? world.map.village?.mood ?? PLAIN_MOOD;
+    const mood = {
+      ...(growth?.visits ? blended(own, GROWTH[growth.kind].air, grown * 0.75) : own),
+      ...RAGE[rage],
+    };
     const now = this.place === '';
+    this.grown = grown;
     this.stage.lights.setMood(mood, now);
     this.stage.atmosphere.setMist(mood.mist, now);
     this.place = id;

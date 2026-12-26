@@ -15,6 +15,8 @@ export interface Chamber {
   /** How far south of the middle the way in and the way out are. */
   in: number;
   out: number;
+  /** A cave behind this one is a good place for somebody who asks for help. */
+  host?: true;
   /** A door in the wall in the north. Only the first and the last chamber have one. */
   door?: Spot;
   plan: Partial<PlacePlan>;

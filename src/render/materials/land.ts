@@ -15,6 +15,8 @@ export interface Land {
   /** It grows from the first point to the second, and how thick it is at both. */
   uGrowWay: THREE.IUniform<THREE.Vector4>;
   uGrowK: THREE.IUniform<THREE.Vector2>;
+  /** 0: only the walls are covered. */
+  uGrowFloor: THREE.IUniform<number>;
   /** 1: the light of the curse swims in the pits of hewn halls. */
   uVoid: THREE.IUniform<number>;
   /** 1: melted rock shines up from the pits. */
@@ -33,6 +35,7 @@ export const createLand = (): Land => ({
   uOverTint: { value: new THREE.Vector4(1, 1, 1, 0.97) },
   uGrowWay: { value: new THREE.Vector4(0, 0, 1, 0) },
   uGrowK: { value: new THREE.Vector2(0, 0) },
+  uGrowFloor: { value: 1 },
   uVoid: { value: 1 },
   uMolten: { value: 0 },
 });
@@ -43,7 +46,8 @@ export function growOver(land: Land, growth: Growth | undefined, surface: Surfac
     land.uGrowK.value.set(0, 0);
     return;
   }
-  const { tint, rough } = GROWTH[growth.kind];
+  const { tint, rough, walls } = GROWTH[growth.kind];
+  land.uGrowFloor.value = walls ? 0 : 1;
   land.uOverC.value = surface.color;
   land.uOverN.value = surface.normal;
   land.uOverTint.value.set(...tint, rough);
@@ -105,7 +109,7 @@ type Edit = (s: THREE.WebGLProgramParametersWithUniforms) => void;
 
 /** Growth follows the way through the level. The noise of its picture breaks the line. */
 const GROW = /* glsl */ `
-  uniform vec4 uGrowWay; uniform vec2 uGrowK;
+  uniform vec4 uGrowWay; uniform vec2 uGrowK; uniform float uGrowFloor;
   float growAt(vec2 w){ vec2 d=uGrowWay.zw-uGrowWay.xy; return mix(uGrowK.x,uGrowK.y,clamp(dot(w-uGrowWay.xy,d)/max(dot(d,d),1.),0.,1.)); }`;
 
 function extend(
@@ -123,7 +127,7 @@ function extend(
     s.vertexShader = `${floor ? 'attribute vec2 aLand;' : ''} varying vec4 vLand; ${GROW}\n${s.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-      vLand=vec4(${floor ? 'aLand' : '0.,0.'},growAt((modelMatrix*vec4(position,1.)).xz),0.);`,
+      vLand=vec4(${floor ? 'aLand' : '0.,0.'},growAt((modelMatrix*vec4(position,1.)).xz)${floor ? '*uGrowFloor' : ''},0.);`,
     )}`;
     edit(s);
   };

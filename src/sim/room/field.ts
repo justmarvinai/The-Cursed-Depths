@@ -179,7 +179,7 @@ export class RoomField {
     if (map.bog?.length) this.bog = this.outline(map.bog, 2, 0.35);
     if (map.ponds?.length) this.pond = this.outline(map.ponds, 2, 0.35);
     // Whatever people have cut has straight edges. Everywhere else the rock has broken off.
-    const hewn = map.look === 5 || map.ruins === true;
+    const hewn = (map.stone ?? map.look) === 5;
     if (map.chasm?.length)
       this.chasm = hewn ? this.outline(map.chasm, 2, 0.3) : this.outline(map.chasm, 2, 0.55, 0.14);
     for (const b of map.basins ?? []) if (b.rapid) this.rapids = this.outline(b.shape, 2, 0.35);

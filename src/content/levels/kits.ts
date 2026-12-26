@@ -11,7 +11,7 @@ export interface Kit {
   square: boolean;
   half: number;
   /** What rivers and lakes are here. */
-  pool: 'lava' | 'bog' | 'chasm' | null;
+  pool: 'lava' | 'bog' | 'chasm' | 'water' | null;
   /** Slippery ground, or clear water, in some of the rooms. */
   patches: 'ice' | 'ponds' | null;
   /** Traps and plants for one cave. Later levels have more of them. */
@@ -104,6 +104,15 @@ function inTunnel(site: Site): Spot | null {
 }
 /** One more for every so many levels. */
 const more = (level: number, every: number): number => Math.floor(level / every);
+
+/** The same caves after the water has come. */
+export const drenched = (kit: Kit): Kit => ({
+  ...kit,
+  pool: 'water',
+  caves: kit.caves.filter((c) => c !== 'twins' && c !== 'den'),
+});
+/** These are dug before any other cave of a flooded level. */
+export const WET_CAVES: readonly CaveKind[] = ['river', 'island', 'river'];
 
 export const MINE: Kit = {
   shells: ['mineGrave'],
