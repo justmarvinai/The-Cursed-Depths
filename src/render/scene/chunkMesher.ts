@@ -565,7 +565,8 @@ export class ChunkMesher {
         bank[2] = (this.sunken(x, z + e) - this.sunken(x, z - e)) / (2 * e);
       }
       // The bed of the water reaches a little under the rock. A short arrow tells the material to stay black there.
-      const long = (sunk > 0 && d < 0.02 ? 19 : 127) / Math.hypot(...bank);
+      const hidden = d < (sunk > 0.6 ? 0.3 : 0.02) && sunk > 0;
+      const long = (hidden ? 19 : 127) / Math.hypot(...bank);
       normal.push(Math.round(bank[0] * long), Math.round(bank[1] * long), Math.round(bank[2] * long), 0);
       for (const value of [pit / 4 + 0.5, sunk / 4]) land.push(Math.round(clamp(value, 0, 1) * 255));
       const lava = q.lava ? this.wall(x, z, q.lava) : -9;
