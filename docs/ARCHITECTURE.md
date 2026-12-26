@@ -217,17 +217,19 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 
 **Measured in 0.11.4**, in the three biggest groups of level 9 of each layer: up to 1.70 million triangles and 335 draw calls in the Old Mine with 23 enemies in the picture, 1.46 and 304 in the ice, 1.29 and 311 in the lava, 1.52 and 326 in the jungle, 1.30 and 303 in the tombs. In 0.11 the worst place of all had 1.63 and 349. So the biggest hordes are a little above the budget for a moment, on purpose.
 
-| Measure            | Budget                                                   |
-| ------------------ | -------------------------------------------------------- |
-| Frame rate         | 60 fps, never below 50 in the busiest boss moment        |
-| Simulation         | 2 ms per frame                                           |
-| Draw calls         | 300 including shadows                                    |
-| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)   |
-| Lights             | fixed pool: 12 point lights, 3 with shadows              |
-| First download     | under 10 MB (9.9 in 0.11), later layers load during play |
-| Full game download | under 35 MB (was 30 before the machines of 0.11.5)       |
-| Fast travel        | under 2 s                                                |
-| Memory             | under 900 MB, stable after hours                         |
+**Measured in 0.11.5** (High, at three places in each of the ten levels of every layer), in millions of triangles: the Old Mine 0.59 to 1.72 on average and 1.88 at most, the Enchanted Jungle 0.76 to 1.75 on average and 1.89 at most, the Frost Caverns 0.82 to 1.49 on average and 1.67 at most, the Lava Chambers 0.85 to 1.53 on average and 1.65 at most, the Forgotten Tombs 0.65 to 1.40 on average and 1.62 at most. The highest was level 2.8 with 33 enemies awake and 308 draw calls; 13 of 150 places were above the budget of 1.6. The bot of this tool can neither die nor win, so crowds gather that a player would have beaten.
+
+| Measure            | Budget                                                      |
+| ------------------ | ----------------------------------------------------------- |
+| Frame rate         | 60 fps, never below 50 in the busiest boss moment           |
+| Simulation         | 2 ms per frame                                              |
+| Draw calls         | 300 including shadows                                       |
+| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)      |
+| Lights             | fixed pool: 12 point lights, 3 with shadows                 |
+| First download     | under 10 MB (9.92 in 0.11.5), later layers load during play |
+| Full game download | under 35 MB (was 30 before the machines of 0.11.5)          |
+| Fast travel        | under 2 s                                                   |
+| Memory             | under 900 MB, stable after hours                            |
 
 Rules that keep it there:
 

@@ -2,6 +2,8 @@
 
 A dark top-down action RPG for the browser. Workers are vanishing in the old mine. You go in to find out why, and the entrance collapses behind you. Go down level by level, fight what lives there, and find what the nine miners left behind. What you find on the way changes how you fight and how you look. If you fall, you wake at the last campfire. At the very bottom, in the tomb where it all began, waits what the miners have woken.
 
+![A ride in the mine cart over a bridge, the valve on an island in the flooded quarters, a raft on the river of the jungle, a sled in the ice, a machine of the foundry that is taken apart, and the arena of the Ash Fields](docs/screenshots/levels-0.11.5.jpg)
+
 ![Twin hammers with their spectral copies, Runa in the first level, a circle that has to be defended, the ghost thief, the forge, and a monk who asks for a guard](docs/screenshots/milestone-9-2.jpg)
 
 ![The Gravedigger between open graves, a hall of the shadow, a fight in the Old Foundry, a figure of ice that wakes up, and the page of the nine miners](docs/screenshots/milestone-9-1.jpg)

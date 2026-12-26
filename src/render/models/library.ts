@@ -32,6 +32,8 @@ const LATER: Readonly<Record<number, readonly string[]>> = {
   3: ['critterNewt', 'glassBird', 'songAnvil'],
   4: ['critterFrog', 'moonSeed', 'songFlower', 'soulBlossom', 'herbPage'],
   5: ['critterBeetle', 'namePlate', 'soulShrine', 'crownPiece'],
+  // The way down behind a boss.
+  [WORKS]: ['deepShaft'],
 };
 
 /** Which group holds the special pieces of a layer: the groups follow the looks, not the order of the stages. */
