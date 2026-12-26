@@ -402,14 +402,14 @@ export class Guide {
     return false;
   }
 
-  private route(w: World, [tx, tz]: Spot): Spot[] {
+  /** `tight`: out of the narrowest corner between barrels, where a fight may have ended. */
+  private route(w: World, [tx, tz]: Spot, tight = false): Spot[] {
     const { field, works, player: p } = w;
     const cols = Math.ceil(w.map.bounds[2] / CELL) + 1;
     const rows = Math.ceil(w.map.bounds[3] / CELL) + 1;
     const index = (x: number, z: number): number => Math.round(z / CELL) * cols + Math.round(x / CELL);
     const free = (x: number, z: number): boolean => {
-      // A fight may end in the narrowest corner between barrels. Out of there somebody has to squeeze through.
-      const room = Math.hypot(x - p.x, z - p.z) < 1.4 ? 0.15 : PLAYER.radius + 0.03;
+      const room = tight && Math.hypot(x - p.x, z - p.z) < 1.4 ? 0.15 : PLAYER.radius + 0.03;
       if (field.distance(x, z) < room || field.peril(x, z) > -0.3) return false;
       const over = (o: { x: number; z: number }, half: number, px: number, pz: number): boolean =>
         Math.abs(px - o.x) < half && Math.abs(pz - o.z) < half;
@@ -433,7 +433,7 @@ export class Guide {
         queue.push(j);
       }
     }
-    if (from[goal] < 0) return [[tx, tz]];
+    if (from[goal] < 0) return tight ? [[tx, tz]] : this.route(w, [tx, tz], true);
     const out: Spot[] = [[tx, tz]];
     for (let i = from[goal]; i !== start && i !== goal; i = from[i])
       out.unshift([(i % cols) * CELL, Math.floor(i / cols) * CELL]);
