@@ -54,6 +54,7 @@ import {
 import { Finale } from './finale.ts';
 import { Ledger } from './ledger.ts';
 import { Lessons } from './lessons.ts';
+import { siegeLine } from './machines.ts';
 import { menuSounds } from './menuSounds.ts';
 import { Opening } from './opening.ts';
 import { Saver } from './saver.ts';
@@ -1472,7 +1473,9 @@ export class Game {
       gold: p.gold,
       place: world.realm?.place.id ?? (world.prologue ? world.map.id : ''),
       level: world.realm && levelsOf(world.layer) > 1 ? world.realm.level : 0,
-      goals: world.realm?.door ? world.realm.goals : null,
+      goals: world.realm?.door && world.player.state !== 'ride' ? world.realm.goals : null,
+      air: p.air < 1 ? Math.ceil(p.air * 60) / 60 : null,
+      siege: siegeLine(world),
       errands: world.realm?.errands.open.map(errandLine).join('\n') ?? '',
       shards: p.pick || p.shards > 0 ? p.shards : null,
       gift: p.blessing.id,

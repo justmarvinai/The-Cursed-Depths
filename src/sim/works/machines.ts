@@ -195,6 +195,13 @@ export class Hatch extends Carrier<'hatch'> {
   /** 0 to 1 while it shakes before it opens. */
   warns = 0;
 
+  constructor(spot: Hatch['spot']) {
+    super(spot);
+    // Lids that lie next to each other are one floor while they are shut.
+    this.support.w += HATCH.lap;
+    this.support.d += HATCH.lap;
+  }
+
   override step(world: World, works: Works, dt: number): void {
     super.step(world, works, dt);
     const { beat, when } = this.spot;

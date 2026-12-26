@@ -167,7 +167,7 @@ export class TombView {
   constructor(library: ModelLibrary, detail: THREE.Texture, lights: WorldLights) {
     this.lights = lights;
     const herd = (name: string, most: number, material: THREE.Material, shadow = true): Herd => {
-      const h = new Herd(library, name, material, most, this.group, shadow);
+      const h = new Herd(library, name, material, most, this.group, { shadow });
       this.herds.push(h);
       return h;
     };

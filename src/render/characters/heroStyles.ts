@@ -497,6 +497,118 @@ export const HERO_STYLE: HumanStyle = {
         ...{ bladeE: 24, leftA: 40, leftR: 0.4, leftH: 1.1, footRX: -0.16, footRZ: -0.14, footLZ: 0.14 },
       },
     ]),
+    // Over a gap: off one leg, knees up in the middle, both feet forward for the landing. 0 to 1 over the whole jump.
+    leap: makeClip(heroStance, [
+      {
+        at: 0,
+        ...{ hipY: -0.2, hipZ: 0.04, hipYaw: 0, hipPitch: 12, chestYaw: -8, chestPitch: 24, headPitch: -8 },
+        ...{ handA: -96, handR: 0.44, handH: 1.06, bladeA: -150, bladeE: 8, grip: 0 },
+        ...{ leftA: 52, leftR: 0.46, leftH: 1.24, footRX: -0.14, footRZ: -0.36, footLX: 0.13, footLZ: 0.3 },
+      },
+      {
+        at: 0.45,
+        ...{ hipY: -0.06, hipPitch: 4, chestPitch: 12, headPitch: 4, handA: -88, handR: 0.52, handH: 1.42 },
+        ...{ bladeA: -140, bladeE: 24, leftA: 82, leftR: 0.54, leftH: 1.5, footRZ: -0.26, footLZ: 0.42 },
+      },
+      {
+        at: 1,
+        ...{ hipY: -0.26, hipZ: -0.06, hipPitch: 16, chestPitch: 26, headPitch: -8, handA: -78, handR: 0.48 },
+        ...{ handH: 1.12, bladeE: 10, leftA: 66, leftR: 0.5, leftH: 1.16, footRZ: 0.18, footLZ: 0.36 },
+      },
+    ]),
+    // Breaststroke. One round is one stroke; the body lies in the water.
+    swim: makeClip(heroStance, [
+      {
+        at: 0,
+        ...{ tip: 58, hipY: 0, hipZ: 0, hipYaw: 0, hipPitch: 0, chestYaw: 0, chestPitch: 6, headPitch: -44 },
+        ...{ handA: -8, handR: 0.6, handH: 1.52, bladeA: 180, bladeE: 60, grip: 0, leftA: 8, leftR: 0.6 },
+        ...{ leftH: 1.52, footRX: -0.12, footRZ: -0.1, footLX: 0.12, footLZ: -0.1 },
+      },
+      {
+        at: 0.4,
+        ...{ tip: 54, handA: -74, handR: 0.56, handH: 1.36, leftA: 74, leftR: 0.56, leftH: 1.36 },
+        ...{ footRX: -0.12, footLX: 0.12 },
+      },
+      {
+        at: 0.62,
+        ...{ tip: 50, hipPitch: 12, handA: -34, handR: 0.3, handH: 1.2, leftA: 34, leftR: 0.3, leftH: 1.2 },
+        ...{ footRX: -0.3, footRZ: 0.16, footLX: 0.3, footLZ: 0.16 },
+      },
+      {
+        at: 0.82,
+        ...{
+          tip: 56,
+          hipPitch: 0,
+          handA: -10,
+          handR: 0.48,
+          handH: 1.42,
+          leftA: 10,
+          leftR: 0.48,
+          leftH: 1.42,
+        },
+        ...{ footRX: -0.34, footRZ: -0.1, footLX: 0.34, footLZ: -0.1 },
+      },
+      {
+        at: 1,
+        ...{ tip: 58, handA: -8, handR: 0.6, handH: 1.52, leftA: 8, leftR: 0.6, leftH: 1.52 },
+        ...{ footRX: -0.12, footRZ: -0.1, footLX: 0.12, footLZ: -0.1 },
+      },
+    ]),
+    // On one knee with both hands in the machine, the stones or the ice. One round is one pull.
+    labour: makeClip(heroStance, [
+      {
+        at: 0,
+        ...{ hipY: -0.4, hipZ: 0.02, hipYaw: 0, hipPitch: 14, chestYaw: 8, chestPitch: 34, headPitch: -4 },
+        ...{ handA: -16, handR: 0.56, handH: 0.62, bladeA: -110, bladeE: -8, grip: 0 },
+        ...{ leftA: 12, leftR: 0.6, leftH: 0.66, footRX: -0.17, footRZ: -0.4, footLX: 0.15, footLZ: 0.3 },
+      },
+      {
+        at: 0.42,
+        ...{ hipY: -0.34, hipZ: -0.08, chestYaw: -10, chestPitch: 14, headPitch: 8 },
+        ...{ handA: -24, handR: 0.4, handH: 0.9, leftA: 24, leftR: 0.42, leftH: 0.94 },
+      },
+      {
+        at: 0.6,
+        ...{ hipY: -0.33, chestYaw: -16, chestPitch: 12, handA: -46, handR: 0.42, handH: 0.88, leftA: 6 },
+      },
+      {
+        at: 1,
+        ...{ hipY: -0.4, hipZ: 0.02, chestYaw: 8, chestPitch: 34, headPitch: -4, handA: -16, handR: 0.56 },
+        ...{ handH: 0.62, leftA: 12, leftR: 0.6, leftH: 0.66 },
+      },
+    ]),
+    // Hand over hand on the rungs. Two rounds, then the hero is through.
+    climb: makeClip(heroStance, [
+      {
+        at: 0,
+        ...{ hipY: -0.06, hipZ: 0, hipYaw: 0, hipPitch: 0, chestYaw: 0, chestPitch: 8, headPitch: -14 },
+        ...{ handA: -12, handR: 0.4, handH: 1.5, bladeA: 180, bladeE: -50, grip: 0 },
+        ...{ leftA: 12, leftR: 0.4, leftH: 1.14, footRX: -0.12, footRZ: 0.06, footLX: 0.12, footLZ: 0.16 },
+      },
+      { at: 0.5, handH: 1.14, leftH: 1.5, chestYaw: 6, footRZ: 0.16, footLZ: 0.06 },
+      { at: 1, handH: 1.5, leftH: 1.14, chestYaw: 0, footRZ: 0.06, footLZ: 0.16 },
+    ]),
+    // Holds on with the left hand, bends the knees and looks ahead.
+    ride: makeClip(heroStance, [
+      {
+        at: 0,
+        ...{ hipY: -0.13, hipZ: -0.05, hipYaw: 0, hipPitch: 6, chestYaw: -6, chestPitch: 15, headPitch: -6 },
+        ...{ handA: -58, handR: 0.42, handH: 1.02, bladeA: -96, bladeE: 14, grip: 0 },
+        ...{ leftA: 16, leftR: 0.52, leftH: 0.96, footRX: -0.2, footRZ: -0.2, footLX: 0.17, footLZ: 0.2 },
+      },
+      { at: 0.5, hipY: -0.16, chestPitch: 18, chestYaw: -3, handH: 1.0, leftH: 0.94 },
+      { at: 1, hipY: -0.13, chestPitch: 15, chestYaw: -6, handH: 1.02, leftH: 0.96 },
+    ]),
+    // Down behind the edge, the weapon close to the body.
+    duck: makeClip(heroStance, [
+      {
+        at: 0,
+        ...{ hipY: -0.52, hipZ: -0.08, hipYaw: 0, hipPitch: 20, chestYaw: 0, chestPitch: 52, headPitch: 6 },
+        ...{ handA: -44, handR: 0.4, handH: 0.66, bladeA: -150, bladeE: 0, grip: 0 },
+        ...{ leftA: 26, leftR: 0.46, leftH: 0.78, footRX: -0.19, footRZ: -0.24, footLX: 0.17, footLZ: 0.2 },
+      },
+      { at: 1, hipY: -0.52 },
+    ]),
     // On one knee before a fire. The sword stands on its point.
     rest: makeClip(heroStance, [
       {
@@ -844,7 +956,7 @@ interface Variant {
 
 function variant(v: Variant): HumanStyle {
   const stance = makePose(v.stance, heroStance);
-  const { dash, drink, push, rest, stagger, dead } = HERO_STYLE.clips;
+  const { dash, drink, push, rest, stagger, dead, leap, swim, labour, climb } = HERO_STYLE.clips;
   return {
     ...HERO_STYLE,
     gripLength: v.gripLength,
@@ -858,6 +970,10 @@ function variant(v: Variant): HumanStyle {
       drink: holding(drink, { ...v.carried, grip: 0 }),
       push: holding(push, { ...v.carried, grip: 0 }),
       rest: holding(rest, { ...v.resting, grip: 0 }),
+      leap: holding(leap, { offA: 120, offE: 20 }),
+      swim: holding(swim, { offA: 180, offE: 60 }),
+      labour: holding(labour, { offA: 110, offE: -8 }),
+      climb: holding(climb, { offA: 180, offE: -50 }),
       stagger: holding(stagger, { offA: 120, offE: 20 }),
       dead: holding(dead, { offA: 80, offE: 10 }),
       ...v.clips(stance),

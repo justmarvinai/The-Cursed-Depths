@@ -79,6 +79,10 @@ export interface Hud {
   level: number;
   /** What the door to the next level asks for. */
   goals: Goals | null;
+  /** What is left of the last breath, 0 to 1. Nothing while the hero is above the water. */
+  air: number | null;
+  /** The waves in a hall: which one it is, and how many are left. */
+  siege: string;
   /** Promises to others, one per line. */
   errands: string;
   /** Gems in the pouch, or null before anybody can dig for them. */
@@ -210,6 +214,8 @@ export const useUi = create<UiState>()((set, get) => ({
     place: '',
     level: 0,
     goals: null,
+    air: null,
+    siege: '',
     errands: '',
     shards: null,
     gift: null,

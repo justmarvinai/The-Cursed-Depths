@@ -8,12 +8,17 @@ import type { World } from '../world.ts';
 import { Brood } from './brood.ts';
 import { Blade, Boulder, Crusher, Dart, Thorns } from './dangers.ts';
 import { Bridge, Crumble, Flow, Gate, Hatch, Ladder, Mover, Pad } from './machines.ts';
-import { boxGap, type Part, stands } from './part.ts';
+import { type AnyPart, boxGap, stands } from './part.ts';
+
+export type { AnyPart } from './part.ts';
+
+import { Ride } from './ride.ts';
 import { Siege } from './siege.ts';
 import {
   Altar,
   Bell,
   Brazier,
+  Clue,
   Labour,
   Latch,
   Lever,
@@ -29,7 +34,7 @@ import { Stone } from './stone.ts';
 export type WorkUse = `work-${string}`;
 type Offer = (use: WorkUse, id: string, x: number, z: number, reach: number) => void;
 
-function make(s: PartSpot): Part {
+function make(s: PartSpot): AnyPart {
   switch (s.kind) {
     case 'lever':
       return new Lever(s);
@@ -53,6 +58,8 @@ function make(s: PartSpot): Part {
       return new Relic(s);
     case 'stone':
       return new Stone(s);
+    case 'clue':
+      return new Clue(s);
     case 'latch':
       return new Latch(s);
     case 'order':
@@ -87,6 +94,8 @@ function make(s: PartSpot): Part {
       return new Thorns(s);
     case 'boulder':
       return new Boulder(s);
+    case 'ride':
+      return new Ride(s);
   }
 }
 
@@ -99,16 +108,17 @@ export interface Task {
 /** Everything in a level that moves, asks or hurts. Parts know each other only by their names. */
 export class Works {
   readonly plan: WorksPlan | null;
-  readonly parts: readonly Part[];
+  readonly parts: readonly AnyPart[];
   readonly stones: readonly Stone[];
   readonly bells: readonly Bell[];
   readonly runes: readonly Rune[];
+  readonly rides: readonly Ride[];
   private readonly orders: readonly Order[];
   readonly tasks: readonly Task[];
   readonly siege: Siege | null;
   /** The common clock of all traps. */
   clock = 0;
-  private readonly byId = new Map<string, Part>();
+  private readonly byId = new Map<string, AnyPart>();
   private readonly read = new Map<When, readonly (readonly { id: string; not: boolean }[])[]>();
   private readonly field: RoomField;
   private started = false;
@@ -122,10 +132,10 @@ export class Works {
     this.stones = this.parts.filter((p) => p instanceof Stone);
     this.bells = this.parts.filter((p) => p instanceof Bell);
     this.runes = this.parts.filter((p) => p instanceof Rune);
+    this.rides = this.parts.filter((p) => p instanceof Ride);
     this.orders = this.parts.filter((p) => p instanceof Order);
     this.tasks = (plan?.tasks ?? []).map((spot) => ({ spot, done: 0, of: spot.of?.length ?? 1 }));
-    const champion = map.realm?.packs.find((p) => p.champion && p.id === plan?.siege?.id)?.champion;
-    this.siege = plan?.siege ? new Siege(plan.siege, seed, false, champion) : null;
+    this.siege = plan?.siege ? new Siege(plan.siege, seed, false) : null;
     field.supports.length = 0;
     for (const p of this.parts)
       if (p instanceof Bridge || p instanceof Mover || p instanceof Crumble || p instanceof Hatch)
@@ -133,7 +143,22 @@ export class Works {
     for (const b of field.basins) b.level = 1;
   }
 
-  part(id: string): Part | undefined {
+  /** The ice of a riddle is full of scratches: blocks slide on it, feet do not. */
+  grips(x: number, z: number): boolean {
+    for (const { spot } of this.stones) {
+      if (!spot.slides || !spot.within) continue;
+      const [x0, z0, x1, z1] = spot.within;
+      if (x > x0 - 1.5 && z > z0 - 1.5 && x < x1 + 1.5 && z < z1 + 1.5) return true;
+    }
+    return false;
+  }
+
+  /** The one that carries the hero right now. */
+  get ride(): Ride | undefined {
+    return this.rides.find((r) => r.phase === 'rides' || r.phase === 'falls');
+  }
+
+  part(id: string): AnyPart | undefined {
     return this.byId.get(id);
   }
 
@@ -156,6 +181,8 @@ export class Works {
   private on(id: string): boolean {
     if (id === 'siege') return this.siege?.phase === 'won';
     if (id === 'always') return true;
+    // While the waves come.
+    if (id === 'alarm') return this.siege?.active ?? false;
     const part = this.byId.get(id);
     if (!part) throw new Error(`Nothing in this level is called "${id}"`);
     return part.on;
@@ -269,7 +296,10 @@ export class Works {
   }
 
   offer(offer: Offer): void {
-    for (const p of this.parts) if (p.usable > 0) offer(`work-${p.spot.kind}`, p.id, p.x, p.z, p.usable);
+    for (const p of this.parts)
+      if (p.usable > 0 && (p.spot.kind !== 'captive' || !p.spot.when || this.is(p.spot.when)))
+        for (const [x, z] of p instanceof Ride ? p.stops : [[p.x, p.z]])
+          offer(`work-${p.spot.kind}`, p.id, x, z, p.usable);
     const { siege } = this;
     if (siege?.phase === 'wait') offer('work-horn', siege.spot.id, siege.spot.x, siege.spot.z, WORK.reach);
   }

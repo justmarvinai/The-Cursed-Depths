@@ -1,5 +1,6 @@
 import { FROST_CAVERNS } from '../../content/caverns/frostCaverns.ts';
 import { LAVA_CHAMBERS } from '../../content/chambers/lavaChambers.ts';
+import { planCourse } from '../../content/courses/course.ts';
 import { ENCHANTED_JUNGLE } from '../../content/jungle/enchantedJungle.ts';
 import { prowlers } from '../../content/levels/crowd.ts';
 import { planLevel, planPlace } from '../../content/levels/level.ts';
@@ -60,8 +61,10 @@ function build(plan: LevelPlan): Level | null {
     });
   });
   if (!passable(field, realm, map)) return null;
+  // Between bridges and traps nobody needs carts, and nobody who waits around the corner.
+  const calmOnes = plan.course !== undefined;
   // Only now, or a cart could throw away a level that old saved games know.
-  const carts = parkCarts(map, realm, field, () => passable(field, realm, map));
+  const carts = calmOnes ? [] : parkCarts(map, realm, field, () => passable(field, realm, map));
   const lit = (camp: CampSpot): Realm => ({ ...realm, camps: [...realm.camps, camp] });
   const parked = { ...map, props: [...map.props, ...carts] };
   const last = placeDoorFire(parked, realm, field, doorFireOf(layer, level), (camp) =>
@@ -71,7 +74,7 @@ function build(plan: LevelPlan): Level | null {
   const furnished = { ...parked, props: last ? [...parked.props, last.prop] : parked.props };
   // Single places are only built for scenes. Nobody disturbs them.
   const late =
-    realm.door || realm.back
+    (realm.door || realm.back) && !calmOnes
       ? prowlers(
           { map: furnished, realm: calm, field },
           crowds(PLANS[layer - 1], level),
@@ -96,7 +99,10 @@ export function openLevel(seed: number, layer: number, level: number): Level {
   const plan = PLANS[layer - 1];
   if (!plan) throw new Error(`There is no layer ${layer}`);
   for (let attempt = 0; attempt < TRIES; attempt++) {
-    const drawn = planLevel(plan, level, seed, attempt);
+    const course = plan.courses?.[level];
+    const drawn = course
+      ? planCourse(plan, course, level, seed, attempt)
+      : planLevel(plan, level, seed, attempt);
     const made = drawn && build(drawn);
     if (made) return made;
   }

@@ -59,6 +59,9 @@ export class Stone extends Part<'stone'> {
   /** Is there room for it? */
   private fits(world: World, works: Works, x: number, z: number): boolean {
     const { field } = world;
+    const { within } = this.spot;
+    if (within && (x < within[0] - 0.1 || z < within[1] - 0.1 || x > within[2] + 0.1 || z > within[3] + 0.1))
+      return false;
     if (field.distance(x, z) < STONE.half * 0.92 || field.peril(x, z) > -0.4) return false;
     return !works.stones.some((s) => s !== this && Math.hypot(s.toX - x, s.toZ - z) < STONE.half * 1.7);
   }

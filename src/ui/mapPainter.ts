@@ -1,5 +1,6 @@
 import { POWERS } from '../content/items/uniques.ts';
 import type { GameMap, Realm as RealmData } from '../content/map.ts';
+import type { PartKind } from '../content/works/types.ts';
 import { fbm, noise3 } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
 import type { Realm } from '../sim/realm/realm.ts';
@@ -30,7 +31,13 @@ export type MapMark =
   | 'ore'
   | 'cart'
   | 'shrine'
-  | 'well';
+  | 'well'
+  | 'lever'
+  | 'works'
+  | 'buried'
+  | 'relic'
+  | 'riddle'
+  | 'horn';
 /** `pinned` ones show their direction on the rim of the small map. */
 export interface Sign {
   kind: MapMark;
@@ -77,6 +84,14 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   well: 'M-10-2C-10-6 10-6 10-2V8C10 12-10 12-10 8ZM-7-2C-7 .5 7 .5 7-2 7-4-7-4-7-2ZM-1-13H1V-6H-1Z',
   ore: 'M-5-9H5L11-2 0 11-11-2ZM-4-6L-6-3H-1L-2-6ZM2-6L1-3H6L4-6Z',
   cart: 'M-11-7H11L7 4H-7ZM-4.500 5.500A2.700 2.700 0 1 1-4.500 10.900 2.700 2.700 0 1 1-4.500 5.500ZM4.500 5.500A2.700 2.700 0 1 1 4.500 10.900 2.700 2.700 0 1 1 4.500 5.500Z',
+  lever: 'M-10 5H10V10H-10ZM-3 5L4-8 7-6.500 1 5ZM6-13A4 4 0 1 1 6-5 4 4 0 1 1 6-13Z',
+  works:
+    'M-2.500-12H2.500L3-8.500 6-7 9-9.500 12-5 9-2.500V2.500L12 5 9 9.500 6 7 3 8.500 2.500 12H-2.500L-3 8.500-6 7-9 9.500-12 5-9 2.500V-2.500L-12-5-9-9.500-6-7-3-8.500ZM0-4A4 4 0 1 0 0 4 4 4 0 1 0 0-4Z',
+  buried: 'M-12 10L-9 3-4 1-1-3 5-2 8 3 12 10ZM-2-13H2V-6H-2ZM-8-9L-5-11-2-6-4-5ZM8-9L5-11 2-6 4-5Z',
+  relic: 'M0-12L9-3 0 12-9-3ZM0-7L-4-2.500H4Z',
+  riddle:
+    'M-11-11H-2V-2H-11ZM2-11H11V-2H2ZM-11 2H-2V11H-11ZM2 2H11V11H2ZM-8.500-8.500V-4.500H-4.500V-8.500ZM4.500 4.500V8.500H8.500V4.500Z',
+  horn: 'M-12-7C-9 1-3 4 6-2L12-9V8L5 4C-4 10-13 6-14-5Z',
   exit: 'M-9-8H9V8H-9ZM-4-3V3H4V-3ZM-1.5 3V13L-5 9M1.5 3V13L5 9',
 };
 const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
@@ -101,6 +116,12 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   cart: ['#5a4a3e', '#c4b09a'],
   shrine: ['#8a4a14', '#ffd08a'],
   well: ['#1d5a6b', '#8fe6f0'],
+  lever: ['#5a4632', '#d6b98e'],
+  works: ['#7a4a1c', '#f0b878'],
+  buried: ['#1f5a4a', '#8ff0cc'],
+  relic: ['#1d5a6b', '#9fe8f4'],
+  riddle: ['#6a5a1e', '#ffe28a'],
+  horn: ['#8d1420', '#ff8a5e'],
 };
 
 type Rgb = readonly [number, number, number];
@@ -114,11 +135,23 @@ const COVERS: readonly {
   { at: (f, x, z) => f.lavaDistance(x, z), paper: [201, 92, 48], dark: [255, 112, 40] },
   { at: (f, x, z) => f.bogDistance(x, z), paper: [132, 140, 58], dark: [158, 184, 44] },
   { at: (f, x, z) => f.pondDistance(x, z), paper: [104, 146, 148], dark: [84, 176, 190] },
+  { at: (f, x, z) => f.waterDepth(x, z) * 1.4 - 0.31, paper: [92, 134, 146], dark: [64, 150, 186] },
   // There is nothing there, and that has to be seen.
   { at: (f, x, z) => f.chasmDistance(x, z), paper: [74, 58, 92], dark: [96, 44, 178] },
 ];
 
 /** Draws the mine like an old map: ink on paper for the map screen, light on dark for the corner. */
+const MARK_OF: Readonly<Partial<Record<PartKind, MapMark>>> = {
+  lever: 'lever',
+  valve: 'works',
+  box: 'works',
+  captive: 'buried',
+  relic: 'relic',
+  altar: 'shrine',
+  latch: 'riddle',
+  order: 'riddle',
+};
+
 export class MapPainter {
   readonly width: number;
   readonly height: number;
@@ -136,6 +169,7 @@ export class MapPainter {
   private readonly field: RoomField;
   /** Hidden rooms that are drawn as rock. */
   private readonly buried = new Map<string, boolean>();
+  private readonly dry = new Map<string, boolean>();
 
   constructor(map: GameMap, data: RealmData, field: RoomField) {
     this.map = map;
@@ -160,6 +194,18 @@ export class MapPainter {
     for (const look of LOOKS) {
       this.drawRails(map, look);
       this.drawPillars(look);
+    }
+  }
+
+  /** The water of a hall has run off, or this game never knew it. */
+  private drain(): void {
+    for (const b of this.field.basins) {
+      const dry = b.level < 0.5;
+      if ((this.dry.get(b.id) ?? false) === dry) continue;
+      this.dry.set(b.id, dry);
+      this.drawRock(0, 0, this.width, this.height);
+      for (const look of LOOKS) this.drawRails(this.map, look);
+      this.version = -1;
     }
   }
 
@@ -308,6 +354,7 @@ export class MapPainter {
   view(realm: Realm, look: Look): HTMLCanvasElement {
     const { fog } = realm;
     this.dig();
+    this.drain();
     if (this.version !== fog.version || this.realm !== realm) {
       this.version = fog.version;
       this.realm = realm;
@@ -369,6 +416,7 @@ export class MapPainter {
       if (pinned) out.push({ kind, x, z, pinned });
       else put(kind, x, z);
     });
+    this.machines(world, put);
     for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
     for (const { spot, used, most } of realm.wonders.list)
       if (spot.kind !== 'gong' && used < most) put(spot.kind, spot.x, spot.z);
@@ -380,6 +428,28 @@ export class MapPainter {
     if (this.data.exit) put('exit', this.data.exit[0], this.data.exit[1]);
     for (const c of realm.camps) put(c.done ? 'camp' : 'coldCamp', c.spot.x, c.spot.z);
     return out;
+  }
+
+  /** What can be pulled, turned or dug out. Everything the door asks for is known as soon as it has said so. */
+  private machines(
+    { works }: World,
+    put: (kind: MapMark, x: number, z: number, hidden?: boolean, wanted?: boolean) => void,
+  ): void {
+    if (!works.plan) return;
+    const asked = works.tasks
+      .filter((t) => t.done < t.of)
+      .flatMap(({ spot }) => [spot.when, ...(spot.of ?? [])])
+      .join(' ')
+      .split(/[^\w.-]+/);
+    for (const { spot, x, z, on } of works.parts) {
+      if (spot.kind === 'brazier') put(on ? 'flame' : 'candle', x, z);
+      const kind = MARK_OF[spot.kind];
+      const wanted = asked.includes(spot.id);
+      const small = spot.kind === 'latch' || spot.kind === 'order' || (spot.kind === 'lever' && spot.resets);
+      if (kind && !on && (wanted || !small)) put(kind, x, z, false, wanted);
+    }
+    const { siege } = works;
+    if (siege?.phase === 'wait') put('horn', siege.spot.x, siege.spot.z, false, true);
   }
 
   /** One sign. `size` is half of its height in pixels. */

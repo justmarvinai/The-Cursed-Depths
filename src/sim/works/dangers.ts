@@ -65,6 +65,16 @@ export abstract class Danger<K extends Kind> extends Part<K> {
     if (phase === 'strike') this.victims.clear();
   }
 
+  /** Would it hurt somebody who stands there at this time of the common clock? For those who can count. */
+  abstract threat(clock: number, x: number, z: number, r: number): boolean;
+
+  /** Seconds since its last round has begun, at this time of the common clock. */
+  protected round(clock: number, beat: Beat | undefined): number {
+    if (this.dead || !beat) return -1;
+    const { every, from = 0 } = beat;
+    return clock + from < every ? -1 : (clock + from) % every;
+  }
+
   /** Is it time to begin? Either the clock says so, or somebody has touched something. */
   protected called(works: Works, spot: { beat?: Beat; when?: When; off?: When }, dt: number): boolean {
     this.dead = works.is(spot.off);
@@ -91,6 +101,18 @@ export interface Bolt {
 export class Dart extends Danger<'dart'> {
   readonly bolts: Bolt[] = Array.from({ length: DART.count }, () => ({ s: 0, live: false }));
   private shot = 0;
+
+  threat(clock: number, x: number, z: number, r: number): boolean {
+    const t = this.round(clock, this.spot.beat) - DART.warn;
+    if (t < 0) return false;
+    const [dx, dz] = [dirX(this.angle), dirZ(this.angle)];
+    for (let i = 0; i < DART.count; i++) {
+      const s = 0.3 + (t - i * DART.gap) * DART.speed;
+      if (s < 0.3 || s > this.spot.reach) continue;
+      if (Math.hypot(x - this.x - dx * s, z - this.z - dz * s) < DART.half + r) return true;
+    }
+    return false;
+  }
 
   override step(world: World, works: Works, dt: number): void {
     super.step(world, works, dt);
@@ -136,6 +158,11 @@ export class Dart extends Danger<'dart'> {
 
 /** A block that falls from the ceiling. Its shadow grows first. */
 export class Crusher extends Danger<'crusher'> {
+  threat(clock: number, x: number, z: number, r: number): boolean {
+    const t = this.round(clock, this.spot.beat) - CRUSHER.warn - CRUSHER.fall;
+    return t > -0.05 && t < 0.15 && boxGap({ ...this.spot, angle: this.angle }, x, z) < r * 0.5;
+  }
+
   override step(world: World, works: Works, dt: number): void {
     super.step(world, works, dt);
     this.t += dt;
@@ -174,6 +201,18 @@ export class Blade extends Danger<'blade'> {
   /** Where the edge is, from -1 to 1. */
   at = 0;
 
+  threat(clock: number, x: number, z: number, r: number): boolean {
+    const { beat, reach } = this.spot;
+    if (this.dead) return false;
+    const at = Math.sin(((clock + (beat.from ?? 0)) / beat.every) * Math.PI * 2);
+    if (Math.abs(at) > 0.95) return false;
+    const [dx, dz] = [dirX(this.angle), dirZ(this.angle)];
+    const [px, pz] = [x - this.x - dx * at * reach, z - this.z - dz * at * reach];
+    return (
+      Math.abs(px * dx + pz * dz) < BLADE.wide + r * 0.8 && Math.abs(px * dz - pz * dx) < BLADE.half + r * 0.8
+    );
+  }
+
   override step(world: World, works: Works, dt: number): void {
     super.step(world, works, dt);
     this.dead = works.is(this.spot.off);
@@ -211,6 +250,11 @@ export class Blade extends Danger<'blade'> {
 
 /** A field of spikes in the floor. */
 export class Thorns extends Danger<'spikes'> {
+  threat(clock: number, x: number, z: number, r: number): boolean {
+    const t = this.round(clock, this.spot.beat) - THORNS.warn;
+    return t > -0.05 && t < 0.35 && boxGap({ ...this.spot, angle: this.angle }, x, z) < r * 0.4;
+  }
+
   override step(world: World, works: Works, dt: number): void {
     super.step(world, works, dt);
     this.t += dt;
@@ -252,6 +296,18 @@ export class Boulder extends Danger<'boulder'> {
 
   override get rests(): boolean {
     return false;
+  }
+
+  threat(clock: number, x: number, z: number, r: number): boolean {
+    const t = this.round(clock, this.spot.beat) - BOULDER.warn;
+    if (t < 0) return false;
+    // It gets faster at first.
+    const early = (BOULDER.speed - 2) / 7;
+    const s = t < early ? 2 * t + 3.5 * t * t : 2 * early + 3.5 * early * early + (t - early) * BOULDER.speed;
+    const { spot, length } = this;
+    if (s > length + 0.4) return false;
+    const [dx, dz] = [(spot.to[0] - spot.x) / length, (spot.to[1] - spot.z) / length];
+    return Math.hypot(x - spot.x - dx * s, z - spot.z - dz * s) < BOULDER.radius + r;
   }
 
   override step(world: World, works: Works, dt: number): void {

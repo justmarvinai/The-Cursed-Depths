@@ -73,7 +73,7 @@ export function createTombFloorMaterial(
           /* Close to the edge the slabs are chipped and catch the light: everybody sees where the ground ends. */
           float brink=smoothstep(-.34,-.02,edge+(a.a-.5)*.3);
           col=mix(col,col*1.35+.012,brink*(1.-k*.4)); gR=mix(gR,.95,brink);
-          gGlow+=vec3(.30,.14,.95)*smoothstep(-.16,.0,edge)*.12;
+          gGlow+=vec3(.30,.14,.95)*smoothstep(-.16,.0,edge)*.12*uVoid;
 
           float down=-vWorld.y;
           if(down>.12){
@@ -94,9 +94,9 @@ export function createTombFloorMaterial(
             vec4 t0=texture2D(uAbyssC,p1/13.+drift), t1=texture2D(uAbyssC,p1/6.7-drift*1.4+(t0.rb-.5)*.16), t2=texture2D(uAbyssC,p2/11.+drift*.3);
             float fog=smoothstep(.42,.95,t0.r*.62+t1.r*.42);
             vec3 deep=vec3(.045,.016,.15)*fog+vec3(.20,.07,.62)*pow(t1.b,3.)*fog*.3+vec3(.35,.3,1.)*t2.g*(.35+.65*sin(uTime*.8+p2.x*2.+p2.y)*sin(uTime*.8+p2.x*2.+p2.y))*.8;
-            gGlow=deep*smoothstep(.6,5.,down);
+            gGlow=deep*smoothstep(.6,5.,down)*uVoid;
             /* A little of that light licks at the edge. */
-            gGlow+=vec3(.16,.06,.5)*exp(-down*1.5)*.16;
+            gGlow+=vec3(.16,.06,.5)*exp(-down*1.5)*.16*uVoid;
           } else gN=normalize(vec3(n.x,n.z,n.y));
 
           gAO*=mix(.34,1.,open); col*=mix(.5,1.,open);

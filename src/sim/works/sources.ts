@@ -20,7 +20,8 @@ export class Lever extends Part<'lever'> {
     return !this.spot.back;
   }
 
-  override use(world: World): void {
+  override use(world: World, works: Works): void {
+    for (const id of this.spot.resets ?? []) works.part(id)?.reset(world);
     if (this.spot.back && this.on) this.since = 0;
     else this.turnTo(!this.on);
     this.say(world, this.on ? 'on' : 'off');
@@ -286,6 +287,14 @@ export class Latch extends Part<'latch'> {
   override step(world: World, works: Works, dt: number): void {
     super.step(world, works, dt);
     if (!this.on && works.is(this.spot.when) && this.turnTo(true)) this.say(world, 'solved');
+  }
+}
+
+/** Only something to look at. */
+export class Clue extends Part<'clue'> {
+  /** Tiles of its picture. */
+  get tiles(): number {
+    return this.spot.cols * this.spot.rows;
   }
 }
 

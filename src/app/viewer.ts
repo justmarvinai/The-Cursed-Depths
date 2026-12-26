@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createReflections } from '../render/environment.ts';
 import { createSculptMaterial } from '../render/materials/sculptMaterial.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
-import { ModelLibrary, TREASURES } from '../render/models/library.ts';
+import { ModelLibrary, TREASURES, WORKS } from '../render/models/library.ts';
 
 /**
  * Developer page for judging models: `?view=hero`. Several models: `?view=rat,miner`.
@@ -24,6 +24,7 @@ export async function startViewer(params: URLSearchParams): Promise<void> {
   await library.need(3);
   await library.need(4);
   await library.need(5);
+  await library.need(WORKS);
   const detail = new TextureLab(renderer).plain(512, DETAIL_GLSL);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1a1719);
@@ -130,6 +131,7 @@ export async function startRoomViewer(params: URLSearchParams): Promise<void> {
   await library.need(3);
   await library.need(4);
   await library.need(5);
+  await library.need(WORKS);
   const quality = QUALITY[(params.get('quality') ?? 'high') as keyof typeof QUALITY];
   const stage = new Stage(document.getElementById('game') as HTMLCanvasElement, library, quality);
   const room = ROOMS.get(params.get('room') ?? '') ?? RAIL_HUB;

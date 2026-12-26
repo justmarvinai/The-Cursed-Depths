@@ -36,6 +36,7 @@ import { SwordTrail } from './swordTrail.ts';
 import { BONE, TombEffects, VOID_LIGHT } from './tombEffects.ts';
 import { TombPowerEffects } from './tombPowerEffects.ts';
 import { WonderEffects } from './wonderEffects.ts';
+import { WorkEffects } from './workEffects.ts';
 
 /** What an enemy is made of decides how it appears, bleeds and falls apart. */
 interface Tint {
@@ -83,6 +84,9 @@ export class Effects {
   private readonly realm: RealmEffects;
   private readonly quests: QuestEffects;
   private readonly wonders: WonderEffects;
+  private readonly works: WorkEffects;
+  /** Fires in braziers, put here by whoever draws the machines. */
+  hearths: readonly { x: number; y: number; z: number; size: number }[] = [];
   private readonly loot: LootEffects;
   private readonly powers: PowerEffects;
   private readonly gales: GaleBlades;
@@ -126,6 +130,7 @@ export class Effects {
     this.loot = new LootEffects(this.fx, this.beams);
     this.frost = new FrostEffects(this.fx);
     this.lava = new LavaEffects(this.fx);
+    this.works = new WorkEffects(this.fx, this.lava.flames);
     this.jungle = new JungleEffects(this.fx);
     this.tomb = new TombEffects(this.fx, bossView);
     this.powers = new PowerEffects(this.fx, this.frost);
@@ -184,6 +189,12 @@ export class Effects {
   }
 
   handle(e: SimEvent, world: World): void {
+    this.works.handle(e, world);
+    if (e.type === 'work' && e.kind === 'ride' && e.what === 'swings') {
+      this.freshSwing = true;
+      this.trail.start(0xcfe0ff, 1.2);
+      this.offTrail.start(0xcfe0ff, 1.2);
+    }
     const { fx } = this;
     const { marks, lights, camera } = fx;
     switch (e.type) {
@@ -705,6 +716,7 @@ export class Effects {
     this.lava.update(world, alpha, dt, this.fx.molten);
     this.jungle.update(world, alpha, dt, this.fx.green);
     this.tomb.update(world, this.lava.flames, alpha, dt);
+    this.works.update(world, this.hearths, dt);
     this.lava.flames.end();
     this.fx.update(dt, world.field);
     this.trail.update(dt);

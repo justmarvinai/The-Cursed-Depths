@@ -10,6 +10,7 @@ import type { World } from '../sim/world.ts';
 import { fireDangers, fireStep, keepDry, waitFor, wantsHeavy } from './botFire.ts';
 import { jungleDangers, jungleStep } from './botJungle.ts';
 import { outOfReach, tombDangers, tombStep } from './botTomb.ts';
+import { holdOn } from './rider.ts';
 
 const step = { x: 0, z: 0 };
 
@@ -253,6 +254,12 @@ export class Bot {
     return true;
   }
   play(w: World): PlayerInput {
+    const { ride } = w.works;
+    if (w.player.state === 'ride' && ride) {
+      const input = idleInput();
+      holdOn(ride, input);
+      return input;
+    }
     const input = this.think(w);
     this.loosen(w, input);
     keepDry(w, input);

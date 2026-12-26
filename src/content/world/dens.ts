@@ -406,6 +406,10 @@ export function digDens(map: GameMap, realm: Realm, field: RoomField): Dens {
   const out: Dens = { tracks: [], carve: [], props: [], moved: new Map(), dark: new Set(), lamps: [] };
   const precious = preciousOf(map, realm);
   for (const track of map.tracks) {
+    if (track.ride) {
+      out.tracks.push(track);
+      continue;
+    }
     let { points } = track;
     const dens: (Den | null)[] = [];
     // First the end of the line, then its beginning.

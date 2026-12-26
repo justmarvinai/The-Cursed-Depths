@@ -39,6 +39,7 @@ export type PlayerState =
   | 'push'
   | 'labour'
   | 'climb'
+  | 'ride'
   | 'stagger'
   | 'fall'
   | 'dead';
@@ -106,6 +107,7 @@ export class Player {
   wishZ = 0;
   /** Metres above the ground, in a jump. */
   lift = 0;
+  plift = 0;
   /** Deep in the water, and under it. `air`: what is left of the last breath, 0 to 1. */
   swims = false;
   dives = false;
@@ -228,7 +230,7 @@ export class Player {
     this.z = this.pz = z;
     this.vx = this.vz = this.knockX = this.knockZ = 0;
     this.comboIndex = 0;
-    this.lift = 0;
+    this.lift = this.plift = 0;
     this.air = 1;
     this.orbit.clear();
     this.bufferedAttack = this.bufferedHeavy = this.bufferedDash = this.bufferedPotion = 0;
@@ -270,6 +272,7 @@ export class Player {
     this.pz = this.z;
     this.pfacing = this.facing;
     this.pt = this.t;
+    this.plift = this.lift;
     this.wishX = input.moveX;
     this.wishZ = input.moveZ;
     if (this.state === 'dead') {
@@ -347,7 +350,13 @@ export class Player {
       this.bufferedDash = 0;
       if (input.dash) this.hold.cut(world, HOLD.tears);
     }
-    if (this.bufferedDash > 0 && this.dashCooldown <= 0 && !this.flies && this.state !== 'climb')
+    if (
+      this.bufferedDash > 0 &&
+      this.dashCooldown <= 0 &&
+      !this.flies &&
+      this.state !== 'climb' &&
+      this.state !== 'ride'
+    )
       this.startDash(world, input);
 
     switch (this.state) {
@@ -378,6 +387,9 @@ export class Player {
       case 'climb':
         this.stepClimb(world);
         break;
+      case 'ride':
+        this.stepRide(world, input, dt);
+        return;
       case 'stagger':
         this.glide(world, dt);
         if (this.t >= PLAYER.heavyStagger) this.enter('free');
@@ -435,7 +447,7 @@ export class Player {
     for (let s = 0; s <= LEAP.before && !over; s += 0.15) {
       const [x, z] = [this.x + dx * s, this.z + dz * s];
       if (field.distance(x, z) < 0) return false;
-      over = field.peril(x, z) > 0.05;
+      over = field.peril(x, z) > -LEAP.edge;
     }
     if (!over) return false;
     let far = 0;
@@ -444,7 +456,7 @@ export class Player {
     for (let s = 0.3; s <= LEAP.distance; s += 0.1) {
       const [x, z] = [this.x + dx * s, this.z + dz * s];
       if (field.distance(x, z) < PLAYER.radius * 0.6) break;
-      const open = field.peril(x, z, LEAP.time) > -0.05;
+      const open = field.peril(x, z, LEAP.time) > -LEAP.edge;
       if (open) gap = true;
       if (open || !gap) continue;
       far = s;
@@ -471,6 +483,11 @@ export class Player {
     Object.assign(this.hop, { x0: this.x, z0: this.z, x1: x, z1: z, time, height });
     this.facing = angleOf(x - this.x, z - this.z);
     world.emit({ type: 'heroLeaps', x: this.x, z: this.z, angle: this.facing, high: height > 2 });
+  }
+
+  /** How much of a jump is over, 0 to 1. */
+  get leaps(): number {
+    return this.state === 'leap' ? this.t / this.hop.time : 1;
   }
 
   private stepLeap(world: World, dt: number): void {
@@ -521,6 +538,38 @@ export class Player {
     this.invulnerable = 1.2;
   }
 
+  /** Holds on to a cart, a raft or a sled. From now on that decides where the hero is. */
+  ride(): void {
+    this.comboIndex = 0;
+    this.drunk = POTION.time;
+    this.enter('ride');
+  }
+
+  private stepRide(world: World, input: PlayerInput, dt: number): void {
+    this.bufferedDash = this.bufferedAttack = this.bufferedHeavy = 0;
+    // One hand is always free for a potion.
+    if (this.bufferedPotion > 0) this.startDrink(world);
+    if (this.state !== 'ride') this.enter('ride');
+    if (this.drunk < POTION.time - 1e-6) this.sip(world, dt);
+    this.vx = this.vz = this.knockX = this.knockZ = 0;
+    world.works.ride?.drive(world, input, dt);
+  }
+
+  /** Drinks while something carries the hero, and how much of the bottle is empty. */
+  get sips(): boolean {
+    return this.state === 'ride' && this.drunk < POTION.time - 1e-6;
+  }
+
+  get sipped(): number {
+    return clamp(this.drunk / POTION.time, 0, 1);
+  }
+
+  /** The end of the line. */
+  alight(world: World, x: number, z: number): void {
+    this.enter('free');
+    this.leapTo(world, x, z, LEAP.time, 0.7);
+  }
+
   private stepClimb(world: World): void {
     if (this.t < 0.45) return;
     const { x, z } = this.hole;
@@ -533,7 +582,7 @@ export class Player {
   private breathe(world: World, dt: number): void {
     const { field } = world;
     if (field.basins.length === 0) return;
-    const deep = this.lift > 0.2 ? 0 : field.waterDepth(this.x, this.z);
+    const deep = this.lift > 0.2 || this.state === 'ride' ? 0 : field.waterDepth(this.x, this.z);
     const swam = this.swims;
     this.swims = deep > WATER.swims;
     if (this.swims !== swam)
@@ -673,20 +722,29 @@ export class Player {
 
   /** Does the ground slide away under these boots? */
   slides(world: World): boolean {
-    return world.onIce(this.x, this.z) && !this.stats.powers.has('lunds-cleats');
+    return (
+      world.onIce(this.x, this.z) &&
+      !this.stats.powers.has('lunds-cleats') &&
+      !world.works.grips(this.x, this.z)
+    );
   }
 
   /** Heals while drinking, so a dash that ends it keeps what was already drunk. */
   private stepDrink(world: World, input: PlayerInput, dt: number): void {
+    const done = this.sip(world, dt);
+    this.facing = turnTowards(this.facing, this.aimAngle(input), PLAYER.turnRate * 0.5 * dt);
+    this.walk(world, input, dt, POTION.walk);
+    if (done) this.enter('free');
+  }
+
+  private sip(world: World, dt: number): boolean {
     const all = this.maxHealth * Math.min(1, POTION.heal * this.stats.potion);
     const sip = (all * Math.min(dt, POTION.time - this.drunk)) / POTION.time;
     this.drunk += dt;
     this.health = Math.min(this.maxHealth, this.health + Math.max(0, sip));
-    this.facing = turnTowards(this.facing, this.aimAngle(input), PLAYER.turnRate * 0.5 * dt);
-    this.walk(world, input, dt, POTION.walk);
-    if (this.drunk < POTION.time - 1e-6) return;
+    if (this.drunk < POTION.time - 1e-6) return false;
     world.emit({ type: 'heal', amount: Math.round(all), x: this.x, z: this.z });
-    this.enter('free');
+    return true;
   }
 
   addPotion(): boolean {
@@ -1144,14 +1202,14 @@ export class Player {
     this.mercy = saved ? POWERS.grace.mercy : PLAYER.mercyTime;
     this.freeze = HIT_STOP.playerHurt;
     // Nobody is thrown out of a jump. The gap below would take them.
-    const push = this.steadfast || this.state === 'leap' ? 0 : heavy ? 7 : 4;
+    const push = this.steadfast || this.state === 'leap' || this.state === 'ride' ? 0 : heavy ? 7 : 4;
     this.knockX = dirX(angle) * push;
     this.knockZ = dirZ(angle) * push;
     if (killed) {
       this.enter('dead');
       this.orbit.clear();
       this.freeze = 0.16;
-    } else if (heavy && !this.steadfast && !this.flies && this.state !== 'drink') {
+    } else if (heavy && !this.steadfast && !this.flies && this.state !== 'drink' && this.state !== 'ride') {
       // Nobody waits a whole pause for a blow that never fell.
       const a = this.state === 'attack' ? this.attack : null;
       if (a?.weight === 'heavy' && this.t < a.windup)

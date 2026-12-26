@@ -1,3 +1,4 @@
+import { MINE_COURSES } from '../courses/mine.ts';
 import { MINE } from '../levels/kits.ts';
 import { STAGE } from '../realm.ts';
 import type { LayerPlan } from '../world/compose.ts';
@@ -17,4 +18,5 @@ export const OLD_MINE: LayerPlan = {
   exit: FOREMAN_EXIT,
   dress,
   kit: MINE,
+  courses: MINE_COURSES,
 };

@@ -1,0 +1,104 @@
+import type { PackSpot, Spot } from '../../map.ts';
+import type { PropPlacement } from '../../rooms/types.ts';
+import type { PartSpot } from '../../works/types.ts';
+import { box, oval, way } from '../../world/plan.ts';
+import { type Chamber, type Course, go, group, rubble } from '../chamber.ts';
+
+/** The floor of a plain chamber: a cave, or a hall with corners. */
+export const floor = (c: Course, x: number, z: number, w: number, d: number) =>
+  c.square ? box(x, z, w, d * 0.95) : oval(x, z, w * 1.06, d * 1.1);
+
+/** Bars in the tunnel behind a chamber. They stay open once `when` was true. */
+export const exitGate = (c: Course, w: number, out: number, when: string): PartSpot => ({
+  kind: 'gate',
+  id: c.id('gate'),
+  ...{ x: w + 1.5, z: out, turn: 90, w: 2.35, when },
+});
+
+/** The strong one with a name who belongs to this level, if there is one. */
+const named = (c: Course, x: number, z: number): PackSpot | null => {
+  const pack = c.home.packs?.find((p) => p.champion);
+  return pack ? { ...pack, x, z, radius: 3 } : null;
+};
+
+/** Behind the door: a quiet cave with a fire, and sometimes with the trader. */
+export function arrive(c: Course): Chamber {
+  const { rng } = c;
+  const door = rng.range(-5, 0);
+  const trader = c.level % 2 === 0;
+  return {
+    ...{ w: 11, d: 9.5, in: 3, out: 3 },
+    door: [door, -9.6],
+    plan: {
+      carve: [floor(c, 0, 3, 10.4, 5.6), way(2.7, [door, 1], [door, -6]), box(door, -8.2, 2.7, 3.4)],
+      camps: [{ id: `fire-${c.layer}.${c.level}`, x: door + 5.4, z: 1.6 }],
+      ...(trader && { traders: [{ id: `trader-${c.layer}.${c.level}`, x: -6.2, z: 3.6, turn: 14 }] }),
+      works: { guide: go([door, -2], [door + 2.6, 4.2], [10, 3]) },
+    },
+  };
+}
+
+/** In front of the next door: enough room for whoever guards it. */
+export function farewell(c: Course, champion = true): Chamber {
+  const { rng } = c;
+  const door = rng.range(-1, 5);
+  const boss = champion ? named(c, door - 1, 3) : null;
+  const props: PropPlacement[] = [];
+  return {
+    ...{ w: 14, d: 11.5, in: 4, out: 4 },
+    door: [door, -11.6],
+    plan: {
+      carve: [
+        floor(c, 0, 4, 13.4, 7.2),
+        way(2.8, [door, 1], [door, -8]),
+        box(door, -10.2, 2.7, 3.4),
+        { kind: 'pillar', x: door - 6.4, z: 0.4, w: 1.5, d: 1.4 },
+        { kind: 'pillar', x: door + 6.2, z: 0.6, w: 1.4, d: 1.3 },
+      ],
+      props,
+      packs: [
+        boss ?? group(c, 'door', door - 1, 3, 1, { guard: true }),
+        group(c, 'beside', -8, 6.4, 0.6, { small: true }),
+      ],
+      works: { guide: go([-9, 4], [door - 1, 3], [door, -8.4]) },
+    },
+  };
+}
+
+/** Plain caves full of enemies between two riddles: here only a weapon helps. */
+export function guards(
+  c: Course,
+  o: { champion?: boolean; strong?: boolean; prize?: boolean; share?: number } = {},
+): Chamber {
+  const { rng } = c;
+  const [w, d] = [rng.range(12, 15), rng.range(7.5, 9.5)];
+  const strong = o.champion ? named(c, 1, 0) : null;
+  const side = rng.sign();
+  const bay: Spot = [rng.range(-3, 4), side * (d - 0.4)];
+  const share = o.share ?? 1;
+  return {
+    ...{ w, d: d + 2, in: rng.range(-2, 2), out: rng.range(-2, 2) },
+    plan: {
+      carve: [
+        floor(c, 0, 0, w, d),
+        oval(...bay, 4.4, 3.4),
+        { kind: 'pillar', x: -w * 0.42, z: -side * d * 0.3, w: rng.range(1.4, 2.2), d: rng.range(1.2, 1.8) },
+        { kind: 'pillar', x: w * 0.44, z: side * d * 0.22, w: rng.range(1.4, 2), d: rng.range(1.2, 1.7) },
+      ],
+      props: rubble(c, -w * 0.42, -side * d * 0.3, 4, 2.6),
+      packs: [
+        strong ?? group(c, 'camp', 1, -1, share, o.strong ? { guard: true } : {}),
+        group(c, 'edge', w * 0.55, side * -2.5, share * 0.55, { small: true }),
+        group(c, 'mouth', -w * 0.35, side * 3.4, share * 0.45, { small: true }),
+      ],
+      ...(o.prize
+        ? { keepsakes: keep(c, bay[0], bay[1]) }
+        : { chests: [{ id: c.id('chest'), x: bay[0], z: bay[1] + side * 0.8, turn: side > 0 ? 180 : 0 }] }),
+      works: { guide: go([-w + 3, 0], [bay[0], bay[1] - side * 2.4], [w - 3, 0]) },
+    },
+  };
+}
+
+/** The thing that somebody has left behind in this level. */
+export const keep = (c: Course, x: number, z: number) =>
+  (c.home.keepsakes ?? []).slice(0, 1).map((k) => ({ ...k, x, z }));

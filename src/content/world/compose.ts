@@ -1,5 +1,6 @@
 import { clamp } from '../../shared/math.ts';
 import type { RoomField } from '../../sim/room/field.ts';
+import type { CoursePlan } from '../courses/course.ts';
 import { KEG } from '../hazards.ts';
 import { hollowCarve } from '../hollows.ts';
 import type { Kit } from '../levels/kits.ts';
@@ -30,6 +31,8 @@ import {
   type RoomTraps,
 } from '../rooms/types.ts';
 import { HIDINGS } from '../sleepers.ts';
+import { joinedWorks, movedWorks } from '../works/move.ts';
+import type { Skin } from '../works/types.ts';
 import { digDens } from './dens.ts';
 import { narrows } from './furnish.ts';
 import type { CellPlan, PlacePlan } from './plan.ts';
@@ -48,6 +51,8 @@ export interface LayerPlan {
   exit: Spot | null;
   dress: Dress;
   kit: Kit;
+  /** Levels that are more than caves full of enemies, by their number. */
+  courses?: Readonly<Partial<Record<number, CoursePlan>>>;
 }
 type Dress = (
   map: GameMap,
@@ -66,6 +71,8 @@ export interface LevelPlan {
   /** The handmade place that gives the level its name and its light. */
   home: PlacePlan;
   cells: readonly CellPlan[];
+  /** Made of chambers with machines. Only somebody who uses them gets to the end. */
+  course?: Skin;
   start: Spot;
   exit: Spot | null;
   door: DoorSpot | null;
@@ -223,6 +230,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     for (const g of p.glooms ?? []) glooms.push({ ...g, points: spots(g.points, x, z) });
     for (const k of ['vines', 'snappers', 'puffs', 'dewcups'] as const) plants[k].push(...spots(p[k], x, z));
   }
+  const works = joinedWorks(plans.map((p) => movedWorks(p.works ?? {}, p.x, p.z)));
   const all = <T extends { x: number; z: number }>(pick: (p: CellPlan) => readonly T[] | undefined): T[] =>
     plans.flatMap((p) => move(pick(p), p.x, p.z));
   const realm: Realm = {
@@ -280,6 +288,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     exit,
     door,
     back,
+    ...(plan.course && { works: { ...works, parts: works.parts ?? [], skin: plan.course } }),
   };
   const map: GameMap = {
     id,
@@ -296,6 +305,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     ...(bog.length > 0 && { bog }),
     ...(ponds.length > 0 && { ponds }),
     ...(chasm.length > 0 && { chasm }),
+    ...(works.basins?.length && { basins: works.basins }),
     traps: {
       ...{ spikes, kegs, rockfall, vents, spears, jets, geysers, slabs },
       ...plants,
@@ -367,6 +377,7 @@ const soaked = (field: RoomField, { x, z }: PropPlacement): boolean =>
     field.bogDistance(x, z),
     field.pondDistance(x, z),
     field.chasmDistance(x, z),
+    field.sunken(x, z) - 0.2,
   ) > 0.05;
 
 /** Half the width of every way that somebody has to take. Nobody should have to search for the gap. */
@@ -377,7 +388,7 @@ function open(field: RoomField, realm: Realm, { bounds, start }: GameMap): boole
   const { door, back, camps, packs, keepsakes, cracks, gates, traders } = realm;
   // Scenes have no doors, and nobody has to walk anywhere.
   if (!door && !back) return true;
-  const can = reachable(field, bounds, start, cracks, gates, WAY);
+  const can = reachable(field, bounds, start, cracks, gates, WAY, realm.works !== undefined);
   const near = ({ x, z }: { x: number; z: number }): boolean => {
     for (let dz = -1.5; dz <= 1.5; dz += 0.5)
       for (let dx = -1.5; dx <= 1.5; dx += 0.5) if (can(x + dx, z + dz)) return true;

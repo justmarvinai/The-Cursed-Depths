@@ -5,6 +5,7 @@ import { CHAMPION, type ChampionId } from '../content/champions.ts';
 import { POTION } from '../content/hazards.ts';
 import type { Rarity } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
+import { AIR } from '../content/text/works.ts';
 import { LANTERN } from '../content/tomb.ts';
 import type { BlessingId } from '../content/wonders.ts';
 import { Art } from './art.tsx';
@@ -248,6 +249,30 @@ function Lantern() {
   );
 }
 
+/** One breath under water: a bubble that empties. */
+function Air() {
+  const air = useUi((s) => s.hud.air);
+  if (air === null) return null;
+  return (
+    <div className={css.air} data-low={air < 0.35} role="img" aria-label={AIR(air)}>
+      <i style={{ scale: `${air} 1` }} />
+    </div>
+  );
+}
+
+/** Which wave it is, and how many still stand. */
+function Siege() {
+  const line = useUi((s) => s.hud.siege);
+  if (!line) return null;
+  const [wave, left] = line.split('\n');
+  return (
+    <div className={css.siege}>
+      <strong>{wave}</strong>
+      <span>{left}</span>
+    </div>
+  );
+}
+
 /** The candle of the Lanternbearer's Grace. */
 function Candle() {
   const burns = useUi((s) => s.hud.grace);
@@ -419,6 +444,8 @@ export function Hud({ game }: { game: Game }) {
         <Potions />
       </div>
       {!open && <WaveCount />}
+      <Siege />
+      <Air />
       {open && game.world.realm && <Minimap game={game} />}
       <BossBar />
       {showFps && <div className={css.fps}>{fps} fps</div>}

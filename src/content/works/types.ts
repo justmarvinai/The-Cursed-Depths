@@ -1,3 +1,4 @@
+import type { ChampionId } from '../champions.ts';
 import type { EnemyKind } from '../enemies.ts';
 import type { Carve, Marked, Spot } from '../map.ts';
 
@@ -26,7 +27,8 @@ type Sized = Part & { w: number; d: number };
 /** Something the hero can do something with. */
 export type SourceSpot =
   /** `back`: springs back after so many seconds. `keeps`: moves only once. */
-  | (Part & { kind: 'lever'; back?: number; keeps?: true; on?: true })
+  /** `resets`: puts these stones back where they were. */
+  | (Part & { kind: 'lever'; back?: number; keeps?: true; on?: true; resets?: readonly string[] })
   /** `stones`: only a heavy stone is enough. `keeps`: stays down. */
   | (Part & { kind: 'plate'; stones?: true; keeps?: true })
   /** Struck with a weapon or touched by hand. `tone`: 0 is the deepest. */
@@ -40,13 +42,23 @@ export type SourceSpot =
   | (Part & { kind: 'altar'; needs: readonly string[] })
   | (Part & { kind: 'relic'; look: string })
   /** Somebody lies under stones or stands in ice. `who`: which figure and which words. */
-  | (Part & { kind: 'captive'; who: number })
+  | (Part & { kind: 'captive'; who: number; when?: When })
   /** A heavy block. `slides`: on ice it only stops at the next obstacle. */
-  | (Part & { kind: 'stone'; slides?: true })
+  /** `within`: it never leaves this board (left, top, right and bottom). */
+  | (Part & { kind: 'stone'; slides?: true; within?: readonly [number, number, number, number] })
   /** Remembers that `when` was true once. */
   | (Part & { kind: 'latch'; when: When })
   /** Bells or tiles in the right order. A wrong one ruins it. Somebody who listens hears it from the `teller`. */
   | (Part & { kind: 'order'; of: readonly string[]; teller?: true })
+  /** A slab on the wall or in the floor with small tiles. The bright ones tell what is right somewhere else. */
+  | (Part & {
+      kind: 'clue';
+      cols: number;
+      rows: number;
+      shows: readonly number[];
+      glyphs?: true;
+      flat?: true;
+    })
   /** Safe tiles of a floor. A wrong step is `on` for a moment. */
   | (Sized & { kind: 'path'; cols: number; rows: number; safe: readonly number[]; off?: When });
 
@@ -89,7 +101,54 @@ export type DangerSpot =
   /** Rolls from one end of a lane to the other. */
   | (Part & { kind: 'boulder'; to: Spot; beat?: Beat; when?: When; off?: When });
 
-export type PartSpot = SourceSpot | MachineSpot | DangerSpot;
+/** What comes towards somebody who rides. `at`: metres from the start of its leg, `lane`: -1, 0 or 1. */
+export type RideThing = { at: number; lane: number } & (
+  | {
+      /**
+       * `block`: stands in the way. `crate`: breaks, and gold falls out. `fall`: comes down from the ceiling.
+       * `beam`: across everything, whoever ducks gets below. `flyer`: comes towards the hero. `gold`: lies on the way.
+       * `boarder`: jumps on from behind and bites until it is struck.
+       */
+      kind: 'block' | 'crate' | 'fall' | 'beam' | 'flyer' | 'gold' | 'boarder';
+    }
+  /** Boards across the whole way. They open if the target `before` them was struck. */
+  | { kind: 'gate'; before: number }
+  /** Two boards above a fork: what waits on the left and on the right. */
+  | { kind: 'sign'; left: RideSign; right: RideSign }
+);
+export type RideSign = 'way' | 'gold' | 'end';
+
+/** One stretch of a ride. */
+export interface RideLeg {
+  path: readonly Spot[];
+  /** Where it goes on. Two of them are a fork: the first for whoever keeps left. Nothing is the end of the line. */
+  next: readonly number[];
+  things: readonly RideThing[];
+  /** The way ends in the void. */
+  broken?: true;
+  /** Something large rolls behind. */
+  chased?: true;
+}
+
+export type RideStyle = 'cart' | 'raft' | 'sled' | 'ferry';
+
+/** A ride from one end to the other. `on` once somebody has come to its end. */
+export type RideSpot = Part & {
+  kind: 'ride';
+  style: RideStyle;
+  legs: readonly RideLeg[];
+  /** Metres between two lanes, or how far it can be steered to each side. */
+  span: number;
+  /** Rails: it jumps from one to the next. Otherwise it is steered freely. */
+  rails: boolean;
+  /** Metres in a second. */
+  speed: number;
+  /** Where the hero gets off, and where they stand to get on again. */
+  from: Spot;
+  to: Spot;
+};
+
+export type PartSpot = SourceSpot | MachineSpot | DangerSpot | RideSpot;
 export type PartKind = PartSpot['kind'];
 export type SpotOf<K extends PartKind> = Extract<PartSpot, { kind: K }>;
 
@@ -122,7 +181,7 @@ export interface WaveSpot {
   /** `ring`: all around at once, `rush`: from one side, `stream`: one after the other, `rain`: stones fall as well. */
   style: 'ring' | 'rush' | 'stream' | 'rain';
   elite?: true;
-  /** The strong one with a name comes along. */
+  /** The strong one with a name comes along, if the hall has one. */
   champion?: true;
 }
 
@@ -132,19 +191,39 @@ export interface SiegeSpot extends Marked {
   bars: readonly (readonly [number, number, number])[];
   spawns: readonly Spot[];
   waves: readonly WaveSpot[];
+  champion?: ChampionId;
 }
 
 /** A step for those who play by themselves: where they go and what they do there. */
 export type Step =
   | { go: Spot }
+  /** The same through traps: looks for a moment in which nothing hurts, and hurries. `wide`: metres of room to both sides. */
+  | { dash: Spot; via?: readonly Spot[]; wide?: number }
+  /** Looks for a way around everything that must not be touched. */
+  | { find: Spot }
   | { use: string }
-  | { hit: string }
-  | { leap: Spot }
-  | { push: string; to: string }
+  /** Pulls a lever until it stands like this. */
+  | { set: string; on: boolean }
+  /** Over a gap. `still`: only while no wind blows. */
+  | { leap: Spot; still?: true }
+  | { push: string; dx: number; dz: number }
   | { wait: When }
-  /** Gets on a platform while it is near. */
+  /** Breaks a wall of loose stone. */
+  | { smash: string }
+  /** Until the water has run off. */
+  | { drained: true }
+  /** Onto a platform (one of these) as soon as it is near, while the hero stands at `at`. */
   | { board: string; at: Spot }
-  | { fight: string };
+  /** Leaves the platform when it is at `from`. */
+  | { ashore: Spot; from: Spot }
+  /** Onto something that throws, and all the way to where it throws. */
+  | { fly: Spot }
+  /** Until nobody is left who fights. */
+  | { calm: true }
+  /** Rides to the end of the line. */
+  | { ride: string }
+  /** Only as long as this is not true yet. */
+  | { unless: When; steps: readonly Step[] };
 
 /** Everything in a level that moves, asks or hurts. */
 export interface WorksPlan {

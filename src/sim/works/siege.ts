@@ -24,6 +24,8 @@ export class Siege {
   left = 0;
   total = 0;
   private rng: Rng;
+  /** Seconds until the next stone falls. */
+  private drops = 1;
   private readonly pending: {
     kind: EnemyKind;
     x: number;
@@ -31,12 +33,10 @@ export class Siege {
     elite?: EliteModifier;
     champion?: ChampionId;
   }[] = [];
-  private readonly champion: ChampionId | undefined;
 
-  constructor(spot: SiegeSpot, seed: number, won: boolean, champion?: ChampionId) {
+  constructor(spot: SiegeSpot, seed: number, won: boolean) {
     this.spot = spot;
     this.rng = new Rng(hash(`${seed}/${spot.id}`), 12);
-    this.champion = champion;
     if (won) this.phase = 'won';
   }
 
@@ -75,6 +75,7 @@ export class Siege {
       this.say(world, 'wave');
       return;
     }
+    if (this.spot.waves[this.wave].style === 'rain') this.rain(world, dt);
     let alive = 0;
     for (const e of world.enemies) if (!e.home && e.state !== 'dead') alive++;
     this.left = alive + this.pending.length;
@@ -103,6 +104,19 @@ export class Siege {
     this.lock(world, false);
     this.say(world, 'won');
     gainXp(world, XP.seal * 1.5);
+  }
+
+  /** Whoever shouts so loud in here loosens the ceiling. */
+  private rain(world: World, dt: number): void {
+    this.drops -= dt;
+    if (this.drops > 0) return;
+    const { player: p } = world;
+    const { rng } = this;
+    this.drops = rng.range(...SIEGE.drops);
+    const near = rng.chance(0.55);
+    const [x0, z0, x1, z1] = this.spot.hall;
+    if (near) world.hazards.dropAt(world, p.x + rng.range(-1.2, 1.2), p.z + rng.range(-1.2, 1.2));
+    else world.hazards.dropAt(world, rng.range(x0 + 3, x1 - 3), rng.range(z0 + 3, z1 - 3));
   }
 
   /** The player fell. Next time it starts from the beginning. */
@@ -146,8 +160,7 @@ export class Siege {
     };
     for (const g of groups) for (let i = 0; i < g.count; i++) put(g.kind, g.elite ? { elite: g.elite } : {});
     if (wave.style !== 'rush') rng.shuffle(this.pending);
-    if (wave.champion && this.champion && !world.realm?.beaten.has(this.champion))
-      put(CHAMPIONS[this.champion].kind, { champion: this.champion });
+    if (wave.champion && spot.champion) put(CHAMPIONS[spot.champion].kind, { champion: spot.champion });
     this.total = this.left = this.pending.length;
     this.timer = 0;
   }

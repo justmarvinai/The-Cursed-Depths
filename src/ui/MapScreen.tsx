@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import type { Game } from '../app/game.ts';
 import { levelName } from '../app/story.ts';
 import { TEXT } from '../content/text/en.ts';
+import { TASK_TEXT } from '../content/text/works.ts';
+import type { PartKind } from '../content/works/types.ts';
 import type { Realm } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
 import { lampOf, type MapMark, type MapPainter } from './mapPainter.ts';
@@ -33,6 +35,12 @@ const LEGEND: readonly MapMark[] = [
   'cart',
   'shrine',
   'well',
+  'lever',
+  'works',
+  'buried',
+  'relic',
+  'riddle',
+  'horn',
 ];
 
 function Sign({ kind, painter }: { kind: MapMark; painter: MapPainter }) {
@@ -47,15 +55,29 @@ function Sign({ kind, painter }: { kind: MapMark; painter: MapPainter }) {
 }
 
 /** Signs that mean nothing in this level only take up room. */
-function isHere(kind: MapMark, { data }: Realm, { gloom, carts }: World): boolean {
+function isHere(kind: MapMark, { data }: Realm, { gloom, carts, works }: World): boolean {
+  const has = (...kinds: readonly PartKind[]): boolean =>
+    works.parts.some((p) => kinds.includes(p.spot.kind));
   switch (kind) {
+    case 'lever':
+      return has('lever');
+    case 'works':
+      return has('valve', 'box');
+    case 'buried':
+      return has('captive');
+    case 'relic':
+      return has('relic');
+    case 'riddle':
+      return has('order', 'latch');
+    case 'horn':
+      return works.siege !== null;
     case 'boss':
       return data.bosses.length > 0;
     case 'gate':
       return data.gates.length > 0;
     case 'candle':
     case 'flame':
-      return gloom.halls.length > 0;
+      return gloom.halls.length > 0 || has('brazier');
     case 'cart':
       return carts.list.some((c) => !c.stuck);
     case 'exit':
@@ -78,6 +100,7 @@ function isHere(kind: MapMark, { data }: Realm, { gloom, carts }: World): boolea
     case 'ore':
       return data.ores.length > 0;
     case 'shrine':
+      return has('altar') || data.wonders.some((w) => w.kind === kind);
     case 'well':
       return data.wonders.some((w) => w.kind === kind);
     default:
@@ -142,6 +165,12 @@ export function MapScreen({ game }: { game: Game }) {
           <p>
             {realm.door && (
               <>
+                {goals.tasks.map(({ id, text, done, of }) => (
+                  <span key={id}>
+                    {TASK_TEXT[text].line} {of > 1 ? `${done} / ${of}` : done > 0 ? '✓' : ''}
+                    <br />
+                  </span>
+                ))}
                 {TEXT.map.strongOnes(goals.beaten, goals.foes)}
                 <br />
                 {TEXT.map.keepsakes(count(realm.keepsakes), realm.keepsakes.length)}

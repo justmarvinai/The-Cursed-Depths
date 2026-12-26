@@ -3,7 +3,7 @@ import { cells3, fbm, noise3 } from '../../shared/noise.ts';
 import type { RailPoint } from '../../shared/rail.ts';
 import { Rng } from '../../shared/rng.ts';
 import { surfaceNets } from '../../shared/surfaceNets.ts';
-import { groundHeight } from './ground.ts';
+import { evenGround } from './ground.ts';
 
 /** Edge length of one square of the world, in metres. */
 export const CHUNK = 16;
@@ -39,6 +39,8 @@ export interface GroundPlan {
   bog: Float32Array | null;
   pond: Float32Array | null;
   chasm: Float32Array | null;
+  /** Deep water: distance to its edge, how deep it is and how steep its banks are. */
+  basins: readonly { map: Float32Array; depth: number; slope: number }[];
   /** Distance to the edge of slippery ground, positive on it. */
   ice: Float32Array | null;
   /** Crystals: x, z and strength. */
@@ -66,6 +68,8 @@ export interface FloorPart {
   position: Float32Array;
   /** Distance to walls, gravel, water, curse. In the frozen world: walls, snow, ice, curse. In the world of fire: walls, ash, lava, heat. In the jungle: walls, moss, poison, clear water. In the tomb: walls, dust, void, curse. */
   zone: Uint8Array;
+  /** Distance to the edge of a pit, and depth of the water above. */
+  land: Uint8Array;
   index: Uint32Array;
 }
 /** Loose stones: a matrix and a brightness for each, sorted by kind. */
@@ -80,6 +84,9 @@ export interface ChunkPart {
   floor: FloorPart | null;
   pebbles: PebblePart;
 }
+
+/** Metres that the ground goes down where it ends. */
+export const PIT_DEPTH = 8;
 
 /** Cells along one side of a chunk. Blocks of five fit in evenly. */
 const N = 120;
@@ -445,6 +452,14 @@ export class ChunkMesher {
     return { position, normal, data, index: all, full: index.length };
   }
 
+  /** Metres that the ground lies below the floor, because water stands there. */
+  private sunken(x: number, z: number): number {
+    let down = 0;
+    for (const b of this.plan.basins)
+      down = Math.max(down, Math.min(b.depth, Math.max(0, this.wall(x, z, b.map)) * b.slope));
+    return down;
+  }
+
   private waterAt(x: number, z: number): number {
     let sum = 0;
     let weight = 0;
@@ -480,6 +495,7 @@ export class ChunkMesher {
     if (!any) return null;
     const position: number[] = [];
     const zone: number[] = [];
+    const land: number[] = [];
     // The edge of the void has to be a clean line: corners next to it move onto it.
     const { chasm } = q;
     const snap = (x: number, z: number): [number, number] => {
@@ -528,7 +544,12 @@ export class ChunkMesher {
         curse = Math.max(curse, smoothstep(reach, 0.3, Math.hypot(lx - x, lz - z) + rough * 0.9));
       }
       slot[o] = position.length / 3;
-      position.push(x, groundHeight(x, z), z);
+      const pit = chasm ? this.wall(x, z, chasm) : -9;
+      const sunk = this.sunken(x, z);
+      // The floor of the tomb falls into the void by itself.
+      const fall = q.hewn ? 0 : smoothstep(0.02, 0.16, pit) * PIT_DEPTH;
+      position.push(x, evenGround(x, z) - sunk - fall, z);
+      for (const value of [pit / 4 + 0.5, sunk / 4]) land.push(Math.round(clamp(value, 0, 1) * 255));
       const lava = q.lava ? this.wall(x, z, q.lava) : -9;
       const ash = Math.max(
         smoothstep(1.5, 0.1, d + rough * 1.5) * (0.6 + this.waterAt(x, z) * 0.4),
@@ -545,7 +566,7 @@ export class ChunkMesher {
               smoothstep(1.3, 0.05, d + rough * 1.7) * (0.55 + this.waterAt(x, z) * 0.45),
               smoothstep(0.36, 0, 0.4 - this.waterAt(x, z) * 0.4 - rough * 1.2) * 0.8,
             ),
-            chasm ? this.wall(x, z, chasm) / 4 + 0.5 : 0,
+            chasm ? pit / 4 + 0.5 : 0,
             curse,
           ]
         : q.wild
@@ -583,6 +604,7 @@ export class ChunkMesher {
     return {
       position: new Float32Array(position),
       zone: new Uint8Array(zone),
+      land: new Uint8Array(land),
       index: new Uint32Array(index),
     };
   }
@@ -624,7 +646,7 @@ export class ChunkMesher {
         (1 - 2 * (qx * qx + qy * qy)) * size,
         0,
         x,
-        groundHeight(x, z) + 0.012 * size,
+        evenGround(x, z) - this.sunken(x, z) + 0.012 * size,
         z,
         1,
       );

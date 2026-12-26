@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GameMap } from '../content/map.ts';
 import type { RoomField } from '../sim/room/field.ts';
 import { createReflections } from './environment.ts';
+import { growOver } from './materials/land.ts';
 import { createSculptMaterial } from './materials/sculptMaterial.ts';
 import { paintStone } from './materials/stoneMap.ts';
 import { DETAIL_GLSL, TextureLab } from './materials/textureLab.ts';
@@ -10,6 +11,7 @@ import { PostStack } from './post.ts';
 import type { Quality } from './quality.ts';
 import { Atmosphere } from './scene/atmosphere.ts';
 import { ChunkFactory } from './scene/chunkFactory.ts';
+import { setBed } from './scene/ground.ts';
 import { PLAIN_MOOD, WorldLights } from './scene/lights.ts';
 import { createWorldLook, isFrozen, isMolten, isWild, type WorldLook, WorldMesh } from './scene/worldMesh.ts';
 
@@ -100,6 +102,9 @@ export class Stage {
     this.world = world;
     this.lights.place(map, field);
     paintStone(this.look.stone, map);
+    growOver(this.look.land, map.growth, this.look.over(map));
+    this.look.land.uVoid.value = map.ruins ? 0 : 1;
+    setBed(field.basins.length > 0 ? (x, z) => field.sunken(x, z) : null);
     this.look.sculpt.u.uSnow.value = isFrozen(map) ? 1 : 0;
     this.look.sculpt.u.uMoss.value = isWild(map) ? 1 : 0;
     this.atmosphere.setHeat(isMolten(map));

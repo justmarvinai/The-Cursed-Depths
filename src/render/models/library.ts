@@ -18,6 +18,8 @@ export interface LoadedModel {
 export const TREASURES = 0;
 /** The layer whose people come from everywhere. */
 const LAST = 5;
+/** Levers, traps, bridges and all the other machines. The very first level has none. */
+export const WORKS = 6;
 
 /** Things that belong to the tales of a deeper layer. */
 const LATER: Readonly<Record<number, readonly string[]>> = {
@@ -45,6 +47,7 @@ const GROUP: Readonly<Record<number, number>> = {
 const groupOf = (name: string): number => {
   if (name === 'foremans-maul') return 1;
   for (const [group, names] of Object.entries(LATER)) if (names.includes(name)) return Number(group);
+  if (/^(work|ride)/.test(name)) return WORKS;
   const layer = UNIQUES.find((u) => u.id === name)?.layer;
   if (layer) return GROUP[layer];
   return /^frost/.test(name)
@@ -66,7 +69,7 @@ export class ModelLibrary {
   /** Models of one layer, or the treasures. What is not special to a deeper layer belongs to the first. */
   need(layer: number, onProgress?: (share: number) => void): Promise<void> {
     // Everything ends where it began: the tomb remembers all the other layers.
-    if (layer === LAST) return this.all([2, 3, 4, LAST]);
+    if (layer === LAST) return this.all([2, 3, 4, LAST, WORKS]);
     return this.group(layer, onProgress);
   }
 
@@ -78,7 +81,7 @@ export class ModelLibrary {
     if (layer === STAGE.mine && level === 1) return this.need(1);
     const last = Math.min(STAGE.tombs, level > 7 ? layer + 1 : layer);
     const groups = Array.from({ length: last }, (_, i) => GROUP[i + 1]);
-    return this.all([1, ...groups]);
+    return this.all([1, WORKS, ...groups]);
   }
 
   private async all(layers: readonly number[]): Promise<void> {

@@ -1,4 +1,5 @@
 import type { LESSON_TEXT } from '../content/text/village.ts';
+import type { PartKind } from '../content/works/types.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { loadRecord, saveRecord } from '../save/records.ts';
 import type { Action } from '../save/settings.ts';
@@ -42,11 +43,43 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   night: { keys: [], stays: 9, urgent: true, read: true },
   hisLamp: { keys: [], stays: 9, urgent: true, read: true },
   seals: { keys: [], stays: 10, urgent: true, read: true },
+  jump: { keys: ['dash'], stays: 9 },
+  trips: { keys: [], stays: 7, urgent: true, read: true },
+  works: { keys: ['interact'], stays: 8, read: true },
+  stones: { keys: [], stays: 8, read: true },
+  clue: { keys: [], stays: 7, read: true },
+  swim: { keys: [], stays: 6, read: true },
+  dive: { keys: [], stays: 6, urgent: true, read: true },
+  loose: { keys: [], stays: 5, urgent: true, read: true },
+  lifts: { keys: ['dash'], stays: 6, read: true },
+  toil: { keys: ['interact'], stays: 7, read: true },
+  horn: { keys: ['interact'], stays: 9, read: true },
+  ride: { keys: ['up', 'down'], stays: 8, urgent: true, read: true },
+  duck: { keys: ['dash'], stays: 4, urgent: true },
 };
 const IDS = Object.keys(LESSONS) as LessonId[];
 
 /** Metres. */
-const NEAR = { boards: 3.6, enemy: 6.5, camp: 5, blow: 4.6, plates: 4, candle: 4.5, edge: 2.2 };
+const NEAR = {
+  boards: 3.6,
+  enemy: 6.5,
+  camp: 5,
+  blow: 4.6,
+  plates: 4,
+  candle: 4.5,
+  edge: 2.2,
+  machine: 5,
+  beam: 10,
+};
+const MACHINES: Readonly<Partial<Record<PartKind, LessonId>>> = {
+  plate: 'trips',
+  box: 'works',
+  stone: 'stones',
+  clue: 'clue',
+  mover: 'lifts',
+  captive: 'toil',
+  valve: 'toil',
+};
 /** This much cold can be felt. */
 const COLD = 0.42;
 const VERSION = 1;
@@ -159,6 +192,19 @@ export class Lessons {
         if (e.phase === 'begin') this.show('seals');
         if (e.phase === 'set') this.learn('seals');
         break;
+      case 'heroLeaps':
+        if (!e.high) this.learn('jump');
+        break;
+      case 'water':
+        if (e.what === 'in') this.show('swim');
+        if (e.what === 'under') this.show('dive');
+        break;
+      case 'work':
+        if (e.kind === 'crumble' && e.what === 'shakes') this.show('loose');
+        if (e.kind !== 'ride') break;
+        if (e.what === 'begins') this.show('ride');
+        if (e.what === 'ducks') this.learn('duck');
+        break;
       case 'tossLands':
         if (e.seed) this.show('seeds');
         break;
@@ -176,6 +222,33 @@ export class Lessons {
         break;
     }
     return false;
+  }
+
+  /** The first low beams of a ride come faster than anybody can read. */
+  private lowBeam({ ride }: World['works']): void {
+    const beam = ride?.things[ride.leg].find(
+      (m) => m.spot.kind === 'beam' && !m.gone && m.spot.at > ride.s && m.spot.at < ride.s + NEAR.beam,
+    );
+    if (beam) this.show('duck');
+  }
+
+  /** Levers, plates and blocks explain themselves as soon as somebody stands in front of one. */
+  private machines(world: World): boolean {
+    const { works, player: p, field } = world;
+    if (!works.plan) return false;
+    // A hole that somebody has to jump over
+    if (field.chasmDistance(p.x, p.z) > -NEAR.edge && this.show('jump')) return true;
+    for (const { spot, x, z, on } of works.parts) {
+      if (on || Math.hypot(x - p.x, z - p.z) > NEAR.machine) continue;
+      const id = MACHINES[spot.kind];
+      if (id && (spot.kind !== 'plate' || !spot.stones) && this.show(id)) return true;
+    }
+    const { siege } = works;
+    return (
+      siege?.phase === 'wait' &&
+      Math.hypot(siege.spot.x - p.x, siege.spot.z - p.z) < NEAR.machine &&
+      this.show('horn')
+    );
   }
 
   update(world: World, dt: number): void {
@@ -198,6 +271,10 @@ export class Lessons {
       world.enemies.some((e) => e.plates > 0 && e.engaged && Math.hypot(e.x - p.x, e.z - p.z) < NEAR.plates)
     )
       this.show('plates');
+    if (p.state === 'ride') {
+      this.lowBeam(world.works);
+      return;
+    }
     if (this.now || this.pause > 0) return;
     if (p.chill.value > COLD) this.show('cold');
     if (prologue) {
@@ -222,6 +299,7 @@ export class Lessons {
     )
       this.show('candle');
     if (!realm || world.fighting) return;
+    if (this.machines(world)) return;
     if (world.field.chasmDistance(p.x, p.z) > -NEAR.edge) this.show('void');
     if (realm.camps.some((c) => Math.hypot(c.spot.x - p.x, c.spot.z - p.z) < NEAR.camp)) this.show('camp');
     if (realm.visited.size > 1) this.show('map');

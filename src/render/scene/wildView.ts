@@ -97,7 +97,7 @@ export class WildView {
     const tight = createSculptMaterial(detail, 0.8);
     tight.u.uAura.value.setRGB(0.42, 0.1, 0.03);
     const herd = (name: string, most: number, material: THREE.Material = plain, shadow = true): Herd => {
-      const h = new Herd(library, name, material, most, this.group, shadow);
+      const h = new Herd(library, name, material, most, this.group, { shadow });
       this.herds.push(h);
       return h;
     };

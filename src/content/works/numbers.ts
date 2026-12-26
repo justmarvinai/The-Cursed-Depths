@@ -25,6 +25,8 @@ export const LEAP = {
   invulnerable: 0.2,
   /** Metres in front of the feet in which the gap has to begin. */
   before: 1.5,
+  /** Whoever walks stops so far in front of an edge. Cracks that nobody can step over are gaps as well. */
+  edge: 0.3,
   /** Metres beyond the edge at which somebody comes down. */
   beyond: 0.45,
 } as const;
@@ -33,9 +35,9 @@ export const LEAP = {
 export const PAD = { reach: 0.75, time: 0.85, height: 3.1, rest: 0.5 } as const;
 
 /** Slabs that fall after somebody has stepped on them: seconds until then, and until they are back. */
-export const CRUMBLE = { holds: 0.75, gone: 2.6, back: 0.5 } as const;
+export const CRUMBLE = { holds: 0.95, gone: 2.6, back: 0.5 } as const;
 /** Lids over a hole: they shake first. Share of a round in which they are open. */
-export const HATCH = { warn: 0.55, open: 0.38, swing: 0.22 } as const;
+export const HATCH = { warn: 0.55, open: 0.34, swing: 0.22, lap: 0.2 } as const;
 
 /** A heavy stone. Seconds somebody has to lean against it, metres for each push, and seconds for that. */
 export const STONE = { lean: 0.22, step: 1.5, time: 0.42, half: 0.7, slide: 6.5 } as const;
@@ -80,4 +82,41 @@ export const SIEGE = {
   /** Drops a potion after every so many waves. */
   potion: 2,
   stream: 0.7,
+  /** Seconds between two stones from the ceiling, in a wave that shakes it. */
+  drops: [0.8, 1.5],
 } as const;
+
+/** A ride: cart, raft, sled or boat. */
+export const RIDE = {
+  /** How close somebody has to stand to climb on. */
+  reach: 2.3,
+  /** Metres in a second gained and lost in each second, and metres in front of the end where it slows down. */
+  pull: 5.5,
+  brake: 7,
+  brakes: 9,
+  /** Share of the speed that is left after a crash. */
+  slows: 0.5,
+  /** From rail to rail: seconds, height, and seconds until the next jump while the key is held. */
+  hop: { time: 0.26, height: 0.55, again: 0.34 },
+  /** Without rails: metres in a second to the side, and how fast that changes. */
+  free: { speed: 6.2, pull: 17 },
+  /** Seconds that somebody ducks, and how many of them may be left when they duck again. */
+  duck: { time: 0.72, again: 0.1 },
+  /** A blow from the vehicle: seconds until the next one, its whole length, and when it hits. */
+  swing: { every: 0.42, time: 0.4, from: 0.07, until: 0.27 },
+  /** Damage like that of an enemy. `fall_share` is a share of all health for the end of a broken line. */
+  hits: { block: 17, fall: 18, beam: 16, flyer: 11, gate: 19, chase: 21, fall_share: 0.18 },
+  /** Metres in front of the hero at which a stone from the ceiling falls, and how much faster wings are. */
+  sees: { fall: 21, flies: 0.75 },
+  gold: { crate: 5, heap: 7 },
+  /** Whoever jumps on from behind: seconds until the first bite and between two, share of all health. */
+  boarder: { first: 1.3, every: 1.1, share: 0.05 },
+  /** Something large behind the vehicle: metres to it at the start, and its share of the usual speed. */
+  chase: { gap: 13, speed: 0.96 },
+  /** Seconds in the air after the end of a broken line. */
+  falls: 0.95,
+  /** Metres between two joints of the rails. Each of them can be heard. */
+  joint: 3.4,
+} as const;
+/** Metres: how far a blow from a vehicle reaches, and how near something has to be to hit it or to be picked up. */
+export const RIDE_REACH = { ahead: 3.4, side: 2.6, touches: 1.05, takes: 1.25 } as const;

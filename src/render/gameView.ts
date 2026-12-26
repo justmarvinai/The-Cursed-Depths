@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type EnemyKind, kindsOf } from '../content/enemies.ts';
 import type { GameMap, Mood } from '../content/map.ts';
-import { lerp } from '../shared/math.ts';
+import { damp, lerp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { AncientRoot } from '../sim/entities/ancientRoot.ts';
 import { Colossus } from '../sim/entities/colossus.ts';
@@ -49,6 +49,7 @@ import { TrapView } from './scene/trapView.ts';
 import { VillageView } from './scene/villageView.ts';
 import { behind, WITHERS, WildView } from './scene/wildView.ts';
 import { WonderView } from './scene/wonderView.ts';
+import { WorksView } from './scene/works/worksView.ts';
 import { isFrozen, type WorldMesh } from './scene/worldMesh.ts';
 import { Stage } from './stage.ts';
 
@@ -78,6 +79,9 @@ const roomy = (map: GameMap): boolean => map.realm !== undefined || map.village 
 
 /** Metres that somebody falls in the first second, times two. */
 const FALL = 11;
+/** Metres that the feet hang below the surface while somebody swims, and while they dive. */
+const FLOATS = 0.72;
+const DIVES = 1.5;
 /** Seconds of the last part after which Lene hums back, and Karin says something. */
 const HUMS = 12;
 const MEETS = 20;
@@ -118,6 +122,9 @@ export class GameView {
   portraits!: Portraits;
   /** The end of the story, while it is told. */
   finale: FinalScene | null = null;
+  /** Levers, plates, bridges, traps and deep water. Comes with the first level that has any. */
+  works: WorksView | null = null;
+  private readonly clock: THREE.IUniform<number> = { value: 0 };
   /** 0 to 1, from the settings: how strongly the screen reddens and flashes. */
   flashScale = 1;
   fade = 1;
@@ -138,6 +145,7 @@ export class GameView {
   /** Footsteps and hammer strokes of a boss, for the ears. */
   readonly giant = { steps: 0, strokes: 0 };
   private slow = 0;
+  private floats = 0;
   private cold = 0;
   /** Layers whose shaders are ready. */
   private readonly warm = new Set<number>();
@@ -216,6 +224,14 @@ export class GameView {
     this.warmUp(map, field);
   }
 
+  /** Metres above the bed of the water. */
+  private float({ field, player: p }: World, dt: number): number {
+    const deep = p.swims ? field.waterDepth(p.x, p.z) : 0;
+    const goal = p.swims ? Math.max(0.1, deep - (p.dives ? DIVES : FLOATS)) : 0;
+    this.floats = lerp(this.floats, goal, damp(p.swims ? 9 : 14, dt));
+    return this.floats;
+  }
+
   /** Prepares everybody who lives in this map. */
   private people(map: GameMap): void {
     for (const kind of kindsOf(map.look))
@@ -236,6 +252,12 @@ export class GameView {
       this.stage.scene.add(view.group);
     }
     if (map.look === 5) this.callHome();
+    if (map.realm?.works && !this.works) {
+      this.works = new WorksView(this.stage.library, this.stage.detail, this.clock);
+      this.stage.scene.add(this.works.group);
+      // Its shaders are not ready yet, whatever has been drawn before.
+      this.warm.clear();
+    }
     this.learn();
     this.boss.freeze(isFrozen(map));
     this.effects.fx.enter(map.look ?? 1);
@@ -372,17 +394,29 @@ export class GameView {
 
   update(world: World, alpha: number, dt: number, aimX: number, aimZ: number): void {
     const p = world.player;
+    this.hero.riding = p.state === 'ride' ? (world.works.ride ?? null) : null;
+    this.hero.deck = this.hero.riding ? (this.works?.ride.deck ?? 0) : 0;
     this.hero.update(p, alpha, dt);
     // Whoever has nothing below their feet goes down faster and faster.
-    this.hero.group.position.y = p.state === 'fall' ? -FALL * lerp(p.pt, p.t, alpha) ** 2 : 0;
+    this.hero.group.position.y =
+      p.state === 'fall'
+        ? -FALL * lerp(p.pt, p.t, alpha) ** 2
+        : lerp(p.plift, p.lift, alpha) + this.float(world, dt) + this.hero.deck;
     this.effects.heroTrail(this.hero);
     const x = lerp(p.px, p.x, alpha);
     const z = lerp(p.pz, p.z, alpha);
-    if (p.state !== 'fall') this.effects.footstep(this.hero, x, z);
+    if (p.state !== 'fall' && !p.swims) this.effects.footstep(this.hero, x, z);
     // Above and in front, so it lights faces and the floor around the hero instead of burning the hood.
     this.stage.lights.hero.position.set(x, 3.7, z + 1.9);
     // In the dark the lantern is all there is.
     this.stage.lights.hero.intensity = 15 + 17 * lerp(world.gloom.pdark, world.gloom.dark, alpha);
+    const lead = this.camera.lead;
+    if (lead && lead.on > 0.01) {
+      // Whoever rides has a lantern in front of them.
+      this.stage.lights.hero.position.x += lead.x * 2.6 * lead.on;
+      this.stage.lights.hero.position.z += lead.z * 2.6 * lead.on;
+      this.stage.lights.hero.intensity += 16 * lead.on;
+    }
     this.stage.post.dark.watch(world, this.stage.camera, x, z, this.stage.time.value, dt);
     this.tell(this.finale, p, dt);
 
@@ -544,12 +578,23 @@ export class GameView {
     this.quests.update(world, this.carrier, dt);
     this.smith.update(world, dt);
     this.wonders.update(world, dt);
-    const soul = this.quests.lamp;
+    this.clock.value += dt;
+    if (this.works && world.works.plan) {
+      this.works.update(world, alpha, dt);
+      for (const part of world.works.parts)
+        if (part.spot.kind === 'brazier') this.stage.lights.setHollow(part.id, part.on);
+      this.effects.hearths = this.works.fires;
+    } else if (this.effects.hearths.length > 0) this.effects.hearths = [];
+    if (this.works) this.works.group.visible = world.works.plan !== null;
+    const freed = this.works?.lamp;
+    const soul = freed && freed.w > this.quests.lamp.w ? freed : this.quests.lamp;
     // A soul only shines where no enemy needs the light.
     if (soul.w > 0 && cursed.intensity === 0) {
       cursed.color.copy(this.quests.lampColor);
-      cursed.position.set(soul.x, soul.y + 0.4, soul.z + 0.5);
-      cursed.intensity = 10 * soul.w;
+      // Whoever cowers close to the ground would be a white blot under a lamp that hangs so low.
+      const low = soul === freed ? 1.3 : 0.4;
+      cursed.position.set(soul.x, soul.y + low, soul.z + 0.5);
+      cursed.intensity = (soul === freed ? 6 : 10) * soul.w;
     }
     this.village.update(world, dt, this.camera.focus);
     this.effects.beams.begin(dt);
@@ -571,6 +616,7 @@ export class GameView {
     // A giant is seen as a whole from the first moment. For everybody else the camera leans over.
     if (this.camera.stand) this.camera.drawn = null;
     this.camera.foe = !this.camera.stand && fight && fight.phase !== 'intro' ? fight.body : null;
+    this.camera.lead = world.works.rides.length > 0 ? (this.works?.ride.lead ?? null) : null;
     this.camera.update(this.stage, x, z, aimX, aimZ, dt);
     this.stage.spy(SPYHOLE.value, x, z);
     tread(world, x, z);

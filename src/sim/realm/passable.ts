@@ -33,7 +33,8 @@ export function passable(field: RoomField, realm: Realm, { bounds, start }: Game
 
   // As a new hero finds it, without a jump: everything that the door asks for, and every fire.
   shut(true);
-  const walk = reachable(field, bounds, start, [], [], WAY);
+  // Where bridges have to be let down first, only the bots of the tests know whether there is a way.
+  const walk = reachable(field, bounds, start, [], [], WAY, realm.works !== undefined);
   const needed: [readonly Place[], number][] = [
     [realm.camps, 2],
     [realm.keepsakes, KEEPSAKE.reach - 0.2],
