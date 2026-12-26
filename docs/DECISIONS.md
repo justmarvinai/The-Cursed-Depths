@@ -253,14 +253,14 @@ The Flame Colossus has only his hands, and they do not reach the bridge at the e
 ## D49. The jungle comes second
 
 _Accepted, 2026-12-26._
-The order is mine, jungle, ice, lava, tombs (0.11.4). `layer` is only the position now, `look` says which stage it is. The strength of enemies, prices and finds belong to the position. Whoever has an old saved game and never saw the jungle continues there.
+The order is mine, jungle, ice, lava, tombs (0.11.5). `layer` is only the position now, `look` says which stage it is. The strength of enemies, prices and finds belong to the position. Whoever has an old saved game and never saw the jungle continues there.
 
 The owner wanted it, and it makes the way down easier to believe: roots reach into the mine, snow falls into the green, ash on the snow. Names in saved games had to change once, so the format has a new version.
 
 ## D50. More than half of all levels ask for something else than fighting
 
 _Accepted, 2026-12-26._
-32 of fifty levels are put together from rooms with a task (0.11.4). The first level of a stage and one or two others are caves as before. Every stage has waves once, and one ride or one flight, and most tasks appear in only one or two stages, with other rules and another look.
+32 of fifty levels are put together from rooms with a task (0.11.5). The first level of a stage and one or two others are caves as before. Every stage has waves once, and one ride or one flight, and most tasks appear in only one or two stages, with other rules and another look.
 The friend found the game too repetitive. Ten levels that differ only in their caves are one level ten times. Caves stay, because somebody who has just solved a riddle wants to swing a hammer again.
 
 Not chosen: single special rooms inside the caves (nobody would remember a level for them), and random special rooms as in a roguelike (D17).

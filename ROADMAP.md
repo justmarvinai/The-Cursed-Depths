@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its playtests (0.11.1 to 0.11.4), and waits for your test. The next one starts after your approval.**
+**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its playtests. The updates 0.11.1 to 0.11.4 are merged, 0.11.5 waits for your test. The next one starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -13,7 +13,7 @@ Each milestone ends with a playable version, a pull request and a stop. The next
 |     5 | The Foreman         | 0.5     | First boss, music, story, menus: layer 1 complete   | done          |
 |     6 | Frost Caverns       | 0.6     | The ice complete, hordes and champions in layer 1   | done          |
 |     7 | Lava Chambers       | 0.7     | The fire complete, twin hammers                     | done          |
-|     8 | Enchanted Jungle    | 0.8     | The jungle complete (the second layer since 0.11.4) | done          |
+|     8 | Enchanted Jungle    | 0.8     | The jungle complete (the second layer since 0.11.5) | done          |
 |     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending                         | done          |
 |   9.1 | Ten Levels Deep     | 0.10    | Ten levels in every layer, new boss of the tombs    | done          |
 |   9.2 | Living Depths       | 0.11    | Sidequests, gems and a forge, things that break     | ready to test |
@@ -189,9 +189,13 @@ Three more wishes: a campfire in front of every door to the next level, the whol
 
 ### Update 0.11.4
 
-First four wishes: the version number on every screen, a Flame Colossus who also reaches the bridge at the entrance, snapping plants whose halves fit together, and a clearly harder game with more and bigger groups everywhere.
+Four wishes: the version number on every screen, a Flame Colossus who also reaches the bridge at the entrance, snapping plants whose halves fit together, and a clearly harder game with more and bigger groups everywhere.
 
-Then the big one: **the game was too repetitive.** 32 levels got a task of their own (rescue, traps, rides, waves, water, jump and run, riddles, altars, storm, machines, flight, darkness, echoes), the jungle became the second stage, the stages grow into each other, and nobody sees a loading picture between two levels any more. All fifty levels are listed in [CONTENT.md](docs/CONTENT.md).
+**Please test:** is it a six out of ten now? Which level is too hard, which is still too easy, and with which weapon? Does the game stay fluent in the biggest fights?
+
+### Update 0.11.5
+
+**The game was too repetitive.** 32 levels got a task of their own (rescue, traps, rides, waves, water, jump and run, riddles, altars, storm, machines, flight, darkness, echoes), the jungle became the second stage, the stages grow into each other, and nobody sees a loading picture between two levels any more. All fifty levels are listed in [CONTENT.md](docs/CONTENT.md).
 
 **Please test:**
 

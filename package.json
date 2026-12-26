@@ -1,6 +1,6 @@
 {
   "name": "the-cursed-depths",
-  "version": "0.11.4",
+  "version": "0.11.5",
   "private": true,
   "type": "module",
   "description": "A dark top-down action RPG for the browser.",

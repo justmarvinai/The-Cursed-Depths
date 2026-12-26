@@ -94,7 +94,7 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 
 ### Layers and levels
 
-- **Three words.** `layer` is the position (1 to 6 today), `level` one of its maps (1 to 10), `look` the stage whose rock, light, people, music and models it has: 1 mine, 2 ice, 3 lava, 4 jungle, 5 tombs. Since 0.11.4 the two are different numbers, because the jungle comes second and the ice third. `STAGE` in `content/realm.ts` has the positions by name. Names of files, models and materials follow the look, names in saved games follow the position.
+- **Three words.** `layer` is the position (1 to 6 today), `level` one of its maps (1 to 10), `look` the stage whose rock, light, people, music and models it has: 1 mine, 2 ice, 3 lava, 4 jungle, 5 tombs. Since 0.11.5 the two are different numbers, because the jungle comes second and the ice third. `STAGE` in `content/realm.ts` has the positions by name. Names of files, models and materials follow the look, names in saved games follow the position.
 - **Hidden rooms.** `content/levels/hollows.ts` finds a place in solid rock. `RoomField.addHollow` keeps the distances to the rock with and without the room, and `setBuried` swaps them. `WorldMesh.dig` and `MapPainter.dig` build only the touched squares anew. Everything that stands in there exists from the start and is only not drawn.
 - **Places by hand.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe ten places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. A `LayerPlan` lists them, the last one belongs to the boss.
 - **Digging.** `content/levels/level.ts` makes the map of one level from the seed of the game, in 0.1 to 0.7 seconds, in this order: `layout.ts` chooses the grid and the cells, `mirror.ts` turns places around, `caves.ts` digs, `arms.ts` joins everything with tunnels, `kits.ts` has the pieces of each layer, `settle.ts` puts enemies, chests and fires into it, then `shadows.ts` and `sleepers.ts`. Numbers are in `numbers.ts`. `node tests/tools/levels.ts` draws them.
@@ -225,7 +225,7 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 | Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)   |
 | Lights             | fixed pool: 12 point lights, 3 with shadows              |
 | First download     | under 10 MB (9.9 in 0.11), later layers load during play |
-| Full game download | under 35 MB (was 30 before the machines of 0.11.4)       |
+| Full game download | under 35 MB (was 30 before the machines of 0.11.5)       |
 | Fast travel        | under 2 s                                                |
 | Memory             | under 900 MB, stable after hours                         |
 

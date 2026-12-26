@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 to 9.2 and the updates 0.11.1 and 0.11.2 are merged. The updates 0.11.3 (a fire at every door, the time played, no old messages after a menu) and 0.11.4 (a harder game with more enemies, 32 levels with a task of their own, the jungle as the second stage, stages that grow into each other, no loading picture at doors) are finished and wait for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
+**Milestones 1 to 9.2 and the updates 0.11.1 to 0.11.4 are merged. The update 0.11.5 (32 levels with a task of their own, the jungle as the second stage, stages that grow into each other, no loading picture at doors) is finished and waits for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
 
 ## What we are building
 
@@ -82,7 +82,7 @@ node tests/shots/play.ts 1920x1080 "out.png=await cd.begin(); await cd.go(40, 24
 11. A new dependency needs an entry in DECISIONS.md. three.js stays on 0.187.x (see D2).
 12. No downloaded or copied assets. The only exception is open-licence fonts.
 
-Names: use `layer`, `place`, `room` (practice only), `depth` and `charLevel`. Never use a bare `level`. `layer` is the position from the top, `look` says which stage it is (1 mine, 2 ice, 3 lava, 4 jungle, 5 tombs). They differ since 0.11.4: files and models follow the look, saved names the position.
+Names: use `layer`, `place`, `room` (practice only), `depth` and `charLevel`. Never use a bare `level`. `layer` is the position from the top, `look` says which stage it is (1 mine, 2 ice, 3 lava, 4 jungle, 5 tombs). They differ since 0.11.5: files and models follow the look, saved names the position.
 
 ## Rules for the game
 

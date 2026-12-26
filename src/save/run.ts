@@ -100,7 +100,7 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
   7: (data) => {
     data.carts = [];
   },
-  // 0.11.4 put the jungle behind the mine and gave most levels a task of their own. The hero keeps all that they
+  // 0.11.5 put the jungle behind the mine and gave most levels a task of their own. The hero keeps all that they
   // are and carry, everybody they have beaten, and the way: fires at the beginning of a level still burn, and
   // open doors stay open. Inside the levels everything is new.
   8: (data) => {

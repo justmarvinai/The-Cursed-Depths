@@ -342,7 +342,7 @@ describe('everybody in the frost', () => {
   });
 
   it('never takes more than a third of the weakest hero who comes down from the mine', () => {
-    // Measured with travellers of 0.11.4 (tests/tools/heroes.ts): from 236 health and armour that holds 42 %.
+    // Measured with travellers of 0.11.5 (tests/tools/heroes.ts): from 236 health and armour that holds 42 %.
     const arriving = { health: 230, holds: 0.36 };
     for (const kind of Object.keys(ENEMIES) as EnemyKind[]) {
       if (!ENEMIES[kind].cold) continue;

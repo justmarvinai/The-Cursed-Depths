@@ -23,7 +23,7 @@ export const PACK = {
 } as const;
 
 /**
- * The stages from top to bottom. Since 0.11.4 the jungle comes right behind the mine. Nothing else in the code
+ * The stages from top to bottom. Since 0.11.5 the jungle comes right behind the mine. Nothing else in the code
  * counts on a number: whoever means the jungle writes `STAGE.jungle`.
  */
 export const STAGE = { mine: 1, jungle: 2, frost: 3, lava: 4, tombs: 5, origin: 6 } as const;
