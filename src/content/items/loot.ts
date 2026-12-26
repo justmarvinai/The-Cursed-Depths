@@ -1,6 +1,7 @@
 import type { Rarity } from './types.ts';
 
-export type LootSource = 'enemy' | 'crate' | 'chest' | 'elite' | 'champion' | 'rich' | 'boss' | 'trader';
+export type LootSource =
+  'enemy' | 'crate' | 'chest' | 'elite' | 'champion' | 'rich' | 'trial' | 'boss' | 'trader';
 
 /** Out of 100: common, uncommon, rare, epic, legendary. */
 export const ODDS: Readonly<Record<LootSource, Readonly<Record<Rarity, number>>>> = {
@@ -10,6 +11,8 @@ export const ODDS: Readonly<Record<LootSource, Readonly<Record<Rarity, number>>>
   elite: { common: 25, uncommon: 38, rare: 25, epic: 10, legendary: 2 },
   champion: { common: 0, uncommon: 0, rare: 74, epic: 20, legendary: 6 },
   rich: { common: 0, uncommon: 43, rare: 42, epic: 12, legendary: 3 },
+  /** For the whole task of a special level, where fewer strong ones and chests are. */
+  trial: { common: 0, uncommon: 10, rare: 52, epic: 31, legendary: 7 },
   boss: { common: 0, uncommon: 0, rare: 35, epic: 45, legendary: 20 },
   trader: { common: 10, uncommon: 35, rare: 35, epic: 17, legendary: 3 },
 };
@@ -22,6 +25,8 @@ export const EQUIPMENT: Readonly<Record<Exclude<LootSource, 'trader'>, { chance:
   elite: { chance: 0.5, count: 1 },
   champion: { chance: 1, count: 2 },
   rich: { chance: 1, count: 2 },
+  /** One of them is always a weapon. */
+  trial: { chance: 1, count: 2 },
   /** On top of the piece that only this boss has. */
   boss: { chance: 1, count: 2 },
 };

@@ -67,7 +67,7 @@ describe('The task of a level', () => {
     expect(pieces()).toBe(before);
     pull(3);
     expect(rich()).toBeGreaterThan(half);
-    expect(pieces()).toBe(before + EQUIPMENT.rich.count);
+    expect(pieces()).toBe(before + EQUIPMENT.trial.count);
   });
 });
 

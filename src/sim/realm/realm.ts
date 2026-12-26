@@ -3,7 +3,7 @@ import { BLOW } from '../../content/breakables.ts';
 import { CHAMPION, type ChampionId } from '../../content/champions.ts';
 import { FORGE } from '../../content/forge.ts';
 import { POTION } from '../../content/hazards.ts';
-import { TRADER } from '../../content/items/loot.ts';
+import { EQUIPMENT, TRADER } from '../../content/items/loot.ts';
 import type { BaseId } from '../../content/items/types.ts';
 import type {
   CampSpot,
@@ -1163,7 +1163,12 @@ export class Realm {
     const { depth } = this.placeAt(x, z);
     this.shower(world, x, z, GOLD.trial * share * this.riches(depth), Math.ceil(share * 8));
     if (!ready) return;
-    world.loot.from(world, world.lootRng, 'rich', x, z, depth);
+    const rng = world.lootRng;
+    for (let i = 0; i < EQUIPMENT.trial.count; i++) {
+      const item = world.loot.roll(world, rng, 'trial', depth, i === 0 ? { slot: 'weapon' } : {});
+      const a = rng.range(0, Math.PI * 2);
+      world.loot.drop(world, item, x + Math.sin(a) * 1.1, z + Math.cos(a) * 1.1);
+    }
     world.dropPotion(x, z);
   }
 
