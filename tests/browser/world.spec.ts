@@ -248,7 +248,9 @@ const tour = (page: Page, layer: number, level: number) =>
         cd.bot(wait, { fight: false });
         cd.game.resume();
       };
-      for (const { spot } of realm.camps) await press(spot.x, spot.z + 1.7);
+      // The last fire stands in front of the door, and its guards are still alive.
+      const last = realm.data.door && realm.camps.at(-1);
+      for (const c of realm.camps) if (c !== last) await press(c.spot.x, c.spot.z + 1.7);
       for (const a of realm.ambushes) {
         await cd.go(a.spot.x, a.spot.z + 1.5);
         cd.bot(90, { until: () => a.phase === 'won' });
@@ -272,9 +274,17 @@ const tour = (page: Page, layer: number, level: number) =>
       const goals = { ...realm.goals };
       const { door } = realm.data;
       if (!door) throw new Error('no door');
-      await cd.go(door.x, door.z + 1.8);
-      // No door opens for somebody who is hunted.
-      cd.bot(60, { until: () => !realm.threatened(world) });
+      // No door opens for somebody who is hunted, and no fire burns. Whoever is near needs a moment to notice.
+      const calm = async (x: number, z: number): Promise<void> => {
+        await cd.go(x, z);
+        cd.bot(1);
+        cd.bot(60, { until: () => !realm.threatened(world) });
+      };
+      if (last) {
+        await calm(last.spot.x, last.spot.z + 1.7);
+        await press(last.spot.x, last.spot.z + 1.7);
+      }
+      await calm(door.x, door.z + 1.8);
       await cd.go(door.x, door.z + 1.8);
       const squares = cd.game.view.stage.world?.covers(door.x, door.z + 1.8);
       cd.use();

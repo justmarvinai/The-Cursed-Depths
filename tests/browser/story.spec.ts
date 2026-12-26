@@ -34,7 +34,8 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
   await expect(page.getByRole('status').first()).not.toBeEmpty();
   await page.keyboard.press('Space');
   await playing(page);
-  await expect(page.getByText('Ashfold').first()).toBeVisible();
+  // The first picture of the village takes long without a graphics card, and the name waits for the black bars.
+  await expect(page.getByText('Ashfold').first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('[data-lesson="move"]')).toBeVisible({ timeout: 20_000 });
 
   // Closing the game here leads back to the village, not into the mine.
