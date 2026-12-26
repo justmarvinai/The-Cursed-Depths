@@ -502,7 +502,7 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 |     4 | The Candle Gallery  | Darkness     | Three halls without light. Candles bring them back, and the dark bites whoever stays in it       |
 |     5 | The Hanging Shift   | Jump and run | Platforms on chains over nothing, a wheel, a bridge with blades                                  |
 |     6 | The Ossuary         | Waves        | They have been waiting for somebody who gives the sign                                           |
-|     7 | House of Echoes     | Echoes       | Ten seconds later somebody repeats every step of the hero. Plates and gates need both of them    |
+|     7 | House of Echoes     | Echoes       | 3.6 seconds later somebody repeats every step of the hero. Plates and gates need both of them    |
 |     8 | The Bottomless Nave | Ride         | A boat on a river of souls, twice                                                                |
 |     9 | The Nine Graves     | Caves        | All nine were dug before anybody was dead. **Seal**, last door                                   |
 |    10 | The Last Acre       | Boss         | Last fire, trader, a square hall that is one large graveyard, and somebody still digs            |

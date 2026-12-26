@@ -161,8 +161,17 @@ export class Expedition {
     let tried: Step | null | undefined = null;
     // The gates of a level only close with its first moment.
     world.step(idleInput());
-    while (!this.guide.done) {
+    let returned = 0;
+    while (true) {
       const { player: p, realm } = world;
+      if (this.guide.done) {
+        // Thrown past a machine, and these players only know the way forward. A person walks back.
+        const back = returned < 3 && !realm?.goals.ready ? this.guide.missed(world) : null;
+        if (!back) break;
+        returned++;
+        p.place(...back);
+        looked = null;
+      }
       if (world.time - start > seconds) this.fail('no end in sight');
       if (p.state === 'dead') {
         world.step(idleInput());

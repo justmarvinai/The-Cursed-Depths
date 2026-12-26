@@ -4,7 +4,7 @@ export const FLOOR_FACTOR = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3.2] as co
 /** Where each layer begins and how fast it gets harder. Each one goes on where the one before ends. */
 export const STRENGTH = {
   health: [
-    { base: 1, rise: 1.25 },
+    { base: 1, rise: 1.2 },
     { base: 3.3, rise: 0.62 },
     { base: 10.6, rise: 0.3 },
     { base: 14.2, rise: 0.255 },
@@ -12,11 +12,11 @@ export const STRENGTH = {
     { base: 37.5, rise: 0.25 },
   ],
   damage: [
-    { base: 1.42, rise: 1.28 },
+    { base: 1.42, rise: 1.16 },
     { base: 4.9, rise: 0.15 },
-    { base: 9, rise: 0.08 },
-    { base: 9.5, rise: 0.09 },
-    { base: 14, rise: 0.06 },
+    { base: 8.9, rise: 0.06 },
+    { base: 9.9, rise: 0.09 },
+    { base: 13.4, rise: 0.05 },
     { base: 18.4, rise: 0.15 },
   ],
 } as const;

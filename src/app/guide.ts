@@ -70,6 +70,27 @@ export class Guide {
     return this.todo[0];
   }
 
+  /**
+   * Somebody was thrown past a machine that a door asks for. Goes on from the last place before it, and says where
+   * that is. Null if nothing was left out.
+   */
+  missed({ works }: World): Spot | null {
+    const left = this.all.findIndex(
+      (s) =>
+        'use' in s &&
+        works.parts.some(
+          (o) => o.id === s.use && (o.spot.kind === 'box' || o.spot.kind === 'valve') && !o.on,
+        ),
+    );
+    const from = this.all.slice(0, Math.max(0, left)).findLastIndex((s) => 'go' in s);
+    const step = this.all[from];
+    if (!step || !('go' in step)) return null;
+    this.todo.splice(0, this.todo.length, ...this.all.slice(from));
+    this.reached = from;
+    this.resume();
+    return step.go;
+  }
+
   private finish(): void {
     const last = this.todo.shift();
     // A riddle that is not solved yet does not count.
