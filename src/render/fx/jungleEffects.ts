@@ -35,7 +35,7 @@ const APART = 0.62;
 /** Everything that grows, stings and smells: poison, spores, leaves, vines and spears of wood. */
 export class JungleEffects {
   readonly ground = new TaintedGround();
-  /** The plants themselves. There are none before the fourth layer has been loaded. */
+  /** The plants themselves. There are none before the jungle has been loaded. */
   view: WildView | null = null;
   private readonly fx: Emitter;
   private timer = 0;

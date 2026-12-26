@@ -133,7 +133,7 @@ interface Thread {
   look: THREE.ShaderMaterial;
 }
 
-/** What the fifth layer has besides walls: candles, cracks, places that pull, shadows, crystals, threads and seals. */
+/** What the Forgotten Tombs have besides walls: candles, cracks, places that pull, shadows, crystals, threads and seals. */
 export class TombView {
   readonly group = new THREE.Group();
   /** The hall of the Gravedigger. */

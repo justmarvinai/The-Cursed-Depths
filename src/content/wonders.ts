@@ -75,7 +75,7 @@ export const CHIME = {
   notes: [0, 2, 4, 7, 9, 12, 14, 16],
 } as const;
 
-/** One small animal for each layer. Nobody can hurt them. */
+/** One small animal for each stage, by the look of its layer. Nobody can hurt them. */
 export const CRITTERS = ['mouse', 'hare', 'newt', 'frog', 'beetle'] as const;
 export type CritterKind = (typeof CRITTERS)[number];
 export const CRITTER = {

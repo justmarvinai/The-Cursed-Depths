@@ -21,9 +21,9 @@ import type { RunState } from './state.ts';
 /** From top to bottom. */
 export const PLANS: readonly LayerPlan[] = [
   OLD_MINE,
+  ENCHANTED_JUNGLE,
   FROST_CAVERNS,
   LAVA_CHAMBERS,
-  ENCHANTED_JUNGLE,
   FORGOTTEN_TOMBS,
   ORIGIN_OF_THE_CURSE,
 ];

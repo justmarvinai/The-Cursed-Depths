@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COLOSSUS, COLOSSUS_STRINGS, COLOSSUS_MOVES as MOVES } from '../../src/content/colossus.ts';
 import { ENEMIES, type EnemyAttack, MIN_WARNING } from '../../src/content/enemies.ts';
+import { STAGE } from '../../src/content/realm.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
 import { Colossus } from '../../src/sim/entities/colossus.ts';
@@ -10,7 +11,7 @@ import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { TIDE_GRID } from '../../src/sim/room/tide.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const den = openLevel(3, 3, 10);
+const den = openLevel(3, STAGE.lava, 10);
 const { map, field } = den;
 const LIGHT = { weight: 'light', poise: 10, knockback: 0, guardBreak: false } as const;
 const HEAVY = { weight: 'heavy', poise: 40, knockback: 2, guardBreak: true } as const;

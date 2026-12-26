@@ -98,18 +98,18 @@ export const TEXT = {
   layers: [
     '',
     'The Old Mine',
+    'The Enchanted Jungle',
     'The Frost Caverns',
     'The Lava Chambers',
-    'The Enchanted Jungle',
     'The Forgotten Tombs',
     'The Origin of the Curse',
   ] as readonly string[],
   /** What somebody reads on the way down, by the number of the layer they come to. */
   descent: {
-    2: 'The rope ends long before the shaft does. Below the last knot the stone turns blue, and nothing has been warm for a hundred years.',
-    3: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
-    4: 'The last steps are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
-    5: 'The roots stop where the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is digging.',
+    2: 'Roots have pushed the last planks of the mine apart, and the steps below them are soft with moss. No sun has ever been here, and still everything is green. It smells of rain, and of somebody who has been asleep for a very long time.',
+    3: 'First only the edges of the leaves are white. Then whole trees are made of glass. The path goes on down, the forest does not. Nothing here has been warm for a hundred years.',
+    4: 'The ice ends in a line as sharp as a knife. Behind it the rock is black, the air tastes of iron, and something far below you breathes out.',
+    5: 'The last of the lava has gone cold long before the masonry begins. There is a hole in the wall, as high as a man, and nine lamps stand in front of it in a row. All of them are out. Behind the hole, somebody is digging.',
     6: 'Below the last grave there are no more names on the walls. The steps are older than whoever made them, and at the bottom somebody hums a song that you have known all your life.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
@@ -214,9 +214,9 @@ export const TEXT = {
     /** What Runa says, one line for every layer. */
     friend: [
       'Same chimney, other fire. Put your gems on the anvil. I have wanted to do this since I was six.',
+      'The roots have left the fire alone. Clever roots.',
       'Cold outside, warm in here. That is the whole secret of a smithy.',
       'They cast bells down here. We will cast something louder.',
-      'The roots have left the fire alone. Clever roots.',
       'Whoever was buried here had good taste in anvils.',
     ],
     alone:
@@ -337,7 +337,7 @@ export const TEXT = {
       open: 'Her guard is broken. Strike now!',
       pillar: 'The ice breaks. There is less and less to hide behind.',
       won: 'Relieved of duty',
-      wonSub: 'The Warden sits down, for the first time',
+      wonSub: 'The Warden sits down, for the first time. Below the ice, something warm breathes in',
     },
     flameColossus: {
       name: 'The Flame Colossus',
@@ -363,7 +363,7 @@ export const TEXT = {
       open: 'Its heart lies open. Strike now!',
       pillar: 'The heart is closed. Cut the three nodes that feed it.',
       won: 'The leaves fall',
-      wonSub: 'All of the jungle holds its breath, and far below something opens an eye',
+      wonSub: 'All of the jungle holds its breath, and far below somebody turns over in their sleep',
     },
     gravedigger: {
       name: 'The Gravedigger',

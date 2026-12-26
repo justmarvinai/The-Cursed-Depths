@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Spot } from '../../src/content/map.ts';
-import { SEAL_COUNT } from '../../src/content/realm.ts';
+import { SEAL_COUNT, STAGE } from '../../src/content/realm.ts';
 import { CANDLE, WELL } from '../../src/content/tomb.ts';
 import { UNQUIET } from '../../src/content/unquietOne.ts';
 import { at, checkLevels, level } from './levelChecks.ts';
 
-checkLevels(5);
+checkLevels(STAGE.tombs);
 const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 describe('the tomb', () => {
@@ -33,7 +33,7 @@ describe('the tomb', () => {
   });
 
   it.each(NUMBERS)('puts its dangers on firm, open ground in level %i, far enough apart to be fair', (n) => {
-    const { map, field, realm } = level(5, n);
+    const { map, field, realm } = level(STAGE.tombs, n);
     const { rifts = [], wells = [], candles = [], glooms = [] } = map.traps ?? {};
     const all: Spot[] = [...rifts, ...wells, ...candles].map(([x, z]) => [x, z]);
     expect(all.length).toBeGreaterThan(4);
@@ -60,7 +60,7 @@ describe('the tomb', () => {
   });
 
   it.each(NUMBERS)('keeps solid things away from the void in level %i', (n) => {
-    const { map, field } = level(5, n);
+    const { map, field } = level(STAGE.tombs, n);
     for (const p of map.props) {
       // Broken floors float above it, and cloths hang from the ceiling.
       if (/tombFloat/.test(p.kind) || (p.y ?? 0) > 0.6) continue;

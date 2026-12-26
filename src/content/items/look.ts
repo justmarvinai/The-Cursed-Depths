@@ -1,3 +1,4 @@
+import { STAGE } from '../realm.ts';
 import type { Item, Rarity } from './types.ts';
 
 /** Colours of the rarities: beams of light, frames and names all use the same ones. */
@@ -20,8 +21,8 @@ export const RARITY_BEAM: Readonly<Record<Rarity, number>> = {
 /** In which layer a piece was made. It decides how it looks and what it is called. Its level tells it. */
 export const makeOf = (item: Pick<Item, 'level' | 'unique'>): number =>
   item.unique ? 0 : Math.max(1, Math.ceil(item.level / 10));
-/** Layers whose craftsmen have a look of their own: ice from the second, embers from the third, leaves from the fourth, bone from the fifth. */
-export const FROSTED = 2;
-export const BURNT = 3;
-export const GROWN = 4;
-export const BURIED = 5;
+/** Layers whose craftsmen have a look of their own: leaves, ice, embers, and bone. */
+export const GROWN = STAGE.jungle;
+export const FROSTED = STAGE.frost;
+export const BURNT = STAGE.lava;
+export const BURIED = STAGE.tombs;

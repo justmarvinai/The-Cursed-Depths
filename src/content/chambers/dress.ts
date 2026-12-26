@@ -9,7 +9,7 @@ import { type CellPlan, PLACE_HALF } from '../world/plan.ts';
 const GLOW = 6.4;
 
 /**
- * Furnishes the caves of the third layer: columns of basalt, glowing rock, ash in the corners, and everything that
+ * Furnishes the caves of the Lava Chambers: columns of basalt, glowing rock, ash in the corners, and everything that
  * the smelters of old have left behind. The result is always the same.
  */
 export function dress(

@@ -414,7 +414,11 @@ describe('the list of all promises', () => {
     expect(at('button')).toMatchObject({ done: true, level: levelOf('button').level });
     expect(at(letter)).toMatchObject({ done: false, level: levelOf(letter, 1).level });
     // The next piece, not the one that the hero has.
-    expect(at(parts)).toMatchObject({ layer: 2, got: 1, level: levelOf(parts, 2).level });
+    expect(at(parts)).toMatchObject({
+      layer: TALES.find((t) => t.id === parts)?.layer,
+      got: 1,
+      level: levelOf(parts, 2).level,
+    });
     const order = e.w.realm?.errands.log.map((o) => o.layer * 100 + o.level) ?? [];
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });

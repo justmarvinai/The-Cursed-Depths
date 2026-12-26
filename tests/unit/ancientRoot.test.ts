@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANCIENT, ANCIENT_ROOT, ROOT_MOVES as MOVES, ROOT_STRINGS } from '../../src/content/ancientRoot.ts';
 import { ENEMIES, type EnemyAttack, MIN_WARNING } from '../../src/content/enemies.ts';
+import { STAGE } from '../../src/content/realm.ts';
 import { angleOf, dirX, dirZ } from '../../src/shared/math.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
@@ -10,7 +11,7 @@ import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 
-const den = openLevel(3, 4, 10);
+const den = openLevel(3, STAGE.jungle, 10);
 const { map, field } = den;
 const LIGHT = { weight: 'light', poise: 10, knockback: 0, guardBreak: false } as const;
 

@@ -1,4 +1,4 @@
-/** Numbers of ice and cold, the rules that make the second layer different. Damage is before layer scaling. */
+/** Numbers of ice and cold, the rules that make the Frost Caverns different. Damage is before layer scaling. */
 
 export const ICE = {
   /** How much longer the hero needs to reach full speed and to stop. */

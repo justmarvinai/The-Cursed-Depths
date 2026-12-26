@@ -322,7 +322,7 @@ export class Game {
     await new Promise((done) => setTimeout(done, 30));
     const { canvas, world } = this;
     // Whatever way led here: no map is built before its models are there.
-    await this.library.needFor(world.look, this.mine.level);
+    await this.library.needFor(world.layer, this.mine.level);
     canvas.addEventListener('webglcontextlost', () => {
       // Our own cleanup also ends in a lost context. Only the canvas on screen matters.
       if (canvas === this.canvas && this.view && !this.busy) void this.recover();
@@ -445,7 +445,7 @@ export class Game {
     const get = async (): Promise<void> => {
       if (where) {
         while (view.fade > 0.001) await new Promise((done) => setTimeout(done, 16));
-        await this.library.needFor(PLANS[where.layer - 1].look, where.level);
+        await this.library.needFor(where.layer, where.level);
         this.choose(where);
       }
       const { mine } = this;

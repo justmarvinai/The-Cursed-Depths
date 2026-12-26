@@ -1,6 +1,6 @@
 import type { ShotShape } from './frost.ts';
 
-/** Numbers of the void, of darkness and light, the rules that make the fifth layer different. Damage is before layer scaling. */
+/** Numbers of the void, of darkness and light, the rules that make the Forgotten Tombs different. Damage is before layer scaling. */
 
 /**
  * Ground that is not there. Whoever walks on at its edge falls, and a blow or a dash carries people over it.

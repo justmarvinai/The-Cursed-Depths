@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WonderSpot } from '../../src/content/map.ts';
+import { STAGE } from '../../src/content/realm.ts';
 import { BLESSING, BLESSINGS, CRITTERS, GONG, WELL } from '../../src/content/wonders.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Level } from '../../src/sim/realm/layers.ts';
@@ -57,7 +58,9 @@ describe('things that answer', () => {
   });
 
   it('give each layer an animal of its own', () => {
-    const kinds = [1, 2, 3, 4, 5].map((l) => enter(level(l, 1, 5)).realm?.critters.kind);
+    const kinds = ['mine', 'frost', 'lava', 'jungle', 'tombs'].map(
+      (l) => enter(level(STAGE[l as keyof typeof STAGE], 1, 5)).realm?.critters.kind,
+    );
     expect(kinds).toEqual([...CRITTERS]);
   });
 });

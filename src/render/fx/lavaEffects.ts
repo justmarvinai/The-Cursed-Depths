@@ -297,7 +297,7 @@ export class LavaEffects {
         }
         break;
       }
-      // ---- Pieces of the third layer
+      // ---- Pieces of the Lava Chambers
       case 'charge':
         fx.flare(e.x, 1.4, e.z, 0.35 + e.step * 0.22, [2 + e.step, 0.9 + e.step * 0.5, 0.3], 0.18, 0.8);
         marks.add(MARK.ring, e.x, e.z, 0.9 + e.step * 0.35, 0.35, 0x9cc4ff, { power: 0.7 + e.step * 0.3 });

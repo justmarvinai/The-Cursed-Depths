@@ -286,7 +286,7 @@ export class Realm {
     );
     this.wonders = new Wonders(data.wonders, run.shrines);
     this.chimes = new Chimes(map);
-    this.critters = new Critters(CRITTERS[(run.layer - 1) % CRITTERS.length], data.critters, run.seed);
+    this.critters = new Critters(CRITTERS[((map.look ?? 1) - 1) % CRITTERS.length], data.critters, run.seed);
     this.fallen = new Set(Object.entries(run.bosses).flatMap(([id, b]) => (b.won ? [id] : [])));
     for (const h of this.hollows) field.setBuried(h.spot.id, !h.found);
     this.sleepers = data.sleepers.map(
@@ -471,6 +471,7 @@ export class Realm {
       ores: [...new Set([...before.ores, ...this.veins.done])],
       shrines: [...new Set([...before.shrines, ...this.wonders.done])],
       carts: [...new Set([...before.carts, ...world.carts.done])],
+      works: before.works,
     };
   }
 

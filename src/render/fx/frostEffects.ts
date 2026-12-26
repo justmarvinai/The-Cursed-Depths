@@ -72,7 +72,7 @@ export class FrostEffects {
     return mesh;
   }
 
-  /** The models of the second layer arrive later than everything else. */
+  /** The models of the Frost Caverns arrive later than everything else. */
   build(library: ModelLibrary, detail: THREE.Texture): void {
     if (this.ready) return;
     this.ready = true;

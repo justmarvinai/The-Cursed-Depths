@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { UNIQUES } from '../../content/items/uniques.ts';
+import { STAGE } from '../../content/realm.ts';
 import { decodeModel } from '../../shared/modelFormat.ts';
 import { markShadowRange } from './shadowRange.ts';
 
@@ -31,12 +32,21 @@ const LATER: Readonly<Record<number, readonly string[]>> = {
   5: ['critterBeetle', 'namePlate', 'soulShrine', 'crownPiece'],
 };
 
+/** Which group holds the special pieces of a layer: the groups follow the looks, not the order of the stages. */
+const GROUP: Readonly<Record<number, number>> = {
+  [STAGE.mine]: TREASURES,
+  [STAGE.jungle]: 4,
+  [STAGE.frost]: 2,
+  [STAGE.lava]: 3,
+  [STAGE.tombs]: LAST,
+};
+
 /** The first download holds only what the first minutes need. The rest follows while somebody plays. */
 const groupOf = (name: string): number => {
   if (name === 'foremans-maul') return 1;
   for (const [group, names] of Object.entries(LATER)) if (names.includes(name)) return Number(group);
   const layer = UNIQUES.find((u) => u.id === name)?.layer;
-  if (layer) return layer === 1 ? TREASURES : layer;
+  if (layer) return GROUP[layer];
   return /^frost/.test(name)
     ? 2
     : /^lava/.test(name)
@@ -60,11 +70,15 @@ export class ModelLibrary {
     return this.group(layer, onProgress);
   }
 
-  /** Everything that one level can show. The very first one is content with the first download. */
+  /**
+   * Everything that one level can show: the looks of all stages down to this one, and of the next one where
+   * both grow into each other. The very first level is content with the first download.
+   */
   needFor(layer: number, level: number): Promise<void> {
-    if (layer === 1 && level === 1) return this.need(1);
-    // Some things of the tales are shared by neighbours.
-    return this.all([1, TREASURES, ...Array.from({ length: layer - 1 }, (_, i) => i + 2)]);
+    if (layer === STAGE.mine && level === 1) return this.need(1);
+    const last = Math.min(STAGE.tombs, level > 7 ? layer + 1 : layer);
+    const groups = Array.from({ length: last }, (_, i) => GROUP[i + 1]);
+    return this.all([1, ...groups]);
   }
 
   private async all(layers: readonly number[]): Promise<void> {

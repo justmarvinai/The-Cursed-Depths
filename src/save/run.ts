@@ -1,9 +1,10 @@
 import { CHAMPIONS, type ChampionId } from '../content/champions.ts';
-import { LAYERS, UPGRADES } from '../content/realm.ts';
+import { BAG } from '../content/items/loot.ts';
+import { LAYERS, STAGE, UPGRADES } from '../content/realm.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { Growth } from '../sim/entities/growth.ts';
 import { widen } from '../sim/realm/fog.ts';
-import { depthOfCamp, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
+import { depthOfCamp, keepsakesOf, levelsOf, PLANS } from '../sim/realm/layers.ts';
 import type { RunState } from '../sim/realm/state.ts';
 import { cleanBelongings } from './items.ts';
 import { cleanQuests } from './quests.ts';
@@ -11,9 +12,13 @@ import { cleanQuests } from './quests.ts';
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 8;
+export const RUN_VERSION = 9;
 
 type Raw = Record<string, unknown>;
+/** Until 0.11.3 the jungle was the fourth layer. Where each old number is now. */
+const MOVED: Readonly<Record<number, number>> = { 1: 1, 2: 3, 3: 4, 4: 2, 5: 5, 6: 6 };
+/** The old number of a layer that is known by its new one. */
+const before = (layer: number): number => Number(Object.keys(MOVED).find((l) => MOVED[Number(l)] === layer));
 /** One step per old version. Each turns the data of that version into the next one. */
 const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
   // 0.4 brought equipment and levels. Whoever has already fought gets the experience for it.
@@ -71,9 +76,9 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
       data[list] = [];
     // What was found above stays, and its fires still burn. Here, everything waits to be found again.
     const below = Array.from({ length: LAYERS }, (_, i) => i + 1).filter((l) => l >= Number(data.layer));
-    const again = new Set(below.flatMap(keepsakesOf));
+    const again = new Set(below.flatMap((l) => keepsakesOf(MOVED[l])));
     data.keepsakes = words(data.keepsakes).filter((k) => !again.has(k));
-    data.camps = words(data.camps).filter((c) => depthOfCamp(c).layer < Number(data.layer));
+    data.camps = words(data.camps).filter((c) => before(depthOfCamp(c).layer) < Number(data.layer));
   },
   // 0.11 filled the levels with more people, with things that break, and with errands. The caves are not the same
   // any more, so the hero goes on at the first fire of their level.
@@ -94,6 +99,64 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
   // 0.11.2 made the standing mine carts useful. Nobody has touched one yet.
   7: (data) => {
     data.carts = [];
+  },
+  // 0.11.4 put the jungle behind the mine and gave most levels a task of their own. The hero keeps all that they
+  // are and carry, everybody they have beaten, and the way: fires at the beginning of a level still burn, and
+  // open doors stay open. Inside the levels everything is new.
+  8: (data) => {
+    const old = Math.floor(num(data.layer, 1, 1, 6));
+    const won = (typeof data.bosses === 'object' && data.bosses !== null ? data.bosses : {}) as Raw;
+    const beaten = (boss: string): boolean => {
+      const b = won[boss];
+      return typeof b === 'object' && b !== null && (b as Raw).won === true;
+    };
+    const now = (id: string): string =>
+      id.replace(/^(fire|door|back)-(\d)\./, (_, what, l) => `${what}-${MOVED[Number(l)] ?? l}.`);
+    // Handmade fires were in the middle of a level. Only the very first one of a layer has kept its place.
+    const first = new Set(PLANS.flatMap((p) => p.plans[0].camps?.map((c) => c.id) ?? []));
+    const camps = words(data.camps);
+    const seen = camps.some((c) => c.startsWith('fire-4.') || c === 'camp-gate');
+    data.camps = camps.map(now).filter((c) => c.startsWith('fire-') || first.has(c));
+    data.gates = words(data.gates)
+      .map(now)
+      .filter((g) => /^(door|back|gate-grave)/.test(g));
+    data.layer = MOVED[old];
+    if ((old === 2 || old === 3) && !seen) {
+      // The jungle lies above them now, and they have never seen it.
+      data.layer = STAGE.jungle;
+      data.level = 1;
+    } else if (old === 4 && beaten('flameColossus')) {
+      // They have already been in the ice and in the fire. The way on is not longer for them than it was.
+      data.camps = [...words(data.camps), 'camp-door'];
+    }
+    data.camp = '';
+    data.x = data.z = 0;
+    data.loot = [];
+    data.trader = null;
+    data.packs = {};
+    data.smashed = {};
+    // An empty map still says that somebody has been there.
+    data.fogs = Object.fromEntries(Object.keys(texts(data.fogs)).map((id) => [id, '']));
+    for (const list of ['chests', 'cracks', 'hollows', 'ambushes', 'guards', 'risen', 'freed', 'ores'])
+      data[list] = [];
+    data.shrines = [];
+    data.carts = [];
+    data.works = [];
+    // Promises that were kept stay kept. Whatever the thief has in his bag comes back by itself.
+    const tales = (typeof data.quests === 'object' && data.quests !== null ? data.quests : {}) as Raw;
+    const bag: unknown[] = Array.isArray(data.bag) ? [...data.bag] : [];
+    for (const [id, tale] of Object.entries(tales)) {
+      if (typeof tale !== 'object' || tale === null || (tale as Raw).phase === 'done') continue;
+      const { gold, potions, item } = tale as Raw;
+      // No room in the bag: the thief keeps it until somebody catches him.
+      if (item && bag.length >= BAG) continue;
+      data.gold = num(data.gold, 0) + num(gold, 0);
+      data.potions = num(data.potions, 0) + num(potions, 0);
+      if (item) bag.push(item);
+      delete tales[id];
+    }
+    data.quests = tales;
+    data.bag = bag;
   },
 };
 
@@ -196,6 +259,7 @@ function clean(raw: Raw): RunState | null {
     ores: words(raw.ores),
     shrines: words(raw.shrines),
     carts: words(raw.carts),
+    works: words(raw.works),
     ...cleanBelongings(raw),
   };
 }

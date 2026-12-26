@@ -51,7 +51,7 @@ export const behind = (hero: { x: number; z: number }, x: number, z: number): nu
   smoothstep(-0.6, -1.6, hero.z - z) *
   smoothstep(-8, -6.4, hero.z - z);
 
-/** What grows in the fourth layer and moves by itself: vines, snappers, puffballs, dewcups, fences, seeds and spears. */
+/** What grows in the Enchanted Jungle and moves by itself: vines, snappers, puffballs, dewcups, fences, seeds and spears. */
 export class WildView {
   readonly group = new THREE.Group();
   private readonly herds: Herd[] = [];

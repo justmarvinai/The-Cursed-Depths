@@ -17,7 +17,7 @@ interface Flame {
   look: SheetMaterial;
 }
 
-/** What the third layer has built into its floors and walls: mouths of fire, holes that spit, and floating basalt. */
+/** What the Lava Chambers have built into its floors and walls: mouths of fire, holes that spit, and floating basalt. */
 export class HeatView {
   readonly group = new THREE.Group();
   private readonly library: ModelLibrary;
@@ -71,7 +71,7 @@ export class HeatView {
     return mesh;
   }
 
-  /** Models of the third layer arrive late, so nothing is built before a map needs it. */
+  /** Models of the Lava Chambers arrive late, so nothing is built before a map needs it. */
   private place(world: World): void {
     const { heat } = world;
     this.shown = heat;

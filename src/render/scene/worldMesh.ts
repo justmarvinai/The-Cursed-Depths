@@ -49,13 +49,13 @@ export interface WorldLook {
   glass: THREE.Material;
   /** The ground of the village. Painted when it is needed for the first time. */
   meadow: () => THREE.Material;
-  /** Snow, ice and glacier walls. Painted when the second layer is needed. */
+  /** Snow, ice and glacier walls. Painted when the Frost Caverns are needed. */
   frost: () => { floor: THREE.Material; rock: THREE.Material };
-  /** Basalt, ash and lava. Painted when the third layer is needed. */
+  /** Basalt, ash and lava. Painted when the Lava Chambers are needed. */
   lava: () => { floor: THREE.Material; rock: THREE.Material };
-  /** Moss, roots and two kinds of water. Painted when the fourth layer is needed. */
+  /** Moss, roots and two kinds of water. Painted when the jungle is needed. */
   jungle: () => { floor: THREE.Material; rock: THREE.Material };
-  /** Slabs, masonry and the void. Painted when the fifth layer is needed. */
+  /** Slabs, masonry and the void. Painted when the tombs are needed. */
   tomb: () => { floor: THREE.Material; rock: THREE.Material };
 }
 
@@ -158,13 +158,13 @@ export function createWorldLook(
 const mapSeed = (id: string): number =>
   id === RAIL_HUB.id ? 0 : [...id].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 997, 7);
 
-/** The second layer is a world of ice. */
+/** The Frost Caverns are a world of ice. */
 export const isFrozen = (map: GameMap): boolean => map.look === 2;
-/** The third layer is a world of fire. */
+/** The Lava Chambers are a world of fire. */
 export const isMolten = (map: GameMap): boolean => map.look === 3;
-/** The fourth layer is a world of roots and moss. */
+/** The jungle is a world of roots and moss. */
 export const isWild = (map: GameMap): boolean => map.look === 4;
-/** The fifth layer is a tomb. */
+/** The Forgotten Tombs. */
 export const isTomb = (map: GameMap): boolean => map.look === 5;
 
 /** What lies on the ground when something is broken. Plants leave nothing behind. */

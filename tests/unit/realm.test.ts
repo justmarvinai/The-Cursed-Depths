@@ -4,7 +4,7 @@ import { ENEMIES } from '../../src/content/enemies.ts';
 import { baseOf } from '../../src/content/items/bases.ts';
 import { TRADER } from '../../src/content/items/loot.ts';
 import { LEVELS } from '../../src/content/levels/numbers.ts';
-import { AMBUSH, GOLD, HORDE, KEEPSAKE, LAYERS, PACK } from '../../src/content/realm.ts';
+import { AMBUSH, GOLD, HORDE, KEEPSAKE, LAYERS, PACK, STAGE } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import { KEEPSAKE_MODEL } from '../../src/render/scene/keepsakeModels.ts';
@@ -81,7 +81,7 @@ describe('all layers together', () => {
         expect(modelNames, id).toContain(model);
         // The models of a layer have to be there when the layer opens.
         const group = /^(frost|lava|jungle|tomb)/.exec(model)?.[0];
-        expect(group, id).toBe([undefined, 'frost', 'lava', 'jungle', 'tomb', 'tomb'][layer - 1]);
+        expect(group, id).toBe([undefined, 'jungle', 'frost', 'lava', 'tomb', 'tomb'][layer - 1]);
       }
       expect(TEXT.layers[layer], `${layer}`).toBeTruthy();
     }
@@ -301,7 +301,7 @@ describe('enemies of the open world', () => {
   });
 
   it('beside a strong one never come back, and nobody heavy is among them', () => {
-    const deep = level(3, 9, 2);
+    const deep = level(STAGE.lava, 9, 2);
     const w = open(deep);
     const { realm } = w;
     const beside = realm?.packs.filter((p) => p.spot.beside) ?? [];

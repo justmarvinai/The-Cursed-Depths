@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readyFor } from '../../src/app/readyHero.ts';
 import { WORN_SLOTS } from '../../src/content/items/types.ts';
+import { STAGE } from '../../src/content/realm.ts';
 import { reductionOf } from '../../src/sim/items/stats.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 
-const landing = openLevel(3, 2, 1);
+const landing = openLevel(3, STAGE.frost, 1);
 const arrive = (depth: number): World => {
   const { map, field } = landing;
   const world = new World(3, map, field, newRun(3, false, landing));

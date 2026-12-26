@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Saver } from '../../src/app/saver.ts';
+import { TALES } from '../../src/content/quests/tales.ts';
+import { STAGE } from '../../src/content/realm.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
 import { eraseRun, loadRun, saveRun } from '../../src/save/run.ts';
 import { deepest, keepsakesOf, levelsOf, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
@@ -163,7 +165,8 @@ describe('older and strange saves', () => {
     // Whoever had gone down behind the Ancient Root was told that this was all for now.
     const { grace, bosses, ...old } = state(25);
     store(4, { ...old, layer: 4, finished: true });
-    expect(loadRun(storage)).toMatchObject({ gold: 25, layer: 4, grace: true, finished: false });
+    // The jungle was the fourth layer then.
+    expect(loadRun(storage)).toMatchObject({ gold: 25, layer: STAGE.jungle, grace: true, finished: false });
   });
 
   it('a game from version 0.9 goes on in the new levels, with everything the hero has learned and found', () => {
@@ -173,22 +176,27 @@ describe('older and strange saves', () => {
       ...{ ...old, charLevel: 17, points: 2, deaths: 4, layer: 3, x: 171, z: 88, camp: 'camp-toll' },
       bosses: { foreman: won, warden: won },
       camps: ['camp-adit', 'camp-foreman', 'camp-landing', 'camp-toll'],
-      keepsakes: [...keepsakesOf(1), ...keepsakesOf(2).slice(0, 4), ...keepsakesOf(3).slice(0, 2)],
+      keepsakes: [
+        ...keepsakesOf(STAGE.mine),
+        ...keepsakesOf(STAGE.frost).slice(0, 4),
+        ...keepsakesOf(STAGE.lava).slice(0, 2),
+      ],
       chests: ['chest-hub-yard'],
       packs: { 'hub-floor': [1] },
       fogs: { 'old-mine': 'AAAA', 'lava-chambers': 'AAAA' },
     });
     const saved = loadRun(storage);
     if (!saved) throw new Error('nothing loaded');
-    expect(saved).toMatchObject({ gold: 310, charLevel: 17, points: 2, deaths: 4, layer: 3, level: 1 });
-    expect(saved).toMatchObject({ chests: [], packs: {}, fogs: {}, guards: [] });
+    expect(saved).toMatchObject({ gold: 310, charLevel: 17, points: 2, deaths: 4, level: 1 });
+    // They were in the third layer of the old order, which is the fourth now. The jungle above it is new to them.
+    expect(saved).toMatchObject({ layer: STAGE.jungle, chests: [], packs: {}, fogs: {}, guards: [] });
     // The layers above are done. In this one everything waits to be found again.
     expect(saved.bosses).toMatchObject({ foreman: won, warden: won });
-    expect(saved.keepsakes).toEqual([...keepsakesOf(1), ...keepsakesOf(2).slice(0, 4)]);
-    expect(saved.camps).toEqual(['camp-adit', 'camp-foreman', 'camp-landing']);
+    expect(saved.keepsakes).toEqual([...keepsakesOf(STAGE.mine), ...keepsakesOf(STAGE.frost).slice(0, 4)]);
+    expect(saved.camps).toEqual(['camp-adit', 'camp-landing']);
     // They stand at the first fire of the layer, and nobody is in trouble there.
     const world = enter(saved);
-    const [camp] = openLevel(saved.seed, 3, 1).realm.camps;
+    const [camp] = openLevel(saved.seed, STAGE.jungle, 1).realm.camps;
     expect(world.realm?.camp).toBe(camp.id);
     expect(Math.hypot(world.player.x - camp.x, world.player.z - camp.z)).toBeLessThan(6);
     run(world, 2);
@@ -199,52 +207,136 @@ describe('older and strange saves', () => {
     const { level, guards, ...old } = state(5);
     const won = { tries: 1, won: true, time: 90, paid: true, taken: false };
     store(5, { ...old, layer: 2, bosses: { foreman: won, warden: won } });
-    expect(loadRun(storage)).toMatchObject({ layer: 3, level: 1 });
+    // Below the ice came the fire. Now they see the jungle first, and it leads them back to the ice.
+    expect(loadRun(storage)).toMatchObject({ layer: STAGE.jungle, level: 1 });
+    store(5, {
+      ...old,
+      layer: 4,
+      bosses: { foreman: won, warden: won, flameColossus: won, ancientRoot: won },
+    });
+    expect(loadRun(storage)).toMatchObject({ layer: STAGE.tombs, level: 1 });
     store(5, { ...old, layer: 1 });
     expect(loadRun(storage)).toMatchObject({ layer: 1, level: 1 });
   });
 
-  it('a game from version 0.10 goes on in its level, with doors, finds and a forge behind the beaten boss', () => {
+  it('a game from version 0.10 goes on at the beginning of its level, and a forge stands behind the beaten boss', () => {
     const { shards, pick, quests, ores, shrines, smashed, carts, ...old } = state(420);
     const won = { tries: 3, won: true, time: 140, paid: true, taken: true };
-    const { goals } = enter({ ...state(0), seed: 3, layer: 2, level: 4 }).realm ?? {};
-    const to = openLevel(3, 2, 4);
-    const guards = to.realm.packs.filter((p) => p.guard).map((p) => p.id);
-    const champions = to.realm.packs.flatMap((p) => p.champion ?? []);
-    const foes = guards.length + champions.length;
-    expect(foes).toBe(goals?.foes);
     store(6, {
-      ...{ ...old, charLevel: 14, layer: 2, level: 4, x: 80, z: 40, camp: 'fire-2.4' },
-      ...{ bosses: { foreman: won }, guards, champions, fogs: { '2.4': 'AAAA' }, packs: { 'old-one': [1] } },
-      keepsakes: [...keepsakesOf(1), ...keepsakesOf(2).slice(0, 4)],
+      ...{ ...old, charLevel: 14, layer: 1, level: 7, x: 80, z: 40, camp: 'fire-1.7' },
+      ...{
+        bosses: { foreman: won },
+        guards: ['1.7.2'],
+        champions: ['grettle'],
+        fogs: { 'old-mine-7': 'AAAA' },
+      },
+      keepsakes: keepsakesOf(1).slice(0, 7),
+      gates: ['door-1.6', 'gate-old'],
     });
     const saved = loadRun(storage);
     if (!saved) throw new Error('nothing loaded');
-    expect(saved).toMatchObject({ gold: 420, charLevel: 14, layer: 2, level: 4, shards: 0, pick: false });
+    expect(saved).toMatchObject({ gold: 420, charLevel: 14, layer: 1, level: 7, shards: 0, pick: false });
+    // Doors that were opened stay open, and named enemies stay beaten. Everything inside the level is new.
+    expect(saved).toMatchObject({
+      gates: ['door-1.6'],
+      champions: ['grettle'],
+      guards: [],
+    });
     const world = enter(saved);
     run(world, 2);
-    // What the door has asked for is still done.
-    expect(world.realm?.goals).toMatchObject({ keepsake: true, beaten: foes, ready: true });
+    expect(world.realm?.goals.keepsake).not.toBe(false);
     expect(world.player.health).toBe(world.player.maxHealth);
     // The Foreman fell before there was a smithy behind his hall.
     expect(enter({ ...saved, layer: 1, level: 10 }).realm?.forge).toBeTruthy();
   });
 
-  it('a game from version 0.11.1 goes on where it was, and no cart has been touched yet', () => {
-    const { carts, ...old } = state(77);
-    store(7, { ...old, layer: 1, level: 4, x: 40, z: 60, shards: 5, ores: ['1.4.2-ore0'], camp: 'fire-1.4' });
-    const saved = loadRun(storage);
-    if (!saved) throw new Error('nothing loaded');
-    expect(saved).toMatchObject({
-      gold: 77,
-      level: 4,
-      x: 40,
-      z: 60,
-      shards: 5,
-      ores: ['1.4.2-ore0'],
-      carts: [],
+  describe('a game from version 0.11.3', () => {
+    const won = { tries: 1, won: true, time: 90, paid: true, taken: true };
+    const old = (changes: object): RunState => {
+      const { works, ...rest } = state(77);
+      store(8, { ...rest, ...changes });
+      const saved = loadRun(storage);
+      if (!saved) throw new Error('nothing loaded');
+      return saved;
+    };
+
+    it('goes on in its level of the mine, with fires and doors, and without what was broken in it', () => {
+      const saved = old({
+        ...{ layer: 1, level: 4, x: 40, z: 60, shards: 5, ores: ['1.4.2-ore0'], camp: 'fire-1.4' },
+        ...{
+          camps: ['camp-adit', 'fire-1.2', 'camp-hub', 'fire-1.4', 'fire-1.4-door'],
+          gates: ['door-1.3', 'gate-x'],
+        },
+        smashed: { 'old-mine-4': 'AAAA' },
+      });
+      expect(saved).toMatchObject({
+        gold: 77,
+        layer: 1,
+        level: 4,
+        shards: 5,
+        ores: [],
+        carts: [],
+        works: [],
+      });
+      expect(saved).toMatchObject({ gates: ['door-1.3'], smashed: {} });
+      expect(saved.camps).toEqual(['camp-adit', 'fire-1.2', 'fire-1.4', 'fire-1.4-door']);
+      const world = enter(saved);
+      run(world, 1);
+      expect(world.player.state).toBe('free');
+      expect(world.carts.list.every((c) => c.state === 'stands')).toBe(true);
     });
-    expect(enter(saved).carts.list.every((c) => c.state === 'stands')).toBe(true);
+
+    it('leads whoever was in the ice or in the fire through the jungle first', () => {
+      for (const layer of [2, 3]) {
+        const saved = old({
+          layer,
+          level: 6,
+          camp: `fire-${layer}.6`,
+          camps: ['camp-adit', 'camp-landing', 'fire-2.6'],
+        });
+        expect(saved).toMatchObject({ layer: STAGE.jungle, level: 1 });
+        // The fires that they have lit in the ice still burn, under their new names.
+        expect(saved.camps).toEqual(expect.arrayContaining(['camp-landing', 'fire-3.6']));
+        const world = enter(saved);
+        expect(world.map.look).toBe(4);
+        expect(world.realm?.camp).toBe('camp-gate');
+      }
+    });
+
+    it('keeps whoever was in the jungle there, and opens the way back to the tombs for them', () => {
+      const bosses = { foreman: won, warden: won, flameColossus: won };
+      const saved = old({
+        layer: 4,
+        level: 5,
+        bosses,
+        camps: ['camp-adit', 'camp-gate', 'fire-4.5'],
+        camp: 'fire-4.5',
+      });
+      expect(saved).toMatchObject({ layer: STAGE.jungle, level: 5 });
+      expect(saved.camps).toEqual(['camp-adit', 'camp-gate', 'fire-2.5', 'camp-door']);
+      expect(saved.bosses).toMatchObject({ warden: won, flameColossus: won });
+    });
+
+    it('leaves whoever was in the tombs or at the end where they were', () => {
+      for (const [layer, level] of [
+        [5, 7],
+        [6, 1],
+      ])
+        expect(old({ layer, level, camps: ['camp-gate'] })).toMatchObject({ layer, level });
+    });
+
+    it('gives back what a thief had, and forgets the errands of the old levels', () => {
+      const stolen = { id: 900, base: 'ring', rarity: 'rare', level: 6, affixes: [] };
+      const saved = old({
+        quests: {
+          tobias: { phase: 'done', got: [] },
+          [TALES[1].id]: { phase: 'open', got: [], gold: 85, item: stolen },
+        },
+      });
+      expect(Object.keys(saved.quests)).toEqual(['tobias']);
+      expect(saved.gold).toBe(77 + 85);
+      expect(saved.bag.map((i) => i.id)).toEqual([...state(77).bag.map((i) => i.id), 900]);
+    });
   });
 
   it('knows how deep a game has been, so all models from there are loaded', () => {

@@ -86,6 +86,8 @@ export interface RunState {
   shrines: string[];
   /** Mine carts that were pushed or searched. */
   carts: string[];
+  /** Machines that stay as somebody has left them: bridges that are down, valves that are shut, traps that are dead. */
+  works: string[];
 }
 
 /** Where a new hero stands: the beginning of a level. */
@@ -152,4 +154,5 @@ export const newRun = (
   ores: [],
   shrines: [],
   carts: [],
+  works: [],
 });

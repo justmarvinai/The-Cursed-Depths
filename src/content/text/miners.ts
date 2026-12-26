@@ -1,3 +1,5 @@
+import { STAGE } from '../realm.ts';
+
 /**
  * The nine who took the golden seals. Each of them ran as far as they could, and each lies in another layer.
  * Nine keepsakes tell one life, from the first level of a layer to the ninth. Four more layers will follow
@@ -14,27 +16,27 @@ export interface Miner {
 
 /** By number of the layer. */
 export const MINERS: Readonly<Record<number, Miner>> = {
-  1: {
+  [STAGE.mine]: {
     name: 'Konrad',
     who: 'the foreman',
     fate: 'Konrad got further than all the others. He had already seen daylight when he turned round to count them.',
   },
-  2: {
-    name: 'Mats',
-    who: 'the water boy, twelve years old',
-    fate: 'Mats ran until he was not cold any more. That is how the cold does it.',
-  },
-  3: {
-    name: 'Bertil',
-    who: 'the blaster, and his dog Cinder',
-    fate: 'Bertil blew up the bridge behind the others, and he stayed on the wrong side of it. The dog could have crossed.',
-  },
-  4: {
+  [STAGE.jungle]: {
     name: 'Hanna',
     who: 'a miner in winter, the doctor of Ashfold for the rest of the year',
     fate: 'Hanna cut the forest back so that it would not follow the others up. She is still cutting. She is the forest now.',
   },
-  5: {
+  [STAGE.frost]: {
+    name: 'Mats',
+    who: 'the water boy, twelve years old',
+    fate: 'Mats ran until he was not cold any more. That is how the cold does it.',
+  },
+  [STAGE.lava]: {
+    name: 'Bertil',
+    who: 'the blaster, and his dog Cinder',
+    fate: 'Bertil blew up the bridge behind the others, and he stayed on the wrong side of it. The dog could have crossed.',
+  },
+  [STAGE.tombs]: {
     name: 'Ivo',
     who: 'the tally keeper',
     fate: 'Ivo counted everything, and somebody down here liked that very much. The ninth grave is exactly as long as he was.',
@@ -43,7 +45,7 @@ export const MINERS: Readonly<Record<number, Miner>> = {
 
 /** Things that lie on nine heaps of stones in every layer, in the order of the levels. */
 export const KEEPSAKES: Readonly<Record<string, { name: string; note: string }>> = {
-  // ---- Layer 1: Konrad, the foreman
+  // ---- Konrad, the foreman
   'keep-lamp': {
     name: 'Dead Lamp',
     note: '“Odo’s lamp. At the door he put it into my hand and went home. He was the only one of ten who asked me whether he may.”',
@@ -80,7 +82,7 @@ export const KEEPSAKES: Readonly<Record<string, { name: string; note: string }>>
     name: 'Foreman’s Hammer',
     note: '“Between two strokes I still know who I am. It gets shorter. Whoever finds this: I will not stop by myself. You have to stop me.”',
   },
-  // ---- Layer 2: Mats, the water boy
+  // ---- The Frost Caverns: Mats, the water boy
   'keep-mitten': {
     name: 'Red Mitten',
     note: '“Mother knitted two. I have left one at home on purpose. Then I have to come back for it.”',
@@ -117,7 +119,7 @@ export const KEEPSAKES: Readonly<Record<string, { name: string; note: string }>>
     name: 'Small Boots',
     note: '“It is not cold any more. I have put my boots next to each other, the way Mother likes it. I will only sit down for a moment.”',
   },
-  // ---- Layer 3: Bertil, the blaster
+  // ---- The Lava Chambers: Bertil, the blaster
   'keep-rope': {
     name: 'Burnt Rope',
     note: '“Forty fathoms of my best rope, and half of it came back as smoke. I have burnt a lot of things in my life. Never by accident.”',
@@ -154,10 +156,10 @@ export const KEEPSAKES: Readonly<Record<string, { name: string; note: string }>>
     name: 'Last Fuse',
     note: '“The bridge has to go, or it follows them up. A long fuse is for people who have somewhere to be. Cinder lies on my feet. It is nice and warm.”',
   },
-  // ---- Layer 4: Hanna, the doctor
+  // ---- The Enchanted Jungle: Hanna, the doctor
   'keep-seedling': {
     name: 'Pressed Seedling',
-    note: '“A green leaf, below the ice, below the fire. I pressed it for my book. When I looked again, it had put out a root.”',
+    note: '“A green leaf, two hundred fathoms from the sun. I pressed it for my book. When I looked again, it had put out a root.”',
   },
   'keep-herbs': {
     name: 'Bundle of Herbs',
@@ -191,7 +193,7 @@ export const KEEPSAKES: Readonly<Record<string, { name: string; note: string }>>
     name: 'Garden Shears',
     note: '“I cut it back every day, so that it does not follow the others. Today I cut my hand. It did not bleed, it bloomed. Somebody has to go on cutting.”',
   },
-  // ---- Layer 5: Ivo, the tally keeper
+  // ---- The Forgotten Tombs: Ivo, the tally keeper
   'keep-matches': {
     name: 'Box of Matches',
     note: '“Nine matches, one for each of us, to see what we had found. I write everything down, so I wrote: nine went in.”',

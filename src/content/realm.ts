@@ -22,6 +22,11 @@ export const PACK = {
   astray: 2.5,
 } as const;
 
+/**
+ * The stages from top to bottom. Since 0.11.4 the jungle comes right behind the mine. Nothing else in the code
+ * counts on a number: whoever means the jungle writes `STAGE.jungle`.
+ */
+export const STAGE = { mine: 1, jungle: 2, frost: 3, lava: 4, tombs: 5, origin: 6 } as const;
 /** How many layers can be played so far. */
 export const LAYERS = 6;
 /** Every layer above the last one hides a seal, and the last one has a place for each of them. */
