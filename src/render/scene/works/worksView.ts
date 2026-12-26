@@ -520,7 +520,7 @@ export class WorksView {
         this.herd('workLadder')
           .tint(wood)
           .put(x - s * 0.2, y - 0.35, z - c * 0.2, a, 1, 1, -0.22);
-        g.put(GLYPH.full, x, y + 0.025, z, 0.62, a, FLAT, [0, 0, 0], 0);
+        g.put(GLYPH.full, x, y + 0.025, z, 0.7, a, FLAT, [0, 0, 0], 1);
         g.put(GLYPH.empty, x, y + 0.03, z, 0.8, a, FLAT, glow, 0.5);
         break;
       default:

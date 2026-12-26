@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { holdOn } from '../../src/app/rider.ts';
+import { Conductor } from '../../src/audio/music/conductor.ts';
 import type { GameMap, Realm } from '../../src/content/map.ts';
 import { RIDE } from '../../src/content/works/numbers.ts';
 import type { RideLeg, RideSpot, RideThing } from '../../src/content/works/types.ts';
@@ -101,6 +102,15 @@ describe('a ride', () => {
     expect(Math.hypot(w.player.x - 52, w.player.z - 1)).toBeLessThan(2.5);
     expect(lost()).toBe(0);
     expect(w.works.save()).toContain('cart');
+  });
+
+  it('has the music of a fight from its start to its end', () => {
+    const { w, go } = tunnel([]);
+    const loud = (): boolean => new Conductor().cue('play', w, 0.1).levels.combat === 1;
+    go(1);
+    expect(loud()).toBe(true);
+    go(20);
+    expect(loud()).toBe(false);
   });
 
   it('hits what stands on its rail, and jumps to another one in time', () => {

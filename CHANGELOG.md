@@ -4,14 +4,33 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 
 ## [0.11.4] - 2026-12-26
 
-A small update to "Living Depths" with four more wishes from the playtest. The game is clearly harder now.
+**No two levels are alike.** The friend found the game too repetitive, so most levels now ask for something else than fighting your way through caves. The jungle is the second stage, every stage grows into the next one, and the whole game is clearly harder.
 
 ### Added
+
+- **32 levels with a task of their own**, six or seven in every stage. The others are caves as before. Where the rooms lie, which ones come and what solves them is different in every new game
+  - **Old Mine:** help three miners out of collapsed shafts (2), take the old security system apart (4), ride a mine cart without brakes (5), stand against waves in one huge hall (6), drain flooded halls or dive around them (7), jump and run in a shaft without a floor (8). Level 3 is partly under water
+  - **Enchanted Jungle:** three offerings for an altar (2), riddles in overgrown ruins (3), mushrooms that throw you over holes (5), the traps of those who built the ruins (6), a raft on a wild river (8), waves (9)
+  - **Frost Caverns:** a glacier full of teeth (2), stones that slide on a frozen lake (3), an expedition to thaw (4), waves (6), a blizzard in which only fires keep you warm (7), wind that carries you away (8), a sled through the glacier (9). Level 5 is a cave inside the glacier
+  - **Lava Chambers:** an organ that wants to hear its melodies again (2), jumps over a lake of lava (3), a foundry with belts and presses (4), waves (6), a chapel with an altar and fires that burn only for a moment (7), a flight from rising lava (8)
+  - **Forgotten Tombs:** names in the right order (2), the traps of the first watch (3), dark halls that have to be won back with candles (4), platforms over nothing (5), waves (6), a house in which somebody repeats all your steps (7), a boat on a river of souls (8)
+- **Four rides:** mine cart, raft, sled and soul boat. Change the lane, jump over gaps, duck under beams, strike whoever jumps on, hit the signal before a closed gate, choose a branch. On some of them something large rolls behind you
+- **Machines:** levers, pressure plates, valves, boxes to take apart, gates, bridges, lifts, turning wheels, trapdoors, belts, presses, stones to push, bells, runes, tiles of light, winches
+- **Traps:** darts, falling blocks, swinging blades, rolling stones, floors that give way
+- Rides, waves and the rising lava have the music of a fight
+- **Deep water.** The hero swims, dives with one breath of nine seconds, and is carried away by currents. Valves drain whole halls
+- **Jumping.** The dash key becomes a jump at the edge of a hole. A fall costs health and never kills
+- **The stages grow into each other.** Moss, roots and ferns take over the last levels of the mine, snow falls at the end of the jungle, ash lies in the last snow, graves show in the last lava. The first levels of a stage still remember the one above. Most stages also have levels in a different stone: masonry in the jungle, a glacier, a mine under snow
+- **You walk through the doors.** No loading picture between two levels any more, only a short moment of dark in the passage
+- **A fire in the middle** of every special level. In every second one a ladder leads from there into a small cellar with a chest
+- **A reward for every task:** gold for each step, two good pieces of equipment (one of them a weapon) and a potion at the end
 
 - **The version number**, very small in the lower right corner of every screen, a little bigger in the title. Behind it stand the first seven letters of the commit, so everybody can see which state is live
 
 ### Changed
 
+- **The Enchanted Jungle is the second stage**, before the Frost Caverns and the Lava Chambers. Its enemies, its boss, its finds and the strength of all stages have been fitted to that
+- **Whoever stands beside a strong enemy stays beaten.** After a fall only those who are still alive are waiting, so each try counts
 - **More enemies, in every level of all layers.** About half as many again. Between the groups that were there before, smaller ones stand around now, so hardly any corner is empty. Only the fires, the beginning of a level and the way to a boss stay calm
 - **Bigger groups.** They have about a third more members in the first levels of a layer and a sixth more in the last ones. Up to eleven stand around instead of eight, five instead of four climb out of the ground at a time, and up to 18 fight at once
 - **A harder game.** Three enemies attack at the same time in the first level and four from the second on, before it was two and three. Those who throw things come in threes from the fourth level on. In the Old Mine and the Frost Caverns blows cost up to a quarter more health, most of all in the first levels. Late in the Lava Chambers and the Tombs single enemies became a little weaker, because these places were hard already and the hordes there are much bigger now
@@ -27,7 +46,9 @@ A small update to "Living Depths" with four more wishes from the playtest. The g
 
 ### For old saved games
 
-- They go on where they were. All levels, fires, chests and groups are where they have been. The new small groups are there from the next visit on
+- **The hero keeps everything:** level, equipment, bag, gold, gems, keepsakes, beaten bosses and champions, finished sidequests, and the fires at the beginning of all levels
+- **The levels themselves are new**, so chests, enemies, secrets and open sidequests in them begin anew. Whatever a thief had taken lies in the bag again
+- Whoever was in the ice or in the fire and has never seen the jungle finds themselves at its first fire. All fires that burned further down still do, so the way back is one journey
 
 ## [0.11.3] - 2026-12-26
 

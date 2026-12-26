@@ -116,16 +116,58 @@ export function parlour(square: boolean, rng: Rng): Chamber {
   };
 }
 
-/** A small cave with a fire, half of the way behind and half of it ahead. */
-export function refuge(square: boolean, rng: Rng, fire: string): Chamber {
+/**
+ * A small cave with a fire, half of the way behind and half of it ahead. In every second one a ladder leads down
+ * into the cellar of somebody who once lived here. `prefix`: the names of this level begin with it.
+ */
+export function refuge(square: boolean, rng: Rng, fire: string, prefix: string): Chamber {
   const [w, d] = [rng.range(7.4, 8.4), rng.range(6.6, 7.4)];
   const z = rng.sign() * 1.6;
+  if (rng.chance(0.5)) return cellar(square, d, z, fire, prefix);
   return {
     ...{ w, d, in: z * 1.4, out: z * 1.4 },
     plan: {
       carve: [floor({ square }, 0, 0, w, d)],
       camps: [{ id: fire, x: 0, z: -z }],
       works: { guide: go([-w + 2.5, z * 1.4], [w - 2.5, z * 1.4]) },
+    },
+  };
+}
+
+/** The same cave, and next to it a room without a door. Only the ladder leads there. */
+function cellar(square: boolean, d: number, z: number, fire: string, prefix: string): Chamber {
+  const w = 13.4;
+  const up = Math.sign(z);
+  // The heads of the two ladders, and where somebody stands who has just used one.
+  const [top, below]: Spot[] = [
+    [-0.4, -up * 3.4],
+    [6.4, -up * 5.4],
+  ];
+  const turn = up > 0 ? 0 : 180;
+  return {
+    ...{ w, d: d + 0.6, in: z * 1.4, out: z * 1.4 },
+    plan: {
+      carve: [
+        floor({ square }, -5.4, 0, 7.6, d),
+        way(2.1, [-4, z * 1.4], [w, z * 1.4]),
+        box(8.4, -up * 4.9, 3.2, 2.3),
+      ],
+      camps: [{ id: fire, x: -6.4, z: -z }],
+      chests: [{ id: `${prefix}-cellar`, x: 10.4, z: -up * 4.9, turn: -90 }],
+      works: {
+        parts: [
+          {
+            kind: 'ladder',
+            id: `${prefix}-down`,
+            x: top[0],
+            z: top[1],
+            turn,
+            to: [below[0] + 1.1, below[1]],
+          },
+          { kind: 'ladder', id: `${prefix}-up`, x: below[0], z: below[1], turn, to: [top[0] - 1.1, top[1]] },
+        ],
+        guide: go([-w + 2.5, z * 1.4], [w - 2.5, z * 1.4]),
+      },
     },
   };
 }

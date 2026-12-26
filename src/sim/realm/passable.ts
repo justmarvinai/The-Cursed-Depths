@@ -52,5 +52,9 @@ export function passable(field: RoomField, realm: Realm, { bounds, start }: Game
   for (const h of realm.hollows) field.setBuried(h.id, false);
   const leap = reachable(field, bounds, start, [], [], WAY, true);
   for (const h of realm.hollows) field.setBuried(h.id, true);
-  return [...realm.chests, ...realm.packs].every((p) => near(leap, p, 1.5));
+  // A ladder leads into a room that has no other way in.
+  const cellars = (realm.works?.parts ?? []).flatMap((p) =>
+    p.kind === 'ladder' && near(leap, p, 1.5) ? [reachable(field, bounds, p.to, [], [], WAY, true)] : [],
+  );
+  return [...realm.chests, ...realm.packs].every((p) => [leap, ...cellars].some((can) => near(can, p, 1.5)));
 }

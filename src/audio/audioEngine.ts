@@ -141,7 +141,10 @@ export class AudioEngine {
     mixer.cave.gain.value = outside ? ECHO_OUTSIDE : 1;
     const village = world.prologue?.morning ? 'morning' : 'ashfold';
     const place = stage === 'title' ? 'title' : outside ? village : (world.realm?.place.id ?? '');
-    const call = this.air?.follow(surroundings(place), world.fighting || this.weather.paused);
+    const call = this.air?.follow(
+      surroundings(place),
+      world.fighting || world.works.tense || this.weather.paused,
+    );
     if (call && stage !== 'death')
       this.play(call, {
         x: this.listenerX + (Math.random() - 0.5) * 18,

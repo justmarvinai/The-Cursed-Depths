@@ -148,7 +148,8 @@ export function planCourse(
     visits.set(room, errand);
     rooms.splice(behind + 1, 0, room);
   });
-  const fire = refuge(square, quiet, home.camps?.[0]?.id ?? middleFireOf(plan.layer, level));
+  const name = home.camps?.[0]?.id ?? middleFireOf(plan.layer, level);
+  const fire = refuge(square, quiet, name, `${plan.layer}.${level}`);
   rooms.splice(middle(rooms), 0, fire);
   const { placed, w, d } = rows(rooms, course.row ?? 118, rng);
   let door: DoorSpot | null = null;

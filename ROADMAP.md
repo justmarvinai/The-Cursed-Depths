@@ -189,9 +189,18 @@ Three more wishes: a campfire in front of every door to the next level, the whol
 
 ### Update 0.11.4
 
-Four wishes: the version number on every screen, a Flame Colossus who also reaches the bridge at the entrance, snapping plants whose halves fit together, and a clearly harder game with more and bigger groups everywhere.
+First four wishes: the version number on every screen, a Flame Colossus who also reaches the bridge at the entrance, snapping plants whose halves fit together, and a clearly harder game with more and bigger groups everywhere.
 
-**Please test:** is it a six out of ten now? Which level is too hard, which is still too easy, and with which weapon? Does the game stay fluent in the biggest fights?
+Then the big one: **the game was too repetitive.** 32 levels got a task of their own (rescue, traps, rides, waves, water, jump and run, riddles, altars, storm, machines, flight, darkness, echoes), the jungle became the second stage, the stages grow into each other, and nobody sees a loading picture between two levels any more. All fifty levels are listed in [CONTENT.md](docs/CONTENT.md).
+
+**Please test:**
+
+- Is it a six out of ten now? Which level is too hard, which is still too easy, and with which weapon?
+- Which kinds of level are fun, and which one would you rather skip? Is there a riddle that nobody can understand?
+- The rides: are they too fast, too slow, too long? Do you see in time what comes?
+- Jumping with the dash key at an edge: does it do what you want?
+- Does the way from one stage to the next feel like one world?
+- Does the game stay fluent in the biggest fights?
 
 ## Milestones 9.3 to 9.6: four more layers (0.12 to 0.15)
 

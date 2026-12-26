@@ -179,6 +179,12 @@ export class Works {
     return this.rides.find((r) => r.phase === 'rides' || r.phase === 'falls');
   }
 
+  /** A ride, waves of enemies, or lava that climbs behind the hero: nobody hums a quiet song now. */
+  get tense(): boolean {
+    if (this.ride || this.siege?.active) return true;
+    return this.tides.some((t) => t.phase === 'comes');
+  }
+
   part(id: string): AnyPart | undefined {
     return this.byId.get(id);
   }
