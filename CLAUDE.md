@@ -139,6 +139,16 @@
 - Never edit files in `src` while a tool like `shaders.ts` runs against the dev server: the page reloads and the tool ends without a word.
 - `cd.play` draws every step. A loop until something happens needs `cd.bot(seconds, { until })`, or it takes minutes.
 
+- `layer` is the position, `look` the stage. The jungle is layer 2 and look 4. Files, models, materials and `cd.begin(hard, seed, layer, level)` are easy to mix up: only the last one counts positions. The remembered heroes `4.*` are those of the lava.
+- A level with a task is proven by its guide (`app/guide.ts`), who really walks. If one gets stuck, print its steps first. Three times out of four the tool was wrong (it pressed F beside a boat and was carried back, or had been thrown past a machine), but the fourth time the hall could really not be left.
+- Machines close their gates with the first `world.step`. Whoever asks the field before that finds every way open.
+- Lifts that meet need the same period, or somebody waits for minutes for a gap that only comes now and then.
+- Levels with a task have fewer enemies, and enemies carry gold, experience and pieces. Without a reward of its own for the task, travellers came out weaker than out of a cave and died one level later.
+- Everything new that is used with F needs a prompt height (`ui/promptHeight.ts`), or its words hang inside of it. A test counts them.
+- Compare the travellers in a worktree of a commit, not in the folder where somebody works. Commit first: the tool runs what is committed. All eight need about 15 minutes through five layers when four run at once.
+- A few per cent more strength can double the falls of one stage, because fighters close to the enemy live just above the edge. Always look at all eight travellers, never at the first four that are finished.
+- A kind of machine that no level uses is easy to forget. Ladders were finished, drawn and had a sound for days before somebody noticed that nobody could find one. Count each kind over some seeds.
+
 **Sound facts learned so far:**
 
 - `cd.begin(hard, seed, layer, level)` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.

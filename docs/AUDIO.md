@@ -32,6 +32,14 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 
 **Things that break** have a sound for each of nine kinds of stuff, and one more when they only crack. Hidden rooms sound hollow. The pickaxe rings higher with every blow until the vein breaks. Runa's hammer can be heard through the wall from 17 m away. Crystals, embers and flowers sing a scale of five notes, and others nearby answer, quieter each time.
 
+**Machines** say with one sound what happened: a lever ratchets, a valve hisses, a bridge falls into its place. In a riddle a right answer rings up by two notes, a wrong one falls, and the whole answer has a small tune. The bells of the riddles and the pipes of the organ have eight notes, none of which sounds wrong beside another. Traps warn first: darts click, presses groan, rolling stones rumble.
+
+**Rides** have one ground for each vehicle: wheels over the joints of the rails, waves against wood, runners in snow, and voices under the boat of the souls. The faster it goes, the higher it sounds. A signal rings when it opens its gate, and whatever rolls behind the cart rumbles before it can be seen.
+
+**Water** closes over everything: below the surface everything is as dull as after a death. The first breath afterwards is a gasp. When a hall is drained, the water can be heard leaving for several seconds.
+
+**The storm** howls in two voices that slide through each other, and becomes quiet at a fire. **The rising lava** roars every five metres, so it can be heard how far away it is. **The one who repeats every step** can be heard as well: each of its steps is a thud with a breath in it.
+
 **Ashfold:** somebody works behind the nailed boards. Three dull blows, then a rest. The boards tremble with every blow.
 
 ## Surroundings
@@ -83,7 +91,7 @@ Calls: a pick, falling stones, creaking timber, a voice without words, in the vi
 - `player.ts`: prepares the next half second. Each track has layers with their own volume.
 - `conductor.ts`: watches the game and decides which layers are heard.
 
-**Calm and combat** are layers of the same piece, so they always fit. A pack that notices the hero brings the combat layer on the next beat. Three seconds after the fight it leaves at the end of a bar. The boss theme has three layers, one more for each phase. After a boss there are eleven seconds without music.
+**Calm and combat** are layers of the same piece, so they always fit. A pack that notices the hero brings the combat layer on the next beat. So do a ride, waves of enemies and lava that climbs. Three seconds after the fight it leaves at the end of a bar. The boss theme has three layers, one more for each phase. After a boss there are eleven seconds without music.
 
 **Adding a track:** write it in `scores.ts`, name it in `conductor.ts`, and look at it with `node tests/tools/music.ts folder name:seconds`. This writes a WAV file and a picture of all tones, and prints how loud it is and where the energy lies. A test checks that every note fits into its bar and its instrument.
 

@@ -67,9 +67,9 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 | Layer               | Palette                         | Light                       | Signature elements                            |
 | ------------------- | ------------------------------- | --------------------------- | --------------------------------------------- |
 | Old Mine            | brown, rust, charcoal           | lanterns, purple crystals   | timber frames, rails, carts, tools            |
+| Enchanted Jungle    | dark green, teal, magenta       | glowing plants, water light | giant leaves, mushrooms, spores, vines        |
 | Frost Caverns       | deep blue, cyan, white          | glow through ice from below | clear ice, icicles, frozen miners, snow drift |
 | Lava Chambers       | black, red, ember orange        | flowing lava as main light  | basalt columns, heat shimmer, ash, chains     |
-| Enchanted Jungle    | dark green, teal, magenta       | glowing plants, water light | giant leaves, mushrooms, spores, vines        |
 | Forgotten Tombs     | bone white, black, violet       | candles and ghost light     | burial halls, open graves, floating tools     |
 | Origin of the Curse | the same, until it gets its own | eight candles               | the open tomb and the places of the seals     |
 
@@ -82,6 +82,35 @@ Elites wear a coloured outline for their modifier. White is kept for hits: big e
 **What we learned in the tomb:** pale stone makes a dark layer readable. Darkness is not black but a deep blue, and three kinds of things always stay visible in it: what is bright, what is red and what is violet. So no warning is ever hidden. Candles are the only warm light, therefore everybody looks for them without being told. The void needs a pale edge and depth lines, or it looks like a black floor. Violet belongs to the curse alone, and in the ending the picture itself takes that colour away in a growing circle (`darkPass.ts`).
 
 **What we learned from the levels:** the door to the next level must be found in every layer without a map, so it looks the same everywhere: a frame of pale stone, two warm lamps, wings of oak. What it still wants hangs on it: a violet crystal for each strong enemy, a pale light for the keepsake. Statues that may wake up are paler than the rock behind them, because nobody can fear what they do not see. Whoever wakes up shakes in violet light first.
+
+### From one stage to the next
+
+Nobody should be able to say where one stage ends. The last three levels of each stage are taken over step by step, and the first level of the next one still shows what was above it.
+
+| From   | To     | What comes first                                     | What stays for one level                |
+| ------ | ------ | ---------------------------------------------------- | --------------------------------------- |
+| Mine   | Jungle | moss on the rock, roots, ferns, glowing mushrooms    | gravel, timber, old tools               |
+| Jungle | Ice    | hoar frost on the leaves, then snow, icicles         | moss under the ice, frozen plants       |
+| Ice    | Lava   | grey ash on the snow, black stones, embers           | frost in the corners, the last icicles  |
+| Lava   | Tombs  | pale dust and bones over the basalt, graves, candles | ash on the graves, warm light in cracks |
+
+The light and the fog change together with the ground. The colours of danger never do.
+
+### Levels that look different
+
+- **Mine:** green slime up to the old waterline where halls were flooded, a shaft without a floor, a tunnel of rails with lamps that fly past
+- **Jungle:** ruins of squared stone under moss, with roots in the gaps. A river with foam at every stone
+- **Ice:** the inside of a glacier, with clear walls of ice. A field in a blizzard, where a white wall only opens around fires
+- **Lava:** a chapel of masonry under ash. A lake of lava with stone islands, and one that climbs behind the hero
+- **Tombs:** an old tunnel of the first miners, with bones in its rock. Rooms over nothing at all. A river of souls
+
+### Machines
+
+- **One set of models for all stages, tinted.** Stone, wood and iron are brown in the mine, greenish in the jungle, cold blue in the ice, almost black in the fire and pale violet in the tombs (`skins.ts`). So a lever is always known as a lever.
+- **Signs glow when they are on**, in the colour of the stage: amber, green, blue, orange or violet. Dark signs are off.
+- **Signs are drawn, not written.** Riddles must be solved without reading, and by somebody who cannot tell colours apart: every sign has its own shape.
+- **Dangers show themselves before they strike:** darts have a box on the wall, and presses, blades and rolling stones get the same red marks as every other danger.
+- **Lamps on chains** hang over every hole, so its edge can always be seen.
 
 ## Making a model
 

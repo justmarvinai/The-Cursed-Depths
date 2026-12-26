@@ -249,3 +249,42 @@ Small groups fight for themselves. They call nobody and nobody calls them. Other
 
 _Accepted, 2026-12-26._
 The Flame Colossus has only his hands, and they do not reach the bridge at the entrance. A wall that shuts behind the hero would have been simpler. But the bridge is the place where somebody drinks a bottle and looks at him for the first time, and it should stay a place. So he throws lava at whoever stays there. The first idea was that the bridge itself burns, but burning ground heals whoever wears the Salamander Hide.
+
+## D49. The jungle comes second
+
+_Accepted, 2026-12-26._
+The order is mine, jungle, ice, lava, tombs (0.11.4). `layer` is only the position now, `look` says which stage it is. The strength of enemies, prices and finds belong to the position. Whoever has an old saved game and never saw the jungle continues there.
+
+The owner wanted it, and it makes the way down easier to believe: roots reach into the mine, snow falls into the green, ash on the snow. Names in saved games had to change once, so the format has a new version.
+
+## D50. More than half of all levels ask for something else than fighting
+
+_Accepted, 2026-12-26._
+32 of fifty levels are put together from rooms with a task (0.11.4). The first level of a stage and one or two others are caves as before. Every stage has waves once, and one ride or one flight, and most tasks appear in only one or two stages, with other rules and another look.
+The friend found the game too repetitive. Ten levels that differ only in their caves are one level ten times. Caves stay, because somebody who has just solved a riddle wants to swing a hammer again.
+
+Not chosen: single special rooms inside the caves (nobody would remember a level for them), and random special rooms as in a roguelike (D17).
+
+## D51. A riddle never closes the game
+
+_Accepted, 2026-12-26._
+No riddle can be lost for good. A wrong answer costs a moment, a few enemies or a little health. Stones can be put back. There is always a fire in the middle, and a ride that was finished once can be skipped. Falls cost a share of all health and never kill.
+This is a game about fighting. Somebody who cannot find an answer must be able to try everything without fear.
+
+## D52. A task pays
+
+_Accepted, 2026-12-26._
+The task of a level gives gold for every step, and two good pieces, one of them a weapon, at the end.
+Special levels have fewer enemies, and enemies carry the gold and the pieces. In the first version travellers came out of them poorer and weaker than out of a cave, and died in the next one.
+
+## D53. Waves go on where they stopped
+
+_Accepted, 2026-12-26._
+Whoever falls in the hall of waves begins one wave before the one that beat them, not at the first.
+The waves are the longest fight outside of a boss hall. If the last one is a wall, nobody wants to win all the others again for each try.
+
+## D54. No loading picture between levels
+
+_Accepted, 2026-12-26._
+The next level is dug and built while the hero walks to its door. They walk through a dark passage and come out on the other side.
+It is a wish of the owner, and the stages only grow into each other if nobody tears them apart with a picture in between. The picture stays for journeys from fire to fire.

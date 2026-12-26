@@ -33,12 +33,15 @@ src/
     ai/         behaviours, attack tokens, steering, boss scripts
     realm/      a level of the world: packs, sleepers, ambushes, boss fights, camps, chests, the door, fog, state of a game
     quests/     sidequests: ten kinds of tales, the thief, thanks
+    works/      machines, riddles, rides, waves, storm, rising lava: everything in the levels with a task
     village/    the night before the mine: talks, boards, collapse
     items/      rolling pieces, bag and equipment, the numbers of the hero, loot on the ground
     run/        encounter budget, practice waves
   content/    Data only: enemies, bosses, items, balance, texts
     mine/       the Old Mine: ten places, written by hand. caverns, chambers, jungle and origin: the others
     levels/     digs one level from a number: cells, caves, tunnels, guests, traps, enemies, chests
+    courses/    the levels with a task of their own, one file for each stage, and their rooms
+    works/      what a machine is made of, and all numbers of machines, water, rides and waves
     rooms/      the six practice rooms, which are also parts of the mine
   render/     Shows the simulation. Reads it, never changes it.
     scene/      building the world in squares, camera, lights, camps, chests and gates
@@ -91,7 +94,7 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 
 ### Layers and levels
 
-- **Three words.** `layer` is the position (1 to 6 today), `level` one of its maps (1 to 10), `look` the layer whose rock, light, people, music and models it shares. The last layer looks like the tombs, so it has `look: 5`.
+- **Three words.** `layer` is the position (1 to 6 today), `level` one of its maps (1 to 10), `look` the stage whose rock, light, people, music and models it has: 1 mine, 2 ice, 3 lava, 4 jungle, 5 tombs. Since 0.11.4 the two are different numbers, because the jungle comes second and the ice third. `STAGE` in `content/realm.ts` has the positions by name. Names of files, models and materials follow the look, names in saved games follow the position.
 - **Hidden rooms.** `content/levels/hollows.ts` finds a place in solid rock. `RoomField.addHollow` keeps the distances to the rock with and without the room, and `setBuried` swaps them. `WorldMesh.dig` and `MapPainter.dig` build only the touched squares anew. Everything that stands in there exists from the start and is only not drawn.
 - **Places by hand.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe ten places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. A `LayerPlan` lists them, the last one belongs to the boss.
 - **Digging.** `content/levels/level.ts` makes the map of one level from the seed of the game, in 0.1 to 0.7 seconds, in this order: `layout.ts` chooses the grid and the cells, `mirror.ts` turns places around, `caves.ts` digs, `arms.ts` joins everything with tunnels, `kits.ts` has the pieces of each layer, `settle.ts` puts enemies, chests and fires into it, then `shadows.ts` and `sleepers.ts`. Numbers are in `numbers.ts`. `node tests/tools/levels.ts` draws them.
@@ -103,6 +106,25 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 - **Picture.** `render/scene/worldMesh.ts` cuts the map into squares of 16 m. Web Workers build rock, floor and pebbles, always the square next that is closest to the hero. A finished square stays. The whole level is ready after a while in the background, and nobody ever waits except at the start and after fast travel.
 - **Lights.** The pool moves to the lamps closest to the camera. Lights are never added.
 - **Places** differ through data only: mood (light, fog, colours), a small texture with rock colour and curse for each place, and water. No new shader.
+
+### Levels with a task of their own
+
+32 of the fifty levels are not dug by `content/levels`, but put together from rooms.
+
+- **The plan.** `content/courses/<stage>.ts` has one `CoursePlan` for each of these levels: a list of rooms, and what its door asks for. A room (`courses/rooms/*.ts`) is a function that gets its own random stream and returns a `Chamber`: its size, where one comes in and goes out, what is carved, who stands there, and its machines. The hero always comes from the west. `course.ts` puts the rooms into rows, mirrors every second row, digs the tunnels, hangs lamps over the holes, and adds a cave for every sidequest and one with a fire in the middle. `riches.ts` puts gems, altars, sleepers and secret rooms into the quiet caves.
+- **Machines are data.** `content/works/types.ts` lists every kind of part. A part has a name, a place and a condition: `when: 'lever-a & !plate-b | siege'`. So a riddle is a few lines of data, without code of its own. `sim/works/works.ts` owns them all, asks these conditions, and tells the rest of the game through events (`work`).
+- **Parts:** `sources.ts` (whatever the hero can use, and riddles), `machines.ts` (whatever moves), `dangers.ts`, `stone.ts`, `moods.ts` (storm, rising lava, echo), `siege.ts` (waves), `ride.ts` (cart, raft, sled, boat), `brood.ts` (enemies behind a wall).
+- **Ground that moves.** `sim/room/field.ts` knows holes (`chasm`), ground that covers them for a while (bridges, lifts, slabs), deep water with a level, and flows. The hero asks it before every step. A dash that would end over a hole becomes a jump. Whoever falls comes back at the last firm ground (`player.remember`).
+- **The proof that a level can be solved.** Every room says in `guide` how somebody who knows the answer walks through it. `app/guide.ts` and `app/rider.ts` follow that with real input. The unit tests let them walk through every special level in several seeds, without help and almost without a hit. Travellers and picture tools use the same guide. A new room is not finished before the guide gets through it.
+- **Saved:** only the names of what is done for good (`works` in the saved game), such as levers that stay, freed people and rides. Everything else starts again when the level is opened. A wave that beat the hero is remembered only as long as the level is open.
+- **Picture.** `render/scene/works/worksView.ts` draws all machines with instanced models, tinted for each stage (`skins.ts`). `glyphs.ts` draws every sign in one call. `water.ts`, `melt.ts`, `flows.ts`, `blizzard.ts`, `echoes.ts`, `captives.ts` and `rideView.ts` are for one thing each.
+- **A new kind of machine** needs a type, a class in `sim/works`, its picture in `worksView.ts`, sounds in `workReactions.ts`, a prompt in `text/works.ts` and its height in `ui/promptHeight.ts` if the hero uses it, and a step for the guide if it needs a new kind of answer.
+
+### One stage grows into the next
+
+- `content/turns.ts` says for every level what grows over it (`growth`), which plants and things of another stage stand in it (`sprouts`), and whose stone it is made of. `low` and `high` are the shares at the first and at the last door, so a level changes while one walks through it.
+- The shader of the ground mixes the second surface in with the same sum as `growthAt` in `content/growth.ts`. Things on the ground, the colour of the air and the sound of the steps ask that function. No new light, no new material: the second surface is one more picture in the same shader.
+- The models that the next level needs are loaded in the background while the hero is still in this one (`Library.needFor`).
 
 ### Sidequests
 
@@ -159,6 +181,8 @@ Enemies follow one field of directions around the hero (`sim/ai/flow.ts`, 42 x 3
 
 Fast travel, waking up, practice rooms and "Continue" all use one way: fade out, exchange or move, wait until the surroundings are built, fade in. See `pass` in `app/game.ts`. A browser test walks through all places.
 
+**Doors between levels** show no loading picture. As soon as the hero comes near a door, the level behind it is dug in small steps. When nothing holds the door shut any more, its first squares are built in the background as well (`Game.lookAhead`). When it opens, the hero walks into the dark, both levels are exchanged, and they walk out on the other side (`Realm.comeIn`). In the container here this takes about half a second of darkness. If the ground is not ready yet, the darkness lasts longer, and after a while the name of the place appears in it.
+
 ### Traps
 
 `sim/room/hazards.ts` owns all traps of a map and tells everything through events: clicked, struck, lit, warned, fell. `render/scene/trapView.ts` shows them, `render/fx/hazardEffects.ts` adds markers and particles, `audio/reactions.ts` the sound. A new trap needs all four places and a warning in each.
@@ -201,7 +225,7 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 | Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)   |
 | Lights             | fixed pool: 12 point lights, 3 with shadows              |
 | First download     | under 10 MB (9.9 in 0.11), later layers load during play |
-| Full game download | under 30 MB                                              |
+| Full game download | under 35 MB (was 30 before the machines of 0.11.4)       |
 | Fast travel        | under 2 s                                                |
 | Memory             | under 900 MB, stable after hours                         |
 
