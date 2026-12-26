@@ -1,3 +1,4 @@
+import { JUNGLE_COURSES } from '../courses/jungle.ts';
 import { WILD } from '../levels/kits.ts';
 import { STAGE } from '../realm.ts';
 import type { LayerPlan } from '../world/compose.ts';
@@ -16,4 +17,5 @@ export const ENCHANTED_JUNGLE: LayerPlan = {
   exit: ROOT_EXIT,
   dress,
   kit: WILD,
+  courses: JUNGLE_COURSES,
 };

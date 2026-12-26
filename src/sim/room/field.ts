@@ -1,4 +1,4 @@
-import type { Carve, GameMap } from '../../content/map.ts';
+import type { Carve, GameMap, Spot } from '../../content/map.ts';
 import { PROP_COLLIDERS, type PropPlacement } from '../../content/rooms.ts';
 import { WATER } from '../../content/works/numbers.ts';
 import { clamp } from '../../shared/math.ts';
@@ -7,6 +7,8 @@ import { fbm } from '../../shared/noise.ts';
 export const FIELD_CELL = 0.2;
 /** Distances are not followed further than this. */
 const RANGE = 3;
+/** Metres into wild water in which somebody still finds ground under their feet. */
+const BANK = 0.55;
 
 /** Something that can close a way and open it again: x, z, direction in degrees, half width, half depth. */
 export interface Barrier {
@@ -146,6 +148,8 @@ export class RoomField {
   readonly pond: Float32Array | null = null;
   /** The void: distance to its edge, positive over it. */
   readonly chasm: Float32Array | null = null;
+  /** Wild water. Nobody swims in it: for everybody on foot it is like the void. */
+  readonly rapids: Float32Array | null = null;
   /** Bridges and platforms, and water that is deep enough to swim in. */
   readonly supports: Support[] = [];
   readonly basins: Basin[] = [];
@@ -172,6 +176,7 @@ export class RoomField {
     if (map.bog?.length) this.bog = this.outline(map.bog, 2, 0.35);
     if (map.ponds?.length) this.pond = this.outline(map.ponds, 2, 0.35);
     if (map.chasm?.length) this.chasm = this.outline(map.chasm, 2, 0.3);
+    for (const b of map.basins ?? []) if (b.rapid) this.rapids = this.outline(b.shape, 2, 0.35);
     for (const b of map.basins ?? [])
       this.basins.push({
         ...{ id: b.id, map: this.outline(b.shape, 2, 0.35), depth: b.depth, slope: b.slope, level: 1 },
@@ -397,6 +402,10 @@ export class RoomField {
         this.carveRoom(raw, s);
         continue;
       }
+      if ('points' in s && s.points.length > 2) {
+        this.carvePath(raw, s);
+        continue;
+      }
       let [x0, z0, x1, z1] = [1e9, 1e9, -1e9, -1e9];
       const grow = (x: number, z: number, by: number): void => {
         x0 = Math.min(x0, x - by);
@@ -423,6 +432,29 @@ export class RoomField {
         soft[i] += fbm(x * 0.55, 3.7, z * 0.55, 3) * rough - 0.05;
       }
     return soft;
+  }
+
+  /** Each part of a way on its own: far from it nothing changes, and long ways have a lot of far. */
+  private carvePath(raw: Float32Array, s: Extract<Carve, { points: readonly Spot[] }>): void {
+    const pillar = s.kind === 'bridge';
+    const by = s.half + RANGE;
+    for (let k = 0; k < s.points.length - 1; k++) {
+      const [ax, az] = s.points[k];
+      const [ex, ez] = s.points[k + 1];
+      const [bx, bz] = [ex - ax, ez - az];
+      const l = bx * bx + bz * bz || 1;
+      this.each(
+        Math.min(ax, ex) - by,
+        Math.min(az, ez) - by,
+        Math.max(ax, ex) + by,
+        Math.max(az, ez) + by,
+        (i, x, z) => {
+          const t = clamp(((x - ax) * bx + (z - az) * bz) / l, 0, 1);
+          const d = clamp(s.half - Math.hypot(x - ax - bx * t, z - az - bz * t), -RANGE, RANGE);
+          raw[i] = pillar ? Math.min(raw[i], -d) : Math.max(raw[i], d);
+        },
+      );
+    }
   }
 
   private carveRoom(raw: Float32Array, s: Extract<Carve, { kind: 'room' }>): void {
@@ -523,7 +555,14 @@ export class RoomField {
 
   /** Metres to the edge of the void, positive over it. */
   chasmDistance(x: number, z: number): number {
-    return this.chasm ? this.carried(this.sample(this.chasm, x, z), x, z, 0) : -RANGE;
+    const over = this.gap(x, z);
+    return over > -RANGE ? this.carried(over, x, z, 0) : over;
+  }
+
+  /** The void and wild water, as if nothing lay over them. */
+  private gap(x: number, z: number): number {
+    const over = this.chasm ? this.sample(this.chasm, x, z) : -RANGE;
+    return this.rapids ? Math.max(over, this.sample(this.rapids, x, z) - BANK) : over;
   }
 
   /** What is left of a danger where something carries. `ahead`: in so many seconds. */
@@ -537,7 +576,7 @@ export class RoomField {
   /** Metres over a gap or in the lava, negative on firm ground: how it is, or how it will be. */
   peril(x: number, z: number, ahead = 0): number {
     let over = -RANGE;
-    if (this.chasm) over = this.carried(this.sample(this.chasm, x, z), x, z, ahead);
+    if (this.chasm || this.rapids) over = this.carried(this.gap(x, z), x, z, ahead);
     if (this.lava)
       over = Math.max(
         over,
@@ -571,6 +610,11 @@ export class RoomField {
     return false;
   }
 
+  /** Is there something to fall into? */
+  get hollow(): boolean {
+    return this.chasm !== null || this.rapids !== null;
+  }
+
   /** Is there ground that nobody walks on of their own free will? */
   get perilous(): boolean {
     return this.lava !== null || this.chasm !== null || this.basins.length > 0;
@@ -584,7 +628,7 @@ export class RoomField {
   private safe(d: number, x: number, z: number): number {
     let far = d;
     if (this.lava) far = Math.min(far, -this.lavaDistance(x, z));
-    if (this.chasm) far = Math.min(far, -this.chasmDistance(x, z));
+    if (this.chasm || this.rapids) far = Math.min(far, -this.chasmDistance(x, z));
     const wet = WATER.swims * 0.8;
     for (const b of this.basins)
       if (b.level * b.depth > wet)

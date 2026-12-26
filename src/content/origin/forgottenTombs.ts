@@ -1,3 +1,4 @@
+import { TOMB_COURSES } from '../courses/tombs.ts';
 import { TOMB } from '../levels/kits.ts';
 import { STAGE } from '../realm.ts';
 import type { LayerPlan } from '../world/compose.ts';
@@ -16,4 +17,5 @@ export const FORGOTTEN_TOMBS: LayerPlan = {
   exit: ACRE_EXIT,
   dress,
   kit: TOMB,
+  courses: TOMB_COURSES,
 };

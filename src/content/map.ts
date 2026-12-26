@@ -291,6 +291,8 @@ export interface GameMap {
   ponds?: readonly Carve[];
   /** Ground that is not there. Pillars are islands and bridges in it. */
   chasm?: readonly Carve[];
+  /** Melted rock glows below it, instead of nothing at all. */
+  molten?: true;
   /** Deep water. The ground really goes down there. */
   basins?: readonly Basin[];
   /** What has crept in from another stage. */

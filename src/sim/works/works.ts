@@ -1,13 +1,16 @@
 import type { GameMap } from '../../content/map.ts';
+import { XP } from '../../content/progress.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { WATER, WORK } from '../../content/works/numbers.ts';
 import type { PartSpot, TaskSpot, When, WorksPlan } from '../../content/works/types.ts';
 import { angleDelta, angleOf } from '../../shared/math.ts';
+import { gainXp } from '../items/actions.ts';
 import type { RoomField, Support } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { Brood } from './brood.ts';
 import { Blade, Boulder, Crusher, Dart, Thorns } from './dangers.ts';
 import { Bridge, Crumble, Flow, Gate, Hatch, Ladder, Mover, Pad } from './machines.ts';
+import { Echo, Storm, Tide } from './moods.ts';
 import { type AnyPart, boxGap, stands } from './part.ts';
 
 export type { AnyPart } from './part.ts';
@@ -80,6 +83,12 @@ function make(s: PartSpot): AnyPart {
       return new Pad(s);
     case 'flow':
       return new Flow(s);
+    case 'storm':
+      return new Storm(s);
+    case 'tide':
+      return new Tide(s);
+    case 'echo':
+      return new Echo(s);
     case 'ladder':
       return new Ladder(s);
     case 'brood':
@@ -113,6 +122,9 @@ export class Works {
   readonly bells: readonly Bell[];
   readonly runes: readonly Rune[];
   readonly rides: readonly Ride[];
+  readonly echoes: readonly Echo[];
+  readonly storms: readonly Storm[];
+  readonly tides: readonly Tide[];
   private readonly orders: readonly Order[];
   readonly tasks: readonly Task[];
   readonly siege: Siege | null;
@@ -122,6 +134,8 @@ export class Works {
   private readonly read = new Map<When, readonly (readonly { id: string; not: boolean }[])[]>();
   private readonly field: RoomField;
   private started = false;
+  /** What other parts of the world know: is this true, or has nobody heard of it? */
+  outside: (id: string) => boolean | null = () => null;
 
   constructor(map: GameMap, field: RoomField, seed: number) {
     const plan = map.realm?.works ?? null;
@@ -133,6 +147,9 @@ export class Works {
     this.bells = this.parts.filter((p) => p instanceof Bell);
     this.runes = this.parts.filter((p) => p instanceof Rune);
     this.rides = this.parts.filter((p) => p instanceof Ride);
+    this.echoes = this.parts.filter((p) => p instanceof Echo);
+    this.storms = this.parts.filter((p) => p instanceof Storm);
+    this.tides = this.parts.filter((p) => p instanceof Tide);
     this.orders = this.parts.filter((p) => p instanceof Order);
     this.tasks = (plan?.tasks ?? []).map((spot) => ({ spot, done: 0, of: spot.of?.length ?? 1 }));
     this.siege = plan?.siege ? new Siege(plan.siege, seed, false) : null;
@@ -184,8 +201,10 @@ export class Works {
     // While the waves come.
     if (id === 'alarm') return this.siege?.active ?? false;
     const part = this.byId.get(id);
-    if (!part) throw new Error(`Nothing in this level is called "${id}"`);
-    return part.on;
+    if (part) return part.on;
+    const other = this.outside(id);
+    if (other === null) throw new Error(`Nothing in this level is called "${id}"`);
+    return other;
   }
 
   /** Does the riddle of this part have its answer already? */
@@ -275,9 +294,10 @@ export class Works {
     for (const t of this.tasks) {
       const done = this.countOf(t.spot);
       if (done === t.done) continue;
-      const more = done > t.done;
+      const more = done - t.done;
       t.done = done;
-      if (more)
+      if (more > 0) gainXp(world, XP.task * more);
+      if (more > 0)
         world.emit({
           type: 'task',
           task: t.spot.id,

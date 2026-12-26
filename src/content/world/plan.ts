@@ -13,7 +13,7 @@ import type {
   Track,
   TraderSpot,
 } from '../map.ts';
-import type { GloomPath, PropPlacement, RoomLight, RoomTemplate } from '../rooms/types.ts';
+import type { GloomPath, PropPlacement, RoomLight, RoomTemplate, ShadowHall } from '../rooms/types.ts';
 import type { WorksBit } from '../works/move.ts';
 
 /** How the space between the handmade spots is furnished. */
@@ -90,6 +90,8 @@ export interface PlacePlan {
   wells?: readonly Spot[];
   candles?: readonly Spot[];
   glooms?: readonly GloomPath[];
+  /** Halls that belong to the shadow. */
+  shadows?: readonly ShadowHall[];
   camps?: readonly CampSpot[];
   packs?: readonly PackSpot[];
   chests?: readonly ChestSpot[];

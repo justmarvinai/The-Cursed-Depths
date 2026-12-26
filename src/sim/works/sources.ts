@@ -52,6 +52,7 @@ export class Plate extends Part<'plate'> {
       Math.max(Math.abs(x - this.x), Math.abs(z - this.z)) < PLATE_HALF + r * 0.4;
     const { player: p } = world;
     if (stands(world) && over(p.x, p.z, 0.4)) return true;
+    if (works.echoes.some((e) => e.on && over(e.x, e.z, 0.4))) return true;
     return world.enemies.some(
       (e) => e.state !== 'dead' && e.state !== 'spawn' && !e.def.flying && over(e.x, e.z, e.radius),
     );

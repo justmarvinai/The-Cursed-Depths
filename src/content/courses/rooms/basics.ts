@@ -48,6 +48,7 @@ export function farewell(c: Course, champion = true): Chamber {
     ...{ w: 14, d: 11.5, in: 4, out: 4 },
     door: [door, -11.6],
     plan: {
+      chests: [{ id: c.id('chest'), x: 11.2, z: 1.2, turn: -60 }],
       carve: [
         floor(c, 0, 4, 13.4, 7.2),
         way(2.8, [door, 1], [door, -8]),
@@ -58,7 +59,8 @@ export function farewell(c: Course, champion = true): Chamber {
       props,
       packs: [
         boss ?? group(c, 'door', door - 1, 3, 1, { guard: true }),
-        group(c, 'beside', -8, 6.4, 0.6, { small: true }),
+        group(c, 'beside', -8, 6.4, 0.8, { small: true }),
+        ...(c.level > 3 ? [group(c, 'dark', 9, 6.6, 0.6, { small: true })] : []),
       ],
       works: { guide: go([-9, 4], [door - 1, 3], [door, -8.4]) },
     },
@@ -74,6 +76,7 @@ export function guards(
   const [w, d] = [rng.range(12, 15), rng.range(7.5, 9.5)];
   const strong = o.champion ? named(c, 1, 0) : null;
   const side = rng.sign();
+  const chest = { id: c.id('chest'), x: w * 0.72, z: side * d * 0.62, turn: side > 0 ? 200 : -20 };
   const bay: Spot = [rng.range(-3, 4), side * (d - 0.4)];
   const share = o.share ?? 1;
   return {
@@ -88,11 +91,12 @@ export function guards(
       props: rubble(c, -w * 0.42, -side * d * 0.3, 4, 2.6),
       packs: [
         strong ?? group(c, 'camp', 1, -1, share, o.strong ? { guard: true } : {}),
-        group(c, 'edge', w * 0.55, side * -2.5, share * 0.55, { small: true }),
-        group(c, 'mouth', -w * 0.35, side * 3.4, share * 0.45, { small: true }),
+        group(c, 'edge', w * 0.55, side * -2.5, share * 0.7, { small: true }),
+        group(c, 'mouth', -w * 0.35, side * 3.4, share * 0.6, { small: true }),
+        ...(c.level > 2 ? [group(c, 'corner', -w * 0.62, side * -3.2, share * 0.5, { small: true })] : []),
       ],
       ...(o.prize
-        ? { keepsakes: keep(c, bay[0], bay[1]) }
+        ? { keepsakes: keep(c, bay[0], bay[1]), chests: [chest] }
         : { chests: [{ id: c.id('chest'), x: bay[0], z: bay[1] + side * 0.8, turn: side > 0 ? 180 : 0 }] }),
       works: { guide: go([-w + 3, 0], [bay[0], bay[1] - side * 2.4], [w - 3, 0]) },
     },

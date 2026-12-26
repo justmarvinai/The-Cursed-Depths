@@ -575,7 +575,7 @@ export class Gloom {
   footing(world: World): void {
     const { field, player: p } = world;
     if (
-      !field.chasm ||
+      !field.hollow ||
       p.state === 'dead' ||
       p.flies ||
       p.state === 'climb' ||

@@ -30,6 +30,7 @@ const flipped = (t: RideThing): RideThing => ({
 function part(p: PartSpot, s: Shift): PartSpot {
   const at = thing(p, s);
   if (at.kind === 'mover') return { ...at, path: at.path.map((o) => spot(o, s)) };
+  if (at.kind === 'tide') return { ...at, to: spot(at.to, s), from: spot(at.from, s) };
   if (at.kind === 'pad' || at.kind === 'ladder' || at.kind === 'boulder')
     return { ...at, to: spot(at.to, s) };
   if (at.kind === 'ride')
@@ -65,8 +66,10 @@ const basin = (b: Basin, s: Shift): Basin => ({
 function step(o: Step, s: Shift): Step {
   if ('unless' in o) return { ...o, steps: o.steps.map((g) => step(g, s)) };
   if ('go' in o) return { go: spot(o.go, s) };
-  if ('dash' in o) return { dash: spot(o.dash, s), ...(o.via && { via: o.via.map((v) => spot(v, s)) }) };
+  if ('dash' in o)
+    return { ...o, dash: spot(o.dash, s), ...(o.via && { via: o.via.map((v) => spot(v, s)) }) };
   if ('find' in o) return { find: spot(o.find, s) };
+  if ('light' in o) return { light: spot(o.light, s) };
   if ('fly' in o) return { fly: spot(o.fly, s) };
   if ('push' in o) return { ...o, dx: o.dx * s.flip };
   if ('leap' in o) return { ...o, leap: spot(o.leap, s) };

@@ -86,6 +86,12 @@ export type MachineSpot =
   | (Part & { kind: 'pad'; to: Spot })
   /** Moves everybody who stands on it. */
   | (Sized & { kind: 'flow'; style: 'belt' | 'wind' | 'water'; speed: number; beat?: Beat; when?: When })
+  /** Cold wind and snow over a whole hall. Fires keep it away. */
+  | (Sized & { kind: 'storm' })
+  /** Lava that comes up a lane, from its place to `to`. Whoever it catches wakes at `from`. */
+  | (Part & { kind: 'tide'; to: Spot; half: number; speed: number; from: Spot })
+  /** Repeats every step of the hero inside this hall, `delay` seconds later. */
+  | (Sized & { kind: 'echo'; delay: number })
   /** Two ladders that belong together. */
   | (Part & { kind: 'ladder'; to: Spot; when?: When })
   /** Enemies who come when `when` becomes true. */
@@ -113,6 +119,8 @@ export type RideThing = { at: number; lane: number } & (
     }
   /** Boards across the whole way. They open if the target `before` them was struck. */
   | { kind: 'gate'; before: number }
+  /** A crevice that the vehicle flies over, so many metres long. */
+  | { kind: 'leap'; long: number }
   /** Two boards above a fork: what waits on the left and on the right. */
   | { kind: 'sign'; left: RideSign; right: RideSign }
 );
@@ -160,6 +168,8 @@ export interface Basin {
   /** Metres that the ground falls for each metre from the edge. */
   slope: number;
   drained?: When;
+  /** So wild that nobody can swim in it. It washes everybody back to the bank. */
+  rapid?: true;
   /** How much of the water is still there afterwards, 0 to 1. */
   left?: number;
   /** Here the ceiling hangs down into the water. */
@@ -218,6 +228,10 @@ export type Step =
   | { ashore: Spot; from: Spot }
   /** Onto something that throws, and all the way to where it throws. */
   | { fly: Spot }
+  /** Stands still for so many seconds. */
+  | { stay: number }
+  /** Lights a candle with a blow. */
+  | { light: Spot }
   /** Until nobody is left who fights. */
   | { calm: true }
   /** Rides to the end of the line. */

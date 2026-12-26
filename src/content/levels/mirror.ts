@@ -80,6 +80,12 @@ export function mirrored(p: PlacePlan): PlacePlan {
     wells: spots(p.wells),
     candles: spots(p.candles),
     glooms: (p.glooms ?? []).map(gloom),
+    ...(p.shadows && {
+      shadows: p.shadows.map((h) => ({
+        ...h,
+        area: [-h.area[2], h.area[1], -h.area[0], h.area[3]] as const,
+      })),
+    }),
     camps: (p.camps ?? []).map(thing),
     packs: (p.packs ?? []).map(thing),
     chests: (p.chests ?? []).map(thing),

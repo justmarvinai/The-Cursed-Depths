@@ -65,6 +65,22 @@ export const TASK_TEXT: Readonly<Record<string, { line: string; missing: string;
     missing: 'the machines of the foundry',
     done: 'The foundry stands still',
   },
+  beacons: {
+    line: 'Fires in the storm lit',
+    missing: 'the fires in the storm',
+    done: 'A way of light leads through the storm',
+  },
+  flight: { line: 'Outrun the lava', missing: 'the way over the causeway', done: 'The lava sinks back' },
+  echoes: {
+    line: 'Halls of echoes crossed',
+    missing: 'the halls of echoes',
+    done: 'Nobody walks behind you any more',
+  },
+  dark: {
+    line: 'Dark halls won back',
+    missing: 'the halls in the dark',
+    done: 'Every hall has its light again',
+  },
   souls: { line: 'Souls led to rest', missing: 'the souls who wait', done: 'They have all gone home' },
   names: { line: 'Names spoken', missing: 'the names on the walls', done: 'No name is forgotten' },
   lights: {

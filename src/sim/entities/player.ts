@@ -413,7 +413,7 @@ export class Player {
 
   /** Hesitates at every edge. Whoever walks on, dashes or is thrown goes over it. */
   careful(world: World): boolean {
-    if (!world.field.chasm || this.flies || this.state === 'fall') return false;
+    if (!world.field.hollow || this.flies || this.state === 'fall') return false;
     // The ground itself has gone.
     if (world.field.chasmDistance(this.x, this.z) > VOID.rim * 2) return false;
     return this.brink < VOID.brink && Math.hypot(this.knockX, this.knockZ) < VOID.thrown;
@@ -425,7 +425,7 @@ export class Player {
     const len = Math.hypot(x, z);
     const step = 0.55 / (len || 1);
     const ahead =
-      field.chasm !== null &&
+      field.hollow &&
       len > 0.3 &&
       field.chasmDistance(this.x, this.z) > -PLAYER.radius - 0.15 &&
       field.chasmDistance(this.x + x * step, this.z + z * step) > 0;
@@ -442,7 +442,7 @@ export class Player {
   /** Is there a gap in front of the feet? Then a dash becomes a jump that ends on the other side. */
   private jumps(world: World, dx: number, dz: number): boolean {
     const { field } = world;
-    if (!field.chasm && !field.lava) return false;
+    if (!field.hollow && !field.lava) return false;
     let over = false;
     for (let s = 0; s <= LEAP.before && !over; s += 0.15) {
       const [x, z] = [this.x + dx * s, this.z + dz * s];

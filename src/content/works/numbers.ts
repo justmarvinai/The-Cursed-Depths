@@ -72,6 +72,24 @@ export const WATER = {
   breath: 0.7,
 } as const;
 
+/** A blizzard. Chill for each second out in it, metres that a fire keeps warm, and what a whole coat of ice costs. */
+export const STORM = { cold: 0.115, warm: 5, thaws: 0.7, bites: 0.08 } as const;
+
+/** Lava behind somebody who runs: metres until it wakes, seconds of grace, and the share of all health it takes. */
+export const TIDE = {
+  wakes: 3.5,
+  grace: 1.5,
+  /** Whoever is further ahead than this, in metres, sees it hurry. */
+  lead: 17,
+  hurries: 1.7,
+  sinks: 9,
+  /** On top of what a fall costs. */
+  costs: 0.06,
+} as const;
+
+/** The one who repeats every step. */
+export const ECHO = { ticks: 10, reach: 0.5, rest: 1.5, costs: 0.12 } as const;
+
 /** One hall and many enemies. */
 export const SIEGE = {
   intro: 1.6,
@@ -115,6 +133,8 @@ export const RIDE = {
   chase: { gap: 13, speed: 0.96 },
   /** Seconds in the air after the end of a broken line. */
   falls: 0.95,
+  /** Height of a flight over a crevice. */
+  leap: 1.5,
   /** Metres between two joints of the rails. Each of them can be heard. */
   joint: 3.4,
 } as const;

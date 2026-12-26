@@ -29,6 +29,7 @@ import {
   type PropPlacement,
   type RoomLight,
   type RoomTraps,
+  type ShadowHall,
 } from '../rooms/types.ts';
 import { HIDINGS } from '../sleepers.ts';
 import { joinedWorks, movedWorks } from '../works/move.ts';
@@ -73,6 +74,8 @@ export interface LevelPlan {
   cells: readonly CellPlan[];
   /** Made of chambers with machines. Only somebody who uses them gets to the end. */
   course?: Skin;
+  /** Melted rock lies below its holes. */
+  molten?: true;
   start: Spot;
   exit: Spot | null;
   door: DoorSpot | null;
@@ -193,6 +196,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
   const wells: Spot[] = [];
   const candles: Spot[] = [];
   const glooms: GloomPath[] = [];
+  const shadows: ShadowHall[] = [];
   const plants = { vines: [] as Spot[], snappers: [] as Spot[], puffs: [] as Spot[], dewcups: [] as Spot[] };
   for (const p of plans) {
     const { x, z } = p;
@@ -228,6 +232,10 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     wells.push(...spots(p.wells, x, z));
     candles.push(...spots(p.candles, x, z));
     for (const g of p.glooms ?? []) glooms.push({ ...g, points: spots(g.points, x, z) });
+    for (const h of p.shadows ?? []) {
+      const [a, b, c, d] = h.area;
+      shadows.push({ ...h, area: [a + x, b + z, c + x, d + z] });
+    }
     for (const k of ['vines', 'snappers', 'puffs', 'dewcups'] as const) plants[k].push(...spots(p[k], x, z));
   }
   const works = joinedWorks(plans.map((p) => movedWorks(p.works ?? {}, p.x, p.z)));
@@ -305,11 +313,13 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     ...(bog.length > 0 && { bog }),
     ...(ponds.length > 0 && { ponds }),
     ...(chasm.length > 0 && { chasm }),
+    ...(plan.molten && { molten: true as const }),
     ...(works.basins?.length && { basins: works.basins }),
     traps: {
       ...{ spikes, kegs, rockfall, vents, spears, jets, geysers, slabs },
       ...plants,
       ...{ rifts, wells, candles, glooms },
+      ...(shadows.length > 0 && { shadows }),
     },
     start,
     spawns: [],

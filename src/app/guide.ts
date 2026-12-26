@@ -105,6 +105,8 @@ export class Guide {
     if ('dash' in s) return this.sneak(w, [...(s.via ?? []), s.dash], input, s.wide);
     if ('find' in s) return this.find(w, s.find, input);
     if ('wait' in s) return works.is(s.wait);
+    if ('stay' in s) return this.since > s.stay;
+    if ('light' in s) return this.kindle(w, s.light, input);
     if ('calm' in s)
       return !w.enemies.some((e) => e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < 16);
     if ('drained' in s) return w.field.basins.every((b) => b.level <= 0.02 || b.level === 1);
@@ -127,9 +129,11 @@ export class Guide {
       return this.leap(w, s.ashore, input, false);
     }
     if ('fly' in s) {
-      if (p.state === 'leap') this.leaping = true;
+      // Another pad may throw them somewhere else on the way: that one does not count.
+      if (p.state === 'leap') this.leaping ||= Math.hypot(p.x - s.fly[0], p.z - s.fly[1]) < 1.2;
       else if (this.leaping) return true;
-      this.walk(w, s.fly, input, 0.05);
+      if (!this.leaping && Math.hypot(p.x - s.fly[0], p.z - s.fly[1]) > 3) this.find(w, s.fly, input);
+      else this.walk(w, s.fly, input, 0.05);
       return false;
     }
     if ('smash' in s) return this.smash(w, s.smash, input);
@@ -164,7 +168,8 @@ export class Guide {
     if (p.state === 'labour') return false;
     if (this.pressed > 0 && this.since > 0.25 && !lasting) return kind !== 'order' || this.since > 5;
     if (realm?.near?.id !== id) {
-      this.walk(w, [part.x, part.z], input, 0.6);
+      if (Math.hypot(p.x - part.x, p.z - part.z) > 5) this.find(w, [part.x, part.z], input);
+      else this.walk(w, [part.x, part.z], input, 0.6);
       return false;
     }
     if (p.state === 'free' && (this.pressed === 0 || this.since > this.pressed)) {
@@ -197,6 +202,21 @@ export class Guide {
   }
 
   // ---- Through the air
+
+  /** Up to a candle, and a light blow at it. */
+  private kindle(w: World, [x, z]: Spot, input: PlayerInput): boolean {
+    const { player: p, gloom } = w;
+    const candle = gloom.candles.find((o) => Math.hypot(o.x - x, o.z - z) < 0.6);
+    if (!candle || candle.lit) return true;
+    if (Math.hypot(p.x - x, p.z - z) > 1.7) {
+      this.find(w, [x, z + (z > p.z ? -1.4 : 1.4)], input);
+      return false;
+    }
+    input.aimX = x;
+    input.aimZ = z;
+    input.attack = true;
+    return false;
+  }
 
   private leap(w: World, to: Spot, input: PlayerInput, still: boolean): boolean {
     const { player: p, field } = w;

@@ -1,3 +1,4 @@
+import { FROST_COURSES } from '../courses/frost.ts';
 import { FROST } from '../levels/kits.ts';
 import { STAGE } from '../realm.ts';
 import type { LayerPlan } from '../world/compose.ts';
@@ -16,4 +17,5 @@ export const FROST_CAVERNS: LayerPlan = {
   exit: WARDEN_EXIT,
   dress,
   kit: FROST,
+  courses: FROST_COURSES,
 };

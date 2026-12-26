@@ -16,6 +16,8 @@ export interface CoursePlan {
   rooms: (c: Course) => Chamber[];
   /** What the door asks for, besides strong enemies and the keepsake. */
   task?: string;
+  /** Below its holes lies melted rock. */
+  molten?: true;
   /** Widest row of chambers, in metres. */
   row?: number;
   style?: Partial<PlacePlan['style']>;
@@ -110,7 +112,7 @@ export function planCourse(
     // Saved games remember these names.
     id: (name) => `${plan.layer}.${level}.${n++}-${name}`,
     groups: crowds(plan, level),
-    budget: LEVEL.budget(level),
+    budget: LEVEL.budget(level) * LEVEL.chambers,
     home,
     task: course.task ?? null,
     rubble: plan.kit.rubble,
@@ -150,6 +152,7 @@ export function planCourse(
     ...{ id: `${plan.id}-${level}`, layer: plan.layer, look: plan.look, level, home, cells },
     bounds: [0, 0, w, d] as GameMap['bounds'],
     course: course.skin,
+    ...(course.molten && { molten: true as const }),
     start: [x, z + 3.2],
     exit: null,
     ...{ door, back },

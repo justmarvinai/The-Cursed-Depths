@@ -1,3 +1,4 @@
+import { LAVA_COURSES } from '../courses/lava.ts';
 import { FIRE } from '../levels/kits.ts';
 import { STAGE } from '../realm.ts';
 import type { LayerPlan } from '../world/compose.ts';
@@ -16,4 +17,5 @@ export const LAVA_CHAMBERS: LayerPlan = {
   exit: COLOSSUS_EXIT,
   dress,
   kit: FIRE,
+  courses: LAVA_COURSES,
 };

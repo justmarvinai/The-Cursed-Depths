@@ -24,8 +24,10 @@ export interface Trip {
   chased?: boolean;
   /** Metres between two answers. */
   every: number;
-  /** What the ground under the way is made of. */
-  bed: (path: readonly Spot[], half: number) => Partial<PlacePlan>;
+  /** What the ground under the way is made of. `ways`: the way itself, `ends`: where it breaks off. */
+  bed: (ways: readonly Carve[], ends: readonly Spot[]) => Partial<PlacePlan>;
+  /** Metres that it flies over the crevices behind the start and in front of the end. */
+  flies?: number;
 }
 
 /** Places on a way every metre or so, with round corners. */
@@ -202,8 +204,15 @@ export function trip(c: Course, o: Trip): Chamber {
     },
   ];
   const id = c.id('ride');
-  const from: Spot = [start - 1.2, z[0] + 2.8];
-  const to: Spot = [end + 2.6, z[2] - 0.6];
+  const from: Spot = o.rails ? [start - 1.2, z[0] + 2.8] : [start - 2.9, z[0]];
+  const to: Spot = [end + (o.rails ? 2.6 : 3.4), z[2] - (o.rails ? 0.6 : 0)];
+  if (o.flies) {
+    legs[0] = { ...legs[0], things: [...legs[0].things, { kind: 'leap', at: 4.1, lane: 0, long: o.flies }] };
+    legs[3] = {
+      ...legs[3],
+      things: [...legs[3].things, { kind: 'leap', at: last - 13.9, lane: 0, long: o.flies }],
+    };
+  }
   const ride: RideSpot = {
     kind: 'ride',
     id,
@@ -214,7 +223,10 @@ export function trip(c: Course, o: Trip): Chamber {
     : legs.flatMap((l) =>
         LANES.map((lane) => ({ points: beside(l.path, lane * span), ride: true as const })),
       );
-  const bed = o.bed(paths[0], half);
+  const ways = legs.map((l) => way(half - 0.5, ...thin(l.path)));
+  const ends = legs.flatMap((l) => (l.broken ? [l.path[l.path.length - 1]] : []));
+  const bed = o.bed(ways, ends);
+  const shuts = o.rails || o.flies !== undefined;
   const carve: Carve[] = [
     oval(start - 1.5, z[0], 6.4, half + 1.4),
     oval(end + 1.5, z[2], 6.4, half + 1.4),
@@ -229,8 +241,14 @@ export function trip(c: Course, o: Trip): Chamber {
       ...bed,
       carve,
       tracks,
-      chasm: [...gaps(start + 4.6, z[0], half), ...gaps(end - 13.4, z[2], half), ...(bed.chasm ?? [])],
+      chasm: [
+        ...(shuts ? [...gaps(start + 4.6, z[0], half), ...gaps(end - 13.4, z[2], half)] : []),
+        // The end of a broken way
+        ...ends.map(([x, y]) => oval(x, y, half + 0.6, half + 0.6)),
+        ...(bed.chasm ?? []),
+      ],
       works: {
+        ...bed.works,
         parts: [ride],
         tasks: [task(c, 'ride', id, to[0], to[1])],
         guide: [...go(from), { ride: id }, ...go([w - 1, z[2]])],
@@ -251,10 +269,7 @@ const thin = (path: readonly Spot[]): Spot[] =>
 const gaps = (x: number, z: number, half: number): Carve[] => [box(x + 4.4, z, 4.4, half + 0.9)];
 
 /** Three rails through the dark. */
-export const railway = (
-  c: Course,
-  o: Pick<Trip, 'beats' | 'fork'> & Partial<Pick<Trip, 'chased' | 'every' | 'speed'>>,
-): Chamber =>
+export const railway = (c: Course, o: More): Chamber =>
   trip(c, {
     ...{ style: 'cart', rails: true, span: 2.15, speed: 10, half: 4.5, w: 50, row: 19, every: 13 },
     ...o,
@@ -263,3 +278,46 @@ export const railway = (
       chasm: [box(c.rng.range(-8, 2), -19, 11, 5.6), box(c.rng.range(-6, 6), 19, 9, 5.6)],
     }),
   });
+
+type More = Pick<Trip, 'beats' | 'fork'> & Partial<Pick<Trip, 'chased' | 'every' | 'speed'>>;
+
+/** Down a wild river, on a few logs. It goes wherever somebody leans. */
+export const river = (c: Course, o: More): Chamber =>
+  trip(c, {
+    ...{ style: 'raft', rails: false, span: 2.7, speed: 8.6, half: 4.9, w: 50, row: 20, every: 13 },
+    ...o,
+    bed: (ways) => ({
+      works: {
+        basins: [{ id: c.id('river'), shape: [...cut(ways)], depth: 2.3, slope: 1.35, rapid: true }],
+      },
+    }),
+  });
+
+/** Down through a glacier. In the ice nothing brakes. */
+export const slide = (c: Course, o: More): Chamber =>
+  trip(c, {
+    ...{ style: 'sled', rails: false, span: 2.7, speed: 11, half: 4.7, w: 50, row: 19, every: 14 },
+    flies: 9.8,
+    ...o,
+    bed: (ways) => ({ ice: ways }),
+  });
+
+/** Nobody has ever seen the ground below this boat. */
+export const crossing = (c: Course, o: More): Chamber =>
+  trip(c, {
+    ...{ style: 'ferry', rails: false, span: 2.8, speed: 7.8, half: 5.2, w: 50, row: 20.5, every: 12.5 },
+    ...o,
+    bed: (ways) => ({ chasm: cut(ways) }),
+  });
+
+/** The way begins and ends at a straight quay. */
+function cut(ways: readonly Carve[]): Carve[] {
+  return ways.map((l, i) => {
+    if (l.kind !== 'path' || (i > 0 && i < ways.length - 1)) return l;
+    const points = [...l.points];
+    const n = i === 0 ? 0 : points.length - 1;
+    // Its round end would lie below the feet of whoever waits there.
+    points[n] = [points[n][0] + (i === 0 ? 2.6 : -2.4), points[n][1]];
+    return { ...l, points };
+  });
+}

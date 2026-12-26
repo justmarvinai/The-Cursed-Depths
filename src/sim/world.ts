@@ -118,6 +118,7 @@ export class World {
     this.wild = new Wild(map);
     this.gloom = new Gloom(map);
     this.works = new Works(map, field, seed);
+    this.works.outside = this.halls;
     this.encounterRng = new Rng(seed, STREAM.encounters);
     this.combatRng = new Rng(seed, STREAM.combat);
     this.aiRng = new Rng(seed, STREAM.ai);
@@ -139,6 +140,12 @@ export class World {
     this.updateFlow();
   }
 
+  /** Has somebody freed the dark hall with this name? */
+  private readonly halls = (id: string): boolean | null => {
+    const hall = this.gloom.halls.find((h) => h.id === id);
+    return hall ? hall.free !== null : null;
+  };
+
   private updateFlow(): void {
     this.flow.update(this.player.x, this.player.z);
     if (this.wadeFlow !== this.flow) this.wadeFlow.update(this.player.x, this.player.z);
@@ -158,6 +165,7 @@ export class World {
     this.wild = new Wild(map);
     this.gloom = new Gloom(map);
     this.works = new Works(map, field, this.seed);
+    this.works.outside = this.halls;
     this.enemies.length = 0;
     this.pickups.length = 0;
     // Forgotten finds come along, as far as the bag has room.
@@ -436,7 +444,7 @@ export class World {
   private separate(): void {
     const p = this.player;
     // In a crowd nobody pushes the others over the edge. Blows do that.
-    const edge = this.field.chasm !== null || this.field.basins.length > 0;
+    const edge = this.field.hollow || this.field.basins.length > 0;
     if (p.state !== 'dead' && p.state !== 'fall') {
       if (p.lift < 1) {
         this.hazards.blockBodies(p, PLAYER.radius);

@@ -111,7 +111,8 @@ export class Ride extends Part<'ride'> {
 
   /** At the start and, once it has been there, at the end as well. */
   override get usable(): number {
-    return this.phase === 'rides' || this.phase === 'falls' ? 0 : RIDE.reach;
+    if (this.phase === 'rides' || this.phase === 'falls') return 0;
+    return RIDE.reach + (this.spot.rails ? 0 : 1);
   }
 
   /** Where somebody can climb on. Behind the end of the line it goes back as well. */
@@ -285,6 +286,12 @@ export class Ride extends Part<'ride'> {
   /** How high the vehicle is right now, while it jumps from rail to rail. */
   get lift(): number {
     if (this.phase === 'falls') return -Math.min(9, this.t * this.t * 14);
+    if (this.phase === 'rides')
+      for (const { spot } of this.things[this.leg]) {
+        if (spot.kind !== 'leap') continue;
+        const k = (this.s - spot.at) / spot.long;
+        if (k > 0 && k < 1) return 4 * k * (1 - k) * RIDE.leap;
+      }
     return this.hop < 1 ? Math.sin(this.hop * Math.PI) * RIDE.hop.height : 0;
   }
 
@@ -295,6 +302,11 @@ export class Ride extends Part<'ride'> {
       m.since += dt;
       if (m.gone) continue;
       const { spot } = m;
+      if (spot.kind === 'leap') {
+        if (spot.at > before && spot.at <= this.s) this.say(world, 'hops');
+        if (spot.at + spot.long > before && spot.at + spot.long <= this.s) this.say(world, 'lands');
+        continue;
+      }
       const ahead = spot.at - this.s;
       const beside = Math.abs(this.side - this.of(spot.lane));
       const passes = spot.at > before - 0.001 && spot.at <= this.s;

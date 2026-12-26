@@ -42,6 +42,8 @@ export const XP = {
   place: 12,
   keepsake: 15,
   secret: 15,
+  /** For each thing that the door of a level asks for: a fire in the storm, a riddle, a ride. */
+  task: 14,
   seal: 60,
   boss: 450,
 } as const;
