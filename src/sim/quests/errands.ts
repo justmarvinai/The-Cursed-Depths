@@ -106,6 +106,12 @@ export class Errands {
     return this.list.some((q) => q.talks);
   }
 
+  /** A menu covers the words. Says whether somebody still has something to say. */
+  interrupt(world: World): boolean {
+    for (const q of this.list) q.interrupt(world);
+    return this.talks;
+  }
+
   /** The quest that a target belongs to. */
   of(id: string): Quest | null {
     return this.list[Number(id.split('/')[0])] ?? null;

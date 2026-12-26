@@ -281,21 +281,21 @@
 }
 /* One layer at a time: the arrows lead to the others */
 .layers {
-  display: grid;
-  grid-template-columns: 2.6rem 1fr 2.6rem;
+  display: flex;
   align-items: center;
-  margin-bottom: 0.3rem;
-  text-align: center;
-  border-bottom: 1px solid rgba(138, 104, 70, 0.4);
 }
 .layers strong {
-  font: 700 1.3rem / 1.2 var(--caps);
+  min-width: 11rem;
+  text-align: center;
+  font: 700 1.25rem / 1.2 var(--caps);
   color: var(--bone);
 }
 .layers button {
   all: unset;
   cursor: pointer;
-  font: 700 2rem / 1.1 var(--caps);
+  width: 1.8rem;
+  text-align: center;
+  font: 700 2rem / 0.8 var(--caps);
   color: var(--gold);
 }
 .layers button:is(:hover, :focus-visible) {
@@ -304,35 +304,45 @@
 .layers button:disabled {
   visibility: hidden;
 }
-/* Down the left column first, then down the right one */
+/* One line for each level: its number, the fires in it, and the one at the door */
 .fires {
   display: grid;
-  grid-auto-flow: column;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 1.2rem;
+  grid-template-columns: auto auto 1fr auto;
+  column-gap: 0.4rem;
+}
+.fires div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
 }
 .fires button {
   all: unset;
   cursor: pointer;
-  padding: 0.3rem 0.4rem;
-  font: 600 1.18rem / 1.15 var(--text);
+  padding: 0.26rem 0.5rem;
+  font: 600 1.14rem / 1.15 var(--text);
   color: var(--bone);
   white-space: nowrap;
+}
+.fires .atDoor {
+  grid-column: 4;
+  color: var(--bone-dim);
 }
 .fires button:is(:hover, :focus-visible) {
   color: #fff2da;
   background: linear-gradient(90deg, rgba(224, 152, 74, 0.26), transparent);
 }
-.fires .here {
+.fires .here,
+.fires .here:hover {
   cursor: default;
+  background: none;
   color: var(--gold);
 }
 .fires i {
   display: inline-block;
   min-width: 1.5rem;
-  margin-right: 0.5rem;
   text-align: right;
-  font: 700 0.92em / 1 var(--caps);
+  font: 700 1.05rem / 1 var(--caps);
   color: var(--gold);
 }
 .leave {

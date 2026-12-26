@@ -95,7 +95,7 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 - **Hidden rooms.** `content/levels/hollows.ts` finds a place in solid rock. `RoomField.addHollow` keeps the distances to the rock with and without the room, and `setBuried` swaps them. `WorldMesh.dig` and `MapPainter.dig` build only the touched squares anew. Everything that stands in there exists from the start and is only not drawn.
 - **Places by hand.** `content/mine/upper.ts`, `middle.ts` and `lower.ts` describe ten places: which shapes are carved out of the rock, and where packs, chests, camps and secrets are. A `LayerPlan` lists them, the last one belongs to the boss.
 - **Digging.** `content/levels/level.ts` makes the map of one level from the seed of the game, in 0.1 to 0.7 seconds, in this order: `layout.ts` chooses the grid and the cells, `mirror.ts` turns places around, `caves.ts` digs, `arms.ts` joins everything with tunnels, `kits.ts` has the pieces of each layer, `settle.ts` puts enemies, chests and fires into it, then `shadows.ts` and `sleepers.ts`. Numbers are in `numbers.ts`. `node tests/tools/levels.ts` draws them.
-- **Nobody gets stuck.** When everything stands in its place, `sim/realm/passable.ts` walks through the finished level: to the keepsake, every strong enemy, every fire, every lever, the door and every chest. If one way is narrower than 1.1 m, the level is dug again with other numbers. That takes one to four tries.
+- **Nobody gets stuck.** When everything stands in its place, `sim/realm/passable.ts` walks through the finished level: to the keepsake, every strong enemy, every fire, every lever, the door and every chest. If one way is narrower than 1.1 m, the level is dug again with other numbers. That takes one to four tries. The carts to push and the fire at the door come after that (`world/carts.ts`, `world/doorFire.ts`): each of them looks for a place where everything stays within reach, so they never change a level that a saved game knows.
 - **One level at a time.** `sim/realm/layers.ts` opens it (`openLevel`). Everything else of the game is only a list of what is done, by names such as `fire-2.4` or `3.7.1-chest0`. So names must never change, or saved games forget.
 - **The door.** `Realm.goals` counts keepsake and strong enemies. `door` opens with F, `descend` and `ascend` lead to the next and the previous level.
 - **Shared.** `content/world` has what every layer shares: joining places, filling the space between, lookups.
@@ -141,7 +141,7 @@ The village is a small map of its own with the same field, light pool and materi
 
 ### Lessons and records
 
-`app/lessons.ts` watches the world and shows one lesson at the moment it is needed. What was learned is stored once for all games. `app/ledger.ts` adds up kills, time and deaths for the records page. Games with cheats do not count.
+`app/lessons.ts` watches the world and shows one lesson at the moment it is needed. What was learned is stored once for all games. `app/ledger.ts` adds up kills, time and deaths for the records page. Games with cheats do not count. The whole playing time is measured in `Game.frame` with the real clock, in every screen except title, pause and loading.
 
 ### Items and the numbers of the hero
 

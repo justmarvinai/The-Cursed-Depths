@@ -115,6 +115,7 @@ export const TEXT = {
   level: (n: number): string => `Level ${n}`,
   /** The fire behind the door of a level. */
   threshold: (level: number): string => `Fire of level ${level}`,
+  doorFire: 'Fire at the Door',
   lastStairs: 'Fire at the Last Stairs',
   camps: {
     'camp-adit': 'Entrance Camp',
@@ -463,6 +464,8 @@ export const TEXT = {
     /** The fires of the next layer know more. */
     deeper: 'More further down',
     travel: 'Travel to another fire',
+    door: 'At the door',
+    doorOf: (level: number): string => `At the door of level ${level}`,
     alone: 'No other fire is burning yet.',
     here: 'You are here',
     step: (step: number, most: number): string => `${step} of ${most}`,
@@ -739,6 +742,13 @@ export const TEXT = {
   interface: 'Menus',
   on: 'On',
   off: 'Off',
+  playtime: 'Time played',
+  /** The whole time that somebody has played, in full minutes. */
+  playtimeOf: (seconds: number): string => {
+    const minutes = Math.floor(seconds / 60);
+    const [h, m] = [Math.floor(minutes / 60), minutes % 60];
+    return h > 0 ? `${h} h ${m} min` : m > 0 ? `${m} min` : 'less than a minute';
+  },
   keyName: (code: string): string =>
     ({
       Mouse0: 'Left mouse',

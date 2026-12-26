@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 to 9.2 and the update 0.11.1 are merged. The update 0.11.2 (clear map, dark chambers at the ends of rails, carts to push) is finished and waits for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
+**Milestones 1 to 9.2 and the updates 0.11.1 and 0.11.2 are merged. The update 0.11.3 (a fire at every door, the time played, no old messages after a menu) is finished and waits for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
 
 ## What we are building
 

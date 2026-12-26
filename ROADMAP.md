@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its first two playtests (0.11.1 and 0.11.2), and waits for your test. The next one starts after your approval.**
+**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its playtests (0.11.1, 0.11.2 and 0.11.3), and waits for your test. The next one starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -180,6 +180,12 @@ The wishes from the playtest of 0.11: a quest log on `J` with a story for everyb
 The wishes from the second playtest of 0.11: a clear map over the game with a second press of `M`, dark chambers behind bars at both ends of the rails, and mine carts that can be pushed.
 
 **Please test:** can you still see your enemies through the clear map, and is it big enough? Do you notice the carts, and is it worth pushing them? Do the ends of the rails look right?
+
+### Update 0.11.3
+
+Three more wishes: a campfire in front of every door to the next level, the whole time that somebody has played in the settings, and no old messages any more after a menu was closed.
+
+**Please test:** does the fire at the door help, or does it make a level too easy? Do you find the time in the settings? Does any old text still come back?
 
 ## Milestones 9.3 to 9.6: four more layers (0.12 to 0.15)
 

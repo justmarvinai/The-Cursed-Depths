@@ -241,4 +241,21 @@ describe('the ledger', () => {
     expect(ledger.note(arrive())).toBeNull();
     expect(loadRecords(storage)).toMatchObject({ games: 2, slain: 0, deaths: 0 });
   });
+
+  it('counts the whole time that somebody plays, wherever the hero is', () => {
+    const storage = memory();
+    const ledger = new Ledger(storage);
+    let notes = 0;
+    for (let i = 0; i < 60 * 40; i++) if (ledger.lives(1 / 60)) notes++;
+    expect(notes).toBe(2);
+    // An hour with the page in the background is not an hour of playing.
+    ledger.lives(3600);
+    expect(ledger.remember()?.total).toBeCloseTo(41, 3);
+    expect(ledger.remember()).toBeNull();
+    // The next day goes on where this one has ended.
+    const next = new Ledger(storage);
+    next.lives(1);
+    expect(next.remember()?.total).toBeCloseTo(42, 3);
+    expect(loadRecords(storage)).toMatchObject({ played: 0 });
+  });
 });

@@ -15,7 +15,7 @@ import { ModelLibrary, TREASURES } from '../render/models/library.ts';
 import { QUALITY, type QualityLevel } from '../render/quality.ts';
 import type { WorldMesh } from '../render/scene/worldMesh.ts';
 import { TILT } from '../render/stage.ts';
-import { addRun } from '../save/records.ts';
+import { addRun, type Records } from '../save/records.ts';
 import type { Settings } from '../save/settings.ts';
 import { damp } from '../shared/math.ts';
 import { idleInput } from '../sim/core/input.ts';
@@ -103,6 +103,10 @@ interface Point {
 }
 /** Screens on which the rules stand still but fires keep burning. */
 const CALM: ReadonlySet<Screen> = new Set(['title', 'passage', 'camp', 'trader', 'forge', 'found', 'ending']);
+/** Menus that hide everything the game has just said. */
+const COVERS: ReadonlySet<Screen> = new Set(['map', 'quests', 'hero', 'camp', 'trader', 'forge', 'found']);
+/** Here nobody plays, so the playing time stands still. */
+const AWAY: ReadonlySet<Screen> = new Set(['loading', 'title', 'paused', 'error']);
 /** What happens in a menu stays there: these effects would only burst out after it was closed. */
 const INDOORS: ReadonlySet<string> = new Set(['equip', 'attribute', 'broken']);
 
@@ -206,7 +210,14 @@ export class Game {
     menuSounds(ui, this.audio);
     useUi.subscribe((now, before) => {
       if (now.settings !== before.settings) this.apply(now.settings, before.settings);
+      if (now.screen !== before.screen && COVERS.has(now.screen) && now.talk) this.silence();
     });
+  }
+
+  /** Words that a menu covers have been read. Nobody wants to see them again after it was closed. */
+  private silence(): void {
+    const errands = this.world?.realm?.errands;
+    if (errands && !errands.interrupt(this.world)) useUi.getState().set({ talk: null });
   }
 
   get travelling(): boolean {
@@ -937,6 +948,7 @@ export class Game {
   }
 
   save(): void {
+    this.note(this.ledger.remember());
     const { screen } = useUi.getState();
     if (!this.world?.realm || screen === 'title' || screen === 'loading' || screen === 'dead') return;
     // The world of a scene is only a picture.
@@ -948,7 +960,10 @@ export class Game {
 
   /** Adds what has happened since the last time to the records. */
   private count(death = false): void {
-    const records = this.ledger.note(this.world, death);
+    this.note(this.ledger.note(this.world, death));
+  }
+
+  private note(records: Records | null): void {
     if (records) useUi.getState().set({ records });
   }
 
@@ -1128,7 +1143,10 @@ export class Game {
   private titleWorld(): World {
     const { map, field } = this.mine;
     const { x, z } = this.titleSpot();
-    return new World(1, map, field, { ...newRun(1, false, this.mine), x, z });
+    const run = newRun(1, false, this.mine);
+    // Every fire burns, so the hero stands beside a warm one.
+    const camps = this.mine.realm.camps.map((c) => c.id);
+    return new World(1, map, field, { ...run, x, z, camps });
   }
 
   private showTitle(): void {
@@ -1178,11 +1196,13 @@ export class Game {
 
   private readonly frame = (now: number): void => {
     requestAnimationFrame(this.frame);
-    const dt = Math.min(MAX_FRAME, Math.max(0, (now - this.last) / 1000));
-    this.countFrames((now - this.last) / 1000);
+    const passed = Math.max(0, (now - this.last) / 1000);
+    const dt = Math.min(MAX_FRAME, passed);
+    this.countFrames(passed);
     this.last = now;
     if (this.manual || this.busy) return;
     try {
+      if (!AWAY.has(useUi.getState().screen)) this.note(this.ledger.lives(passed));
       this.tick(dt);
       if (now - this.lastDrawn < this.drawEvery * 1000) return;
       this.draw(dt);
@@ -1382,8 +1402,7 @@ export class Game {
   }
 
   private triumph(boss: string): void {
-    const records = this.ledger.beaten(this.world, boss);
-    if (records) useUi.getState().set({ records });
+    this.note(this.ledger.beaten(this.world, boss));
   }
 
   private afterDeath(dt: number): void {

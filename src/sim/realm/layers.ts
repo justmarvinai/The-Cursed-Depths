@@ -2,13 +2,14 @@ import { FROST_CAVERNS } from '../../content/caverns/frostCaverns.ts';
 import { LAVA_CHAMBERS } from '../../content/chambers/lavaChambers.ts';
 import { ENCHANTED_JUNGLE } from '../../content/jungle/enchantedJungle.ts';
 import { planLevel, planPlace } from '../../content/levels/level.ts';
-import type { GameMap, Realm, Spot } from '../../content/map.ts';
+import type { CampSpot, GameMap, Realm, Spot } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
 import { FORGOTTEN_TOMBS } from '../../content/origin/forgottenTombs.ts';
 import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
 import { GATE } from '../../content/realm.ts';
 import { parkCarts } from '../../content/world/carts.ts';
 import { buildLevel, type LayerPlan, type LevelPlan } from '../../content/world/compose.ts';
+import { doorFireOf, placeDoorFire } from '../../content/world/doorFire.ts';
 import { RoomField } from '../room/field.ts';
 import { passable } from './passable.ts';
 import { addBarriers } from './realm.ts';
@@ -58,8 +59,15 @@ function build(plan: LevelPlan): Level | null {
   if (!passable(field, realm, map)) return null;
   // Only now, or a cart could throw away a level that old saved games know.
   const carts = parkCarts(map, realm, field, () => passable(field, realm, map));
+  const lit = (camp: CampSpot): Realm => ({ ...realm, camps: [...realm.camps, camp] });
+  const parked = { ...map, props: [...map.props, ...carts] };
+  const last = placeDoorFire(parked, realm, field, doorFireOf(layer, level), (camp) =>
+    passable(field, lit(camp), map),
+  );
+  const whole = last ? lit(last.camp) : realm;
   return {
-    ...{ layer, level, field, realm, map: { ...map, props: [...map.props, ...carts] } },
+    ...{ layer, level, field, realm: whole },
+    map: { ...parked, realm: whole, props: last ? [...parked.props, last.prop] : parked.props },
     middle: [cell.x, cell.z],
   };
 }
@@ -96,7 +104,7 @@ export interface Depth {
 
 /** Which level a fire burns in. Those of the random caves carry it in their name. */
 export function depthOfCamp(camp: string): Depth {
-  const dug = /^fire-(\d+)\.(\d+)$/.exec(camp);
+  const dug = /^fire-(\d+)\.(\d+)(-door)?$/.exec(camp);
   if (dug) return { layer: Number(dug[1]), level: Number(dug[2]) };
   for (const { layer, plans } of PLANS) {
     const at = plans.findIndex((p) => p.camps?.some((c) => c.id === camp));

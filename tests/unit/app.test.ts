@@ -153,6 +153,11 @@ describe('records', () => {
     });
   });
 
+  it('from before 0.11.3 start the whole time with the time in the mine', () => {
+    const old = '{"version":2,"data":{"games":3,"played":5400,"deaths":7,"bosses":{}}}';
+    expect(loadRecords(memory({ records: old }))).toMatchObject({ played: 5400, total: 5400, deaths: 7 });
+  });
+
   it('remember the best of all victories over a boss', () => {
     const first = bestOf(undefined, { fight: 120, time: 9000, deaths: 7, hard: false });
     expect(bestOf(first, { fight: 95, time: 9900, deaths: 0, hard: true })).toEqual({

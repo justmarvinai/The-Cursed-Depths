@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../../src/content/enemies.ts';
 import { HIDINGS, SLEEPER } from '../../src/content/sleepers.ts';
+import { doorFireOf } from '../../src/content/world/doorFire.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
@@ -47,7 +48,9 @@ describe('those who sleep in graves and statues', () => {
       for (const s of realm.sleepers) {
         expect(HIDINGS[s.model]?.kinds).toContain(s.kind);
         expect(ENEMIES[s.kind]).toBeDefined();
-        for (const c of [...realm.camps, ...realm.traders, { x: map.start[0], z: map.start[1] }])
+        // Somebody may lie in wait on the way to the door. Once its fire burns, nobody gets up there any more.
+        const camps = realm.camps.filter((c) => c.id !== doorFireOf(layer, level));
+        for (const c of [...camps, ...realm.traders, { x: map.start[0], z: map.start[1] }])
           expect(Math.hypot(c.x - s.x, c.z - s.z)).toBeGreaterThan(SLEEPER.calm);
         if (!guards.includes(s)) expect(field.wallDistance(s.x, s.z)).toBeGreaterThan(-0.2);
       }

@@ -36,6 +36,7 @@ import {
 } from '../../content/realm.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { CRITTERS } from '../../content/wonders.ts';
+import { doorFireOf } from '../../content/world/doorFire.ts';
 import { angleDelta, angleOf } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
 import { touchGold } from '../combat/firePowers.ts';
@@ -118,6 +119,9 @@ export function settled(run: RunState, to: Threshold & { field: RoomField }): Ru
   const { camps } = to.realm;
   const known = camps.some((c) => c.id === run.camp);
   if (known && to.field.dry(run.x, run.z) > 0.3) return run;
+  // A fire that did not exist yet burns where they stood.
+  const fresh = known && camps.find((c) => Math.hypot(c.x - run.x, c.z - run.z) < NEW_FIRE);
+  if (fresh) return { ...run, x: fresh.x, z: fresh.z + BESIDE };
   const fire = camps.find((c) => c.id === run.camp) ?? camps[0];
   const [x, z] = to.map.start;
   const lit = run.camps.includes(fire.id) ? run.camps : [...run.camps, fire.id];
@@ -125,6 +129,10 @@ export function settled(run: RunState, to: Threshold & { field: RoomField }): Ru
 }
 
 const LONG_AGO = 999;
+/** Whoever wakes up or arrives at a fire stands so far below it. */
+const BESIDE = 1.7;
+/** Closer than this somebody stands in the flames. */
+const NEW_FIRE = 1.5;
 
 /** What the mine keeps when the player falls. */
 export const lostGold = (gold: number): number => Math.ceil(gold * GOLD.lost);
@@ -815,7 +823,7 @@ export class Realm {
   }
 
   private standAt(camp: CampSpot, world: World): { x: number; z: number } {
-    const at = { x: camp.x, z: camp.z + 1.7 };
+    const at = { x: camp.x, z: camp.z + BESIDE };
     world.field.resolve(at, PLAYER.radius + 0.1);
     return at;
   }
@@ -848,14 +856,16 @@ export class Realm {
     const { camps, door, exit } = to.realm;
     const fire = camps.find((c) => c.id === how.camp);
     const at = fire
-      ? { x: fire.x, z: fire.z + 1.7 }
+      ? { x: fire.x, z: fire.z + BESIDE }
       : how.up && door
         ? { x: door.x, z: door.z + 3 }
         : how.up && exit
           ? { x: exit[0], z: exit[1] + 1.5 }
           : { x: to.map.start[0], z: to.map.start[1] };
     const now = this.snapshot(world);
-    const first = fire ?? camps[0];
+    // Whoever comes back up stands beside the fire at the door. If it burns, they wake up there.
+    const above = how.up && camps.find((c) => c.id === doorFireOf(to.layer, to.level));
+    const first = fire ?? (above && now.camps.includes(above.id) ? above : camps[0]);
     return {
       ...now,
       layer: to.layer,

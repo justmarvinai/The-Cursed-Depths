@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { campName, firesOf } from '../../src/app/story.ts';
 import { ENEMIES } from '../../src/content/enemies.ts';
 import { baseOf } from '../../src/content/items/bases.ts';
 import { TRADER } from '../../src/content/items/loot.ts';
@@ -375,6 +376,40 @@ describe('camps', () => {
     const camp = store.realm.camps.find((c) => c.id === 'camp-powder');
     expect(Math.hypot(lit.player.x - (camp?.x ?? 0), lit.player.z - (camp?.z ?? 0))).toBeLessThan(3);
     expect(lit.floor).toBe(3);
+  });
+
+  it('burn in front of the door too: the last rest before the way down', () => {
+    const w = open(first);
+    const { door } = data;
+    const fire = data.camps.at(-1);
+    if (!door || !fire) throw new Error('no door');
+    // Nobody rests while the guards of the door are still after them.
+    w.dismiss(() => true);
+    for (const p of w.realm?.packs ?? []) p.members.length = p.survivors.length = 0;
+    // In front of the door F opens the door, in front of the fire it lights the fire.
+    goTo(w, door.x, door.z + 1.2);
+    expect(w.realm?.near).toMatchObject({ use: 'door' });
+    goTo(w, fire.x, fire.z + 1.7);
+    expect(w.realm?.near).toMatchObject({ use: 'camp', id: 'fire-1.1-door' });
+    press(w, { interact: true });
+    expect(w.realm?.camp).toBe('fire-1.1-door');
+    expect(w.realm?.fires).toContain('fire-1.1-door');
+    goTo(w, 90, 66);
+    w.player.takeHit(w, 9999, 0, true);
+    run(w, 1);
+    w.realm?.wakeUp(w);
+    expect(Math.hypot(w.player.x - fire.x, w.player.z - fire.z)).toBeLessThan(3);
+  });
+
+  it('are listed level by level: the first one, the camp, and the one at the door', () => {
+    const lit = ['camp-landing', 'fire-1.3-door', 'camp-powder', 'fire-1.2', 'fire-1.3', 'camp-adit'];
+    expect(firesOf(1, lit)).toEqual([
+      { level: 1, start: null, camp: 'camp-adit', door: null },
+      { level: 2, start: 'fire-1.2', camp: null, door: null },
+      { level: 3, start: 'fire-1.3', camp: 'camp-powder', door: 'fire-1.3-door' },
+    ]);
+    expect(firesOf(5, ['camp-door'])).toEqual([{ level: 1, start: null, camp: 'camp-door', door: null }]);
+    expect(campName('fire-1.3-door')).toBe(TEXT.doorFire);
   });
 
   it('are where the player wakes after death: poorer, but with everything found', () => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Game } from '../app/game.ts';
-import { campName, fireName } from '../app/story.ts';
+import { campName, fireName, firesOf } from '../app/story.ts';
 import { STEPS, UPGRADES, type Upgrade, upgradeGain } from '../content/realm.ts';
 import { TEXT } from '../content/text/en.ts';
 import { depthOfCamp } from '../sim/realm/layers.ts';
@@ -55,6 +55,23 @@ function Craft({ game, upgrade, name, gain }: { game: Game; upgrade: Upgrade; na
   );
 }
 
+/** Another fire. The one the hero sits at is only a name. */
+function Goal({ game, id, name, full }: { game: Game; id: string; name: string; full?: string }) {
+  const here = id === game.world.realm?.camp;
+  return (
+    <button
+      type="button"
+      className={`${here ? css.here : ''} ${full ? css.atDoor : ''}`}
+      title={here ? TEXT.camp.here : undefined}
+      aria-label={full}
+      disabled={here}
+      onClick={() => game.travel(id)}
+    >
+      {name}
+    </button>
+  );
+}
+
 /** At the fire: better gear for gold, and the way to other fires. */
 export function CampPanel({ game }: { game: Game }) {
   // Buying changes the world, not the store. This number says that it is time to look again.
@@ -68,12 +85,8 @@ export function CampPanel({ game }: { game: Game }) {
   /** The layer whose fires are listed. All of them at once would not fit. */
   const [shown, show] = useState(realm?.layer ?? 1);
   if (!realm) return null;
-  const fires = realm.fires
-    .map((id) => ({ id, ...depthOfCamp(id) }))
-    .sort((a, b) => a.layer - b.layer || a.level - b.level);
-  const layers = [...new Set(fires.map((c) => c.layer))];
+  const layers = [...new Set(realm.fires.map((id) => depthOfCamp(id).layer))].sort((a, b) => a - b);
   const at = layers.indexOf(shown);
-  const listed = fires.filter((c) => c.layer === shown);
   /** What the next step adds. */
   const percent = (upgrade: Upgrade): number => {
     const step = Math.min(realm.upgrades[upgrade], UPGRADES[upgrade].price.length - 1);
@@ -106,46 +119,39 @@ export function CampPanel({ game }: { game: Game }) {
           {TEXT.item.inventory} <kbd className={shared.key}>{TEXT.keyName(bagKey)}</kbd>
           {points > 0 && <small>{TEXT.item.points(points)}</small>}
         </button>
-        <h3>{TEXT.camp.travel}</h3>
-        {fires.length < 2 && <p className={css.rested}>{TEXT.camp.alone}</p>}
-        {layers.length > 1 && (
-          <div className={css.layers}>
-            <button
-              type="button"
-              aria-label={TEXT.camp.higher}
-              disabled={at < 1}
-              onClick={() => show(layers[at - 1])}
-            >
-              ‹
-            </button>
-            <strong>{TEXT.layers[shown]}</strong>
-            <button
-              type="button"
-              aria-label={TEXT.camp.lower}
-              disabled={at === layers.length - 1}
-              onClick={() => show(layers[at + 1])}
-            >
-              ›
-            </button>
-          </div>
-        )}
-        {fires.length > 1 && (
-          <nav
-            className={css.fires}
-            style={{ gridTemplateRows: `repeat(${Math.ceil(listed.length / 2)}, auto)` }}
-          >
-            {listed.map(({ id, level }) => (
+        <h3>
+          {TEXT.camp.travel}
+          {layers.length > 1 && (
+            <span className={css.layers}>
               <button
-                key={id}
                 type="button"
-                className={id === realm.camp ? css.here : ''}
-                title={id === realm.camp ? TEXT.camp.here : undefined}
-                disabled={id === realm.camp}
-                onClick={() => game.travel(id)}
+                aria-label={TEXT.camp.higher}
+                disabled={at < 1}
+                onClick={() => show(layers[at - 1])}
               >
-                <i>{level}</i>
-                {fireName(id)}
+                ‹
               </button>
+              <strong>{TEXT.layers[shown]}</strong>
+              <button
+                type="button"
+                aria-label={TEXT.camp.lower}
+                disabled={at === layers.length - 1}
+                onClick={() => show(layers[at + 1])}
+              >
+                ›
+              </button>
+            </span>
+          )}
+        </h3>
+        {realm.fires.length < 2 && <p className={css.rested}>{TEXT.camp.alone}</p>}
+        {realm.fires.length > 1 && (
+          <nav className={css.fires}>
+            {firesOf(shown, realm.fires).map(({ level, start, camp, door }) => (
+              <div key={level}>
+                <i>{level}</i>
+                {[start, camp].map((id) => id && <Goal key={id} game={game} id={id} name={fireName(id)} />)}
+                {door && <Goal game={game} id={door} name={TEXT.camp.door} full={TEXT.camp.doorOf(level)} />}
+              </div>
             ))}
           </nav>
         )}

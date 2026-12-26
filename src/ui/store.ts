@@ -132,6 +132,20 @@ export interface Scene {
   out: boolean;
 }
 
+/** Large words in the middle of the screen. */
+export interface Banner {
+  id: number;
+  text: string;
+  sub: string;
+  kind: BannerKind;
+}
+
+/** One line that helps for a moment. */
+export interface Toast {
+  id: number;
+  text: string;
+}
+
 interface UiState {
   screen: Screen;
   /** The big clear map lies over the game. */
@@ -141,9 +155,8 @@ interface UiState {
   step: string;
   saved: Saved | null;
   hud: Hud;
-  banner: { id: number; text: string; sub: string; kind: BannerKind } | null;
-  /** One line that helps for a moment. */
-  toast: { id: number; text: string } | null;
+  banner: Banner | null;
+  toast: Toast | null;
   scene: Scene | null;
   /** Where the way through the dark leads. Between two layers there are some words as well. */
   descent: { layer: number; level: number; name: string; words: string | null } | null;
@@ -250,3 +263,11 @@ export const showFind = (item: Item, better: boolean): void => {
 
 /** A short hint at the bottom of the screen. */
 export const hint = (text: string): void => useUi.getState().set({ toast: { id: ++messages, text } });
+
+/** Everything that was on the screen once is gone for good. Nothing comes back after a menu was closed. */
+export const forget = (id: number): void => {
+  const { banner, toast, finds, set } = useUi.getState();
+  if (banner?.id === id) set({ banner: null });
+  if (toast?.id === id) set({ toast: null });
+  if (finds.some((f) => f.id === id)) set({ finds: finds.filter((f) => f.id !== id) });
+};

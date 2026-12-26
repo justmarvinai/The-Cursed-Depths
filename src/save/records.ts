@@ -57,23 +57,26 @@ export interface Records {
   bestKills: number;
   bestTime: number;
   runs: number;
+  /** Seconds that somebody has played this game at all, in the village and in every menu of the hero as well. */
+  total: number;
   // The mine, over all games
   games: number;
   slain: number;
   deaths: number;
-  /** Seconds. */
+  /** Seconds in the mine. Time stands still there while a menu is open. */
   played: number;
   charLevel: number;
   bosses: Readonly<Record<string, BossBest>>;
 }
 
-/** Version 2 (0.5) added everything about the open world. */
-const RECORDS_VERSION = 2;
+/** Version 2 (0.5) added everything about the open world, version 3 (0.11.3) the whole time. */
+const RECORDS_VERSION = 3;
 export const NO_RECORDS: Records = {
   bestWave: 0,
   bestKills: 0,
   bestTime: 0,
   runs: 0,
+  total: 0,
   games: 0,
   slain: 0,
   deaths: 0,
@@ -81,8 +84,13 @@ export const NO_RECORDS: Records = {
   charLevel: 0,
   bosses: {},
 };
-/** Missing numbers are filled in while cleaning. */
-const MIGRATIONS = { 1: (): void => {} };
+/** Missing numbers are filled in while cleaning. The time of old games in the mine is not lost. */
+const MIGRATIONS = {
+  1: (): void => {},
+  2: (data: Record<string, unknown>): void => {
+    data.total = data.played;
+  },
+};
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
 
@@ -97,6 +105,7 @@ export const loadRecords = (storage: SaveStorage): Records =>
       bestKills: count(raw.bestKills),
       bestTime: count(raw.bestTime),
       runs: count(raw.runs),
+      total: count(raw.total),
       games: count(raw.games),
       slain: count(raw.slain),
       deaths: count(raw.deaths),

@@ -2,6 +2,27 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
+## [0.11.3] - 2026-12-26
+
+A small update to "Living Depths" with three more wishes from the playtest.
+
+### Added
+
+- **A campfire in front of every door to the next level**, in all layers. It stands beside the way, a few steps before the door. Rest there before you go down, and wake up there if you fall. It has to be lit first, and nobody can rest while the guards of the door are still after them. The hall behind a boss has none, because the next layer begins with a fire
+- **Time played** in the settings, at the bottom of every page: how long you have played this game altogether, over all saved games. It counts everything from the village to the menus of the hero, but not the title screen and not the pause. The time that you have already spent in the mine is included
+- The list of fires has one line for each level now: the first fire, the camp and the fire at the door. All of them fit on the screen
+- Whoever comes back up through a door wakes up at the fire beside it, if it burns
+- A fire burns beside the hero on the title screen
+
+### Fixed
+
+- **The last message came back whenever the quest log was closed**, for example the one about the thief. The same happened after the map, the equipment, the camp and the trader, and with the cards of things that were picked up. Every message is shown once now
+- The same with somebody who is saying thank you: after a menu they do not start again, and their reward lies there. Only a request that is not finished goes on
+
+### For old saved games
+
+- They go on where they were. All levels are the same as before, only the fires at the doors are new, and they are cold until you light them
+
 ## [0.11.2] - 2026-12-25
 
 A small update to "Living Depths" with the wishes from the second playtest of 0.11.

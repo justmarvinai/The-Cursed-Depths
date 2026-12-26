@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { ORE } from '../../src/content/ores.ts';
 import type { PickaxeQuest } from '../../src/sim/quests/finds.ts';
-import { open, playing } from './helpers.ts';
+import { FEW_PICTURES, mine, open, playing } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
 
@@ -127,5 +127,66 @@ test('the pickaxe of Runa brings gems, and the forge behind the Foreman takes th
   // The rest is not enough for another one.
   await page.getByRole('button', { name: 'Make another one' }).click();
   await expect(page.getByRole('button', { name: /gem shards? (is|are) missing/ })).toBeDisabled();
+  expect(problems).toEqual([]);
+});
+
+// Feedback after 0.11.2: whoever closed the quest log saw the last message once more, every time.
+test('old messages stay away after a menu, and the settings know how long somebody has played', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('cursed-depths:records')) return;
+    localStorage.setItem('cursed-depths:records', JSON.stringify({ version: 3, data: { total: 3590 } }));
+  });
+  const problems = await open(page, FEW_PICTURES);
+  await mine(page);
+  const thief = page.getByRole('heading', { name: 'Thief!' });
+  const line = page.getByText('A line that helps');
+  const closes = async (key: string) => {
+    await page.keyboard.press(key);
+    await expect(page.getByRole('dialog').first()).toBeVisible();
+    await page.keyboard.press(key);
+    await playing(page);
+    await expect(page.getByRole('meter')).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(thief).toBeHidden();
+    await expect(line).toBeHidden();
+  };
+  await page.evaluate(() => {
+    const cd = window.__cd;
+    const { x = 0, z = 0 } = cd?.game.world.player ?? {};
+    cd?.game.world.emit({ type: 'stolen', x, z, tale: 'magpie1', gold: 12, potions: 0, item: null });
+  });
+  await expect(thief).toBeVisible();
+  await closes('KeyJ');
+  await page.evaluate(() => {
+    window.__cd?.ui.getState().set({ toast: { id: 9001, text: 'A line that helps' } });
+  });
+  await expect(line).toBeVisible();
+  await closes('KeyE');
+  // He says thank you, and somebody looks at the map in between.
+  const words = page.getByText('a thief, dead for some time');
+  await page.evaluate(() => {
+    const { x = 0, z = 0 } = window.__cd?.game.world.player ?? {};
+    const said = { tale: 'magpie1', part: 0, list: 'thanks', line: 0, more: true } as const;
+    window.__cd?.game.world.emit({ type: 'tell', ...said, x, z });
+  });
+  await expect(words).toBeVisible();
+  await page.keyboard.press('KeyJ');
+  await expect(page.getByRole('dialog', { name: 'Quest Log' })).toBeVisible();
+  await page.keyboard.press('KeyJ');
+  await playing(page);
+  await page.waitForTimeout(400);
+  await expect(words).toBeHidden();
+
+  // Written down every few seconds, and when the game pauses.
+  await expect
+    .poll(() => page.evaluate(() => window.__cd?.ui.getState().records.total), { timeout: 60_000 })
+    .toBeGreaterThan(3600);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('Time played')).toContainText('1 h 0 min');
+  const kept = await page.evaluate(() => localStorage.getItem('cursed-depths:records'));
+  expect(JSON.parse(kept ?? '').data.total).toBeGreaterThan(3600);
   expect(problems).toEqual([]);
 });
