@@ -109,7 +109,17 @@ export function clearings(map: GameMap, realm: Realm): Ring[] {
       for (let k = 0; k <= n; k++) out.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, 1.35]);
     }
   out.push(...busy(realm.works?.parts ?? []), ...trodden(realm.works?.guide ?? []));
-  if (realm.works?.siege) out.push([realm.works.siege.x, realm.works.siege.z, 6]);
+  const siege = realm.works?.siege;
+  if (siege) {
+    out.push([siege.x, siege.z, 6]);
+    for (const [x, z] of siege.bars) out.push([x, z, 3]);
+    // Whoever comes out of a hole has to get into the hall, and a hero who was thrown into one has to get out.
+    for (const [x, z] of siege.spawns) {
+      const far = Math.hypot(siege.x - x, siege.z - z) || 1;
+      const [dx, dz] = [(siege.x - x) / far, (siege.z - z) / far];
+      for (const by of [0, 2.2, 4.4]) out.push([x + dx * by, z + dz * by, 2]);
+    }
+  }
   if (realm.exit) out.push([realm.exit[0], realm.exit[1], 3]);
   for (const d of [realm.door, realm.back])
     if (d) for (const far of [0, 2.4, 4.8]) out.push([d.x, d.z + far, 2.9]);
