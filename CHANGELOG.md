@@ -30,6 +30,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - **The Enchanted Jungle is the second stage**, before the Frost Caverns and the Lava Chambers. Its enemies, its boss, its finds and the strength of all stages have been fitted to that
 - The strength of all stages has been measured and set again, because the order is new and the special levels have fewer enemies
 - The strong enemies in front of the doors are a little less often golems, and golems in this place have a fifth less health. They had become walls
+- **The bosses stand on the new strength of their stages.** The Foreman, the Frost Warden and the Flame Colossus have a little less health and strike a little softer, because the hero arrives with other equipment now. In the tests the six bosses together are a little harder to beat than in 0.11.4, but each of the four styles that were tested has beaten each of them
 
 ### For old saved games
 

@@ -259,7 +259,7 @@ The version on the screen comes from `package.json` and the commit, which Vercel
 
 | Limit          | Value                     | Our use                                                                                                           |
 | -------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Data transfer  | 100 GB per month          | At 29 MB for a new player who sees everything, about 3,500 full downloads a month. Return visits load from cache. |
+| Data transfer  | 100 GB per month          | At 31 MB for a new player who sees everything, about 3,200 full downloads a month. Return visits load from cache. |
 | Deployments    | 100 per day               | Far below                                                                                                         |
 | Build          | 45 min, 2 CPU cores, 8 GB | Target under 5 min                                                                                                |
 | Commercial use | **not allowed**           | The game is free **[Q15]**. Check again before any sale.                                                          |

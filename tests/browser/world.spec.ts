@@ -386,17 +386,24 @@ for (const { layer, level, name } of [
         if (!realm) throw new Error('no realm');
         world.cheats.godMode = true;
         world.cheats.oneHitKills = true;
+        for (const p of realm.packs) {
+          if (!p.strong) continue;
+          await cd.go(p.spot.x, p.spot.z + 1);
+          cd.bot(60, { until: () => !p.strong });
+        }
+        // The guide knows every answer, but never fights: a crowd would only push them around.
+        for (const p of realm.packs) p.restore([]);
+        const [startX, startZ] = realm.data.camps[0]
+          ? [realm.data.camps[0].x, realm.data.camps[0].z + 1.7]
+          : [0, 0];
+        await cd.go(startX, startZ);
+        world.dismiss(() => true);
         const tasks = () => realm.goals.tasks;
         const done = () => tasks().every((t) => t.done >= t.of);
         // Somebody who knows the way, with a picture from time to time.
         for (let i = 0; i < 60 && !done(); i++) {
           cd.bot(15, { guide: true, until: done });
           cd.draw();
-        }
-        for (const p of realm.packs) {
-          if (!p.strong) continue;
-          await cd.go(p.spot.x, p.spot.z + 1);
-          cd.bot(60, { until: () => !p.strong });
         }
         for (const { spot } of realm.keepsakes) {
           await cd.go(spot.x, spot.z);
