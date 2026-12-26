@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { ORE } from '../../src/content/ores.ts';
 import type { PickaxeQuest } from '../../src/sim/quests/finds.ts';
 import { FEW_PICTURES, mine, open, playing } from './helpers.ts';
@@ -152,26 +152,33 @@ test('old messages stay away after a menu, and the settings know how long somebo
     await expect(thief).toBeHidden();
     await expect(line).toBeHidden();
   };
-  await page.evaluate(() => {
-    const cd = window.__cd;
-    const { x = 0, z = 0 } = cd?.game.world.player ?? {};
-    cd?.game.world.emit({ type: 'stolen', x, z, tale: 'magpie1', gold: 12, potions: 0, item: null });
-  });
-  await expect(thief).toBeVisible();
+  // These messages leave after two seconds. Whoever looks for them only afterwards misses them on a slow machine.
+  const shows = async (words: Locator, act: () => Promise<void>) => {
+    await Promise.all([words.waitFor({ timeout: 15_000 }), act()]);
+  };
+  await shows(thief, () =>
+    page.evaluate(() => {
+      const cd = window.__cd;
+      const { x = 0, z = 0 } = cd?.game.world.player ?? {};
+      cd?.game.world.emit({ type: 'stolen', x, z, tale: 'magpie1', gold: 12, potions: 0, item: null });
+    }),
+  );
   await closes('KeyJ');
-  await page.evaluate(() => {
-    window.__cd?.ui.getState().set({ toast: { id: 9001, text: 'A line that helps' } });
-  });
-  await expect(line).toBeVisible();
+  await shows(line, () =>
+    page.evaluate(() => {
+      window.__cd?.ui.getState().set({ toast: { id: 9001, text: 'A line that helps' } });
+    }),
+  );
   await closes('KeyE');
   // He says thank you, and somebody looks at the map in between.
   const words = page.getByText('a thief, dead for some time');
-  await page.evaluate(() => {
-    const { x = 0, z = 0 } = window.__cd?.game.world.player ?? {};
-    const said = { tale: 'magpie1', part: 0, list: 'thanks', line: 0, more: true } as const;
-    window.__cd?.game.world.emit({ type: 'tell', ...said, x, z });
-  });
-  await expect(words).toBeVisible();
+  await shows(words, () =>
+    page.evaluate(() => {
+      const { x = 0, z = 0 } = window.__cd?.game.world.player ?? {};
+      const said = { tale: 'magpie1', part: 0, list: 'thanks', line: 0, more: true } as const;
+      window.__cd?.game.world.emit({ type: 'tell', ...said, x, z });
+    }),
+  );
   await page.keyboard.press('KeyJ');
   await expect(page.getByRole('dialog', { name: 'Quest Log' })).toBeVisible();
   await page.keyboard.press('KeyJ');

@@ -1,7 +1,8 @@
 import { Bot } from '../../src/app/bot.ts';
 import { keepDry } from '../../src/app/botFire.ts';
-import { UPGRADES, type Upgrade } from '../../src/content/realm.ts';
+import { CAMP, UPGRADES, type Upgrade } from '../../src/content/realm.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
+import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import type { Fallen } from '../../src/sim/items/loot.ts';
 import { levelsOf, openLevel } from '../../src/sim/realm/layers.ts';
 import { STEP, World } from '../../src/sim/world.ts';
@@ -230,6 +231,14 @@ export class Traveller {
     return Math.min(field.dry(x, z), -field.bogDistance(x, z));
   }
 
+  /**
+   * Rooted plants at the edge of the peace around a fire. They let everybody pass and nobody fights them there,
+   * so they are only in the way (4.5 of seed 2).
+   */
+  private calm: Enemy[] = [];
+  /** Until when a traveller walks through poison instead of around it. */
+  private wading = 0;
+
   /** Does something here wait for feet? */
   private bites(x: number, z: number): boolean {
     const { vines, snappers, puffs } = this.world.wild;
@@ -239,6 +248,7 @@ export class Traveller {
       list.some((t) => Math.abs(t.x - x) < r && Math.hypot(t.x - x, t.z - z) < r);
     return (
       close(kegs, 1.1) ||
+      close(this.calm, 1.4) ||
       close(vines, 1.3) ||
       close(snappers, 1.5) ||
       close(puffs, 1.9) ||
@@ -253,6 +263,13 @@ export class Traveller {
     const { field } = this.world;
     this.goalX = x;
     this.goalZ = z;
+    const fires = this.world.realm?.camps.filter((f) => f.done) ?? [];
+    this.calm = this.world.enemies.filter(
+      (e) =>
+        e.def.rooted &&
+        e.state === 'idle' &&
+        fires.some(({ spot }) => Math.hypot(spot.x - e.x, spot.z - e.z) < CAMP.safe + 2),
+    );
     far.fill(1e9);
     const queue: number[] = [];
     // Goals may be solid, so the walk ends next to them.
@@ -346,7 +363,7 @@ export class Traveller {
     }
     if (best > 0) this.dodge(input);
     // In a niche between rock and lava no step seems safe. Then the map knows better.
-    if (!this.leap(here, input) && this.stuck < 1.6) keepDry(world, input);
+    if (!this.leap(here, input) && this.stuck < 1.6 && world.time > this.wading) keepDry(world, input);
     world.step(input);
   }
 
@@ -412,7 +429,8 @@ export class Traveller {
       return;
     }
     // Travellers do not know how to use floating stones. Somebody carries them back from an island of lava.
-    if (best > 20) throw new Error(`no way from ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+    // Big caves are up to 30 m deep (3.9 of seed 1). A player leaves them with one dash over the stream.
+    if (best > 30) throw new Error(`no way from ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
     if (best > ONE_DASH && !this.stranded) p.place(p.x + input.moveX * best, p.z + input.moveZ * best);
     input.aimX = p.x + input.moveX;
     input.aimZ = p.z + input.moveZ;
@@ -507,6 +525,7 @@ export class Traveller {
       realm.ambushes.map((a) => a.phase).join() +
       realm.door?.done;
     let closed = doors();
+    const here = { x: world.player.x, z: world.player.z, since: world.time, times: 0 };
     let down = 0;
     let bored = 0;
     let vain = 0;
@@ -552,6 +571,16 @@ export class Traveller {
       if (now !== closed) {
         closed = now;
         this.chart(at.x, at.z);
+      }
+      // Four seconds in one place without a fight: something stands in the way that was not there before.
+      const { x, z } = world.player;
+      if (this.fighting() || Math.hypot(x - here.x, z - here.z) > 1.5)
+        Object.assign(here, { x, z, since: world.time, times: 0 });
+      else if (world.time - here.since > 4) {
+        here.since = world.time;
+        this.chart(at.x, at.z);
+        // Still here the second time: an island in the poison, too far from everything for a dash. A player wades.
+        if (++here.times > 1) this.wading = world.time + 5;
       }
       // Strong ones walk around, so look for them again from time to time.
       if (kind === 'strong' && Math.round(world.time * 60) % 180 === 0) {

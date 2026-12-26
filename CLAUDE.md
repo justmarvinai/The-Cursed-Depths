@@ -125,6 +125,8 @@
 - Burning ground heals whoever wears the Salamander Hide. A place that shall be dangerous needs blows, not flames.
 - `node tests/tools/trips.ts` imports the game at its start. Numbers that are changed afterwards only count for travellers that start later.
 - Where many attack already, more enemies of the old strength become a wall (layers 3 and 5 in 0.11.4: 50 falls). Single enemies there had to become weaker.
+- Never type a measured number into a document by hand. "1.7 times as much health" in 0.11.4 had no measurement behind it, the real value was 1.4. Let a script read the logs and write the sentence.
+- When a traveller stands still, prove with real input that a player gets out (`p.place` hides it), then repair the tool: calm plants at a fire, islands in the poison and caves behind lava all stopped it in 0.11.4, and the game was right each time.
 - Text that a browser test looks for after a walk may already be gone on a slow machine. Start waiting for it before the walk (`story.spec.ts`).
 - Everything that is added to a finished level needs its own random stream and comes after everything else (`settle.ts`). Otherwise all old saved games get other levels.
 - Things placed along a wall are asked with `site.foot` or a cheap search of their own. Asking for much free ground around them places almost nothing. Count how many a level really has, for several seeds and all layers.

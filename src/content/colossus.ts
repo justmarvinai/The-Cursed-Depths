@@ -161,7 +161,7 @@ export const FLAME_COLOSSUS: EnemyDef = {
   ...BODY,
   kind: 'flameColossus',
   health: 3000,
-  damage: 7.4,
+  damage: 6.9,
   radius: 2.1,
   attacks: Object.values(COLOSSUS_MOVES),
 };
