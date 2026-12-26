@@ -12,6 +12,8 @@ Everything that is in the game. Rules are in [GAME_DESIGN.md](GAME_DESIGN.md), f
 | Bosses, with the one of the last layer                   |         1 |                    6 |
 | Trap types                                               |    3 to 4 |                   17 |
 | Handmade places, one for each level                      |        10 |     50, and the last |
+| Levels with a task of their own                          |    6 or 7 |                   32 |
+| Kinds of machines, riddles and dangers in them           |         - |             about 30 |
 | Champions                                                |         8 |                   40 |
 | Unique items                                             |   6 to 10 |                   41 |
 | Weapon classes                                           |         - |                    7 |
@@ -22,7 +24,7 @@ Every layer also gets nine keepsakes, about 45 chests, a fire in every level and
 
 ## How a level is made
 
-`src/content/levels`. Every new game gets other levels, and one game always the same ones. The same number gives the same level again.
+`src/content/levels`. Every new game gets other levels, and one game always the same ones. The same number gives the same level again. What follows is about the 13 levels of caves. The bosses have halls made by hand. The 32 levels with a task are put together from rooms (`src/content/courses`), see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 1. A grid of cells of 60 x 44 metres. One cell is the beginning (the door that has fallen shut, a fire, no enemies), one the end (the door to the next level and those who guard it).
 2. In between lies the handmade place that gives the level its name, sometimes mirrored, and one place that visits from a neighbouring level.
@@ -648,7 +650,7 @@ A piece of level 1 has the lower number, one of level 50 the upper one, and the 
 
 ## Unique items
 
-Uniques are Legendary, with one fixed effect plus three random affixes. The eight of layer 1 are in the game since 0.4, the ten of layer 2 since 0.6, the eight of layer 3 since 0.7, the eight of layer 4 since 0.8, the six of layer 5 since 0.9 and the seventh since 0.10, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+Uniques are Legendary, with one fixed effect plus three random affixes. The eight of the mine are in the game since 0.4, the ten of the ice since 0.6, the eight of the fire since 0.7, the eight of the jungle since 0.8, the six of the tombs since 0.9 and the seventh since 0.10, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
 
 | Layer | Item                       | Slot         | Effect                                                                                                        |
 | ----: | -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -660,32 +662,32 @@ Uniques are Legendary, with one fixed effect plus three random affixes. The eigh
 |     1 | Canary's Cage              | accessory    | A last-moment dash slows everything else for 0.6 s.                                                           |
 |     1 | Miner's Last Lamp          | accessory    | +25 % gold. The map shows secrets and chests within 40 m.                                                     |
 |     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers leave a small charge.                                                   |
-|     2 | Frost Amulet **G**         | accessory    | Blows slow enemies. The cold bites deeper and stays twice as long.                                            |
-|     2 | Blade of the Gale **G**    | longsword    | 18 % less damage. Every third blow sends a blade of wind through everybody in its way.                        |
-|     2 | Warden's Vigil **B**       | spear        | Heavy attacks send a row of ice through the ground ahead.                                                     |
-|     2 | Winterheart                | accessory    | You cannot be frozen. Every 12 s it freezes everybody around you.                                             |
-|     2 | Lund's Cleats              | boots        | No slipping on ice, and cold does not slow you down.                                                          |
-|     2 | Pale Gloves                | gloves       | Enemies that die cold burst into ice and hurt others.                                                         |
-|     2 | Halvar's Avalanche         | greatsword   | 35 % more damage to dazed and frozen enemies.                                                                 |
-|     2 | Ember Flask                | accessory    | Potions burn everybody around you and drive out the cold.                                                     |
-|     2 | Silkwalkers                | trousers     | Webs and mire do not hold you. Dashing past somebody chills them.                                             |
-|     2 | Colossus Plate             | chest        | Whoever hits you is chilled. Every 15 s ice takes half of the next blow.                                      |
-|     3 | Colossus' Fists **B**      | gloves       | Heavy attacks open a line of lava.                                                                            |
-|     3 | Salamander Hide            | chest        | Ground fire heals instead of hurting.                                                                         |
-|     3 | Ember Twins                | twin daggers | Hits stack burn. The finisher detonates all stacks.                                                           |
-|     3 | Ashwalkers                 | boots        | Dashes leave a burning trail.                                                                                 |
-|     3 | Crown of Cinders           | helmet       | Up to +50 % damage as health falls.                                                                           |
-|     3 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                                                                   |
-|     3 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                                                                |
-|     3 | Slag Greaves               | trousers     | Standing still builds armour.                                                                                 |
-|     4 | Heart and Root **B**       | accessory    | Heavy attacks let roots hold everybody they hit for 1.8 s.                                                    |
-|     4 | Mooncap Hood               | helmet       | Poison cannot hurt you. Poisoned enemies that die give back 3 % of your health.                               |
-|     4 | Rootwalker’s Boots         | boots        | Nothing can hold you, slow you in the mire, push you back or stagger you.                                     |
-|     4 | Whisper                    | shortsword   | Hidden after 1.6 s without a blow. The first blow out of hiding deals +120 %.                                 |
-|     4 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                                                   |
-|     4 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.                                   |
-|     4 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                                           |
-|     4 | Thunderhorn                | twin hammers | When the copies fade, thunder throws everybody off balance.                                                   |
+|     2 | Heart and Root **B**       | accessory    | Heavy attacks let roots hold everybody they hit for 1.8 s.                                                    |
+|     2 | Mooncap Hood               | helmet       | Poison cannot hurt you. Poisoned enemies that die give back 3 % of your health.                               |
+|     2 | Rootwalker’s Boots         | boots        | Nothing can hold you, slow you in the mire, push you back or stagger you.                                     |
+|     2 | Whisper                    | shortsword   | Hidden after 1.6 s without a blow. The first blow out of hiding deals +120 %.                                 |
+|     2 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                                                   |
+|     2 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.                                   |
+|     2 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                                           |
+|     2 | Thunderhorn                | twin hammers | When the copies fade, thunder throws everybody off balance.                                                   |
+|     3 | Frost Amulet **G**         | accessory    | Blows slow enemies. The cold bites deeper and stays twice as long.                                            |
+|     3 | Blade of the Gale **G**    | longsword    | 18 % less damage. Every third blow sends a blade of wind through everybody in its way.                        |
+|     3 | Warden's Vigil **B**       | spear        | Heavy attacks send a row of ice through the ground ahead.                                                     |
+|     3 | Winterheart                | accessory    | You cannot be frozen. Every 12 s it freezes everybody around you.                                             |
+|     3 | Lund's Cleats              | boots        | No slipping on ice, and cold does not slow you down.                                                          |
+|     3 | Pale Gloves                | gloves       | Enemies that die cold burst into ice and hurt others.                                                         |
+|     3 | Halvar's Avalanche         | greatsword   | 35 % more damage to dazed and frozen enemies.                                                                 |
+|     3 | Ember Flask                | accessory    | Potions burn everybody around you and drive out the cold.                                                     |
+|     3 | Silkwalkers                | trousers     | Webs and mire do not hold you. Dashing past somebody chills them.                                             |
+|     3 | Colossus Plate             | chest        | Whoever hits you is chilled. Every 15 s ice takes half of the next blow.                                      |
+|     4 | Colossus' Fists **B**      | gloves       | Heavy attacks open a line of lava.                                                                            |
+|     4 | Salamander Hide            | chest        | Ground fire heals instead of hurting.                                                                         |
+|     4 | Ember Twins                | twin daggers | Hits stack burn. The finisher detonates all stacks.                                                           |
+|     4 | Ashwalkers                 | boots        | Dashes leave a burning trail.                                                                                 |
+|     4 | Crown of Cinders           | helmet       | Up to +50 % damage as health falls.                                                                           |
+|     4 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                                                                   |
+|     4 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                                                                |
+|     4 | Slag Greaves               | trousers     | Standing still builds armour.                                                                                 |
 |     5 | Shadow Blade **G**         | shortsword   | One blow in five is struck a second time by a blade of shadow, for 80 % of your normal hit.                   |
 |     5 | Hollow Mantle              | chest        | The dash becomes a teleport, through enemies and over the void. Whoever stands in its way is hurt and marked. |
 |     5 | Echo Ring                  | accessory    | Every fifth blow is repeated by your shadow, for 80 % of its damage.                                          |

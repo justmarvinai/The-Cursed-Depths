@@ -145,6 +145,35 @@ Eight automatic players walk through all 45 levels (`node tests/tools/balance.ts
 
 The bosses are measured with these eight heroes, four fights each. A person learns between two attempts and a bot does not, so an average player should need a handful of attempts.
 
+## Levels with a task of their own
+
+Everything is in `src/content/works/numbers.ts`. Damage is before layer scaling, like that of an enemy.
+
+| Thing            | Value                                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Groups           | 1.28 times the usual budget each, because there are fewer of them. Nobody in the rooms with riddles and jumps, except where somebody lies in wait                                                                                                 |
+| Fires            | one in the middle and one at the door                                                                                                                                                                                                             |
+| Reward           | 170 experience and 320 gold for the whole task, shared among its steps. At the end two pieces (one of them a weapon): 10 % Uncommon, 52 % Rare, 31 % Epic, 7 % Legendary                                                                          |
+| Working          | Valve 1.6 s, box 1.8 s, somebody under stones or in ice 2.4 s. Moving or striking stops it                                                                                                                                                        |
+| Jump             | 3.7 m in 0.4 s. A fall costs 14 % of all health and never kills                                                                                                                                                                                   |
+| Mushroom, geyser | Flies 0.85 s, rests 0.5 s                                                                                                                                                                                                                         |
+| Slab that falls  | Holds 0.95 s, comes back after 2.6 s                                                                                                                                                                                                              |
+| Trapdoor         | Shakes 0.55 s, then open for a third of its round                                                                                                                                                                                                 |
+| Darts            | Warn 0.45 s, three of them, 11 damage each. Enemies take 26                                                                                                                                                                                       |
+| Press            | Warns 0.6 s, 24 damage. Enemies take 90                                                                                                                                                                                                           |
+| Swinging blade   | 17 damage. Enemies take 55                                                                                                                                                                                                                        |
+| Spikes           | Warn 0.55 s, 14 damage. Enemies take 34                                                                                                                                                                                                           |
+| Rolling stone    | Warns 1.1 s, 7.5 m/s, 23 damage. Enemies take 110                                                                                                                                                                                                 |
+| Deep water       | Swimming 62 % of the speed, wading 80 %. One breath lasts 9 s, then every second costs 9 % of all health. A hall is empty after 7 s                                                                                                               |
+| Blizzard         | 11.5 % cold a second, so nobody lasts longer than 9 s between two fires. A coat of ice costs 8 % of all health. Warm within 5 m of a fire                                                                                                         |
+| Rising lava      | Waits 1.5 s, then as fast as its hall says. Hurries 1.7 times when the hero is 17 m ahead. Costs a fall and 6 % more                                                                                                                              |
+| Echo             | Repeats every step after 3.6 s. A touch costs 12 % of all health, at most once in 1.5 s                                                                                                                                                           |
+| Waves            | 6 in level 6, 7 in level 9. The budget of a group times the crowd of a special fight, times 0.8 in the first wave and 1.4 in the last one. At most 22 enemies at once. A potion after every second one. After a death it goes on one wave earlier |
+| Rides            | Rock 17, stone from above 18, beam 16, flyer 11, closed gate 19, whatever rolls behind 21 damage. The end of a broken line costs 18 % of all health. A crash halves the speed                                                                     |
+| Boarder          | Bites after 1.3 s and then every 1.1 s, 5 % of all health each                                                                                                                                                                                    |
+
+A test walks through each of these levels with somebody who knows the answers: at most two hits in a whole level. So nothing in them is a matter of luck.
+
 ## The Old Mine
 
 All numbers are in `src/content/realm.ts`.
@@ -170,6 +199,32 @@ All numbers are in `src/content/realm.ts`.
 Most attempts end in the last phase.
 
 **Weapons compared** (`node tests/tools/weapons.ts`, practice waves without other equipment): all classes deal 39 to 44 damage per second on paper, daggers a little more since 0.11.4. The bot gets furthest with greatsword and spear (wave 17 to 22) and least far with hammer and daggers (wave 12 to 16), because it does not use a second of stillness or a thrown blade as well as a person can.
+
+## The Enchanted Jungle
+
+Poison, roots and everything that grows are in `src/content/wild.ts`, the enemies in `jungleEnemies.ts`, the boss in `ancientRoot.ts`. Damage is before layer scaling.
+
+| Thing          | Value                                                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Poison         | Works for 6.5 s after the last dose, never more than 40 % of all health at once. Clear water takes off 60 % of all health in one second |
+| Green water    | A dose of 3.4 every 0.5 s, 62 % speed. A dash carries over it                                                                           |
+| Vines          | Warn 0.62 s. They hold for 3.2 s or two blows, each press of the dash tears off almost half of one. Then 2.4 s safe from it             |
+| Snapping plant | Warns 0.78 s, then 20 damage within 1.55 m. Enemies take 62                                                                             |
+| Puffball       | Warns 0.85 s, bursts at once when struck. The cloud stays 4.6 s                                                                         |
+| Dew flower     | Takes all poison away and gives back 7 % health. Full again after 24 s                                                                  |
+| Healing ring   | 5.5 % health a second for her friends, 1.2 % for champions, for 5 s                                                                     |
+| Seeds          | Become thornlings after 3.4 s. One step crushes them                                                                                    |
+| Hidden enemies | Fade within 0.55 s, a blow keeps them visible for 2.1 s, leaves rustle every 1.5 m                                                      |
+
+**The Ancient Root** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 4`):
+
+| Skill | Won      | Time of a victory |
+| ----: | -------- | ----------------- |
+|   0.3 | 0 of 32  | -                 |
+|   0.6 | 8 of 32  | 3:32              |
+|   0.9 | 27 of 32 | 4:01              |
+
+Careless players fall in the second phase, when the green water rises, and everybody else in the last one. Falling roots cost the most. Since 0.10 they stop following a little earlier, so that everybody can walk out from under them without a dash. For that its blows are 12 % harder. No blow takes more than 13 % of the health.
 
 ## The Frost Caverns
 
@@ -217,32 +272,6 @@ Lava and fire are in `src/content/fire.ts`, the enemies in `lavaEnemies.ts`, the
 |   0.9 | 23 of 32 | 2:57              |
 
 Most attempts end in the second phase, when the lake rises. Since 0.11.4 he throws lava at whoever stands on the bridge at the entrance. Fire and lava cost as much as the slams. The Salamander Hide makes this fight clearly easier, as it should.
-
-## The Enchanted Jungle
-
-Poison, roots and everything that grows are in `src/content/wild.ts`, the enemies in `jungleEnemies.ts`, the boss in `ancientRoot.ts`. Damage is before layer scaling.
-
-| Thing          | Value                                                                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Poison         | Works for 6.5 s after the last dose, never more than 40 % of all health at once. Clear water takes off 60 % of all health in one second |
-| Green water    | A dose of 3.4 every 0.5 s, 62 % speed. A dash carries over it                                                                           |
-| Vines          | Warn 0.62 s. They hold for 3.2 s or two blows, each press of the dash tears off almost half of one. Then 2.4 s safe from it             |
-| Snapping plant | Warns 0.78 s, then 20 damage within 1.55 m. Enemies take 62                                                                             |
-| Puffball       | Warns 0.85 s, bursts at once when struck. The cloud stays 4.6 s                                                                         |
-| Dew flower     | Takes all poison away and gives back 7 % health. Full again after 24 s                                                                  |
-| Healing ring   | 5.5 % health a second for her friends, 1.2 % for champions, for 5 s                                                                     |
-| Seeds          | Become thornlings after 3.4 s. One step crushes them                                                                                    |
-| Hidden enemies | Fade within 0.55 s, a blow keeps them visible for 2.1 s, leaves rustle every 1.5 m                                                      |
-
-**The Ancient Root** (`node tests/tools/boss.ts 0.3,0.6,0.9 4 4`):
-
-| Skill | Won      | Time of a victory |
-| ----: | -------- | ----------------- |
-|   0.3 | 0 of 32  | -                 |
-|   0.6 | 8 of 32  | 3:32              |
-|   0.9 | 27 of 32 | 4:01              |
-
-Careless players fall in the second phase, when the green water rises, and everybody else in the last one. Falling roots cost the most. Since 0.10 they stop following a little earlier, so that everybody can walk out from under them without a dash. For that its blows are 12 % harder. No blow takes more than 13 % of the health.
 
 ## The Forgotten Tombs
 
@@ -297,15 +326,16 @@ Small rooms with endless waves, in the title menu.
 
 ## Loot
 
-| Source        |      Equipment | Common / Uncommon / Rare / Epic / Legendary | Also                          |
-| ------------- | -------------: | ------------------------------------------- | ----------------------------- |
-| Normal enemy  |            1 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold 17 %, potion 2 %         |
-| Normal chest  |           60 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 35 %      |
-| Elite enemy   |           50 % | 25 / 38 / 25 / 10 / 2                       | gold always, potion 20 %      |
-| Champion      | 100 %, 2 items | 0 / 0 / 74 / 20 / 6                         | gold always                   |
-| Special chest | 100 %, 2 items | 0 / 43 / 42 / 12 / 3                        | gold always, potion 40 %      |
-| Boss          | 100 %, 3 items | 0 / 0 / 35 / 45 / 20                        | one from the boss reward pool |
-| Merchant      |        5 goods | 10 / 35 / 35 / 17 / 3, one at least Epic    | up to 2 potions, 25 gold each |
+| Source          |      Equipment | Common / Uncommon / Rare / Epic / Legendary | Also                          |
+| --------------- | -------------: | ------------------------------------------- | ----------------------------- |
+| Normal enemy    |            1 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold 17 %, potion 2 %         |
+| Normal chest    |           60 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 35 %      |
+| Elite enemy     |           50 % | 25 / 38 / 25 / 10 / 2                       | gold always, potion 20 %      |
+| Champion        | 100 %, 2 items | 0 / 0 / 74 / 20 / 6                         | gold always                   |
+| Special chest   | 100 %, 2 items | 0 / 43 / 42 / 12 / 3                        | gold always, potion 40 %      |
+| Task of a level | 100 %, 2 items | 0 / 10 / 52 / 31 / 7                        | gold always, a potion         |
+| Boss            | 100 %, 3 items | 0 / 0 / 35 / 45 / 20                        | one from the boss reward pool |
+| Merchant        |        5 goods | 10 / 35 / 35 / 17 / 3, one at least Epic    | up to 2 potions, 25 gold each |
 
 | What breaks   | Gold         | Equipment | Potion | Hidden weapon |
 | ------------- | ------------ | --------: | -----: | ------------: |

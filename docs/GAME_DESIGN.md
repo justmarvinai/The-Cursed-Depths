@@ -59,7 +59,7 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 - **Scope [feedback after 0.9]:** nine layers, one for each of the nine miners who died down there, and a tenth, the last one, where the curse is sealed. Five of the nine exist, and the last one with a single level. Until the others are built, the way leads from the Forgotten Tombs straight into the last layer.
 - **Ten levels in each layer**, as the GDD planned it from the beginning. Nine to explore, the tenth belongs to the boss.
-- **Length:** a level takes an automatic player 3 to 10 minutes, a layer about 45. People need longer. The first plan **[Q4]** was 2 to 3 hours for the whole game, the owner's new wish makes it clearly longer.
+- **Length:** the times of automatic players are in [BALANCE.md](BALANCE.md): about an hour for each layer. People need longer. The first plan **[Q4]** was 2 to 3 hours for the whole game, the owner's new wish makes it clearly longer.
 
 ## 4. The world
 
@@ -158,21 +158,21 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 The friend found the game too repetitive. So about two of three levels are no longer caves full of enemies but ask for something else. [CONTENT.md](CONTENT.md) lists all fifty.
 
-| Kind         | What it asks for                                                                                                                                                                        |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rescue       | Three people are buried or frozen. Dig, turn a winch, break a wall, or let all fires around them burn at the same time                                                                  |
-| Traps        | Halls full of spikes, darts, plates, blades, lids over holes, blocks from the ceiling, rolling stones. In each of them a box stops everything for good                                  |
-| Ride         | A mine cart, a raft, a sled, a boat. Change the lane, jump, duck, strike, choose a branch. Twice in a level                                                                             |
-| Waves        | One huge hall and a horn. Whoever blows it stands against five to seven waves, and each of them comes in another way. After a fall it goes on one wave before the one that was too much |
-| Water        | Drain a hall with a valve, or dive through a side tunnel to a lever. One breath lasts nine seconds                                                                                      |
-| Jump and run | Holes without a ground: stones, lifts, loose slabs, turning wheels, mushrooms that throw, wind                                                                                          |
-| Riddles      | Stones on plates (on ice they slide), runes in the right order, tiles of light, levers after a slab, melodies, fires that burn only for a moment                                        |
-| Altar        | Three offerings, each with somebody who guards it, and an altar that opens the way                                                                                                      |
-| Storm        | Cold everywhere except beside a fire. The way leads from fire to fire. When all of them burn, the storm is over                                                                         |
-| Machines     | Belts, presses and boxes. Everything has to stand still                                                                                                                                 |
-| Flight       | Lava rises behind the hero. Whoever stops is caught                                                                                                                                     |
-| Darkness     | Halls of the shadow that have to be won back with candles                                                                                                                               |
-| Echoes       | 3.6 seconds later somebody repeats every step of the hero. Two of them can stand on two plates                                                                                          |
+| Kind         | What it asks for                                                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rescue       | Three people are buried or frozen. Dig, turn a winch, break a wall, or let all fires around them burn at the same time                                                                 |
+| Traps        | Halls full of spikes, darts, plates, blades, lids over holes, blocks from the ceiling, rolling stones. In each of them a box stops everything for good                                 |
+| Ride         | A mine cart, a raft, a sled, a boat. Change the lane, jump, duck, strike, choose a branch. Twice in a level                                                                            |
+| Waves        | One huge hall and a horn. Whoever blows it stands against six or seven waves, and each of them comes in another way. After a fall it goes on one wave before the one that was too much |
+| Water        | Drain a hall with a valve, or dive through a side tunnel to a lever. One breath lasts nine seconds                                                                                     |
+| Jump and run | Holes without a ground: stones, lifts, loose slabs, turning wheels, mushrooms that throw, wind                                                                                         |
+| Riddles      | Stones on plates (on ice they slide), runes in the right order, tiles of light, levers after a slab, melodies, fires that burn only for a moment                                       |
+| Altar        | Three offerings, each with somebody who guards it, and an altar that opens the way                                                                                                     |
+| Storm        | Cold everywhere except beside a fire. The way leads from fire to fire. When all of them burn, the storm is over                                                                        |
+| Machines     | Belts, presses and boxes. Everything has to stand still                                                                                                                                |
+| Flight       | Lava rises behind the hero. Whoever stops is caught                                                                                                                                    |
+| Darkness     | Halls of the shadow that have to be won back with candles                                                                                                                              |
+| Echoes       | 3.6 seconds later somebody repeats every step of the hero. Two of them can stand on two plates                                                                                         |
 
 - **Between two rooms with a task there are always fights.** Nobody goes through a level without their weapon.
 - **One fire more in the middle** of each special level, besides the one at the beginning and the one at the door.
