@@ -207,7 +207,12 @@ export function checkLevels(layer: number): void {
     it.each(numbers)('level %i keeps nothing out of reach for good', (n) => {
       const to = level(layer, n);
       doors(to, false);
-      const all = reach(to, to.map.start, true);
+      const ground = reach(to, to.map.start, true);
+      // A ladder leads into a cellar that has no other way in.
+      const below = (to.realm.works?.parts ?? []).flatMap((p) =>
+        p.kind === 'ladder' && ground(p, 1.5) ? [reach(to, p.to, true)] : [],
+      );
+      const all: typeof ground = (spot, near) => [ground, ...below].some((can) => can(spot, near));
       for (const c of to.realm.chests) expect(all(c, 1.5), c.id).toBe(true);
       for (const p of to.realm.packs) expect(all(p, 1.7), p.id).toBe(true);
       for (const o of to.realm.ores) expect(all(o, ORE.reach - 0.3), o.id).toBe(true);

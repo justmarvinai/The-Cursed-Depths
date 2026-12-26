@@ -56,8 +56,9 @@ describe('those who sleep in graves and statues', () => {
           expect(ENEMIES[s.kind]).toBeDefined();
           // Somebody may lie in wait on the way to the door. Once its fire burns, nobody gets up there any more.
           const camps = realm.camps.filter((c) => c.id !== doorFireOf(layer, level));
+          // Guards of a hidden room have a wall between them and the fire.
           for (const c of [...camps, ...realm.traders, { x: map.start[0], z: map.start[1] }])
-            expect(Math.hypot(c.x - s.x, c.z - s.z)).toBeGreaterThan(SLEEPER.calm);
+            expect(Math.hypot(c.x - s.x, c.z - s.z)).toBeGreaterThan(guards.includes(s) ? 9 : SLEEPER.calm);
           if (!guards.includes(s)) expect(field.wallDistance(s.x, s.z)).toBeGreaterThan(-0.2);
         }
         expect(new Set(realm.sleepers.map((s) => s.id)).size).toBe(realm.sleepers.length);
