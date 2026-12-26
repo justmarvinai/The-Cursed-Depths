@@ -52,11 +52,10 @@ function Passage() {
   const to = useUi((s) => s.descent);
   if (!to) return <div className={css.passage}>{TEXT.loading.room}</div>;
   return (
-    <div className={`${css.passage} ${css.descent}`}>
+    <div className={`${css.passage} ${css.descent} ${to.walks ? css.patient : ''}`}>
       <small>{[TEXT.layers[to.layer], levelName(to.layer, to.level)].filter(Boolean).join(' · ')}</small>
       <h2>{TEXT.places[to.name]}</h2>
       <Twig />
-      {to.words && <p>{to.words}</p>}
     </div>
   );
 }

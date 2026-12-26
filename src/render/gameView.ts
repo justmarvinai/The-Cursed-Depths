@@ -162,6 +162,8 @@ export class GameView {
   private cold = 0;
   /** Layers whose shaders are ready. */
   private readonly warm = new Set<number>();
+  /** Looks that were prepared before anybody has seen them. */
+  private readonly expected = new Set<number>();
   /** What the drawn world knows about broken things, and which one that is. */
   private known: { mesh: WorldMesh; brittle: Breakables } | null = null;
   /** The place whose light and air are shown. */
@@ -275,6 +277,21 @@ export class GameView {
     this.learn();
     this.boss.freeze(isFrozen(map));
     this.effects.fx.enter(map.look ?? 1);
+  }
+
+  /**
+   * The next stage is one door away. Whoever lives there is prepared now, in the dark in front of the last level,
+   * so nobody has to wait between two stages.
+   */
+  expect(look: number, field: RoomField): void {
+    const map = this.stage.shows;
+    if (!map || this.expected.has(look) || this.warm.has(look)) return;
+    this.expected.add(look);
+    const there = { ...map, look: look as GameMap['look'] };
+    this.people(there);
+    this.warmUp(there, field);
+    this.warm.delete(look);
+    this.people(map);
   }
 
   /** The nine souls of the end. They come with the last layer, so their shaders are ready long before. */

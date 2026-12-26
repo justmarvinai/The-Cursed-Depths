@@ -1254,6 +1254,9 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'locked':
       out.play('sealed', { x: e.x, pitch: 1.3, gain: 0.6 });
       break;
+    case 'shutBehind':
+      out.play('sealed', { x: e.x, gain: 0.7, pitch: 0.9 });
+      break;
     case 'door':
       out.play('doorOpens', { x: e.x });
       out.push(0.5, 1);

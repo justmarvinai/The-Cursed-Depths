@@ -8,6 +8,7 @@ import { TEXT } from '../content/text/en.ts';
 import { ENDING_TEXT, VILLAGE_TEXT } from '../content/text/village.ts';
 import { FINALE } from '../content/village/finale.ts';
 import { WEAPON_CLASSES, type WeaponClass } from '../content/weapons.ts';
+import { finish } from '../content/world/compose.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
 import { GameView } from '../render/gameView.ts';
@@ -25,10 +26,10 @@ import {
   type Depth,
   deepest,
   depthOfCamp,
+  digging,
   homeOf,
   type Level,
   levelsOf,
-  openLevel,
   openPlace,
   PLANS,
 } from '../sim/realm/layers.ts';
@@ -45,6 +46,7 @@ import {
   announce,
   type Hud,
   hint,
+  narrate,
   type Saved,
   type Screen,
   type Summary,
@@ -82,11 +84,16 @@ const ready = (left: number, whole: number): number => Math.round((1 - left / wh
 /** Metres from the fire to the middle of the picture while resting. */
 const CAMP_VIEW = 3.1;
 const TRADE_VIEW = 3.2;
-/** Seconds of darkness between two layers, enough for two sentences, and between two levels, enough for a name. */
-const READING = 5.2;
-const GLANCE = 1.7;
+/** Seconds of darkness on the way from fire to fire, enough for a name. */
+const GLANCE = 0.9;
+/** The next level is dug as soon as the hero is this close to its door, one step in so many pictures. */
+const AHEAD = { near: 38, pace: 5 } as const;
+/** Part of the full speed at which the hero walks through a door. */
+const STROLL = 0.85;
 /** So many levels stay in memory. Going back to one of them needs no digging. */
 const KEPT = 4;
+const nameOf = ({ seed, layer, level, scene }: Where): string =>
+  scene ? `scene/${layer}/${level}` : `${seed}/${layer}/${level}`;
 /** The level behind the title before anybody has begun a game. */
 const FIRST_SIGHT: Where = { seed: 7, layer: 1, level: 1 };
 
@@ -159,6 +166,14 @@ export class Game {
   private readonly icons = new Map<string, string>();
   private readonly fields = new Map<string, RoomField>();
   private passage: Passage | null = null;
+  /** The hero walks on by themselves while the picture fades. */
+  private onFoot = false;
+  /** The next level: first it is dug, then its first cave is built. Nobody has seen it yet. */
+  private digsAhead: { key: string; work: Generator<void, Level> } | null = null;
+  private ahead: { level: Level; mesh: Promise<WorldMesh> } | null = null;
+  private sinceDug = 0;
+  /** The level whose models were asked for last. */
+  private asked = '';
   /** The level on screen, on the graphics card. */
   private mineMesh: WorldMesh | null = null;
   /** The level that was left. */
@@ -288,18 +303,78 @@ export class Game {
   }
 
   /** One level of one game. The first time, it has to be dug out. */
-  private dig({ seed, layer, level, scene }: Where): { level: Level; painter: MapPainter } {
-    const key = scene ? `scene/${layer}/${level}` : `${seed}/${layer}/${level}`;
-    let known = this.dug.get(key);
-    if (known) this.dug.delete(key);
-    else {
-      const made = scene ? openPlace(layer, level) : openLevel(seed, layer, level);
-      known = { level: made, painter: new MapPainter(made.map, made.realm, made.field) };
+  private dig(where: Where): { level: Level; painter: MapPainter } {
+    const { seed, layer, level, scene } = where;
+    const key = nameOf(where);
+    const known = this.dug.get(key);
+    if (known) {
+      // The last one in the list was used last.
+      this.dug.delete(key);
+      this.dug.set(key, known);
+      return known;
     }
-    // The last one in the list was used last.
+    if (scene) return this.remember(key, openPlace(layer, level));
+    // Half of it may be done already.
+    const begun = this.digsAhead?.key === key ? this.digsAhead.work : digging(seed, layer, level);
+    this.digsAhead = null;
+    return this.remember(key, finish(begun));
+  }
+
+  private remember(key: string, level: Level): { level: Level; painter: MapPainter } {
+    const known = { level, painter: new MapPainter(level.map, level.realm, level.field) };
     this.dug.set(key, known);
     for (const old of this.dug.keys()) if (this.dug.size > KEPT) this.dug.delete(old);
     return known;
+  }
+
+  /** The level behind the next door, if there is one. */
+  private deeper(): Depth | null {
+    const { layer, realm } = this.world;
+    if (!realm) return null;
+    if (realm.level < levelsOf(layer)) return { layer, level: realm.level + 1 };
+    return layer < LAYERS ? { layer: layer + 1, level: 1 } : null;
+  }
+
+  /** Prepares the next level while somebody still plays in this one, so its door leads there without a pause. */
+  private lookAhead(): void {
+    const { world } = this;
+    const { realm, player } = world;
+    const to = this.deeper();
+    if (!realm || !to || ++this.sinceDug < AHEAD.pace) return;
+    this.sinceDug = 0;
+    const where = { seed: world.seed, ...to };
+    const key = nameOf(where);
+    if (this.asked !== key) {
+      // Whoever has no connection right now hears about it at the door.
+      this.library.needFor(to.layer, to.level).catch(() => {});
+      this.asked = key;
+    }
+    const { door } = realm;
+    const close = door
+      ? Math.hypot(door.spot.x - player.x, door.spot.z - player.z) < AHEAD.near
+      : realm.bosses.some((b) => b.phase === 'won');
+    if (!close || realm.threatened(world)) return;
+    const known = this.dug.get(key);
+    if (!known) {
+      if (this.digsAhead?.key !== key)
+        this.digsAhead = { key, work: digging(where.seed, to.layer, to.level) };
+      const step = this.digsAhead.work.next();
+      if (!step.done) return;
+      this.digsAhead = null;
+      this.remember(key, step.value);
+      return;
+    }
+    if (this.ahead?.level === known.level || (door && !door.done) || !this.library.hasFor(to.layer, to.level))
+      return;
+    this.leaveAhead();
+    const { map, field } = known.level;
+    this.ahead = { level: known.level, mesh: this.view.prepare(map, field) };
+  }
+
+  /** Somebody has gone another way than expected. */
+  private leaveAhead(): void {
+    void this.ahead?.mesh.then((m) => m.dispose());
+    this.ahead = null;
   }
 
   /** Makes one level the current one. */
@@ -452,7 +527,15 @@ export class Game {
       const { mine } = this;
       const { x, z } = spot(mine);
       if (this.mineMesh) await this.mineMesh.ready(x, z);
-      else this.mineMesh = await view.prepare(mine.map, mine.field, x, z);
+      else if (this.ahead?.level === mine) {
+        const mesh = await this.ahead.mesh;
+        this.ahead = null;
+        await mesh.ready(x, z);
+        this.mineMesh = mesh;
+      } else {
+        this.leaveAhead();
+        this.mineMesh = await view.prepare(mine.map, mine.field, x, z);
+      }
     };
     this.pass(
       get(),
@@ -462,6 +545,9 @@ export class Game {
           view.enter(mine.map, mine.field, this.mineMesh);
         this.leaving?.dispose();
         this.leaving = null;
+        // Behind the last level of a stage waits another one, with its own enemies.
+        const next = mine.level === levelsOf(mine.layer) ? PLANS[mine.layer] : null;
+        if (next && mine.layer < LAYERS - 1) view.expect(next.look, mine.field);
         go();
       },
       () => this.arrive(where, spot, go),
@@ -481,6 +567,7 @@ export class Game {
     this.overlay.clear();
     this.input.release();
     this.input.enabled = true;
+    this.onFoot = false;
     this.accumulator = 0;
     this.slow.left = 0;
     this.deadTime = 0;
@@ -498,6 +585,7 @@ export class Game {
       finds: [],
       scene: null,
       descent: null,
+      tidings: null,
       talk: null,
       lesson: null,
       settingsOpen: false,
@@ -523,13 +611,14 @@ export class Game {
     const { world } = this;
     const { realm } = world;
     if (!realm || realm.threatened(world)) return;
-    const deeper = to.layer > world.layer && !how.camp;
     const walks = !how.camp;
+    const deeper = to.layer > world.layer && walks;
     useUi.getState().set({
       screen: 'passage',
       settingsOpen: false,
-      descent: { ...to, name: homeOf(to), words: deeper ? (TEXT.descent[to.layer] ?? null) : null },
+      descent: { ...to, name: homeOf(to), walks },
     });
+    this.onFoot = walks && !how.up && realm.door !== null;
     this.view.hero.resting = false;
     // What has happened here so far decides where the hero stands there.
     const spot = (goal: Level): Point => realm.elsewhere(world, goal, how);
@@ -539,12 +628,22 @@ export class Game {
       Object.assign(this.world.cheats, world.cheats);
       this.begin();
       const place = TEXT.places[homeOf(to)] ?? '';
-      if (deeper) announce(TEXT.layers[to.layer] ?? '', 'place', place);
-      else if (walks) announce(place, 'place', levelName(to.layer, to.level));
+      if (walks) this.comeIn(how.up === true);
+      if (deeper) {
+        announce(TEXT.layers[to.layer] ?? '', 'place', place);
+        narrate(TEXT.descent[to.layer] ?? '');
+      } else if (walks) announce(place, 'place', levelName(to.layer, to.level));
       else announce(campName(run.camp), 'place', place);
       this.save();
     };
-    this.arrive({ seed: world.seed, ...to }, spot, go, deeper ? READING : GLANCE);
+    this.arrive({ seed: world.seed, ...to }, spot, go, walks ? 0 : GLANCE);
+  }
+
+  /** The first steps behind a door, or on the way back up. */
+  private comeIn(up: boolean): void {
+    const { realm, player } = this.world;
+    realm?.comeIn(this.world, up);
+    this.view.jump(player.x, player.z);
   }
 
   /** For testing: the same hero at the beginning of another level, no matter what is open. */
@@ -555,10 +654,8 @@ export class Game {
 
   /** Through the door, or down the shaft behind a boss. */
   descend(): void {
-    const { layer, realm } = this.world;
-    const level = realm?.level ?? 1;
-    if (level < levelsOf(layer)) this.changeLevel({ layer, level: level + 1 });
-    else if (layer < LAYERS) this.changeLevel({ layer: layer + 1, level: 1 });
+    const to = this.deeper();
+    if (to) this.changeLevel(to);
   }
 
   /** Back through the door behind the hero. The first level of a layer has none. */
@@ -775,6 +872,12 @@ export class Game {
   }
 
   /** After the boards have broken, the hero walks in and turns around when the roof comes down. */
+  /** Through a door: `way` is -1 on the way in and 1 on the way out. */
+  private stroll(way: number): void {
+    const { x, z } = this.world.player;
+    Object.assign(this.control, idleInput(), { aimX: x, aimZ: z + way * 3, moveZ: way * STROLL });
+  }
+
   private walkIn(inside: number): void {
     const { control } = this;
     const { x, z } = this.world.player;
@@ -1234,8 +1337,12 @@ export class Game {
   /** Moves everything forward by `dt` seconds, without drawing. */
   tick(dt: number): void {
     const { screen } = useUi.getState();
-    const playing = screen === 'playing' || screen === 'dead' || screen === 'opening';
-    const calm = CALM.has(screen);
+    const playing =
+      screen === 'playing' ||
+      screen === 'dead' ||
+      screen === 'opening' ||
+      (screen === 'passage' && this.onFoot);
+    const calm = CALM.has(screen) && !playing;
     let time = dt * this.timeScale;
     if (this.slow.left > 0) {
       this.slow.left -= dt;
@@ -1294,6 +1401,7 @@ export class Game {
       this.saver.tick(this.world, time);
       this.lessons.update(this.world, dt);
       this.publish();
+      this.lookAhead();
     }
     if (screen !== 'paused' && screen !== 'map') this.stepPassage(time);
     if (this.world.player.state === 'dead') this.afterDeath(dt);
@@ -1305,6 +1413,8 @@ export class Game {
     const inside = world.prologue?.inside ?? 0;
     if (opening) opening.control(world, Object.assign(control, idleInput()));
     else if (inside > 0) this.walkIn(inside);
+    else if (this.onFoot) this.stroll(-1);
+    else if (world.realm?.entrance.walks) this.stroll(1);
   }
 
   /** Passes everything that just happened to picture, sound and interface. */

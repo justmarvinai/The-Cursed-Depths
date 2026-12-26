@@ -61,10 +61,17 @@ const groupOf = (name: string): number => {
           : 1;
 };
 
+function groupsFor(layer: number, level: number): number[] {
+  if (layer === STAGE.mine && level === 1) return [1];
+  const last = Math.min(STAGE.tombs, level > 7 ? layer + 1 : layer);
+  return [1, WORKS, ...Array.from({ length: last }, (_, i) => GROUP[i + 1])];
+}
+
 /** Loads the baked models once and hands out their geometry. */
 export class ModelLibrary {
   private readonly models = new Map<string, LoadedModel>();
   private readonly groups = new Map<number, Promise<void>>();
+  private readonly here = new Set<number>();
 
   /** Models of one layer, or the treasures. What is not special to a deeper layer belongs to the first. */
   need(layer: number, onProgress?: (share: number) => void): Promise<void> {
@@ -78,10 +85,12 @@ export class ModelLibrary {
    * both grow into each other. The very first level is content with the first download.
    */
   needFor(layer: number, level: number): Promise<void> {
-    if (layer === STAGE.mine && level === 1) return this.need(1);
-    const last = Math.min(STAGE.tombs, level > 7 ? layer + 1 : layer);
-    const groups = Array.from({ length: last }, (_, i) => GROUP[i + 1]);
-    return this.all([1, WORKS, ...groups]);
+    return this.all(groupsFor(layer, level));
+  }
+
+  /** Is all of that here already? */
+  hasFor(layer: number, level: number): boolean {
+    return groupsFor(layer, level).every((g) => this.here.has(g));
   }
 
   private async all(layers: readonly number[]): Promise<void> {
@@ -94,7 +103,10 @@ export class ModelLibrary {
       group = this.load(layer, onProgress);
       this.groups.set(layer, group);
       // Whoever comes back later may try again.
-      group.catch(() => this.groups.delete(layer));
+      group.then(
+        () => this.here.add(layer),
+        () => this.groups.delete(layer),
+      );
     }
     return group;
   }

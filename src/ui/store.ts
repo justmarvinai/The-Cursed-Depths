@@ -162,8 +162,10 @@ interface UiState {
   banner: Banner | null;
   toast: Toast | null;
   scene: Scene | null;
-  /** Where the way through the dark leads. Between two layers there are some words as well. */
-  descent: { layer: number; level: number; name: string; words: string | null } | null;
+  /** Where the way through the dark leads. Whoever `walks` through a door sees the name only if it takes long. */
+  descent: { layer: number; level: number; name: string; walks: boolean } | null;
+  /** The first sentences about a new stage, while somebody already plays in it. */
+  tidings: Toast | null;
   /** Somebody is speaking. `more` says whether there is something else to hear. */
   talk: Speech | null;
   /** What the player learns now. */
@@ -234,6 +236,7 @@ export const useUi = create<UiState>()((set, get) => ({
   toast: null,
   scene: null,
   descent: null,
+  tidings: null,
   talk: null,
   lesson: null,
   found: null,
@@ -261,6 +264,9 @@ let messages = 0;
 export const announce = (text: string, kind: BannerKind, sub = ''): void =>
   useUi.getState().set({ banner: { id: ++messages, text, sub, kind } });
 
+/** Tells something about a new stage while the first steps are taken. */
+export const narrate = (text: string): void => useUi.getState().set({ tidings: { id: ++messages, text } });
+
 /** Shows a piece at the edge of the screen for a moment. */
 export const showFind = (item: Item, better: boolean): void => {
   const { finds, set } = useUi.getState();
@@ -272,8 +278,9 @@ export const hint = (text: string): void => useUi.getState().set({ toast: { id: 
 
 /** Everything that was on the screen once is gone for good. Nothing comes back after a menu was closed. */
 export const forget = (id: number): void => {
-  const { banner, toast, finds, set } = useUi.getState();
+  const { banner, toast, tidings, finds, set } = useUi.getState();
   if (banner?.id === id) set({ banner: null });
   if (toast?.id === id) set({ toast: null });
+  if (tidings?.id === id) set({ tidings: null });
   if (finds.some((f) => f.id === id)) set({ finds: finds.filter((f) => f.id !== id) });
 };

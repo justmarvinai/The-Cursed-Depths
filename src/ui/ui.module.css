@@ -205,9 +205,9 @@
   font: 700 3.2rem / 1.1 var(--caps);
   color: var(--bone);
 }
-.descent p {
-  margin: 0.4rem 0 0;
-  animation: appear 1.1s 0.7s ease-out both;
+/* Behind a door the next level is there at once. Only a slow computer has time to read its name. */
+.patient {
+  animation-delay: 1.4s;
 }
 .savedNote {
   margin-top: 0.6rem;

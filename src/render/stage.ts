@@ -76,6 +76,11 @@ export class Stage {
     this.scene.add(this.lights.group, this.atmosphere.group);
   }
 
+  /** The map on the screen. */
+  get shows(): GameMap | null {
+    return this.map;
+  }
+
   /** Builds the first map and everything that depends on the size of the window. */
   async load(map: GameMap, field: RoomField, x: number, z: number): Promise<void> {
     this.show(map, field, await this.prepare(map, field, x, z));

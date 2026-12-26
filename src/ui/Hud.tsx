@@ -4,6 +4,7 @@ import { BOSS_PLANS } from '../content/bosses.ts';
 import { CHAMPION, type ChampionId } from '../content/champions.ts';
 import { POTION } from '../content/hazards.ts';
 import type { Rarity } from '../content/items/types.ts';
+import { readingTime } from '../content/quests/tales.ts';
 import { TEXT } from '../content/text/en.ts';
 import { AIR } from '../content/text/works.ts';
 import { LANTERN } from '../content/tomb.ts';
@@ -357,14 +358,27 @@ function Line({ id, text }: Toast) {
   );
 }
 
+/** The first sentences about a new stage. They wait until its name is gone. */
+function Tidings({ id, text }: Toast) {
+  const stay = readingTime(text) + 2;
+  useOnce(id, stay);
+  return (
+    <p className={world.tidings} role="status" style={{ animationDuration: `${stay}s` }}>
+      {text}
+    </p>
+  );
+}
+
 /** What has just happened. While somebody speaks, news has to wait. */
 function News() {
   const banner = useUi((s) => s.banner);
   const toast = useUi((s) => s.toast);
+  const tidings = useUi((s) => s.tidings);
   const talking = useUi((s) => s.talk !== null);
   return (
     <>
       {banner && <BigWords key={banner.id} {...banner} />}
+      {tidings && !talking && <Tidings key={tidings.id} {...tidings} />}
       {toast && !talking && <Line key={toast.id} {...toast} />}
     </>
   );

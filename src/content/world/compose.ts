@@ -466,17 +466,34 @@ function railed(map: GameMap, realm: Realm, field: RoomField): GameMap {
  * Digs one level and fills it. `build` makes the collision map. It is handed in because it lives in the
  * simulation. Returns nothing if something important cannot be reached.
  */
-export function buildLevel(
-  plan: LevelPlan,
-  build: (map: GameMap) => RoomField,
-): { map: GameMap; field: RoomField } | null {
+export function buildLevel(plan: LevelPlan, build: (map: GameMap) => RoomField): Built | null {
+  return finish(raise(plan, build));
+}
+
+interface Built {
+  map: GameMap;
+  field: RoomField;
+}
+
+/** Does all steps of a longer piece of work at once. */
+export function finish<T>(work: Generator<void, T>): T {
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** The same in steps, for whoever builds a level while somebody plays in another one. */
+export function* raise(plan: LevelPlan, build: (map: GameMap) => RoomField): Generator<void, Built | null> {
   const { map: whole, realm: empty } = compose(plan);
   // Somebody could be in there. What they stand on is only solid as long as they sleep.
   const [shells, rest] = split(whole.props, (p) => !!HIDINGS[p.kind] && !p.tilt && !p.y);
   const map: GameMap = { ...whole, props: rest };
   const field = build(map);
+  yield;
   const more = plan.settle(map, empty, field, shells);
   if (!more) return null;
+  yield;
   const realm: Realm = {
     ...empty,
     packs: [...empty.packs, ...more.packs],
@@ -509,6 +526,7 @@ export function buildLevel(
   field.addProps(more.props);
   for (const h of realm.hollows) field.addHollow(h.id, hollowCarve(h));
   const { props: loose, lights } = plan.dress(full, realm, plan.cells, field);
+  yield;
   const props = fixtures(realm, field);
   field.addProps(props);
   for (const p of loose) {
@@ -523,6 +541,7 @@ export function buildLevel(
     props.push(p);
     field.addProps([p]);
   }
+  yield;
   if (!open(field, realm, full)) return null;
   const done: GameMap = { ...full, props: [...full.props, ...props], lights: [...full.lights, ...lights] };
   const last = done.tracks.length > 0 ? railed(done, realm, field) : done;

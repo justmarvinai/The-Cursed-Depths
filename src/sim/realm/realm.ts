@@ -54,6 +54,7 @@ import { addHall, BossFight, freshBoss } from './bossFight.ts';
 import { Breakables } from './breakables.ts';
 import { Chimes } from './chimes.ts';
 import { Critters } from './critters.ts';
+import { Entrance } from './entrance.ts';
 import { Fog } from './fog.ts';
 import { Hollow } from './hollow.ts';
 import { hash, Pack } from './packs.ts';
@@ -254,6 +255,9 @@ export class Realm {
   private wanted: Goals = { keepsake: null, beaten: 0, foes: 0, tasks: [], ready: true, open: false };
   /** Has walked through the door and is on the way. */
   private gone = false;
+  private cameUp = false;
+  /** How the hero comes in. */
+  readonly entrance = new Entrance();
 
   constructor(world: World, map: GameMap, data: RealmData, run: RunState) {
     const mark = <T extends { id: string }>(spots: readonly T[], done: readonly string[]): Thing<T>[] =>
@@ -532,6 +536,9 @@ export class Realm {
     for (const list of [this.camps, this.chests, this.gates, this.cracks, this.keepsakes])
       for (const t of list) if (t.done) t.since += dt;
     if (this.door?.done) this.door.since += dt;
+    this.entrance.step(world, dt);
+    // Whoever has just come up through the door does not go down again at once.
+    if (this.gone && this.cameUp && !this.entrance.walks) this.gone = this.cameUp = false;
     this.works = world.works;
     const { ready } = this.goals;
     if (this.wasReady === false && ready && this.door && !this.door.done) world.emit({ type: 'ready' });
@@ -579,7 +586,8 @@ export class Realm {
     }
     const cart = this.trader;
     if (cart && !cart.met && Math.hypot(cart.spot.x - p.x, cart.spot.z - p.z) < TRADER.safe) cart.met = true;
-    if (this.threatened(world) || world.field.distance(p.x, p.z) < PLAYER.radius) return;
+    if (this.entrance.walks || this.threatened(world)) return;
+    if (world.field.distance(p.x, p.z) < PLAYER.radius) return;
     // Between bridges and traps nobody wants to wake up. There the last fire is safe.
     if (world.works.plan?.guide) {
       const fire = this.camps.find((c) => c.spot.id === this.camp);
@@ -598,6 +606,7 @@ export class Realm {
   private findTarget(world: World): Target | null {
     const p = world.player;
     let best: Target | null = null;
+    if (this.entrance.walks) return null;
     let near = Number.POSITIVE_INFINITY;
     const offer = (use: Use, id: string, x: number, z: number, reach: number): void => {
       const d = Math.hypot(p.x - x, p.z - z);
@@ -750,6 +759,14 @@ export class Realm {
     door.since = 0;
     world.field.setClosed(id, false);
     world.emit({ type: 'door', door: id, x, z });
+  }
+
+  /** The hero comes through a door: out of the level above, or back up from below. */
+  comeIn(world: World, up: boolean): void {
+    const door = up ? (this.door?.done ? this.door.spot : null) : this.data.back;
+    if (!door) return;
+    this.gone = this.cameUp = up;
+    this.entrance.begin(world, door, !up);
   }
 
   /** Whoever walks through the open door leaves the level. */

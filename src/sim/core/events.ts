@@ -611,6 +611,8 @@ export type SimEvent =
   | { type: 'foe'; pack: string; x: number; z: number; left: number }
   /** The player goes on into the next level, or back into the one before. */
   | { type: 'descend' }
+  /** The door behind the hero falls shut. */
+  | { type: 'shutBehind'; x: number; z: number }
   | { type: 'ascend' }
   | { type: 'locked'; x: number; z: number }
   | { type: 'crack'; crack: string; x: number; z: number; angle: number; broken: boolean }

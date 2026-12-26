@@ -12,7 +12,7 @@ import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
 import { GATE } from '../../content/realm.ts';
 import { turnOf } from '../../content/turns.ts';
 import { parkCarts, seedOf } from '../../content/world/carts.ts';
-import { buildLevel, type LayerPlan, type LevelPlan } from '../../content/world/compose.ts';
+import { finish, type LayerPlan, type LevelPlan, raise } from '../../content/world/compose.ts';
 import { doorFireOf, placeDoorFire } from '../../content/world/doorFire.ts';
 import { sprout } from '../../content/world/sprouts.ts';
 import { Rng } from '../../shared/rng.ts';
@@ -44,8 +44,8 @@ export interface Level {
 
 const TRIES = 40;
 
-function build(plan: LevelPlan): Level | null {
-  const made = buildLevel(plan, (m) => new RoomField(m));
+function* build(plan: LevelPlan): Generator<void, Level | null> {
+  const made = yield* raise(plan, (m) => new RoomField(m));
   const { layer, level, home, cells } = plan;
   const cell = cells.find((c) => c.id === home.id);
   if (!made || !cell) return null;
@@ -62,16 +62,20 @@ function build(plan: LevelPlan): Level | null {
       field.setClosed(id, true);
     });
   });
+  yield;
   if (!passable(field, realm, map)) return null;
+  yield;
   // Between bridges and traps nobody needs carts, and nobody who waits around the corner.
   const calmOnes = plan.course !== undefined;
   // Only now, or a cart could throw away a level that old saved games know.
   const carts = calmOnes ? [] : parkCarts(map, realm, field, () => passable(field, realm, map));
+  yield;
   const lit = (camp: CampSpot): Realm => ({ ...realm, camps: [...realm.camps, camp] });
   const parked = { ...map, props: [...map.props, ...carts] };
   const last = placeDoorFire(parked, realm, field, doorFireOf(layer, level), (camp) =>
     passable(field, lit(camp), map),
   );
+  yield;
   const calm = last ? lit(last.camp) : realm;
   const furnished = { ...parked, props: last ? [...parked.props, last.prop] : parked.props };
   // Single places are only built for scenes. Nobody disturbs them.
@@ -86,6 +90,7 @@ function build(plan: LevelPlan): Level | null {
         )
       : [];
   const whole = { ...calm, packs: [...calm.packs, ...late] };
+  yield;
   const turn = plan.whole ? turnOf(layer, level) : null;
   const grown =
     turn && map.growth ? sprout(furnished, whole, field, cells, turn, map.growth, seedOf(realm)) : null;
@@ -106,7 +111,11 @@ function build(plan: LevelPlan): Level | null {
  * Digs out one level of one game. This takes a moment, so whoever needs it more often keeps it.
  * The same seed always gives the same caves.
  */
-export function openLevel(seed: number, layer: number, level: number): Level {
+export const openLevel = (seed: number, layer: number, level: number): Level =>
+  finish(digging(seed, layer, level));
+
+/** The same in small steps, so somebody can play on in the meantime. */
+export function* digging(seed: number, layer: number, level: number): Generator<void, Level> {
   const plan = PLANS[layer - 1];
   if (!plan) throw new Error(`There is no layer ${layer}`);
   for (let attempt = 0; attempt < TRIES; attempt++) {
@@ -114,7 +123,7 @@ export function openLevel(seed: number, layer: number, level: number): Level {
     const drawn = course
       ? planCourse(plan, course, level, seed, attempt)
       : planLevel(plan, level, seed, attempt);
-    const made = drawn && build(drawn);
+    const made = drawn && (yield* build(drawn));
     if (made) return made;
   }
   throw new Error(`Level ${level} of layer ${layer} cannot be built for ${seed}`);
@@ -122,7 +131,7 @@ export function openLevel(seed: number, layer: number, level: number): Level {
 
 /** One handmade place without its surroundings, for scenes. */
 export function openPlace(layer: number, level: number): Level {
-  const made = build(planPlace(PLANS[layer - 1], level));
+  const made = finish(build(planPlace(PLANS[layer - 1], level)));
   if (!made) throw new Error(`Place ${level} of layer ${layer} cannot be built`);
   return made;
 }
