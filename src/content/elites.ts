@@ -28,6 +28,8 @@ export const ELITE = {
   guard: {
     /** Rats and the like never keep a door, however big. */
     from: 1.5,
+    /** No kind is likelier than somebody of this cost. */
+    most: 5,
     size: (cost: number): number => Math.min(1.32, Math.max(1.12, 1.5 - 0.085 * cost)),
     health: (cost: number): number => Math.min(2.8, Math.max(1.45, 6.6 / cost)),
   },

@@ -1,5 +1,7 @@
 import type { Rng } from '../../shared/rng.ts';
+import { ENEMIES } from '../enemies.ts';
 import type { Carve, PackSpot, Spot } from '../map.ts';
+import { HORDE } from '../realm.ts';
 import type { PropKind, PropPlacement } from '../rooms/types.ts';
 import type { Skin, Step, TaskSpot } from '../works/types.ts';
 import type { PlacePlan } from '../world/plan.ts';
@@ -48,6 +50,16 @@ export interface Course {
 
 export type Room = (c: Course) => Chamber;
 
+/** Small groups stand close to large ones, so nobody heavy is among them. */
+function kindsOf(c: Course, small = false): PackSpot['kinds'] {
+  const kinds = c.rng.pick(c.groups);
+  if (!small) return kinds;
+  const light = kinds.filter((k) => ENEMIES[k].cost < HORDE.heavy);
+  return light.length > 0
+    ? light
+    : (c.groups.find((g) => g.every((k) => ENEMIES[k].cost < HORDE.heavy)) ?? kinds);
+}
+
 /** A group of those who live here. `share` of the usual size. */
 export const group = (
   c: Course,
@@ -62,7 +74,7 @@ export const group = (
   z,
   radius: 3,
   budget: c.budget * share,
-  kinds: c.rng.pick(c.groups),
+  kinds: kindsOf(c, more.small),
   ...more,
 });
 

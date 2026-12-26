@@ -125,16 +125,17 @@ export class Pack {
       (k) => !ENEMIES[k].plain && ENEMIES[k].role !== 'support' && ENEMIES[k].cost >= ELITE.guard.from,
     );
     // The heavier, the likelier. But not always the same golem in front of every door.
+    const weight = (k: EnemyKind): number => Math.min(ENEMIES[k].cost, ELITE.guard.most);
     const { bearer } = this.spot;
     const kinds = bearer ? [bearer] : able.length > 0 ? able : this.spot.kinds;
     let at = rng.range(
       0,
-      kinds.reduce((sum, k) => sum + ENEMIES[k].cost, 0),
+      kinds.reduce((sum, k) => sum + weight(k), 0),
     );
     let kind = kinds[0];
     for (const k of kinds) {
       kind = k;
-      at -= ENEMIES[k].cost;
+      at -= weight(k);
       if (at <= 0) break;
     }
     const fitting = ELITE_MODIFIERS.filter(
