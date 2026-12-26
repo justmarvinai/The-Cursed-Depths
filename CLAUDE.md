@@ -151,6 +151,8 @@
 
 - Look at whoever draws a thing before it is put somewhere else. Deep water belonged to the picture of the machines, and a cave without machines had a pool that nobody saw: the hero swam in dry air for days.
 - A shape for water, void or lava may reach further than the cave. Whatever is drawn from it is cut with `field.walls`, or it lies in the dark behind the rock. The camera looks over the near edge of every room: what is hidden from inside is seen from there (`lids` and `normal` in `chunkMesher.ts`, `surface` in `water.ts`).
+- `cd.bot` with `guide` begins its jump anew after every pause. Whoever wants to look at each half second of a way does it in `until`, not in many short calls.
+- The guide never fights. Beat the strong enemies first and send the others away, or a crowd pushes them around (`world.spec.ts`).
 - A stone that is pushed needs free ground behind it for whoever pushes, also where the rock is crooked.
 - After changes to rooms run all unit tests, not only those of the levels. 17 of 2085 fell because a helper knew no ladders.
 - Bosses: look at each hero of the strongest skill. The Frost Warden was beaten by 16 of 32, but three of the eight heroes never won once.
