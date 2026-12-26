@@ -276,25 +276,23 @@ const RIDES = [
 ] as const;
 
 describe('every way on which somebody rides', () => {
-  it.each(RIDES)(
-    'can be ridden without a scratch, by somebody who is quick: layer %i, level %i',
-    (layer, n) => {
-      for (const seed of [1, 2, 3, 4]) {
-        const level = openLevel(seed, layer, n);
-        const realm = { ...level.realm, packs: [] };
-        const w = enter({ ...level, realm, map: { ...level.map, realm } }, seed);
-        expect(w.works.rides).toHaveLength(2);
-        for (const ride of w.works.rides) {
-          w.player.place(ride.x, ride.z);
-          ride.use(w);
-          const { health } = w.player;
-          for (let t = 0; t < 60 && ride.phase !== 'over'; t += STEP) {
-            const input = idleInput();
-            if (w.player.state === 'ride') holdOn(ride, input);
-            w.step(input);
-          }
-          expect([seed, ride.id, ride.phase, health - w.player.health]).toEqual([seed, ride.id, 'over', 0]);
+  it.each(RIDES.flatMap(([layer, n]) => [1, 2, 3, 4].map((seed) => [layer, n, seed] as const)))(
+    'can be ridden without a scratch, by somebody who is quick: layer %i, level %i, seed %i',
+    (layer, n, seed) => {
+      const level = openLevel(seed, layer, n);
+      const realm = { ...level.realm, packs: [] };
+      const w = enter({ ...level, realm, map: { ...level.map, realm } }, seed);
+      expect(w.works.rides).toHaveLength(2);
+      for (const ride of w.works.rides) {
+        w.player.place(ride.x, ride.z);
+        ride.use(w);
+        const { health } = w.player;
+        for (let t = 0; t < 60 && ride.phase !== 'over'; t += STEP) {
+          const input = idleInput();
+          if (w.player.state === 'ride') holdOn(ride, input);
+          w.step(input);
         }
+        expect([ride.id, ride.phase, health - w.player.health]).toEqual([ride.id, 'over', 0]);
       }
     },
   );
