@@ -24,6 +24,23 @@ export const SHRINE_LIGHTS = {
   hearth: 'fire',
 } as const satisfies Record<BlessingId, RoomLight['kind']>;
 
+/** What stands there for each of them, and the lamp that shows it. */
+export function showWonders(out: Pick<Extras, 'wonders' | 'props' | 'lights'>): void {
+  for (const { id, kind, gift, x, z, turn } of out.wonders) {
+    out.props.push({ kind: WONDER_PROPS[kind], x, z, turn });
+    const [nx, nz] = [Math.sin(turn / DEG), Math.cos(turn / DEG)];
+    // The lamp of an altar goes out when somebody has taken its gift.
+    if (gift)
+      out.lights.push({
+        ...{ kind: SHRINE_LIGHTS[gift], x: x + nx * 0.9, y: 2.7, z: z + nz * 0.9 },
+        ...{ strength: 0.5, hollow: id },
+      });
+    else if (kind === 'well') out.lights.push({ kind: 'ice', x, y: 1.1, z, strength: 0.5 });
+    // Somebody has to see the brass shine.
+    else out.lights.push({ kind: 'lantern', x: x + nx * 1.1, y: 2.5, z: z + nz * 1.1, strength: 0.55 });
+  }
+}
+
 /** Turned a little out of the rock, so that the camera sees its face. */
 const facing = (f: Foot): number => Math.round(Math.atan2(f.nx, f.nz + 0.7) * DEG);
 
@@ -32,7 +49,15 @@ const facing = (f: Foot): number => Math.round(Math.atan2(f.nx, f.nz + 0.7) * DE
  * level depends on them.
  */
 export function wonders(
-  { cells, field, level, map, prefix, realm, seed }: Task,
+  {
+    cells,
+    field,
+    level,
+    map,
+    prefix,
+    realm,
+    seed,
+  }: Pick<Task, 'cells' | 'field' | 'level' | 'map' | 'prefix' | 'realm' | 'seed'>,
   can: (x: number, z: number) => boolean,
   taken: Ring[],
   out: Extras,

@@ -184,6 +184,8 @@ export function planLevel(plan: LayerPlan, level: number, seed: number, attempt:
   const kit = flooded ? drenched(plan.kit) : plan.kit;
   const kinds: CaveKind[] = [...kit.caves];
   rng.shuffle(kinds);
+  // Only a few levels are caves, so the best of them must not wait for luck alone.
+  if (level > 2 && rng.chance(LEVEL.vaults)) kinds.push('vault');
   if (flooded) kinds.push(...WET_CAVES);
   const rooms = new Map<Cell, Room[]>();
   const door = (cell: Cell, [x, z]: Spot, id: string): DoorSpot => ({ id, x: cell.x + x, z: cell.z + z });

@@ -214,6 +214,8 @@ export type Step =
   | { use: string }
   /** Pulls a lever until it stands like this. */
   | { set: string; on: boolean }
+  /** Pulls this lever if one of the stones that it puts back is not where it was. */
+  | { tidy: string }
   /** Over a gap. `still`: only while no wind blows. */
   | { leap: Spot; still?: true }
   | { push: string; dx: number; dz: number }

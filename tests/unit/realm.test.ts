@@ -19,15 +19,13 @@ import { checkLevels, doors, level } from './levelChecks.ts';
 
 const first = level(1, 1, 5);
 const { map, field, realm: data } = first;
-/** The level with the powder store: its hall is locked, and somebody has walled up a chamber behind bars. */
-function vaulted(): Level {
-  for (let seed = 1; seed < 40; seed++) {
-    const l = level(1, 3, seed);
-    if (l.realm.gates.some((g) => g.lever)) return l;
-  }
-  throw new Error('no level has a locked chamber');
-}
-const store = vaulted();
+/** The level with the powder store: its hall is locked. */
+const store = level(1, 3, 5);
+/** Somebody has walled up a chamber behind bars. */
+const vault = [1, 2, 3, 4, 5]
+  .map((seed) => level(1, 9, seed))
+  .find((l) => l.realm.gates.some((g) => g.lever));
+if (!vault) throw new Error('no level has a locked chamber');
 
 const open = (to: Level = first, change: Partial<RunState> = {}, seed = 5): World =>
   new World(seed, to.map, to.field, { ...newRun(seed, false, to), ...change });
@@ -129,7 +127,9 @@ describe('the door to the next level', () => {
     const w = open();
     const { door } = data;
     if (!door || !w.realm) throw new Error('no door');
-    expect(w.realm.goals).toEqual({ keepsake: false, beaten: 0, foes: 2, ready: false, open: false });
+    expect(w.realm.goals).toEqual({
+      ...{ keepsake: false, beaten: 0, foes: 2, tasks: [], ready: false, open: false },
+    });
     goTo(w, door.x, door.z + 1.8);
     expect(w.realm.near?.use).toBe('door');
     w.drainEvents();
@@ -153,7 +153,7 @@ describe('the door to the next level', () => {
     goTo(w, keepsakes[0].x, keepsakes[0].z);
     w.drainEvents();
     press(w, { interact: true });
-    expect(types(w.drainEvents())).toContain('ready');
+    expect(types([...w.drainEvents(), ...run(w, 0.1)])).toContain('ready');
     expect(realm.goals.ready).toBe(true);
     goTo(w, door.x, door.z + 1.8);
     press(w, { interact: true });
@@ -501,11 +501,11 @@ describe('things to find', () => {
   });
 
   it('levers somewhere else open a treasure chamber for good', () => {
-    const w = open(store);
-    const gate = store.realm.gates.find((g) => g.lever);
+    const w = open(vault);
+    const gate = vault.realm.gates.find((g) => g.lever);
     if (!gate?.lever) throw new Error('no lever');
     const [x, z] = gate.lever;
-    expect(store.field.isClosed(gate.id)).toBe(true);
+    expect(vault.field.isClosed(gate.id)).toBe(true);
     // Standing in front of the bars does not help.
     goTo(w, gate.x, gate.z + 1.4);
     w.drainEvents();
@@ -515,7 +515,7 @@ describe('things to find', () => {
     goTo(w, x, z + 0.8);
     expect(w.realm?.near?.use).toBe('lever');
     press(w, { interact: true });
-    expect(store.field.isClosed(gate.id)).toBe(false);
+    expect(vault.field.isClosed(gate.id)).toBe(false);
     expect(w.realm?.snapshot(w).gates).toEqual([gate.id]);
   });
 

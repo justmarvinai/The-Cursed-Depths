@@ -4,15 +4,21 @@ import { ROOMS } from '../../src/content/rooms.ts';
 import { RailPath } from '../../src/shared/rail.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
 import { World } from '../../src/sim/world.ts';
+import { cavesOf } from './levelChecks.ts';
 
-const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+/** In level 5 the hero rides on the rails, so they have no dark chambers. */
+const LEVELS = cavesOf(1);
+/** A level through which a cart runs. */
+const line = () => openLevel(5, 1, 9);
 
 describe('the dark chambers of the mine carts', () => {
   it.each(LEVELS)('lie at both ends of every track of level %i, with rock all around', (level) => {
-    for (const seed of [3, 7, 12]) {
+    let tracks = 0;
+    for (const seed of [3, 5, 12]) {
       const { map, field } = openLevel(seed, 1, level);
       const can = reachable(field, map.bounds, map.start, [], [], 0.3, true);
       for (const track of map.tracks) {
+        tracks++;
         const [first, last] = track.dens ?? [null, null];
         // A line without moving carts may begin where they were loaded.
         if (track.carts) expect(first && last).toBeTruthy();
@@ -31,11 +37,12 @@ describe('the dark chambers of the mine carts', () => {
         }
       }
     }
+    expect(tracks).toBeGreaterThan(0);
   });
 
   it('are closed for whoever pushes against the bars', () => {
-    const { map, field, realm } = openLevel(7, 1, 5);
-    const den = map.tracks[0].dens?.[0];
+    const { map, field, realm } = line();
+    const den = map.tracks.find((t) => t.carts)?.dens?.[0];
     if (!den) throw new Error('No chamber');
     const a = (den.turn * Math.PI) / 180;
     const body = { x: den.x - Math.sin(a) * 1.5, z: den.z - Math.cos(a) * 1.5 };
@@ -51,7 +58,7 @@ describe('the dark chambers of the mine carts', () => {
   });
 
   it('let the carts out and swallow them again', () => {
-    const l = openLevel(7, 1, 5);
+    const l = line();
     const w = new World(7, l.map, l.field);
     const [track] = w.hazards.tracks;
     const [from, to] = track.dens;

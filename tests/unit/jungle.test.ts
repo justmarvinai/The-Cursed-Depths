@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
-import { at, checkLevels, doors, level, reach } from './levelChecks.ts';
+import { at, cavesOf, checkLevels, doors, level, reach } from './levelChecks.ts';
 
 checkLevels(STAGE.jungle);
 const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+/** Caves only: the other levels have machines instead. */
+const CAVES = cavesOf(STAGE.jungle).filter((n) => n < 10);
 
 describe('the enchanted jungle', () => {
   it('has a name for what waits behind the boss', () => {
@@ -29,7 +31,7 @@ describe('the enchanted jungle', () => {
     }
   });
 
-  it.each(NUMBERS)('plants its dangers on dry, open ground in level %i, far enough apart to be fair', (n) => {
+  it.each(CAVES)('plants its dangers on dry, open ground in level %i, far enough apart to be fair', (n) => {
     const { map, field, realm } = level(STAGE.jungle, n);
     const { vines = [], snappers = [], puffs = [], dewcups = [] } = map.traps ?? {};
     const all = [...vines, ...snappers, ...puffs, ...dewcups];
@@ -56,7 +58,7 @@ describe('the enchanted jungle', () => {
     }
   });
 
-  it.each(NUMBERS)('has clear water against the poison in level %i', (n) => {
+  it.each(CAVES)('has clear water against the poison in level %i', (n) => {
     const { map } = level(STAGE.jungle, n);
     expect((map.traps?.dewcups?.length ?? 0) + (map.ponds?.length ?? 0)).toBeGreaterThan(1);
   });

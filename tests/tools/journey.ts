@@ -1,11 +1,14 @@
 import { Bot } from '../../src/app/bot.ts';
 import { keepDry } from '../../src/app/botFire.ts';
+import type { Spot } from '../../src/content/map.ts';
 import { CAMP, UPGRADES, type Upgrade } from '../../src/content/realm.ts';
+import { Rng } from '../../src/shared/rng.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import type { Fallen } from '../../src/sim/items/loot.ts';
 import { levelsOf, openLevel } from '../../src/sim/realm/layers.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { Expedition, minefield } from './expedition.ts';
 import type { Style } from './styles.ts';
 
 /** Size of one square of the walking map, in metres. */
@@ -28,6 +31,9 @@ export function deeper(world: World): World {
 
 /** Metres that one dash carries over, with a step before and one after it. */
 const ONE_DASH = 4.5;
+
+/** How often somebody without any skill runs into traps without a look. */
+const HASTY = 0.35;
 
 /** Something worth walking to. */
 export interface Goal {
@@ -60,8 +66,14 @@ export interface Leg {
 /** Walks through one level after the other without a screen: for tests and for balancing. */
 export class Traveller {
   readonly legs: Leg[] = [];
-  private readonly bot: Bot;
-  private world: World;
+  readonly bot: Bot;
+  world: World;
+  private readonly skill: number;
+  private readonly luck: Rng;
+  /** In a level with a way of its own: squares that nobody crosses without a plan. */
+  private mines: Uint8Array | null = null;
+  /** Somebody died or was thrown over a gap, and what they wanted has to wait. */
+  private lost = false;
   private cols = 0;
   private rows = 0;
   private far = new Float32Array(0);
@@ -80,10 +92,16 @@ export class Traveller {
 
   constructor(world: World, skill: number, seed = 7, style: Style | null = null) {
     this.style = style;
+    this.skill = skill;
+    this.luck = new Rng(seed, 11);
     this.world = world;
     this.bot = new Bot(skill, seed);
     this.bot.heavies = style?.heavies ?? 0.12;
     this.enter(world);
+  }
+
+  mined(x: number, z: number): boolean {
+    return this.mines?.[Math.round(z / CELL) * this.cols + Math.round(x / CELL)] === 1;
   }
 
   /** The hero goes on in another level. */
@@ -94,6 +112,12 @@ export class Traveller {
     this.far = new Float32Array(this.cols * this.rows);
     this.down = false;
     this.skipped.clear();
+    this.mine();
+  }
+
+  private mine(): void {
+    const { world, cols, rows } = this;
+    this.mines = world.works.plan?.guide ? minefield(world, CELL, cols, rows) : null;
   }
 
   /** Everything that is still open in this level. */
@@ -117,7 +141,7 @@ export class Traveller {
       else if (realm.bosses.some((b) => b.spot.id === spot.boss && b.record.taken))
         add('gate', spot.id, spot.x, spot.z);
     }
-    for (const c of this.world.gloom.candles)
+    for (const c of this.mines ? [] : this.world.gloom.candles)
       if (c.hall && c.hall.free === null && !c.lit) add('candle', `candle-${c.id}`, c.x, c.z);
     for (const a of realm.ambushes) if (a.phase !== 'won') add('fight', a.spot.id, a.spot.x, a.spot.z);
     for (const p of realm.packs) {
@@ -148,18 +172,19 @@ export class Traveller {
   }
 
   /** The closest goal on foot. What only a jump leads to is left out: a traveller never jumps. */
-  private next(): Goal | null {
+  next(but: ReadonlySet<string> = new Set()): Goal | null {
     const { player: p, realm } = this.world;
-    const goals = this.goals();
+    this.mine();
+    const goals = this.goals().filter((g) => !but.has(g.id));
     this.chart(p.x, p.z);
     const ways = goals
       .map((goal) => ({ goal, far: this.way(goal) + (LATE[goal.kind] ?? 0) }))
       .filter((w) => w.far < 1e8)
       .sort((a, b) => a.far - b.far);
-    const first = ways[0]?.goal ?? this.across(goals);
+    const first = ways[0]?.goal ?? (this.mines ? null : this.across(goals));
     // Whoever is hurt goes back to a fire first, as everybody does. So does everybody in front of a boss.
     const tired = p.health < p.maxHealth * 0.5 || p.potions === 0 || first?.kind === 'boss';
-    if (!tired || !first || first.kind === 'camp' || this.rested) {
+    if (!tired || (!first && !this.mines) || first?.kind === 'camp' || this.rested) {
       this.rested = false;
       return first;
     }
@@ -291,6 +316,7 @@ export class Traveller {
         for (const j of [q - 1, q + 1, q - cols, q + cols]) {
           if (j < 0 || j >= far.length || far[j] < 1e9) continue;
           const [x, z] = [(j % cols) * CELL, Math.floor(j / cols) * CELL];
+          if (this.mines?.[j]) continue;
           if ((wet ? field.dry(x, z) : this.room(x, z)) < room || (careful && this.bites(x, z))) continue;
           far[j] = far[q] + 1;
           queue.push(j);
@@ -316,7 +342,12 @@ export class Traveller {
           here = i;
         }
       }
-    if (here < 0 || near > 1.2) {
+    if (here < 0 || near > (this.mines ? 1.8 : 1.2)) {
+      if (this.mines) {
+        this.lost = true;
+        world.step(idleInput());
+        return;
+      }
       this.hop();
       return;
     }
@@ -441,10 +472,11 @@ export class Traveller {
     world.step(input);
   }
 
-  private fighting(): boolean {
+  fighting(): boolean {
     const { player: p, enemies, realm } = this.world;
     // Nobody can leave a locked fight, so look for whoever is left.
-    const sight = realm?.ambushes.some((a) => a.phase === 'fight') ? 30 : 8.5;
+    const locked = realm?.ambushes.some((a) => a.phase === 'fight') || this.world.works.siege?.active;
+    const sight = locked ? 30 : 8.5;
     return enemies.some(
       (e) =>
         e.engaged &&
@@ -494,14 +526,59 @@ export class Traveller {
    * `after` is called behind every goal.
    */
   explore(until: (goal: Goal) => boolean = () => false, after: (leg: Leg) => void = () => {}): void {
+    if (this.mines) {
+      const way = new Expedition(this, () => this.luck.chance((1 - this.skill) * HASTY));
+      if (!way.go(until, after, this.patience * 2)) return;
+      if (this.down) return;
+    }
     for (let i = 0; i < 90; i++) {
       const goal = this.next();
-      if (!goal) throw new Error(`${this.world.map.id}: nothing left to do, and no way out`);
+      if (!goal)
+        throw new Error(
+          `${this.world.map.id}: nothing left to do, and no way out. Left: ${this.goals()
+            .map((g) => `${g.kind} ${g.id}`)
+            .join(', ')} ${JSON.stringify(this.world.realm?.goals)}`,
+        );
       if (until(goal)) return;
       after(this.visit(goal, goal.kind === 'boss' ? 1500 : this.patience));
       if (this.down) return;
     }
     throw new Error(`${this.world.map.id}: never comes to an end`);
+  }
+
+  /** After every step of the world. True if the hero has left the level. */
+  look(): boolean {
+    this.style?.look(this.world);
+    this.onStep(this.world);
+    if (this.world.drainEvents().some((e) => e.type === 'descend')) this.down = true;
+    return this.down;
+  }
+
+  reach(): (to: Spot) => boolean {
+    const { player: p } = this.world;
+    this.mine();
+    this.chart(p.x, p.z);
+    return ([x, z]) => {
+      for (let r = Math.floor((z - 0.8) / CELL); r <= (z + 0.8) / CELL; r++)
+        for (let c = Math.floor((x - 0.8) / CELL); c <= (x + 0.8) / CELL; c++)
+          if (this.far[r * this.cols + c] < 1e9) return true;
+      return false;
+    };
+  }
+
+  /** Walks to a place without touching anything. */
+  back([x, z]: Spot): boolean {
+    const { world } = this;
+    this.chart(x, z);
+    this.breaking = this.lighting = this.lost = false;
+    for (let t = 0; t < 25; t += STEP) {
+      const { player: p } = world;
+      if (Math.hypot(p.x - x, p.z - z) < 1.6 && p.state === 'free') return true;
+      if (p.state === 'dead' || this.fighting()) return false;
+      this.step();
+      if (this.look() || this.lost) return false;
+    }
+    return false;
   }
 
   /** Seconds for one goal. Tests want to hear of a standstill soon, balance runs may need many attempts. */
@@ -523,6 +600,7 @@ export class Traveller {
     const doors = (): string =>
       [...realm.gates, ...realm.cracks].map((g) => g.done).join() +
       realm.ambushes.map((a) => a.phase).join() +
+      world.works.parts.map((p) => (p.spot.kind === 'gate' && p.on ? 1 : 0)).join('') +
       realm.door?.done;
     let closed = doors();
     const here = { x: world.player.x, z: world.player.z, since: world.time, times: 0 };
@@ -530,8 +608,9 @@ export class Traveller {
     let bored = 0;
     let vain = 0;
     let last = '';
+    this.lost = false;
     while (!this.done(goal) || this.nearest()) {
-      if (this.down) break;
+      if (this.down || this.lost) break;
       if (world.time - start > seconds)
         throw new Error(
           `${this.world.map.id} ${id} not reached: stands at ${world.player.x.toFixed(1)}, ${world.player.z.toFixed(1)} after ${realm.deaths - died} deaths, near ${world.enemies
@@ -545,6 +624,7 @@ export class Traveller {
         if (down > 1) {
           realm.wakeUp(world);
           down = 0;
+          if (this.mines) break;
         }
       } else if (bored < 5 && this.fighting()) {
         world.step(this.bot.play(world));
@@ -564,9 +644,7 @@ export class Traveller {
         if (bored > 0) bored -= STEP * 0.4;
         if (bored < 4 && bored > 0) bored = 0;
       }
-      this.style?.look(world);
-      this.onStep(world);
-      if (world.drainEvents().some((e) => e.type === 'descend')) this.down = true;
+      this.look();
       const now = doors();
       if (now !== closed) {
         closed = now;

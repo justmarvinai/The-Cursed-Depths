@@ -31,6 +31,7 @@ export class Critters {
   readonly list: Critter[] = [];
   readonly kind: CritterKind;
   private readonly rng: Rng;
+  private settled = false;
 
   constructor(kind: CritterKind, holes: readonly Spot[], seed: number) {
     this.kind = kind;
@@ -43,6 +44,15 @@ export class Critters {
           ...{ facing: rng.range(0, 6.28), speed: 0, mood: 'sits', t: 0, wait: rng.range(0.5, 3) },
           ...{ out: 1, tint: rng.next() },
         });
+  }
+
+  /** The places are only for the hole. Whoever would sit in the rock beside it moves up. */
+  private settle(field: World['field']): void {
+    this.settled = true;
+    for (const c of this.list) {
+      field.resolve(c, RADIUS);
+      if (field.dry(c.x, c.z) < 0.1) [c.x, c.z] = c.home;
+    }
   }
 
   /** Everybody runs who is close to this. */
@@ -58,6 +68,7 @@ export class Critters {
   step(world: World, dt: number): void {
     const { player: p, field } = world;
     const { rng } = this;
+    if (!this.settled) this.settle(field);
     const loud = p.state === 'attack' || p.state === 'dash';
     for (const c of this.list) {
       const far = Math.hypot(c.x - p.x, c.z - p.z);

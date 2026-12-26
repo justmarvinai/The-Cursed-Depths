@@ -10,6 +10,7 @@ function calm(level: Level): Level {
   const realm = {
     ...level.realm,
     packs: [],
+    sleepers: [],
     works: {
       ...works,
       siege: undefined,

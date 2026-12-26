@@ -23,6 +23,10 @@ const STEPS: readonly Spot[] = [
 ];
 const TICK = STRIDE / (PLAYER.runSpeed * 0.96);
 
+/** Where a step leads to, if it leads anywhere. */
+export const goalOf = (s: Step): Spot | null =>
+  'go' in s ? s.go : 'find' in s ? s.find : 'leap' in s ? s.leap : 'dash' in s ? s.dash : null;
+
 /**
  * Somebody who has read the plan of a level: walks from chamber to chamber, pulls the right levers and waits for
  * the right moments. For tests, for travellers that measure the difficulty, and for pictures.
@@ -45,6 +49,9 @@ export class Guide {
   private was: Spot = [0, 0];
   /** What it could not do, for whoever wants to know. */
   stuck: Step | null = null;
+  /** Does somebody run into the next traps without a look? A careful one never does. */
+  hasty: () => boolean = () => false;
+  private blind = false;
 
   constructor(world: World) {
     this.todo = [...(world.works.plan?.guide ?? [])];
@@ -73,14 +80,31 @@ export class Guide {
     this.path = null;
     this.leaping = false;
     this.stoneAt = null;
+    this.blind = this.hasty();
   }
 
-  /** Begins in the middle of the way, wherever the hero stands. */
-  join({ player: p }: World): void {
+  /** Somebody else has moved the hero, or time has passed: everything on the way has to be looked at again. */
+  resume(): void {
+    this.since = 0;
+    this.timed = null;
+    this.path = null;
+    this.leaping = false;
+  }
+
+  /**
+   * Begins in the middle of the way, wherever the hero stands: at the first place that somebody can simply walk to,
+   * so nothing is left out, or else at the nearest one.
+   */
+  join({ player: p }: World, near: (to: Spot) => boolean = () => false): void {
+    const first = this.todo.findIndex((s) => ('go' in s && near(s.go)) || ('find' in s && near(s.find)));
+    if (first >= 0) {
+      this.todo.splice(0, first);
+      return;
+    }
     let best = 0;
     let least = Number.POSITIVE_INFINITY;
     this.todo.forEach((s, i) => {
-      const at = 'go' in s ? s.go : 'leap' in s ? s.leap : 'dash' in s ? s.dash : null;
+      const at = goalOf(s);
       const d = at ? Math.hypot(at[0] - p.x, at[1] - p.z) : Number.POSITIVE_INFINITY;
       if (d >= least) return;
       least = d;
@@ -130,9 +154,19 @@ export class Guide {
     if ('stay' in s) return this.since > s.stay;
     if ('light' in s) return this.kindle(w, s.light, input);
     if ('calm' in s)
-      return !w.enemies.some((e) => e.state !== 'dead' && Math.hypot(e.x - p.x, e.z - p.z) < 16);
+      return !w.enemies.some(
+        (e) => (e.engaged || e.state === 'spawn') && Math.hypot(e.x - p.x, e.z - p.z) < 16,
+      );
     if ('drained' in s) return w.field.basins.every((b) => b.level <= 0.02 || b.level === 1);
     if ('use' in s) return this.use(w, s.use, input);
+    if ('tidy' in s) {
+      const lever = works.part(s.tidy)?.spot;
+      const list = lever?.kind === 'lever' ? (lever.resets ?? []) : [];
+      const moved = works.stones.some(
+        (o) => list.includes(o.id) && (o.moving || Math.hypot(o.x - o.spot.x, o.z - o.spot.z) > 0.2),
+      );
+      return !moved || (this.use(w, s.tidy, input) && false);
+    }
     if ('set' in s) {
       if (works.part(s.set)?.on === s.on) return true;
       if (this.since > this.pressed * 0.6) {
@@ -182,16 +216,21 @@ export class Guide {
 
   private use(w: World, id: string, input: PlayerInput): boolean {
     const { player: p, works, realm } = w;
-    const part = works.part(id);
+    // The horn that calls a siege is no part of the machines.
+    if (works.siege?.spot.id === id && works.siege.phase !== 'wait') return true;
+    const part = works.part(id) ?? works.siege;
     if (!part) return true;
-    const { kind } = part.spot;
+    const kind = 'kind' in part.spot ? part.spot.kind : 'horn';
     const lasting = kind !== 'bell' && kind !== 'order' && kind !== 'brazier' && kind !== 'altar';
-    if (lasting && part.on) return true;
+    // A lever that jumps back is never done, only used.
+    const jumps = 'kind' in part.spot && part.spot.kind === 'lever' && part.spot.back !== undefined;
+    if (lasting && !jumps && 'on' in part && part.on) return true;
     if (p.state === 'labour') return false;
     if (this.pressed > 0 && this.since > 0.25 && !lasting) return kind !== 'order' || this.since > 5;
     if (realm?.near?.id !== id) {
-      if (Math.hypot(p.x - part.x, p.z - part.z) > 5) this.find(w, [part.x, part.z], input);
-      else this.walk(w, [part.x, part.z], input, 0.6);
+      const { x, z } = 'x' in part ? part : part.spot;
+      if (Math.hypot(p.x - x, p.z - z) > 5) this.find(w, [x, z], input);
+      else this.walk(w, [x, z], input, 0.6);
       return false;
     }
     if (p.state === 'free' && (this.pressed === 0 || this.since > this.pressed)) {
@@ -205,8 +244,17 @@ export class Guide {
   /** Climbs on, dodges what comes, and gets off at the end. */
   private ride(w: World, id: string, input: PlayerInput): boolean {
     const ride = w.works.rides.find((r) => r.id === id);
-    if (!ride || ride.on) return w.player.state === 'free';
-    if (w.player.state !== 'ride') return this.use(w, id, input) && false;
+    const { player: p } = w;
+    if (!ride) return true;
+    if (ride.on) {
+      // It has been there before, so it only has to be pushed.
+      const [[ax, az], [bx, bz]] = [ride.spot.from, ride.spot.to];
+      if (Math.hypot(p.x - bx, p.z - bz) < Math.hypot(p.x - ax, p.z - az)) return p.state === 'free';
+      if (w.realm?.near?.id !== id) this.walk(w, [ax, az], input, 0.4);
+      else input.interact = p.state === 'free';
+      return false;
+    }
+    if (p.state !== 'ride') return this.use(w, id, input) && false;
     holdOn(ride, input);
     return false;
   }
@@ -360,7 +408,9 @@ export class Guide {
     const rows = Math.ceil(w.map.bounds[3] / CELL) + 1;
     const index = (x: number, z: number): number => Math.round(z / CELL) * cols + Math.round(x / CELL);
     const free = (x: number, z: number): boolean => {
-      if (field.distance(x, z) < PLAYER.radius + 0.03 || field.peril(x, z) > -0.3) return false;
+      // A fight may end in the narrowest corner between barrels. Out of there somebody has to squeeze through.
+      const room = Math.hypot(x - p.x, z - p.z) < 1.4 ? 0.15 : PLAYER.radius + 0.03;
+      if (field.distance(x, z) < room || field.peril(x, z) > -0.3) return false;
       const over = (o: { x: number; z: number }, half: number, px: number, pz: number): boolean =>
         Math.abs(px - o.x) < half && Math.abs(pz - o.z) < half;
       if (works.stones.some((s) => over(s, STONE.half + PLAYER.radius + 0.02, x, z))) return false;
@@ -492,7 +542,7 @@ export class Guide {
     }
     if (!this.timed) {
       // Nothing safe to be seen for a long time: then straight through.
-      if (this.since > 30) return this.walk(w, way[way.length - 1], input);
+      if (this.since > 30 || this.blind) return this.walk(w, way[way.length - 1], input);
       if (works.clock < this.again) return false;
       const at = this.plan(w, way, wide);
       if (!at) {

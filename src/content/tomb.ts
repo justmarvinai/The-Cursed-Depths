@@ -8,9 +8,11 @@ import type { ShotShape } from './frost.ts';
  */
 export const VOID = {
   /** Whoever is thrown faster than this, in m/s, does not stop at the edge. */
-  thrown: 1.4,
+  thrown: 1.1,
   /** Seconds the hero hesitates at the edge before the next step goes into nothing. */
   brink: 0.2,
+  /** Metres per second with which somebody who was pushed to the edge steps back from it. */
+  regain: 1.6,
   /** Metres beyond the edge that still carry. */
   rim: 0.1,
   /** Seconds until the hero is back, and the share of all health it costs. */

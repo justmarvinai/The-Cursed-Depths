@@ -4,6 +4,8 @@
 export const LEVELS = 10;
 
 export const LEVEL = {
+  /** How many of the caves from level 3 on have a treasure chamber behind bars, at least. */
+  vaults: 0.6,
   /** Caves in one level, the handmade ones included. */
   cells: (level: number): number => (level < 3 ? 5 : 6),
   /** Tunnels between the beginning and the door, at least. */

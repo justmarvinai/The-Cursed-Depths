@@ -79,7 +79,9 @@ export function lifts(c: Course): Chamber {
   const [w, d] = [18, 8.4];
   const speed = 2.5 + c.hard;
   const [z0, z1] = [rng.range(-4, -2.4), rng.range(2.4, 4)];
-  const mover = (path: Spot[], wd = 1.7): PartSpot => ({
+  // All three need the same time for their way and back, or somebody could wait for a minute until they meet.
+  const across = 10;
+  const mover = (path: readonly [Spot, Spot], wd = 1.7): PartSpot => ({
     kind: 'mover',
     id: c.id('lift'),
     x: path[0][0],
@@ -88,15 +90,15 @@ export function lifts(c: Course): Chamber {
     d: wd,
     path,
     speed,
-    wait: 1.3,
+    wait: 1.3 + (across - Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1])) / speed,
   });
   const a = mover([
     [-w + 6.2, z0],
     [-3.4, z0],
   ]);
   const b = mover([
-    [0.2, -5],
-    [0.2, 5],
+    [0.2, across / 2],
+    [0.2, -across / 2],
   ]);
   const e = mover([
     [3.8, z1],

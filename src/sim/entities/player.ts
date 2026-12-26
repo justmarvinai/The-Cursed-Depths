@@ -124,6 +124,8 @@ export class Player {
   private readonly firm = { x: 0, z: 0 };
   /** Seconds of walking against the edge of the void. */
   private brink = 0;
+  /** Metres that the hero hangs over an edge after a blow. They find their feet again, but not at once. */
+  lean = 0;
   potions: number = POTION.start;
   gold = 0;
   /** Gems in the pouch, and whether a pickaxe hangs on the belt. */
@@ -784,7 +786,7 @@ export class Player {
     const f = Math.exp((this.slides(world) ? -1.2 : -12) * dt);
     this.vx *= f;
     this.vz *= f;
-    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius, false, this.careful(world));
+    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius, false, this.careful(world), this.lean);
   }
 
   private walk(world: World, input: PlayerInput, dt: number, step: number): void {
@@ -813,7 +815,7 @@ export class Player {
     const f = dl > 0 ? Math.min(1, (rate * dt) / dl) : 0;
     this.vx += dx * f;
     this.vz += dz * f;
-    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius, false, this.careful(world));
+    world.field.move(this, this.vx * dt, this.vz * dt, PLAYER.radius, false, this.careful(world), this.lean);
     this.unwedge(world, len > 0.5, dt);
   }
 
@@ -1095,9 +1097,20 @@ export class Player {
   }
 
   private applyKnockback(world: World, dt: number): void {
+    const { field } = world;
     if (this.hold.active) this.knockX = this.knockZ = 0;
+    this.lean = Math.max(0, this.lean - VOID.regain * dt);
     if (Math.abs(this.knockX) + Math.abs(this.knockZ) < 0.05) return;
-    world.field.move(this, this.knockX * dt, this.knockZ * dt, PLAYER.radius);
+    field.move(
+      this,
+      this.knockX * dt,
+      this.knockZ * dt,
+      PLAYER.radius,
+      false,
+      this.careful(world),
+      this.lean,
+    );
+    if (field.hollow) this.lean = Math.max(this.lean, PLAYER.radius + field.chasmDistance(this.x, this.z));
     const f = Math.exp(-11 * (this.slides(world) ? ICE.thrown : 1) * dt);
     this.knockX *= f;
     this.knockZ *= f;

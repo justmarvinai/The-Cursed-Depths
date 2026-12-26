@@ -5,13 +5,13 @@ import { crowds } from '../levels/settle.ts';
 import type { Carve, DoorSpot, GameMap, Spot } from '../map.ts';
 import { type Errand, errandsOf } from '../quests/deal.ts';
 import { voices } from '../quests/rules.ts';
-import type { QuestSpot } from '../quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
 import { turnOf } from '../turns.ts';
 import type { Skin } from '../works/types.ts';
 import type { Extras, LayerPlan, LevelPlan } from '../world/compose.ts';
 import { type CellPlan, type PlacePlan, way } from '../world/plan.ts';
 import type { Chamber, Course } from './chamber.ts';
+import { enrich } from './riches.ts';
 import { parlour } from './rooms/basics.ts';
 
 /** How a level that asks for more than a sword is put together. */
@@ -175,21 +175,24 @@ export function planCourse(
     exit: null,
     ...{ door, back },
     dress: plan.dress,
-    settle: (_map, _realm, _field, shells) => ({
-      ...nothing(),
-      props: [...shells],
-      quests: placed.flatMap(({ room, x, z }): QuestSpot[] => {
+    settle: (map, realm, field, shells) => {
+      const out = nothing();
+      for (const { room, x, z } of placed) {
         const errand = visits.get(room);
-        if (!errand) return [];
+        if (!errand) continue;
         const { tale, part } = errand;
-        return [
-          {
-            ...{ id: `${plan.layer}.${level}-${tale.id}`, tale: tale.id, part, x, z },
-            points: tale.kind === 'melody' ? voices(x, z) : [],
-          },
-        ];
-      }),
-    }),
+        out.quests.push({
+          ...{ id: `${plan.layer}.${level}-${tale.id}`, tale: tale.id, part, x, z },
+          points: tale.kind === 'melody' ? voices(x, z) : [],
+        });
+      }
+      const rooms = placed
+        .filter(({ room }, i) => room.host || visits.has(room) || i === placed.length - 1)
+        .map(({ room, x, z }) => ({ x, z, w: room.w, d: room.d }));
+      const luck = new Rng(seed + plan.layer * 6007 + level * 90_001, 270 + attempt);
+      enrich({ plan, rooms, map, realm, field, shells, rng: luck, level, seed }, out);
+      return out;
+    },
   };
 }
 

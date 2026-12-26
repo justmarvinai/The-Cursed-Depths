@@ -1,5 +1,6 @@
 import type { Carve, Spot } from '../map.ts';
 import type { PropKind, PropPlacement, RoomLight, ShadowHall } from '../rooms/types.ts';
+import { CANDLE } from '../tomb.ts';
 import { DEG } from '../world/furnish.ts';
 import type { PlacePlan } from '../world/plan.ts';
 import type { CaveKind } from './caves.ts';
@@ -384,8 +385,13 @@ export const TOMB: Kit = {
     }
     if (rng.chance(0.45)) {
       const [a, b] = [site.ground(2.4, 0), site.ground(2.4, 0)];
-      if (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 7)
-        out.glooms.push({ points: [a, b], radius: 4.2 });
+      const radius = 4.2;
+      // Every way that the darkness takes leads past a candle.
+      const lit = [a, b].some(
+        (p) => p && out.candles.some(([x, z]) => Math.hypot(x - p[0], z - p[1]) < radius + CANDLE.radius),
+      );
+      if (a && b && lit && Math.hypot(a[0] - b[0], a[1] - b[1]) > 7)
+        out.glooms.push({ points: [a, b], radius });
     }
   },
   scenes: [

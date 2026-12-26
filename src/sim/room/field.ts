@@ -677,12 +677,14 @@ export class RoomField {
 
   /**
    * Pushes a circle out of anything solid. Returns true if it touched something. Flying bodies only meet rock,
-   * and with `dry` the lava and the void count as solid as well.
+   * and with `dry` the lava and the void count as solid as well. `lean` is how far the body may be over that edge.
    */
-  resolve(body: { x: number; z: number }, radius: number, flying = false, dry = false): boolean {
+  resolve(body: { x: number; z: number }, radius: number, flying = false, dry = false, lean = 0): boolean {
     const map = flying ? this.air : this.solid;
     const at = (x: number, z: number): number =>
-      dry && this.perilous ? this.safe(this.sample(map, x, z), x, z) : this.sample(map, x, z);
+      dry && this.perilous
+        ? Math.min(this.sample(map, x, z), this.safe(RANGE, x, z) + lean)
+        : this.sample(map, x, z);
     let touched = false;
     for (let i = 0; i < 4; i++) {
       const d = at(body.x, body.z);
@@ -712,13 +714,14 @@ export class RoomField {
     radius: number,
     flying = false,
     dry = false,
+    lean = 0,
   ): boolean {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.15));
     let touched = false;
     for (let i = 0; i < steps; i++) {
       body.x += dx / steps;
       body.z += dz / steps;
-      if (this.resolve(body, radius, flying, dry)) touched = true;
+      if (this.resolve(body, radius, flying, dry, lean)) touched = true;
     }
     return touched;
   }

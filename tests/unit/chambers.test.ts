@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
-import { at, checkLevels, level } from './levelChecks.ts';
+import { at, cavesOf, checkLevels, level } from './levelChecks.ts';
 
 checkLevels(STAGE.lava);
 
@@ -27,8 +27,9 @@ describe('the lava chambers', () => {
     },
   );
 
-  it('has lava or fire in every level', () => {
-    for (let n = 1; n < 10; n++) {
+  it('has lava or fire in every cave', () => {
+    for (const n of cavesOf(STAGE.lava)) {
+      if (n === 10) continue;
       const { lava = [], traps } = level(STAGE.lava, n).map;
       expect(
         lava.length + (traps?.jets?.length ?? 0) + (traps?.geysers?.length ?? 0),

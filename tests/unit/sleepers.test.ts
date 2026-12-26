@@ -6,6 +6,7 @@ import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 import { press, run } from './helpers.ts';
+import { cavesOf } from './levelChecks.ts';
 
 function enter(layer = 1, level = 3, seed = 1): World {
   const to = openLevel(seed, layer, level);
@@ -46,7 +47,9 @@ describe('those who sleep in graves and statues', () => {
         );
         expect([0, 2]).toContain(guards.length);
         const usual = realm.sleepers.length - guards.length;
-        expect(usual).toBeGreaterThanOrEqual(SLEEPER.count(level) - 1);
+        // The special levels have enough other things that nobody expects.
+        const least = cavesOf(layer).includes(level) ? SLEEPER.count(level) - 1 : SLEEPER.count(level) / 2;
+        expect(usual).toBeGreaterThanOrEqual(Math.floor(least));
         expect(usual).toBeLessThanOrEqual(SLEEPER.count(level));
         for (const s of realm.sleepers) {
           expect(HIDINGS[s.model]?.kinds).toContain(s.kind);

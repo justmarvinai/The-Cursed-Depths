@@ -60,6 +60,7 @@ export function blocks(c: Course, o: { slides?: true; count?: number } = {}): Ch
     const [x, z] = at(n);
     return { kind: 'workBlock', x, z, turn: rng.int(0, 3) * 90 };
   });
+  const again = c.id('again');
   const guide: Step[] = answer.map(({ block, dx, dz }) => ({ push: stones[block].id, dx, dz }));
   const [sx, sz] = at(start);
   return {
@@ -79,7 +80,7 @@ export function blocks(c: Course, o: { slides?: true; count?: number } = {}): Ch
           { kind: 'latch', id: solved, x: 0, z: 0, when: plates.map((p) => p.id).join(' & ') },
           {
             kind: 'lever',
-            id: c.id('again'),
+            id: again,
             x: -w + 1.2,
             z: sz - 2,
             back: 1,
@@ -88,7 +89,7 @@ export function blocks(c: Course, o: { slides?: true; count?: number } = {}): Ch
           exitGate(c, w, sz, solved),
         ],
         tasks: tasks(c, solved, 0, 0),
-        guide: answered(solved, [...go([sx, sz]), ...guide], [w, sz]),
+        guide: answered(solved, [{ tidy: again }, ...go([sx, sz]), ...guide], [w, sz]),
       },
     },
   };
@@ -353,6 +354,7 @@ export function weights(c: Course): Chamber {
   const [w, d] = [13, 5.4];
   const plate = c.id('plate');
   const stone = c.id('block');
+  const again = c.id('again');
   return {
     ...{ w, d, in: 0, out: 0 },
     plan: {
@@ -361,20 +363,25 @@ export function weights(c: Course): Chamber {
         parts: [
           { kind: 'plate', id: plate, x: 3, z: -3 },
           { kind: 'stone', id: stone, x: -3, z: 1.5, done: plate },
+          // Whoever has pushed the stone into a corner needs it back.
+          { kind: 'lever', id: again, x: -w + 1.6, z: -3, back: 1, resets: [stone] },
           { kind: 'gate', id: c.id('gate'), x: w + 1.5, z: 0, turn: 90, w: 2.35, when: plate },
         ],
         tasks: tasks(c, plate, 3, -3),
-        guide: [
-          { push: stone, dx: 1, dz: 0 },
-          { push: stone, dx: 1, dz: 0 },
-          { push: stone, dx: 1, dz: 0 },
-          { push: stone, dx: 1, dz: 0 },
-          { push: stone, dx: 0, dz: -1 },
-          { push: stone, dx: 0, dz: -1 },
-          { push: stone, dx: 0, dz: -1 },
-          { wait: plate },
-          { find: [w, 0] },
-        ],
+        guide: answered(
+          plate,
+          [
+            { tidy: again },
+            { push: stone, dx: 1, dz: 0 },
+            { push: stone, dx: 1, dz: 0 },
+            { push: stone, dx: 1, dz: 0 },
+            { push: stone, dx: 1, dz: 0 },
+            { push: stone, dx: 0, dz: -1 },
+            { push: stone, dx: 0, dz: -1 },
+            { push: stone, dx: 0, dz: -1 },
+          ],
+          [w, 0],
+        ),
       },
     },
   };

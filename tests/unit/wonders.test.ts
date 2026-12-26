@@ -7,7 +7,7 @@ import type { Level } from '../../src/sim/realm/layers.ts';
 import { wishPrice } from '../../src/sim/realm/wonders.ts';
 import type { World } from '../../src/sim/world.ts';
 import { run } from './helpers.ts';
-import { enter, level, reach } from './levelChecks.ts';
+import { cavesOf, enter, level, reach } from './levelChecks.ts';
 
 type Kind = WonderSpot['kind'];
 const of = <T extends SimEvent['type']>(events: SimEvent[], type: T): Extract<SimEvent, { type: T }>[] =>
@@ -224,7 +224,7 @@ describe('a gong', () => {
 describe('crystals', () => {
   it('sing in every layer, and others answer, quieter each time', { timeout: 40_000 }, () => {
     for (const layer of [1, 2, 3, 4, 5]) {
-      const w = enter(level(layer, 2, 5));
+      const w = enter(level(layer, cavesOf(layer)[1], 5));
       w.cheats.godMode = true;
       const list = w.realm?.chimes.list ?? [];
       expect(list.length, `layer ${layer}`).toBeGreaterThan(5);

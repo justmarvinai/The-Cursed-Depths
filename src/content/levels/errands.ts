@@ -86,10 +86,12 @@ const PLACERS: Record<QuestKind, Placer> = {
     };
   },
 
-  /** As far from the fire as a good walk. */
+  /** As far from a fire as a good walk. */
   lead: ({ task, out, ways, caves, site }) => {
-    const camps = [...task.realm.camps, ...out.camps];
-    const far = camps.map((c) => ({ c, to: ways.from([c.x, c.z]) }));
+    const camps = [...out.camps, ...task.realm.camps];
+    // The first one burns from the beginning. It is nicer to be led to one that somebody has to light.
+    const cold = camps.length > 1 ? camps.slice(1) : camps;
+    const far = cold.map((c) => ({ c, to: ways.from([c.x, c.z]) }));
     let best: { at: Spot; fire: Spot; d: number } | null = null;
     for (const cell of caves()) {
       const at = site(cell).ground(1.7, 1.8);

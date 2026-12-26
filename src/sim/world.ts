@@ -450,7 +450,7 @@ export class World {
       if (p.lift < 1) {
         this.hazards.blockBodies(p, PLAYER.radius);
         this.works.block(p, PLAYER.radius);
-        this.field.resolve(p, PLAYER.radius, false, p.careful(this));
+        this.field.resolve(p, PLAYER.radius, false, p.careful(this), p.lean);
       }
     }
     for (let i = 0; i < this.enemies.length; i++) {
@@ -490,7 +490,7 @@ export class World {
       if (d >= min || d < 1e-5) continue;
       const share = a.def.rooted ? 1 : a.mass / (a.mass + 1.4);
       const push = (min - d) / d;
-      this.field.move(p, dx * push * share, dz * push * share, PLAYER.radius, false, p.careful(this));
+      this.field.move(p, dx * push * share, dz * push * share, PLAYER.radius, false, p.careful(this), p.lean);
       if (a.def.rooted) continue;
       const ea = edge && !a.def.wades && !a.thrown;
       this.field.move(a, -dx * push * (1 - share), -dz * push * (1 - share), a.radius, false, ea);

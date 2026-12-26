@@ -135,6 +135,8 @@ export function sprout(
       for (const f of feet) {
         if (f.nz < 0.55 || !walls.free(f.x, f.z, gap(f, gaps.wall)) || !free(f.x, f.z, -0.4)) continue;
         const at = foot(f, 0.02);
+        // Not above lava, poison or the void: there it would stand on nothing.
+        if (field.peril(at.x, at.z) > -0.3) continue;
         props.push({
           kind: rng.pick(wall),
           x: at.x,
