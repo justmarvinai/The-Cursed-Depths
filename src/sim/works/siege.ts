@@ -19,6 +19,8 @@ export class Siege {
   phase: 'wait' | 'intro' | 'fight' | 'won' = 'wait';
   /** The wave that is running, counted from 0. */
   wave = 0;
+  /** Where the next attempt begins. */
+  private from = 0;
   timer = 0;
   /** Enemies of this wave that still live or are on their way, and how many there were. */
   left = 0;
@@ -54,7 +56,7 @@ export class Siege {
     if (this.phase !== 'wait') return;
     this.phase = 'intro';
     this.timer = SIEGE.intro;
-    this.wave = 0;
+    this.wave = this.from;
     this.lock(world, true);
     this.say(world, 'begins');
   }
@@ -119,10 +121,11 @@ export class Siege {
     else world.hazards.dropAt(world, rng.range(x0 + 3, x1 - 3), rng.range(z0 + 3, z1 - 3));
   }
 
-  /** The player fell. Next time it starts from the beginning. */
+  /** The player fell. Next time it goes on shortly before the wave that was too much. */
   reset(world: World): void {
     if (!this.active) return;
     this.phase = 'wait';
+    this.from = Math.max(0, this.wave - SIEGE.back);
     this.pending.length = 0;
     this.left = this.total = 0;
     this.lock(world, false);

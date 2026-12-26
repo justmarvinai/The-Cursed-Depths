@@ -97,6 +97,8 @@ export const SIEGE = {
   /** Seconds between two enemies of a wave. */
   gap: 0.16,
   most: 22,
+  /** Whoever falls goes on so many waves before the one that beat them. */
+  back: 1,
   /** Drops a potion after every so many waves. */
   potion: 2,
   stream: 0.7,

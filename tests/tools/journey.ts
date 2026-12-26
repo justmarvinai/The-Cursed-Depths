@@ -472,6 +472,27 @@ export class Traveller {
     world.step(input);
   }
 
+  /** A blow has thrown the traveller into a pool. Straight to the closest shore. */
+  private swim(): boolean {
+    const { player: p, field } = this.world;
+    if (field.dry(p.x, p.z) > 0.2) return false;
+    let to: Spot | null = null;
+    let near = 40;
+    for (let i = 0; i < this.far.length; i++) {
+      const [x, z] = [(i % this.cols) * CELL, Math.floor(i / this.cols) * CELL];
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < near && this.room(x, z) > CLEAR) [to, near] = [[x, z], d];
+    }
+    if (!to) return false;
+    for (let t = 0; t < 15 && Math.hypot(to[0] - p.x, to[1] - p.z) > 0.4 && p.state !== 'dead'; t += STEP) {
+      const input = idleInput();
+      [input.moveX, input.moveZ] = [(to[0] - p.x) / near, (to[1] - p.z) / near];
+      this.world.step(input);
+      this.look();
+    }
+    return true;
+  }
+
   fighting(): boolean {
     const { player: p, enemies, realm } = this.world;
     // Nobody can leave a locked fight, so look for whoever is left.
@@ -533,6 +554,7 @@ export class Traveller {
     }
     for (let i = 0; i < 90; i++) {
       const goal = this.next();
+      if (!goal && this.swim()) continue;
       if (!goal)
         throw new Error(
           `${this.world.map.id}: nothing left to do, and no way out. Left: ${this.goals()

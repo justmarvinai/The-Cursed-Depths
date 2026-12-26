@@ -487,7 +487,23 @@ describe('Waves in a great hall', () => {
     expect(w.works.save()).toEqual(['war']);
     expect(w.realm?.goals.ready).toBe(true);
   });
-  it('starts from the beginning after a fall', () => {
+  it('goes on one wave earlier after a fall', () => {
+    const { waves } = siege;
+    const w = hall({ siege: { ...siege, waves: [...waves, ...waves] } });
+    put(w, 0, 1.2);
+    press(w, { interact: true });
+    for (let i = 0; i < 200 && (w.works.siege?.wave ?? 0) < 3; i++) {
+      run(w, 0.25);
+      w.player.health = 1000;
+      for (const e of w.enemies) if (e.state !== 'dead') e.takeHit(w, 1e6, false, hazardHit(0), 0, 'hazard');
+    }
+    w.works.reset(w);
+    expect(w.works.siege?.phase).toBe('wait');
+    put(w, 0, 1.2);
+    press(w, { interact: true });
+    expect(w.works.siege?.wave).toBe(3 - SIEGE.back);
+  });
+  it('opens the hall again after a fall', () => {
     const w = hall({ siege });
     put(w, 0, 1.2);
     press(w, { interact: true });

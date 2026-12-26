@@ -42,8 +42,11 @@ export const XP = {
   place: 12,
   keepsake: 15,
   secret: 15,
-  /** For each thing that the door of a level asks for: a fire in the storm, a riddle, a ride. */
-  task: 14,
+  /**
+   * For everything together that the door of a special level asks for: fires in a storm, riddles, a ride. It makes
+   * up for the enemies that live in caves and not there. Grows with the layer and the depth, as they do.
+   */
+  trial: 170,
   seal: 60,
   boss: 450,
 } as const;

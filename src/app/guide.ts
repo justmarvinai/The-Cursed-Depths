@@ -32,7 +32,10 @@ export const goalOf = (s: Step): Spot | null =>
  * the right moments. For tests, for travellers that measure the difficulty, and for pictures.
  */
 export class Guide {
+  private readonly all: readonly Step[];
   private readonly todo: Step[];
+  /** So many steps of the plan are behind somebody. */
+  reached = 0;
   private since = 0;
   /** Used something: how often so far. */
   private pressed = 0;
@@ -52,9 +55,11 @@ export class Guide {
   /** Does somebody run into the next traps without a look? A careful one never does. */
   hasty: () => boolean = () => false;
   private blind = false;
+  private open: Step | null = null;
 
   constructor(world: World) {
-    this.todo = [...(world.works.plan?.guide ?? [])];
+    this.all = world.works.plan?.guide ?? [];
+    this.todo = [...this.all];
   }
 
   get done(): boolean {
@@ -67,6 +72,9 @@ export class Guide {
 
   private finish(): void {
     const last = this.todo.shift();
+    // A riddle that is not solved yet does not count.
+    if (last && !(this.open === last)) this.reached = Math.max(this.reached, this.all.indexOf(last) + 1);
+    this.open = null;
     if (last && 'leap' in last) {
       this.firm = last.leap;
       this.trail.push(last.leap);
@@ -92,13 +100,16 @@ export class Guide {
   }
 
   /**
-   * Begins in the middle of the way, wherever the hero stands: at the first place that somebody can simply walk to,
-   * so nothing is left out, or else at the nearest one.
+   * Begins in the middle of the way, wherever the hero stands: at the last place somebody has been to and can
+   * simply walk to now, or else at the nearest one.
    */
   join({ player: p }: World, near: (to: Spot) => boolean = () => false): void {
-    const first = this.todo.findIndex((s) => ('go' in s && near(s.go)) || ('find' in s && near(s.find)));
+    const { all, todo } = this;
+    const can = (s: Step): boolean => ('go' in s && near(s.go)) || ('find' in s && near(s.find));
+    let first = all.slice(0, this.reached + 1).findLastIndex(can);
+    if (first < 0) first = all.findIndex(can);
     if (first >= 0) {
-      this.todo.splice(0, first);
+      todo.splice(0, todo.length, ...all.slice(first));
       return;
     }
     let best = 0;
@@ -122,7 +133,7 @@ export class Guide {
     const step = this.todo[0];
     if (!step || p.state === 'dead') return input;
     this.since += dt;
-    this.stuck = this.since > 40 ? step : null;
+    this.stuck = this.since > 40 + (this.path?.length ?? 0) * 0.15 ? step : null;
     if (this.act(w, step, input)) this.finish();
     return input;
   }
@@ -144,7 +155,10 @@ export class Guide {
   private act(w: World, s: Step, input: PlayerInput): boolean {
     const { player: p, works } = w;
     if ('unless' in s) {
-      if (!works.is(s.unless)) this.todo.splice(1, 0, ...s.steps);
+      if (!works.is(s.unless)) {
+        this.todo.splice(1, 0, ...s.steps);
+        this.open = s;
+      }
       return true;
     }
     if ('go' in s) return this.go(w, s.go, input);

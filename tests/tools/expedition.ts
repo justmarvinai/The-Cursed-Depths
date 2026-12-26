@@ -110,7 +110,7 @@ const calm = (s: Step | undefined): boolean =>
  * every chest that somebody can walk to, and go back to a fire when they are hurt.
  */
 export class Expedition {
-  private guide: Guide;
+  private guide!: Guide;
   private readonly walker: Walker;
   private readonly hasty: () => boolean;
   /** Things that cannot be had now. The next step may change that. */
@@ -127,6 +127,7 @@ export class Expedition {
   private plan(): Guide {
     const guide = new Guide(this.walker.world);
     guide.hasty = this.hasty;
+    guide.reached = this.guide?.reached ?? 0;
     guide.join(this.walker.world, this.walker.reach());
     return guide;
   }

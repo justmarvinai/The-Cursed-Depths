@@ -5,17 +5,17 @@ export const FLOOR_FACTOR = [1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.7, 3.2] as co
 export const STRENGTH = {
   health: [
     { base: 1, rise: 1.25 },
-    { base: 3.3, rise: 0.67 },
-    { base: 8.2, rise: 0.3 },
-    { base: 14.5, rise: 0.255 },
+    { base: 3.3, rise: 0.62 },
+    { base: 10, rise: 0.36 },
+    { base: 13.2, rise: 0.255 },
     { base: 24.5, rise: 0.24 },
     { base: 37.5, rise: 0.25 },
   ],
   damage: [
     { base: 1.42, rise: 1.28 },
-    { base: 5.4, rise: 0.175 },
-    { base: 6.1, rise: 0.11 },
-    { base: 10.7, rise: 0.09 },
+    { base: 5.1, rise: 0.165 },
+    { base: 8, rise: 0.15 },
+    { base: 8.3, rise: 0.09 },
     { base: 14.4, rise: 0.06 },
     { base: 18.4, rise: 0.15 },
   ],

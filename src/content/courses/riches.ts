@@ -22,7 +22,7 @@ export interface Calm {
 }
 
 /** A level with fewer chests gets some more. */
-const CHESTS = 3;
+const CHESTS = 4;
 /** Sleepers, as a share of those in the caves. */
 const FEWER = 0.5;
 

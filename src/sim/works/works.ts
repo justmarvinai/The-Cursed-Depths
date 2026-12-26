@@ -296,7 +296,12 @@ export class Works {
       if (done === t.done) continue;
       const more = done - t.done;
       t.done = done;
-      if (more > 0) gainXp(world, XP.task * more);
+      const all = this.tasks.reduce((sum, o) => sum + (o.spot.of?.length ?? 1), 0);
+      if (more > 0)
+        gainXp(
+          world,
+          ((XP.trial * more) / all) * XP.layer[world.layer - 1] * (1 + XP.perDepth * (world.floor - 1)),
+        );
       if (more > 0)
         world.emit({
           type: 'task',
