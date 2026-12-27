@@ -9,7 +9,7 @@ import css from './ui.module.css';
 
 type Tab = keyof typeof TEXT.tabs;
 type NumberSetting = 'master' | 'music' | 'effects' | 'ambience' | 'interface' | 'shake' | 'flash';
-type FlagSetting = 'damageNumbers' | 'showFps' | 'hints';
+type FlagSetting = 'damageNumbers' | 'showFps' | 'hints' | 'remarks';
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -250,6 +250,7 @@ export function SettingsPanel() {
               <Slider name="shake" label={TEXT.shake} />
               <Flag name="damageNumbers" label={TEXT.numbers} />
               <Flag name="hints" label={TEXT.hints} hint={TEXT.hintsHint} />
+              <Flag name="remarks" label={TEXT.remarks} hint={TEXT.remarksHint} />
             </>
           )}
           {tab === 'keys' && <Keys />}

@@ -753,6 +753,8 @@ export const TEXT = {
   fps: 'Show frame rate',
   hints: 'Hints',
   hintsHint: 'Switching them on starts all of them again.',
+  remarks: 'Thoughts of the hero',
+  remarksHint: 'A few words above the hero, now and then.',
   master: 'Everything',
   music: 'Music',
   effects: 'Effects',

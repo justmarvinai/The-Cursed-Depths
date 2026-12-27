@@ -23,6 +23,7 @@ import {
 import { EDGE_SOUNDS } from './edgeSounds.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
 import { GRAVEDIGGER_SOUNDS } from './gravediggerSounds.ts';
+import { HERO_SOUNDS } from './heroVoice.ts';
 import { HOME_SOUNDS } from './homeSounds.ts';
 import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
@@ -44,6 +45,7 @@ export type { SoundDef };
 
 export const SOUNDS = {
   ...DANGER_SOUNDS,
+  ...HERO_SOUNDS,
   ...MINE_SOUNDS,
   ...FROST_SOUNDS,
   ...BOSS_SOUNDS,

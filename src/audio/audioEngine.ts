@@ -2,6 +2,7 @@ import { clamp, smoothstep } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { World } from '../sim/world.ts';
 import { Air } from './air.ts';
+import type { HeroSound } from './heroVoice.ts';
 import { Mixer, type Volumes, type Weather } from './mixer.ts';
 import { Conductor, type Stage } from './music/conductor.ts';
 import { Music } from './music/player.ts';
@@ -10,6 +11,7 @@ import { type PlayOptions, react } from './reactions.ts';
 import { Samples } from './samples.ts';
 import { SOUNDS, type SoundDef, type SoundName } from './sounds.ts';
 import { type Bed, surroundings } from './surroundings.ts';
+import { Throat } from './throat.ts';
 
 const MAX_VOICES = 28;
 /** Metres. */
@@ -40,6 +42,7 @@ export class AudioEngine {
   private music: Music | null = null;
   private air: Air | null = null;
   private readonly conductor = new Conductor();
+  private readonly throat = new Throat();
   private readonly lastVariant = new Map<SoundName, number>();
   private readonly lastTime = new Map<SoundName, number>();
   private volumes: Volumes = { master: 0.8, music: 0.7, effects: 1, ambience: 0.7, interface: 0.8 };
@@ -163,6 +166,9 @@ export class AudioEngine {
       });
   }
 
+  /** The hero makes a sound. */
+  private readonly voice = (name: HeroSound, options: PlayOptions = {}): void => this.play(name, options);
+
   play(name: SoundName, options: PlayOptions = {}): void {
     const { context: c, mixer } = this;
     const list = this.samples.sounds.get(name);
@@ -237,6 +243,7 @@ export class AudioEngine {
       this.nearness = 1 - smoothstep(HEARING * 0.35, HEARING, d) * 0.92;
     }
     react(this, e, world);
+    this.throat.handle(e, world, this.voice);
     this.nearness = 1;
   }
 

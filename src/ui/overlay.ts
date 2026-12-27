@@ -97,6 +97,8 @@ const TAG_HEIGHT = 1.05;
 const ELITE_BAR = 9;
 /** The map and the goals do not move. Asking for their place every half second is enough. */
 const MEASURE_EVERY = 0.5;
+/** Metres above the ground: over the head and over the damage numbers. */
+const THOUGHT = 3.05;
 
 /** What an elite is called. A champion has its name at the top of the screen, so here it says what it can do. */
 const eliteName = (e: Enemy): string => {
@@ -109,6 +111,9 @@ export class Overlay {
   numbersOn = true;
   /** The key that uses things, as the player knows it. */
   useKey = '';
+  /** What the hero thinks, above the head. */
+  private readonly thought = document.createElement('div');
+  private thinks = 0;
   private readonly prompt = document.createElement('div');
   private readonly promptKey = document.createElement('kbd');
   private readonly promptText = document.createElement('span');
@@ -134,7 +139,8 @@ export class Overlay {
     this.moves = new MoveRings(this.root);
     this.prompt.className = 'use-prompt';
     this.prompt.append(this.promptKey, this.promptText);
-    this.root.append(this.prompt);
+    this.thought.className = 'thought';
+    this.root.append(this.prompt, this.thought);
     for (let i = 0; i < TAGS; i++) {
       const el = document.createElement('div');
       el.className = 'loot-tag';
@@ -158,6 +164,7 @@ export class Overlay {
   }
 
   clear(): void {
+    this.hush();
     for (const n of this.numbers) {
       n.age = n.life;
       n.el.style.opacity = '0';
@@ -270,6 +277,27 @@ export class Overlay {
     }
   }
 
+  /** A few words above the hero. */
+  think(text: string, stays: number): void {
+    this.thought.textContent = text;
+    this.thought.classList.add('said');
+    this.thinks = stays;
+  }
+
+  hush(): void {
+    this.thinks = 0;
+    this.thought.classList.remove('said');
+  }
+
+  private showThought(world: World, view: GameView, dt: number): void {
+    if (this.thinks <= 0) return;
+    this.thinks -= dt;
+    if (this.thinks <= 0 || world.player.state === 'dead') this.hush();
+    const { player: p } = world;
+    const at = view.project(p.x, THOUGHT, p.z);
+    this.thought.style.transform = `translate3d(${Math.round(at.x)}px, ${Math.round(at.y)}px, 0) translate(-50%, -100%)`;
+  }
+
   /** Says what the key does here. */
   private showPrompt(world: World, view: GameView): void {
     const near = world.realm?.near ?? (world.prologue?.speaker ? null : world.prologue?.near) ?? null;
@@ -337,6 +365,7 @@ export class Overlay {
     this.moves.update(world, view, dt);
     this.showPrompt(world, view);
     this.showTags(world, view);
+    this.showThought(world, view, dt);
     for (const n of this.numbers) {
       if (n.age >= n.life) continue;
       n.age += dt;

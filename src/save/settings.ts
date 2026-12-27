@@ -69,6 +69,8 @@ export interface Settings {
   showFps: boolean;
   /** Lessons at the moment they are needed. */
   hints: boolean;
+  /** The hero says a word about what happens. */
+  remarks: boolean;
   keys: KeyMap;
 }
 
@@ -84,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   damageNumbers: true,
   showFps: false,
   hints: true,
+  remarks: true,
   keys: KEY_PRESETS.standard,
 };
 
@@ -145,6 +148,7 @@ function clean(raw: Record<string, unknown>, d: Settings): Settings {
     damageNumbers: flag(raw.damageNumbers, d.damageNumbers),
     showFps: flag(raw.showFps, d.showFps),
     hints: flag(raw.hints, d.hints),
+    remarks: flag(raw.remarks, d.remarks),
     keys,
   };
 }
