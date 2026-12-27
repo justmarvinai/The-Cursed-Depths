@@ -131,6 +131,31 @@ for (const { layer, level, name } of [
     expect(problems).toEqual([]);
   });
 
+test('every level has a map, also those that are no round number of metres wide', async ({ page }) => {
+  const problems = await open(page, FEW_PICTURES);
+  for (const [layer, level] of [
+    [1, 4],
+    [2, 3],
+    [5, 5],
+  ] as const) {
+    await page.evaluate(([l, n]) => window.__cd?.begin(false, 7, l, n), [layer, level] as const);
+    await playing(page);
+    const name = `level ${layer}.${level}`;
+    await expect(async () => {
+      if (!(await page.getByRole('img', { name: 'Map' }).isVisible())) await page.keyboard.press('KeyM');
+      await expect(page.getByRole('img', { name: 'Map' })).toBeVisible({ timeout: 4_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect.poll(() => painted(page.getByRole('img', { name: 'Map' })), name).toBeGreaterThan(0.01);
+    await page.keyboard.press('KeyM');
+    const clear = page.getByRole('img', { name: 'Clear map' });
+    await expect(clear).toBeVisible();
+    await expect.poll(() => painted(clear), `${name}, kept in view`).toBeGreaterThan(0.002);
+    await page.keyboard.press('KeyM');
+    await expect(clear).toBeHidden();
+  }
+  expect(problems).toEqual([]);
+});
+
 test('a game that has waited behind the Ancient Root since 0.8 goes on in the layer below', async ({
   page,
 }) => {

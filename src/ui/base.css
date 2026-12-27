@@ -129,6 +129,28 @@ body {
   border-image: var(--art-tag) 14 fill / 0.75em;
   font: 700 0.95em / 1 var(--caps);
 }
+/* What the hero thinks. No box: it has to stay out of the way. */
+.thought {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 24em;
+  width: max-content;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+  transition: opacity 0.5s;
+  font: italic 500 1.12rem / 1.28 var(--text);
+  color: #e9e1cf;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 6px #000,
+    0 0 14px #000;
+}
+.thought.said {
+  opacity: 1;
+  transition: opacity 0.18s;
+}
 /* The heavy attack and the dash, close to the hero */
 .move-rings {
   position: absolute;

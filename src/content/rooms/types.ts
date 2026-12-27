@@ -31,6 +31,7 @@ export type PropKind =
   | 'oreVein'
   | 'signpost'
   | 'rubble'
+  | 'stones'
   | 'cot'
   | 'table'
   | 'stool'
@@ -92,6 +93,9 @@ export type PropKind =
   | 'shrine'
   | 'wishWell'
   | 'gongFrame'
+  | 'workCanary'
+  | 'lavaBasin'
+  | 'tombMirror'
   | 'lavaOven'
   | 'lavaIngots'
   | 'lavaMould'
@@ -247,6 +251,9 @@ export const PROP_COLLIDERS: Partial<Record<PropKind, { r: number } | { w: numbe
   shrine: { r: 0.55 },
   wishWell: { r: 0.98 },
   gongFrame: { w: 1.0, d: 0.3 },
+  workCanary: { r: 0.16 },
+  lavaBasin: { r: 0.75 },
+  tombMirror: { w: 0.75, d: 0.28 },
   barrel: { r: 0.46 },
   mineCart: { w: 0.82, d: 0.6 },
   rockA: { r: 0.5 },

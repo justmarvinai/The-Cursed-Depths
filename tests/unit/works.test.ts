@@ -234,6 +234,8 @@ describe('Bridges and platforms', () => {
     const events = run(w, CRUMBLE.holds + 0.2);
     expect(said(events, 'c')).toEqual(expect.arrayContaining(['falls']));
     expect([...events, ...run(w, 0.4)].some((e) => e.type === 'heroFalls')).toBe(true);
+    // Somebody who stands there again would only let it fall once more.
+    put(w, -8, 0);
     run(w, CRUMBLE.gone + CRUMBLE.back + 0.6);
     expect(w.field.peril(0, 0)).toBeLessThan(0);
   });

@@ -25,7 +25,7 @@ export const powderStore: RoomTemplate = {
   props: [
     ...gateway(4.4, -6.25),
     ...support(-5.6, -6.05, 4.4),
-    { kind: 'brace', x: -7.2, y: 2.4, z: -6 },
+    { kind: 'brace', x: -7.2, y: 2.4, z: -6, turn: 180 },
     ...support(9.4, -4.0, 2.9, -28),
     // Shelves of stock along the north wall
     { kind: 'crate', x: -7.0, z: -5.2, turn: 4 },

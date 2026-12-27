@@ -50,6 +50,9 @@ export interface Course {
 
 export type Room = (c: Course) => Chamber;
 
+/** How little a machine forgives, 0 to 1: more in later levels of a stage, and more in every deeper stage. */
+export const tough = (c: Course): number => Math.min(1, 0.55 * c.hard + 0.15 * (c.layer - 1));
+
 /** Small groups stand close to large ones, so nobody heavy is among them. */
 function kindsOf(c: Course, small = false): PackSpot['kinds'] {
   const kinds = c.rng.pick(c.groups);

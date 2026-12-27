@@ -10,6 +10,7 @@ import { settleErrands } from './errands.ts';
 import { hide } from './hollows.ts';
 import { noTraps, type Scene } from './kits.ts';
 import type { Cell } from './layout.ts';
+import { marvels } from './marvels.ts';
 import { LEVEL } from './numbers.ts';
 import { veins } from './ores.ts';
 import { raise } from './pillars.ts';
@@ -96,6 +97,7 @@ export function settle(task: Task): Extras | null {
       ores: [],
       forges: [],
       wonders: [],
+      marvels: [],
       critters: [],
       levers,
     },
@@ -215,5 +217,6 @@ export function settle(task: Task): Extras | null {
   hide(task, can, taken, out);
   wonders(task, can, taken, out);
   showWonders(out);
+  marvels(task, can, taken, out);
   return out;
 }

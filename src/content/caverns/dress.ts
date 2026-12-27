@@ -2,7 +2,7 @@ import { Rng } from '../../shared/rng.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
-import { clearings, DEG, type Ring, Spread, survey } from '../world/furnish.ts';
+import { backed, clearings, DEG, type Ring, Spread, survey } from '../world/furnish.ts';
 import type { CellPlan } from '../world/plan.ts';
 
 /**
@@ -103,14 +103,10 @@ export function dress(
       if (f.nz < 0.84 || !fringes.free(f.x, f.z, 3.1)) continue;
       const at = foot(f, 0.02);
       if (!clear(at.x, at.z, 0) || !thick(at.x, at.z, at.nx, at.nz)) continue;
-      props.push({
-        kind: 'frostFringe',
-        x: at.x,
-        y: rng.range(1.9, 2.5),
-        z: at.z,
-        turn: wall(at),
-        scale: rng.range(0.85, 1.15),
-      });
+      const [y, scale] = [rng.range(1.9, 2.5), rng.range(0.85, 1.15)];
+      const turn = wall(at);
+      if (backed(field, at.x, at.z, turn, 1.3))
+        props.push({ kind: 'frostFringe', x: at.x, y, z: at.z, turn, scale });
       fringes.add(f.x, f.z);
     }
 

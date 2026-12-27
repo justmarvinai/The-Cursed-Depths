@@ -120,6 +120,14 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 - **Picture.** `render/scene/works/worksView.ts` draws all machines with instanced models, tinted for each stage (`skins.ts`). `glyphs.ts` draws every sign in one call. `water.ts`, `melt.ts`, `flows.ts`, `blizzard.ts`, `echoes.ts`, `captives.ts` and `rideView.ts` are for one thing each.
 - **A new kind of machine** needs a type, a class in `sim/works`, its picture in `worksView.ts`, sounds in `workReactions.ts`, a prompt in `text/works.ts` and its height in `ui/promptHeight.ts` if the hero uses it, and a step for the guide if it needs a new kind of answer.
 
+### What only one stage has
+
+`content/marvels.ts` has the numbers, `content/levels/marvels.ts` places them in finished levels with a random stream of its own, `sim/realm/marvels.ts` has the rules, `render/scene/marvelView.ts` and `render/fx/marvelEffects.ts` draw them. `MARVEL_OF` says which look has which, `OMEN_OF` what the last levels of a stage already have from the next one. A new stage needs one entry in each of the two tables, a rule, a picture, a sound, a lesson and something for the bot.
+
+### Remarks and the voice
+
+`app/remarks.ts` listens to the events of the simulation and decides whether the hero has something to say. `content/remarks.ts` has the rules (how often, how long until the next time, also in a fight?), `content/text/remarks.ts` the words. What has been said is remembered in a record of its own, so that no line comes twice before all others had their turn. The simulation knows nothing about it.
+
 ### One stage grows into the next
 
 - `content/turns.ts` says for every level what grows over it (`growth`), which plants and things of another stage stand in it (`sprouts`), and whose stone it is made of. `low` and `high` are the shares at the first and at the last door, so a level changes while one walks through it.
@@ -219,6 +227,8 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 
 **Measured in 0.11.5** (High, at three places in each of the ten levels of every layer), in millions of triangles: the Old Mine 0.59 to 1.72 on average and 1.88 at most, the Enchanted Jungle 0.76 to 1.75 on average and 1.89 at most, the Frost Caverns 0.82 to 1.49 on average and 1.67 at most, the Lava Chambers 0.85 to 1.53 on average and 1.65 at most, the Forgotten Tombs 0.65 to 1.40 on average and 1.62 at most. The highest was level 2.8 with 33 enemies awake and 308 draw calls; 13 of 150 places were above the budget of 1.6. The bot of this tool can neither die nor win, so crowds gather that a player would have beaten.
 
+**Measured in 0.11.6** in the same way: the Old Mine 0.67 to 1.69 on average and 1.75 at most, the Enchanted Jungle 0.76 to 1.55 on average and 1.71 at most, the Frost Caverns 0.81 to 1.49 on average and 1.55 at most, the Lava Chambers 0.85 to 1.51 on average and 1.62 at most, the Forgotten Tombs 0.65 to 1.49 on average and 1.53 at most. The highest was level 1.9 with 42 enemies awake and 347 draw calls; 6 of 150 places were above the budget of 1.6. The most draw calls anywhere were 347.
+
 | Measure            | Budget                                                      |
 | ------------------ | ----------------------------------------------------------- |
 | Frame rate         | 60 fps, never below 50 in the busiest boss moment           |
@@ -226,7 +236,7 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 | Draw calls         | 300 including shadows                                       |
 | Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)      |
 | Lights             | fixed pool: 12 point lights, 3 with shadows                 |
-| First download     | under 10 MB (9.92 in 0.11.5), later layers load during play |
+| First download     | under 10 MB (9.96 in 0.11.6), later layers load during play |
 | Full game download | under 35 MB (was 30 before the machines of 0.11.5)          |
 | Fast travel        | under 2 s                                                   |
 | Memory             | under 900 MB, stable after hours                            |
@@ -247,7 +257,7 @@ Rules that keep it there:
 - Four separate records: game, records, lessons, settings. A broken game can never destroy the others.
 - The game (`save/run.ts`) is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
 - `app/saver.ts` saves every 20 seconds, soon after important things, and when the page is hidden or closed. A death is written before the death screen appears.
-- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. Version 7 knows tales, the pickaxe, shards, veins and altars. Broken things and hidden rooms are lists of names. Version 8 adds the carts that are broken. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
+- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. Version 7 knows tales, the pickaxe, shards, veins and altars. Broken things and hidden rooms are lists of names. Version 8 adds the carts that are broken. Version 9 moved the jungle up. Version 10 (0.11.6) forgets what was opened, dug and beaten in the 16 levels that were built anew (`REBUILT`), and nothing else. 246 real games of 0.11.5 were loaded and continued as a test. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
 - Size: 2 to 3 KB for the world, about 7 KB with a full bag. The explored ground is stored as bits.
 - The browser is asked to keep the data permanently. Clearing browser data still deletes it, so settings offer export and import as a file.
 

@@ -95,7 +95,7 @@ export class Mind {
     if (this.look > 0) return false;
     this.look = 0.15;
     const p = world.player;
-    if (p.state === 'dead' || world.realm?.peaceful(p.x, p.z)) return false;
+    if (p.state === 'dead' || p.beyond > 0 || world.realm?.peaceful(p.x, p.z)) return false;
     const dx = p.x - e.x;
     const dz = p.z - e.z;
     const d = Math.hypot(dx, dz);
@@ -144,11 +144,16 @@ export class Mind {
     const away = world.flow.steps(e.x, e.z) > 34 && !e.def.flying;
     this.lost = away || p.state === 'dead' ? this.lost + dt : 0;
     if (!far && this.lost < PACK.lost && !world.realm?.peaceful(p.x, p.z)) return false;
+    this.loses(world, e);
+    return true;
+  }
+
+  /** Nobody is there any more. It goes back to where it lives. */
+  loses(world: World, e: Enemy): void {
     this.lost = 0;
     e.releaseToken(world);
     e.enter('return');
     world.emit({ type: 'giveUp', enemy: e.id, x: e.x, z: e.z });
-    return true;
   }
 
   private goHome(world: World, e: Enemy, dt: number): void {

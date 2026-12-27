@@ -277,6 +277,7 @@ export function planPlace(plan: LayerPlan, level: number): LevelPlan {
         ores: [],
         forges: [],
         wonders: [],
+        marvels: [],
         critters: [],
         levers: new Map(),
       },

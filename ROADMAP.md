@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its playtests. The updates 0.11.1 to 0.11.4 are merged, 0.11.5 waits for your test. The next one starts after your approval.**
+**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its playtests. The updates 0.11.1 to 0.11.5 are merged, 0.11.6 waits for your test. The next one starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -206,11 +206,26 @@ Four wishes: the version number on every screen, a Flame Colossus who also reach
 - Does the way from one stage to the next feel like one world?
 - Does the game stay fluent in the biggest fights?
 
+### Update 0.11.6
+
+**Something new in every stage, and fights that ask for more than one button.** Firedamp, blood blossoms, thin ice, white-hot iron and black mirrors, one for each stage. Every kind of weapon has an effect, only heavy blows stop enemies and break shields, potions are rare. The levels with traps and jumps are much harder. The hero has a voice and makes remarks. Rides turn smoothly, tell their keys, and the hero ducks. Maps, walls in the jungle, the cape in the water and the braces of the arches are repaired.
+
+**Please test:**
+
+- The new fights: is it more fun to choose between fast and heavy blows, or does it only take longer? Which weapon is too strong now, which one too weak?
+- One potion at each fire: too few, or right?
+- The levels with traps (1.4, 1.8, 2.5, 2.6, 3.2, 3.8, 4.3, 4.4, 5.3, 5.5): hard and fair, or only annoying? Where exactly?
+- Do you understand the canary, the blossoms, the thin ice, the basin and the mirror without help? Do you use them?
+- The voice of the hero could not be listened to here. Is it good, too loud, too often?
+- Is turning in the mine cart and on the raft smooth on your machine now?
+- Does every level have a map?
+
 ## Milestones 9.3 to 9.6: four more layers (0.12 to 0.15)
 
 **Goal for each:** a new world with its own way of fighting, like frost, lava and jungle before.
 
 - Ten levels: nine handmade places with random caves around them, and a boss with arena, music and reward
+- One thing that exists only there, like the firedamp of the mine
 - Six enemies, three to four traps, champions, eight uniques, the look of the layer for all armour
 - One of the nine miners, whose life is told by nine keepsakes
 - Seven sidequests with their people, and what breaks, sings and lives there

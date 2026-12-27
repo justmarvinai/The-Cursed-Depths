@@ -1,4 +1,4 @@
-import { PLAYER } from '../../content/balance.ts';
+import { DROPS, PLAYER } from '../../content/balance.ts';
 import { BLOW } from '../../content/breakables.ts';
 import { CHAMPION, type ChampionId } from '../../content/champions.ts';
 import { FORGE } from '../../content/forge.ts';
@@ -37,7 +37,7 @@ import {
 import type { AttackWeight } from '../../content/weapons.ts';
 import { CRITTERS } from '../../content/wonders.ts';
 import { doorFireOf } from '../../content/world/doorFire.ts';
-import { angleDelta, angleOf } from '../../shared/math.ts';
+import { angleDelta, angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
 import { touchGold } from '../combat/firePowers.ts';
 import type { PlayerInput } from '../core/input.ts';
@@ -57,6 +57,7 @@ import { Critters } from './critters.ts';
 import { Entrance } from './entrance.ts';
 import { Fog } from './fog.ts';
 import { Hollow } from './hollow.ts';
+import { Marvels } from './marvels.ts';
 import { hash, Pack } from './packs.ts';
 import { addShell, Sleeper } from './sleepers.ts';
 import type { RunState, Threshold } from './state.ts';
@@ -96,11 +97,17 @@ export type Use =
   | 'forge'
   | 'shrine'
   | 'well'
+  | 'bud'
+  | 'basin'
+  | 'mirror'
   /** A cart to push, and one that can only be searched. */
   | 'cart'
   | 'load'
   | WorkUse
   | QuestUse;
+/** One heavy blow makes one spark, however many things it meets. */
+const SPARK = -9900;
+
 export interface Target {
   use: Use;
   id: string;
@@ -222,6 +229,7 @@ export class Realm {
   readonly brittle: Breakables;
   readonly coins: Coin[] = [];
   readonly wonders: Wonders;
+  readonly marvels: Marvels;
   readonly chimes: Chimes;
   readonly critters: Critters;
   readonly upgrades: Record<Upgrade, number>;
@@ -300,6 +308,7 @@ export class Realm {
       (h) => new Hollow(h, run.hollows.includes(h.id) || (open && h.kind === 'forge')),
     );
     this.wonders = new Wonders(data.wonders, run.shrines);
+    this.marvels = new Marvels(data.marvels);
     this.chimes = new Chimes(map);
     this.critters = new Critters(CRITTERS[((map.look ?? 1) - 1) % CRITTERS.length], data.critters, run.seed);
     this.fallen = new Set(Object.entries(run.bosses).flatMap(([id, b]) => (b.won ? [id] : [])));
@@ -352,7 +361,7 @@ export class Realm {
     if (run.trader) this.trader?.load(world, run.trader);
     this.trader?.arrive(world, run.night);
     player.health = run.health > 0 ? Math.min(run.health, player.maxHealth) : player.maxHealth;
-    player.potions = run.health > 0 ? run.potions : POTION.most;
+    player.potions = run.health > 0 ? run.potions : Math.max(run.potions, POTION.camp);
     player.grace = run.grace || run.health <= 0;
     world.time = run.time;
     world.kills = run.kills;
@@ -507,7 +516,9 @@ export class Realm {
       gold: gold - lostGold(gold),
       deaths: this.deaths + 1,
       night: this.night + 1,
-      packs: Object.fromEntries(this.packs.filter((p) => p.stays).map((p) => [p.spot.id, p.survivors])),
+      packs: Object.fromEntries(
+        this.packs.filter((p) => p.stays || p.beaten).map((p) => [p.spot.id, p.survivors]),
+      ),
     };
   }
 
@@ -555,6 +566,7 @@ export class Realm {
     this.veins.step(dt);
     this.brittle.step(world, dt);
     this.wonders.step(world, dt);
+    this.marvels.step(world, dt);
     this.chimes.step(world, dt);
     this.critters.step(world, dt);
     this.stepCoins(world, dt);
@@ -638,6 +650,7 @@ export class Realm {
     // Nobody needs to be told what they are doing already.
     if (p.state !== 'dig') this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
     this.wonders.offer(offer);
+    this.marvels.offer(world, offer);
     if (p.state !== 'push') world.carts.offer(offer);
     world.works.offer(offer);
     const anvil = this.forge;
@@ -697,6 +710,11 @@ export class Realm {
       case 'shrine':
       case 'well':
         this.wonders.use(world, id);
+        break;
+      case 'bud':
+      case 'basin':
+      case 'mirror':
+        this.marvels.use(world, id);
         break;
       default:
         if (target.use.startsWith('work-')) world.works.use(world, id);
@@ -784,7 +802,7 @@ export class Realm {
     this.guards.add(pack.spot.id);
     const { foes, beaten } = this.goals;
     world.emit({ type: 'foe', pack: pack.spot.id, x: e.x, z: e.z, left: foes - beaten });
-    world.dropPotion(e.x, e.z + 0.8);
+    if (world.lootRng.chance(DROPS.keeper)) world.dropPotion(e.x, e.z + 0.8);
   }
 
   /** Nobody is here any more. Only for the pictures at the end of the story. */
@@ -860,16 +878,16 @@ export class Realm {
     world.emit({ type: 'trader', x, z, first });
   }
 
-  /** Whole again, but so is everything else that lives down here. */
-  private rest(world: World): void {
+  /** Whole again, but so is everything else that lives down here. Whoever fell only meets those they had not beaten. */
+  private rest(world: World, fell = false): void {
     const p = world.player;
     p.health = p.maxHealth;
     p.grace = true;
-    p.potions = Math.max(p.potions, POTION.most);
+    p.potions = Math.max(p.potions, POTION.camp);
     this.night++;
     this.errands.leave(world);
     world.dismiss(() => true);
-    for (const pack of this.packs) pack.gather(this.seed, this.night);
+    for (const pack of this.packs) pack.gather(this.seed, this.night, fell);
     for (const s of this.sleepers) s.rest();
     this.trader?.arrive(world, this.night);
     world.hazards.refill();
@@ -951,7 +969,7 @@ export class Realm {
     this.abandon(world);
     p.revive();
     p.place(at.x, at.z);
-    this.rest(world);
+    this.rest(world, true);
     this.look(world);
   }
 
@@ -998,7 +1016,7 @@ export class Realm {
     world.player.gold += gold;
     touchGold(world, world.player);
     world.emit({ type: 'gold', x, z, amount: gold });
-    if (rich || rng.chance(CHEST.potion)) world.dropPotion(x + 0.9, z + 0.9);
+    if (rng.chance(rich ? CHEST.richPotion : CHEST.potion)) world.dropPotion(x + 0.9, z + 0.9);
     world.loot.from(world, rng, rich ? 'rich' : 'chest', x, z, this.placeAt(x, z).depth, gift);
   }
 
@@ -1053,6 +1071,10 @@ export class Realm {
     done: Set<number>,
   ): boolean {
     let any = false;
+    if (weight === 'heavy' && !done.has(SPARK)) {
+      done.add(SPARK);
+      this.marvels.strike(world, x + dirX(facing) * reach * 0.6, z + dirZ(facing) * reach * 0.6);
+    }
     this.cracks.forEach((c, i) => {
       const key = -1000 - i;
       if (c.done || done.has(key)) return;
@@ -1105,6 +1127,7 @@ export class Realm {
     this.brittle.blast(world, x, z, radius);
     world.carts.blast(world, x, z, radius);
     world.works.blast(world, x, z, radius);
+    this.marvels.blast(world, x, z, radius);
   }
 
   private shatter(world: World, c: Thing<CrackSpot>, angle: number): void {
@@ -1146,7 +1169,7 @@ export class Realm {
     world.slowDown(CHAMPION.slow);
     const { foes, beaten } = this.goals;
     world.emit({ type: 'champion', champion, x: e.x, z: e.z, left: foes - beaten });
-    world.dropPotion(e.x, e.z + 0.8);
+    if (world.lootRng.chance(DROPS.champion)) world.dropPotion(e.x, e.z + 0.8);
   }
 
   /** A little gold on the ground. */
@@ -1169,7 +1192,7 @@ export class Realm {
       const a = rng.range(0, Math.PI * 2);
       world.loot.drop(world, item, x + Math.sin(a) * 1.1, z + Math.cos(a) * 1.1);
     }
-    world.dropPotion(x, z);
+    if (world.lootRng.chance(DROPS.task)) world.dropPotion(x, z);
   }
 
   /** So much gold that it falls in several heaps. */

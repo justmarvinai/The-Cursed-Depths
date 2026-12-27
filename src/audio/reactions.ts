@@ -7,9 +7,11 @@ import { MELODY } from '../content/quests/rules.ts';
 import { taleOf } from '../content/quests/tales.ts';
 import type { SoulBody } from '../content/quests/types.ts';
 import type { EchoJob } from '../content/unquietOne.ts';
+import type { EdgeId } from '../content/weapons.ts';
 import { CHIME, type CritterKind, type Voice } from '../content/wonders.ts';
 import { clamp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import type { MarvelWhat } from '../sim/realm/marvels.ts';
 import type { World } from '../sim/world.ts';
 import type { SoundName } from './sounds.ts';
 import { works } from './workReactions.ts';
@@ -541,6 +543,37 @@ function tale(
   }
 }
 
+/** What only one stage has. */
+const MARVEL_SOUND: Readonly<Partial<Record<MarvelWhat, SoundName>>> = {
+  sings: 'canarySings',
+  panics: 'canaryPanics',
+  lit: 'gasLit',
+  blows: 'gasBlows',
+  drinks: 'budDrinks',
+  refuses: 'budRefuses',
+  opens: 'budOpens',
+  shoots: 'budShoots',
+  wilts: 'budWilts',
+  cracks: 'iceTears',
+  breaks: 'iceGives',
+  closes: 'iceCloses',
+  dips: 'basinDips',
+  cools: 'basinCools',
+  calls: 'mirrorCalls',
+  enters: 'mirrorEnters',
+  soul: 'mirrorSoul',
+  whole: 'mirrorWhole',
+  leaves: 'mirrorLeaves',
+};
+const EDGE_SOUND: Readonly<Record<EdgeId, SoundName>> = {
+  slow: 'edgeSlow',
+  bleed: 'edgeBleed',
+  fell: 'edgeFell',
+  leech: 'edgeLeech',
+  sunder: 'edgeSunder',
+  weaken: 'edgeWeaken',
+  point: 'edgePoint',
+};
 /** The seals: a chord in D major that opens from below. */
 const SEAL_TONES = [0.749, 1, 1.26, 1.498, 2] as const;
 
@@ -772,6 +805,16 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'status':
       out.play(e.frozen ? 'freeze' : ELEMENT[e.element], { x: e.x });
+      break;
+    case 'marvel': {
+      const name = MARVEL_SOUND[e.what];
+      if (name) out.play(name, { x: e.x });
+      if (e.what === 'opens' && e.bud === 'sleep') out.play('budSleeps', { x: e.x });
+      if (e.what === 'blows') out.push(0.8, 1.4);
+      break;
+    }
+    case 'edge':
+      if (e.first) out.play(EDGE_SOUND[e.edge], { x: e.x });
       break;
     case 'shadowBurst':
       out.play('cursedBlast', { x: e.x, pitch: 1.3, gain: 0.7 });

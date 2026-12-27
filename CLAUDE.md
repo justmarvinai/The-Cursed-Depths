@@ -44,11 +44,13 @@
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
 - The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
-- The first download has to stay under 10 MB (9.92 in version 0.11.5, so the next big thing for the first level has to replace something). `deepShaft` moved to the group of the machines for that. `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The first download has to stay under 10 MB (9.96 in version 0.11.6, so the next big thing for the first level has to replace something). `deepShaft` moved to the group of the machines for that. `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - Shafts of boots and greaves belong to the shin (`knee…`), only the shoe to the foot. A whole boot on the foot stands still while the leg walks through it. Cloth in front of the legs needs softer weights than trousers (`legWeights` in `armour.ts`), or the knees come through.
 - Look at how a weapon is held from the side and from the front, while standing, walking and carrying (`heroStyles.ts`). From above alone nobody noticed for five versions that the war hammer showed its side to the enemy.
 - Everything that somebody says closes by itself after `readingTime`. A way around `Quest.say` leaves words on the screen for good. Test with a hero who presses nothing at all.
+- Many balls of fire at the same moment are one white blob. Fewer and smaller ones show more.
+- Whatever follows a list of points turns in jerks, also at 144 pictures a second. Use a curve (`Line` in `ride.ts`) and damp the direction.
 - White effects cannot be seen on snow. Draw wind and cold in blue, and look at every effect in both layers.
 - `npm run build` bakes again, and the dev server then reloads all its pages. Do not build while pictures are taken.
 - Models are stored as differences (`modelFormat.ts`). Vertices must be stored in the order in which the triangles use them. After a change of the format, run `npm run bake` before taking pictures: old files in the new reader give wild colours, not an error.
@@ -157,6 +159,28 @@
 - After changes to rooms run all unit tests, not only those of the levels. 17 of 2085 fell because a helper knew no ladders.
 - Bosses: look at each hero of the strongest skill. The Frost Warden was beaten by 16 of 32, but three of the eight heroes never won once.
 - Before work goes on, ask GitHub whether the last pull request has been merged. 0.11.4 went live in the middle of this work, so it became 0.11.5.
+
+- A list that is new in `Realm` has to be added to every hand-built level of the tests (`marvels: []` in `hall.ts`, `ride.test.ts`), or whole files fail.
+- `takeHit` counts as a blow of the hero unless `by` says something else. Bleeding, gas and traps need their own word there, or they break shields and give health.
+- An elite whose shield holds against everything has to let hazards through, or nobody can burn or drown it.
+- Stagger is also armour. When basic blows no longer stopped anybody and potions became rare, travellers fell more than twice as often until the damage of the enemies came down.
+- A new effect of a weapon can make a legendary piece pointless (the Last Word and the greatsword). Read `uniques.ts` after every change of a class.
+- Traps are proven with the guide, not with a formula. Two patterns looked fair and could never be passed. The guide keeps `SPARE` room and time around everything, and `JITTER` around the moment of a jump.
+- Lifts that were set to another size or another way no longer meet. Let a test ride them.
+- `rubble` is a barrier with collision in the plan of a level, not gravel. Things that hang (curtains, icicles) ask `backed` whether there is rock behind them.
+- The size of a canvas has to be a whole number. Half a pixel, and the map of a level stays empty without an error.
+- Put real saved games through `settled` before looking at their positions, like the game does.
+- All worktrees share `node_modules/.cache/cursed-heroes` through the link. Set `HEROES=<folder>` for each version, or two versions mix their heroes.
+- A test that puts the hero onto something that falls has to put them somewhere else afterwards. Without firm ground to return to they fall for ever.
+
+- Whatever has to stay in step for longer than a minute is calculated from the time (`timetable.ts`, `beatOf`), never added up step by step. Two lifts lost each other after seven minutes that way, and only a traveller who had fallen before found out.
+- A guide that lights candles has to begin again when they go out during a fight (`again` in a step of a room).
+- When travellers fall ten times and more in one level, count what they fight again on the way. A rule about who returns (D59) did more than weaker enemies.
+- Compare falls and lost health. Same health but more falls: potions or groups that return. More health in one layer only: one kind of enemy (the frozen miner, once basic blows no longer stopped it).
+- `HEROES` is the folder of the remembered heroes in all tools. `boss.ts` once used the same word for a filter and would have found nobody. The filter is `ONLY` now.
+- Levels inside a layer end at 10. `spawn(kind, x, z, { floor: 20 })` gives an enemy whose damage is NaN.
+- Life that a blow gives back has to be tried on bosses, too. At first both dagger heroes won every fight against the Gravedigger.
+- For pictures of a feature switch the hints off: `cd.ui.getState().change({ hints: false })`, or a line of help lies over the picture.
 
 **Sound facts learned so far:**
 

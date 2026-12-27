@@ -288,3 +288,33 @@ The waves are the longest fight outside of a boss hall. If the last one is a wal
 _Accepted, 2026-12-26._
 The next level is dug and built while the hero walks to its door. They walk through a dark passage and come out on the other side.
 It is a wish of the owner, and the stages only grow into each other if nobody tears them apart with a picture in between. The picture stays for journeys from fire to fire.
+
+## D55. The heavy attack decides, not the fast click
+
+_Accepted, 2026-12-27._
+Basic blows do less damage, stop nobody but the smallest, and slide off every shield. Only a heavy attack or the last blow of a combo opens a guard. In return each class of weapon has an effect of its own, and enemies strike a tenth softer (0.11.6).
+The friend asked for it. Before, holding the left button kept a whole group from ever striking, so the best answer to every fight was the same. Stagger had also been a kind of armour. With these rules, rare potions and harder levels together the automatic players first fell more than twice as often as before. That is why the damage of the enemies had to come down as well.
+
+## D56. A potion is something to keep
+
+_Accepted, 2026-12-27._
+A fire gives back one potion instead of three, enemies hardly ever drop one, and the trader has a single one (0.11.6).
+With three after every fire a potion was a second health bar. Now it is a decision. The belt still holds three, so whoever is careful arrives at a boss with a full one.
+
+## D57. Each stage has one thing that exists nowhere else
+
+_Accepted, 2026-12-27._
+Firedamp, blood blossoms, thin ice, white-hot iron, black mirrors (0.11.6). Every one of them is a danger and a tool, and the last levels of a stage show the one of the next without explaining it.
+The owner wanted players to wonder what comes in the next layer. A new enemy or another colour does not do that, a new rule does. The rules for the layers 6 to 9 have to bring one each.
+
+## D58. The hero says little, and never explains
+
+_Accepted, 2026-12-27._
+Short remarks above the head and small sounds of a throat, no spoken words. At most one remark every 13 to 26 seconds, and a switch in the settings.
+A hero who comments on everything is tiring after ten minutes. A synthesised voice that speaks would sound like a machine, one that breathes and grunts does not.
+
+## D59. Whoever falls does not fight the whole way back again
+
+_Accepted, 2026-12-27._
+A group that is completely beaten stays beaten after a fall. If somebody chooses to rest at a fire, the big groups come back as before. Whoever left one enemy standing meets the whole group again, unless a strong one stands in the same room: there each beaten enemy counts, in the caves as in the levels with a task.
+Since 0.11.6 the weapons do less, fast blows stop nobody and potions are rare, so every fight takes longer. With all groups back after each fall, single spots became walls: one automatic player fell more than 30 times in one level, on the way to the same enemy each time. The other answer was to make the enemies weaker, but the owner had just asked for harder fights, not for easier ones.

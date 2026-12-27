@@ -166,6 +166,30 @@ function rubble(): Sculpt {
   return done('rubble', s, [-2.15, -0.12, -0.85], [2.15, 2.3, 0.95], 0.031, 5600);
 }
 
+/** What fell off the ceiling long ago: a flat heap that everybody simply walks over. */
+function stones(): Sculpt {
+  const s = new Sculptor();
+  const r = new Rng(83, 2);
+  const stone = s.layer(M.stone, {
+    relief: (x, y, z) => fbm(x * 6, y * 6, z * 6, 4) * 0.04,
+    reliefMax: 0.045,
+  });
+  for (let i = 0; i < 11; i++) {
+    const a = i * 2.4;
+    const d = 0.17 * i ** 0.62;
+    const size = r.range(0.1, 0.17) * (1 - i * 0.045);
+    let body: Shape = ellipsoid([0, 0, 0], [size, size * r.range(0.6, 0.8), size * r.range(0.75, 1)]);
+    for (let k = 0; k < 5; k++)
+      body = intersect(
+        body,
+        halfSpace([r.range(-1, 1), r.range(-1, 1), r.range(-1, 1)], size * r.range(0.6, 0.85)),
+      );
+    const at: [number, number, number] = [Math.sin(a) * d, size * (i < 2 ? 0.7 : 0.35), Math.cos(a) * d];
+    stone.add(place(body, at, [r.range(-0.6, 0.6), a, r.range(-0.6, 0.6)]), undefined, 0.01);
+  }
+  return done('stones', s, [-0.95, -0.08, -0.95], [0.95, 0.4, 0.95], 0.017, 1100);
+}
+
 function cot(): Sculpt {
   const s = new Sculptor();
   const frame = s.layer(vary(oldX, { wear: 0.7 }), { relief: grain('x', 0.014), reliefMax: 0.016 });
@@ -1033,6 +1057,7 @@ function deepShaft(): Sculpt {
 export const MODELS = {
   signpost,
   rubble,
+  stones,
   cot,
   table,
   stool,

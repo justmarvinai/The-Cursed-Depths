@@ -185,7 +185,7 @@ export const MINE: Kit = {
       half: 2.4,
       props: [
         p('mineCart', -0.6, 1.1, 74, { tilt: [0, 74, 16] }),
-        p('rubble', 0.8, 0.8, 30),
+        p('stones', 0.8, 0.8, 30),
         p('rockC', 1.5, 1.3, 80, { scale: 0.7 }),
         p('shovel', 0.6, 1.9, 0, { y: 0.03, tilt: [-14, 60, 8] }),
       ],

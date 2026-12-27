@@ -3,6 +3,7 @@ import { LAVA } from '../../content/fire.ts';
 import { CHILL, ICE } from '../../content/frost.ts';
 import { type Element, POTION, PUSH } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
+import { MIRROR } from '../../content/marvels.ts';
 import { ORE } from '../../content/ores.ts';
 import { VOID } from '../../content/tomb.ts';
 import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
@@ -127,6 +128,8 @@ export class Player {
   /** Metres that the hero hangs over an edge after a blow. They find their feet again, but not at once. */
   lean = 0;
   potions: number = POTION.start;
+  /** Set while one swing is still drawing blood, see edge.ts. */
+  leechIn = 0;
   gold = 0;
   /** Gems in the pouch, and whether a pickaxe hangs on the belt. */
   shards = 0;
@@ -149,6 +152,10 @@ export class Player {
   plateIn = 0;
   /** Seconds in which gold makes every blow harder, share of the crust of slag, and heat in the blade. */
   smelt = 0;
+  /** Seconds in which the blade glows white, in which the hero walks behind the black mirror, and the blow from there. */
+  whiteHot = 0;
+  beyond = 0;
+  fromBeyond = false;
   /** How well the hero is hidden (0 to 1), seconds since their last blow, and is this blow the first out of hiding? */
   hidden = 0;
   quiet = 0;
@@ -247,6 +254,8 @@ export class Player {
     this.freeze = this.mercy = this.invulnerable = this.dashCooldown = this.heavyCooldown = 0;
     this.rage = this.gust = this.guardianIn = this.heartIn = this.plateIn = 0;
     this.smelt = this.slag = this.charge = 0;
+    this.whiteHot = this.beyond = 0;
+    this.fromBeyond = false;
     this.hidden = this.quiet = this.sporesIn = this.strokes = 0;
     this.unseen = false;
     this.shadow = null;
@@ -317,6 +326,7 @@ export class Player {
     this.rageTime -= dt;
     if (this.rageTime <= 0) this.rage = 0;
     this.smelt = Math.max(0, this.smelt - dt);
+    this.leechIn = Math.max(0, this.leechIn - dt);
     this.sporesIn = Math.max(0, this.sporesIn - dt);
     stepShadow(world, this, dt);
     fade(world, this, dt);
@@ -803,7 +813,8 @@ export class Player {
     this.feel(world, input.moveX * speedScale, input.moveZ * speedScale, dt);
     const ice = this.slides(world);
     const cold = this.stats.powers.has('lunds-cleats') ? 1 : this.chill.pace;
-    const full = PLAYER.runSpeed * this.stats.moveSpeed * this.blessing.pace * cold;
+    const light = this.beyond > 0 ? 1 + MIRROR.pace : 1;
+    const full = PLAYER.runSpeed * this.stats.moveSpeed * this.blessing.pace * light * cold;
     const speed = (full * speedScale * drag * footing(world, this)) / Math.max(1, len);
     const tx = input.moveX * speed;
     const tz = input.moveZ * speed;
@@ -851,6 +862,7 @@ export class Player {
     this.gustNow = this.gust > 0;
     this.charge = 0;
     this.unseen = this.hidden >= 1;
+    this.fromBeyond = this.beyond > 0;
 
     // Gentle help: if the player aims roughly at an enemy, the swing goes exactly there
     // and the step forward ends at a good distance.
@@ -1179,6 +1191,7 @@ export class Player {
   takeHit(world: World, amount: number, angle: number, heavy: boolean, cause: Cause = PLAIN): boolean {
     if (this.state === 'dead' || this.state === 'fall' || this.state === 'climb' || this.lift > 1.6)
       return false;
+    if (this.beyond > 0) return false;
     const { powers } = this.stats;
     if (cause.blast && powers.has('powdermans-trousers')) return false;
     if (this.invulnerable > 0) {
@@ -1238,6 +1251,11 @@ export class Player {
     // Only hands get hurt, not what somebody throws.
     if (cause.by && powers.has('thornmail')) prick(world, this, cause.by);
     return true;
+  }
+
+  /** A share of the whole health comes back without any words about it. */
+  mend(share: number): void {
+    if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + this.maxHealth * share);
   }
 
   heal(world: World, amount: number): void {

@@ -59,6 +59,7 @@ import { Lessons } from './lessons.ts';
 import { siegeLine } from './machines.ts';
 import { menuSounds } from './menuSounds.ts';
 import { Opening } from './opening.ts';
+import { Remarks } from './remarks.ts';
 import { Saver } from './saver.ts';
 import { campName, fame, levelName, speech, tell } from './story.ts';
 
@@ -181,6 +182,7 @@ export class Game {
   private readonly saver = new Saver(storage);
   private readonly ledger = new Ledger(storage);
   private readonly lessons = new Lessons(storage);
+  private readonly remarks = new Remarks(storage);
   /** The scene that is shown instead of the game: the beginning or the end of the story. */
   private opening: Opening | Finale | null = null;
   /** The game whose story has just come to its end. */
@@ -467,6 +469,8 @@ export class Game {
     if (before && !before.hints && s.hints) this.lessons.forget();
     this.lessons.on = s.hints;
     if (!s.hints) this.lessons.clear();
+    this.remarks.on = s.remarks;
+    if (!s.remarks) this.overlay.hush();
     this.view.flashScale = s.flash;
     if (before && before.quality !== s.quality) void this.rebuild(s.quality).catch((e) => this.fail(e));
   }
@@ -574,6 +578,7 @@ export class Game {
     this.later = null;
     this.opening = this.view.finale = null;
     this.lessons.clear();
+    this.remarks.clear();
     this.ledger.open(this.world);
     this.audio.setPaused(false);
     this.audio.setStage('play');
@@ -911,6 +916,7 @@ export class Game {
       () => {
         realm.wakeUp(world);
         this.begin();
+        this.remarks.woke();
         announce(campName(realm.camp), 'place', TEXT.places[realm.place.id] ?? '');
         this.save();
       },
@@ -1400,11 +1406,24 @@ export class Game {
     if (screen === 'playing') {
       this.saver.tick(this.world, time);
       this.lessons.update(this.world, dt);
+      this.muse(dt);
       this.publish();
       this.lookAhead();
     }
     if (screen !== 'paused' && screen !== 'map') this.stepPassage(time);
     if (this.world.player.state === 'dead') this.afterDeath(dt);
+  }
+
+  /** The hero says something, unless somebody else speaks or large words are on the screen. */
+  private muse(dt: number): void {
+    const { talk, banner, lesson, tidings } = useUi.getState();
+    const { world } = this;
+    if (talk) this.overlay.hush();
+    const busy = talk || banner || tidings || this.onFoot;
+    const said = this.remarks.update(world, dt, busy ? 'none' : lesson ? 'little' : 'plenty');
+    if (!said) return;
+    this.overlay.think(said.text, said.stays);
+    if (said.sound !== 'none') this.audio.play(said.sound ?? 'heroHums', { x: world.player.x });
   }
 
   /** In a few moments the hero does not listen to the player. */
@@ -1429,6 +1448,7 @@ export class Game {
     this.audio.handle(e, this.world);
     // The first big blow comes slowly, so there is time to read how to escape it.
     if (this.lessons.handle(e, this.world)) this.slow = { left: 0.9, scale: 0.3 };
+    this.remarks.handle(e, this.world);
     this.overlay.handle(e, this.world);
     switch (tell(e, this.world)) {
       case 'camp':
@@ -1586,6 +1606,7 @@ export class Game {
       goals: world.realm?.door && world.player.state !== 'ride' ? world.realm.goals : null,
       air: p.air < 1 ? Math.ceil(p.air * 60) / 60 : null,
       siege: siegeLine(world),
+      ride: world.player.state === 'ride' ? (world.works.ride?.spot.style ?? '') : '',
       errands: world.realm?.errands.open.map(errandLine).join('\n') ?? '',
       shards: p.pick || p.shards > 0 ? p.shards : null,
       gift: p.blessing.id,

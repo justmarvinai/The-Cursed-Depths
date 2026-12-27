@@ -1,4 +1,4 @@
-import { enemyDamageScale, enemyHealthScale, HIT_STOP, PLAYER } from '../../content/balance.ts';
+import { enemyDamageScale, enemyHealthScale, GUARD, HIT_STOP, PLAYER } from '../../content/balance.ts';
 import { CHAMPION, CHAMPIONS, type ChampionId } from '../../content/champions.ts';
 import { ELITE, type EliteModifier } from '../../content/elites.ts';
 import {
@@ -15,7 +15,8 @@ import { BOND, CORRUPT, SHARDS, VOID } from '../../content/tomb.ts';
 import { BELLY, BUSH, VEIL } from '../../content/wild.ts';
 import { angleDelta, angleOf, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import { steer } from '../ai/movement.ts';
-import { type HitSource, TICK } from '../combat/hitSource.ts';
+import { Marks } from '../combat/edge.ts';
+import { breaks, type HitSource, TICK } from '../combat/hitSource.ts';
 import { StatusSet } from '../combat/status.ts';
 import type { HitBy } from '../core/events.ts';
 import type { World } from '../world.ts';
@@ -95,6 +96,8 @@ export class Enemy {
   /** The door to the next level stays shut while it lives. */
   readonly strong: boolean;
   readonly status = new StatusSet();
+  /** What the hero's weapon has left behind. */
+  readonly marks = new Marks();
   readonly size: number;
   readonly radius: number;
   readonly mass: number;
@@ -305,17 +308,20 @@ export class Enemy {
       (swift * bare * cursed) *
       this.auraSpeed *
       this.status.pace *
+      this.marks.pace(this) *
       (this.elite?.enraged ? 1.2 : 1)
     );
   }
 
   get damage(): number {
-    return this.baseDamage * this.auraDamage * (this.kindled > 0 ? KINDLE.damage : 1);
+    return (
+      this.baseDamage * this.auraDamage * (this.kindled > 0 ? KINDLE.damage : 1) * this.marks.damage(this)
+    );
   }
 
   /** How much faster than normal it attacks. */
   protected get pace(): number {
-    return this.elite?.enraged ? ELITE.enraged.pace : 1;
+    return (this.elite?.enraged ? ELITE.enraged.pace : 1) * this.marks.attack(this);
   }
 
   /** Same scale as the player's: 0-1 wind-up, 1-2 active, 2-3 recovery. */
@@ -399,6 +405,7 @@ export class Enemy {
     }
     if (this.state !== 'dead') {
       this.status.step(world, this, dt);
+      this.marks.step(world, this, dt);
       this.elite?.step(world, this, dt);
     }
     this.t += dt;
@@ -532,11 +539,21 @@ export class Enemy {
 
   protected stepApproach(world: World, dt: number): void {
     const p = world.player;
+    if (p.beyond > 0 && this.def.role !== 'boss') {
+      // Whoever has no home to go back to stands there and does not understand.
+      if (this.mind) this.mind.loses(world, this);
+      else this.brake(dt);
+      return;
+    }
     const dx = p.x - this.x;
     const dz = p.z - this.z;
     const dist = Math.hypot(dx, dz) || 0.001;
     const toPlayer = angleOf(dx, dz);
-    this.facing = turnTowards(this.facing, toPlayer, this.def.turnRate * this.status.pace * dt);
+    this.facing = turnTowards(
+      this.facing,
+      toPlayer,
+      this.def.turnRate * this.status.pace * this.marks.pace(this) * dt,
+    );
     this.waited += dt;
     if (this.mind?.givesUp(world, this, dt)) return;
     if (p.state === 'dead') {
@@ -847,6 +864,17 @@ export class Enemy {
     world.emit({ type: 'stagger', enemy: this.id, kind: this.def.kind, x: this.x, z: this.z });
   }
 
+  /** A blow slides off. */
+  private bounce(world: World, angle: number): void {
+    this.freeze = Math.max(this.freeze, HIT_STOP.light);
+    world.emit({ type: 'block', enemy: this.id, x: this.x, z: this.z, angle });
+  }
+
+  /** So small that every blow stops it. */
+  get flinches(): boolean {
+    return this.def.flinches === true && !this.elite;
+  }
+
   /** Does a hit travelling in this direction meet the guard? */
   protected blocks(angle: number): boolean {
     const guard = this.def.guard;
@@ -891,12 +919,11 @@ export class Enemy {
     // Whoever still pretends to be a bush is not ready for this, and nobody protects their belly.
     if (by === 'player' && this.disguised) amount *= BUSH.sleeping;
     if (by !== 'status' && this.tipped) amount = Math.round(amount * BELLY.damage);
-    // Ice held by a friend: only a heavy blow gets through, everything else slides off.
+    // Ice held by a friend: only a strong blow gets through, everything else slides off.
     if (this.ward && by !== 'hazard') {
       if (by === 'status') return false;
-      if (!source.guardBreak) {
-        this.freeze = Math.max(this.freeze, HIT_STOP.light);
-        world.emit({ type: 'block', enemy: this.id, x: this.x, z: this.z, angle });
+      if (!breaks(source)) {
+        this.bounce(world, angle);
         return false;
       }
     }
@@ -912,23 +939,31 @@ export class Enemy {
     if (this.def.core && by === 'player')
       amount = Math.max(1, Math.round(onShell(world, this, amount, angle)));
     const guard = by !== 'status' && this.blocks(angle) ? this.def.guard : undefined;
-    if (guard && !source.guardBreak) {
-      this.freeze = Math.max(this.freeze, HIT_STOP.light);
+    if (guard && !breaks(source)) {
       this.knock(angle, (source.knockback / this.mass ** 0.6) * 0.5);
-      world.emit({ type: 'block', enemy: this.id, x: this.x, z: this.z, angle });
+      this.bounce(world, angle);
       if (by === 'player') parry(world, this);
       return false;
     }
 
     amount = this.halve(world, amount, crit, angle, by, element);
-    const shielded = this.elite?.absorb(world, this, amount) ?? false;
+    if (this.marks.sundered > 0) amount = Math.max(1, Math.round(amount * this.marks.taken(this)));
+    // What comes out of the ground, or from a wall, does not ask for a shield.
+    const strong = breaks(source);
+    const shielded = by === 'hazard' && !strong ? false : (this.elite?.absorb(world, this, strong) ?? false);
+    if (shielded && !strong) {
+      if (by === 'player') this.bounce(world, angle);
+      return false;
+    }
     if (!shielded) this.health -= amount;
     const killed = this.health <= 0;
     if (by !== 'status') {
       const stop = killed && this.elite ? HIT_STOP.eliteKill : HIT_STOP[source.weight];
       this.freeze = Math.max(this.freeze, by === 'player' ? stop : HIT_STOP.light);
     }
-    const held = shielded || (this.committed && source.weight === 'light') ? 0.25 : 1;
+    // Basic blows push, but only the smallest are thrown about by them.
+    const basic = by === 'player' && source.weight !== 'heavy' && !this.flinches;
+    const held = shielded || (this.committed && source.weight === 'light') ? 0.25 : basic ? 0.6 : 1;
     if (source.knockback > 0) this.knock(angle, (source.knockback / this.mass ** 0.6) * held);
     world.emit({
       type: 'hit',
@@ -958,7 +993,9 @@ export class Enemy {
     if (guard) {
       this.poise = this.maxPoise;
       this.guardBroken = true;
-      const seconds = guard.broken * (this.elite ? ELITE.stagger : 1);
+      // The last blow of a combo only pushes the shield aside. A heavy one tears it down.
+      const whole = source.guardBreak ? 1 : GUARD.finisher;
+      const seconds = guard.broken * whole * (this.elite ? ELITE.stagger : 1);
       this.daze(world, seconds);
       world.emit({ type: 'guardBreak', enemy: this.id, x: this.x, z: this.z, angle, duration: seconds });
       this.tip(world, seconds);
@@ -967,8 +1004,13 @@ export class Enemy {
     if (this.def.role === 'support') world.unward(this);
     if (this.def.kind === 'graveSinger' && by === 'player') hush(world, this);
     if (this.state === 'spawn' || source.poise === 0 || shielded || opened) return true;
-    this.poise -= source.poise;
     this.poiseTimer = 1.6;
+    if (basic) {
+      // They wear somebody down, but the last push has to be a heavy one.
+      this.poise = Math.max(1, this.poise - source.poise);
+      return true;
+    }
+    this.poise -= source.poise;
     if (this.poise <= 0 && !(this.committed && source.weight === 'light') && !this.guardBroken) {
       this.poise = this.maxPoise;
       this.vx = 0;

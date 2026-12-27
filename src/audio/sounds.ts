@@ -20,12 +20,15 @@ import {
   tone,
   whiteNoise,
 } from './dsp.ts';
+import { EDGE_SOUNDS } from './edgeSounds.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
 import { GRAVEDIGGER_SOUNDS } from './gravediggerSounds.ts';
+import { HERO_SOUNDS } from './heroVoice.ts';
 import { HOME_SOUNDS } from './homeSounds.ts';
 import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
+import { MARVEL_SOUNDS } from './marvelSounds.ts';
 import { MINE_SOUNDS } from './mineSounds.ts';
 import { MOOD_SOUNDS } from './moodSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
@@ -43,6 +46,7 @@ export type { SoundDef };
 
 export const SOUNDS = {
   ...DANGER_SOUNDS,
+  ...HERO_SOUNDS,
   ...MINE_SOUNDS,
   ...FROST_SOUNDS,
   ...BOSS_SOUNDS,
@@ -61,9 +65,11 @@ export const SOUNDS = {
   ...DEPTH_SOUNDS,
   ...TALE_SOUNDS,
   ...WONDER_SOUNDS,
+  ...MARVEL_SOUNDS,
   ...WORK_SOUNDS,
   ...RIDE_SOUNDS,
   ...MOOD_SOUNDS,
+  ...EDGE_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

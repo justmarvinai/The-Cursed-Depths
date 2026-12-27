@@ -169,6 +169,17 @@ export class Spread {
 }
 
 /** All free spots at the foot of the walls and near them, in a random order that never changes. */
+/** Is there rock behind most of something this wide? Whatever hangs on a wall needs one, or it hangs in the air. */
+export function backed(field: RoomField, x: number, z: number, turn: number, half: number): boolean {
+  const a = (turn * Math.PI) / 180;
+  let free = 0;
+  for (let i = -4; i <= 4; i++) {
+    const u = (i / 4) * half;
+    if (field.wallDistance(x + Math.cos(a) * u, z - Math.sin(a) * u) > 0.6) free++;
+  }
+  return free < 4 && field.wallDistance(x, z) < 0.35;
+}
+
 export function survey(
   plan: CellPlan,
   field: RoomField,

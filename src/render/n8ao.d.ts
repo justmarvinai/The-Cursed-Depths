@@ -11,8 +11,11 @@ declare module 'n8ao' {
       gammaCorrection: boolean;
       halfRes: boolean;
       depthAwareUpsampling: boolean;
+      transparencyAware: boolean;
       color: Color;
     };
+    /** Looks for transparent things in every picture, and turns `transparencyAware` on if there are any. */
+    autoDetectTransparency: boolean;
     setQualityMode(mode: 'Performance' | 'Low' | 'Medium' | 'High' | 'Ultra'): void;
   }
 }

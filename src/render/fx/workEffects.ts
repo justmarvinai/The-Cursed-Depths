@@ -273,12 +273,12 @@ export class WorkEffects {
     if (spot.kind === 'dart') {
       const far = freeWay(world.field, x, z, a, spot.reach);
       if (what === 'warns') {
-        fx.marks.add(MARK.lane, x, z, DART.half + 0.12, DART.warn + 0.25, DANGER, {
+        fx.marks.add(MARK.lane, x, z, DART.half + 0.12, (spot.warn ?? DART.warn) + 0.25, DANGER, {
           angle: a,
           length: far / 2,
           power: 0.75,
         });
-        fx.flare(x, 0.96, z, 0.4, [3, 0.8, 0.2], DART.warn, 0.8);
+        fx.flare(x, 0.96, z, 0.4, [3, 0.8, 0.2], spot.warn ?? DART.warn, 0.8);
       } else if (what === 'shoots') {
         fx.dust(x, 0.9, z, 5, 0.2, 1.6, 0.26);
         fx.sparks(x, 0.96, z, a, 0.4, 7, 6, STEEL);

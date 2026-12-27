@@ -15,6 +15,21 @@ export interface CapeBody {
   capsules: { a: THREE.Vector3; b: THREE.Vector3; r: number }[];
 }
 
+/** Water around the hero. Cloth floats on it instead of falling, and trails behind whoever swims. */
+export interface CapeWater {
+  /** Height of the surface. */
+  y: number;
+  /** 0 above the water, 1 in it. */
+  share: number;
+  /** The hero is below the surface: the cloth floats freely then. */
+  under: boolean;
+  /** Away from where the hero looks, one unit long. */
+  backX: number;
+  backZ: number;
+}
+/** In the water: how much speed is left after one step, how hard it lifts cloth, how hard it pulls it back, and its waves. */
+const WATER = { drag: 0.93, lift: 46, most: 7, back: 5.5, wave: 1.9 } as const;
+
 /** The hero's torn red cape: points joined by threads, pulled by gravity, wind and movement. */
 export class Cape {
   readonly mesh: THREE.Mesh;
@@ -27,6 +42,8 @@ export class Cape {
   private ready = false;
   private time = 0;
   private carry = 0;
+  private floor = 0.05;
+  private water: CapeWater | null = null;
 
   constructor(material: THREE.Material, scale: number) {
     this.scale = scale;
@@ -108,9 +125,11 @@ export class Cape {
     this.ready = false;
   }
 
-  /** `chest` maps the hero's rest pose to the world. */
-  update(chest: THREE.Matrix4, body: CapeBody, dt: number): void {
+  /** `chest` maps the hero's rest pose to the world. `ground`: height of what lies below the hero, deep down in a pool. */
+  update(chest: THREE.Matrix4, body: CapeBody, dt: number, ground = 0, water?: CapeWater): void {
     this.time += dt;
+    this.floor = ground + 0.05;
+    this.water = water && water.share > 0.01 ? water : null;
     for (let c = 0; c < COLS; c++) {
       const u = (c / (COLS - 1)) * 2 - 1;
       this.lastAnchors[c].copy(this.anchors[c]);
@@ -137,9 +156,11 @@ export class Cape {
     const { now, old } = this;
     const a = this.lastAnchors[4];
     const b = this.anchors[4];
-    const mx = (b.x - a.x) * 0.5;
+    // Water holds cloth back, so it stays behind.
+    const along = 0.5 - 0.3 * (this.water?.share ?? 0);
+    const mx = (b.x - a.x) * along;
     const my = (b.y - a.y) * 0.75;
-    const mz = (b.z - a.z) * 0.5;
+    const mz = (b.z - a.z) * along;
     if (Math.hypot(mx, mz) > 1) return;
     const [l0, r0] = [this.lastAnchors[0], this.lastAnchors[COLS - 1]];
     const [l1, r1] = [this.anchors[0], this.anchors[COLS - 1]];
@@ -191,6 +212,7 @@ export class Cape {
         old[o + k] = p;
         now[o + k] = p + v + (k === 1 ? gravity : (k === 0 ? gustX : gustZ) * h * h);
       }
+      if (this.water) this.float(o, h, this.water, Math.floor(i / COLS) / (ROWS - 1));
     }
     for (let c = 0; c < COLS; c++) {
       const a = this.lastAnchors[c];
@@ -222,10 +244,28 @@ export class Cape {
     }
   }
 
+  /** Takes back most of the fall and the wind, and lets the water carry the cloth. `far`: 0 at the neck, 1 at the hem. */
+  private float(o: number, h: number, water: CapeWater, far: number): void {
+    const { now, old, time: t } = this;
+    const { y, under, backX, backZ, share } = water;
+    const h2 = h * h * share;
+    const wet = under ? 1 : clamp((y - old[o + 1]) * 9 + 0.6, 0, 1);
+    const wave = Math.sin(t * 2.3 - far * 4.4 + old[o] * 1.7) * WATER.wave * far;
+    const up = under ? -0.5 + wave : clamp((y + wave * 0.03 - old[o + 1]) * WATER.lift, -13, WATER.most);
+    const slow = WATER.drag + (1 - WATER.drag) * (1 - share * wet);
+    const side = Math.sin(t * 1.4 + far * 3.1) * WATER.wave * 0.5 * far;
+    const push = WATER.back * wet;
+    const move = [backX * push + backZ * side, up + 13 * wet, backZ * push - backX * side];
+    for (let k = 0; k < 3; k++) {
+      const v = now[o + k] - old[o + k];
+      now[o + k] = old[o + k] + v * slow + move[k] * h2;
+    }
+  }
+
   private pushOut(o: number, body: CapeBody): void {
     const { now, old } = this;
-    if (now[o + 1] < 0.05) {
-      now[o + 1] = 0.05;
+    if (now[o + 1] < this.floor) {
+      now[o + 1] = this.floor;
       old[o] += (now[o] - old[o]) * 0.35;
       old[o + 2] += (now[o + 2] - old[o + 2]) * 0.35;
     }

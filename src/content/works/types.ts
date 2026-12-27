@@ -68,7 +68,7 @@ export type MachineSpot =
   | (Part & { kind: 'gate'; w: number; when: When })
   /** Lies over a gap while `when` is true. Half width and half length. */
   | (Sized & { kind: 'bridge'; when: When })
-  /** Goes from point to point and waits there. `ring`: round and round. */
+  /** Goes from point to point and waits there. `ring`: round and round, `from`: this share of a round ahead. */
   | (Sized & {
       kind: 'mover';
       path: readonly Spot[];
@@ -99,7 +99,16 @@ export type MachineSpot =
 
 /** What hurts. `off`: harmless while this is true. `when`: sleeps until this is true. */
 export type DangerSpot =
-  | (Part & { kind: 'dart'; reach: number; beat?: Beat; when?: When; off?: When })
+  /** `count`: bolts in one breath. `warn`: seconds before the first of them. */
+  | (Part & {
+      kind: 'dart';
+      reach: number;
+      count?: number;
+      warn?: number;
+      beat?: Beat;
+      when?: When;
+      off?: When;
+    })
   | (Sized & { kind: 'crusher'; beat?: Beat; when?: When; off?: When })
   /** Swings from side to side. `reach`: metres from the middle. */
   | (Part & { kind: 'blade'; reach: number; beat: Beat; off?: When })
@@ -238,8 +247,8 @@ export type Step =
   | { calm: true }
   /** Rides to the end of the line. */
   | { ride: string }
-  /** Only as long as this is not true yet. */
-  | { unless: When; steps: readonly Step[] };
+  /** Only as long as this is not true yet. `again`: over and over until it is. */
+  | { unless: When; steps: readonly Step[]; again?: true };
 
 /** Everything in a level that moves, asks or hurts. */
 export interface WorksPlan {

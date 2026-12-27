@@ -4,6 +4,7 @@ import { Conductor } from '../../src/audio/music/conductor.ts';
 import type { GameMap, Realm } from '../../src/content/map.ts';
 import { RIDE } from '../../src/content/works/numbers.ts';
 import type { RideLeg, RideSpot, RideThing } from '../../src/content/works/types.ts';
+import { angleDelta } from '../../src/shared/math.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
@@ -53,7 +54,17 @@ function tunnel(
       sleepers: [],
       hollows: [],
     },
-    ...{ quests: [], ores: [], forges: [], wonders: [], critters: [], gates: [], ambushes: [], bosses: [] },
+    ...{
+      quests: [],
+      ores: [],
+      forges: [],
+      wonders: [],
+      marvels: [],
+      critters: [],
+      gates: [],
+      ambushes: [],
+      bosses: [],
+    },
     ...{ exit: null, door: null, back: null },
     works: { skin: 'mine', parts: [spot] },
   } as never;
@@ -90,6 +101,42 @@ function tunnel(
 const beam = (r: Ride, i: PlayerInput): void => {
   i.dash = r.things[r.leg].some((m) => !m.gone && m.spot.at - r.s > 0 && m.spot.at - r.s < 3);
 };
+
+describe('A bend in the way', () => {
+  it('turns whatever rides on it softly: no jump in the direction from one step to the next', () => {
+    // Everything that is rideable has such bends: the way goes up and down by some metres.
+    const bends: RideLeg = {
+      path: [
+        [10, 0],
+        [18, 4],
+        [26, -3],
+        [34, 0],
+        [44, 0],
+      ],
+      next: [],
+      things: [],
+    };
+    const { ride, go } = tunnel([], [bends], [1]);
+    let before = ride.facing;
+    let turned = 0;
+    let [most, sharpest, last] = [0, 0, 0];
+    go(
+      9,
+      () => {
+        const step = angleDelta(before, ride.facing);
+        turned += Math.abs(step);
+        most = Math.max(most, Math.abs(step));
+        sharpest = Math.max(sharpest, Math.abs(step - last));
+        [before, last] = [ride.facing, step];
+      },
+      () => ride.phase !== 'rides',
+    );
+    expect(turned).toBeGreaterThan(1.5);
+    // Sixty steps in a second: at most 200 degrees in one, and it never starts or ends abruptly.
+    expect(most).toBeLessThan(0.06);
+    expect(sharpest).toBeLessThan(0.012);
+  });
+});
 
 describe('a ride', () => {
   it('begins with a key, carries the hero to the other end and lets them get off', () => {

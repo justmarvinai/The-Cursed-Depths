@@ -26,6 +26,7 @@ export const FROST_ENEMIES: Record<FrostKind, EnemyDef> = {
     mass: 0.45,
     speed: 4.4,
     turnRate: 9,
+    flinches: true,
     poise: 1,
     commitAt: 1,
     staggerTime: 0.34,
@@ -56,7 +57,7 @@ export const FROST_ENEMIES: Record<FrostKind, EnemyDef> = {
     kind: 'frozenMiner',
     role: 'melee',
     health: 40,
-    damage: 12,
+    damage: 11,
     cost: 2,
     packSize: 1,
     most: 8,
@@ -74,7 +75,7 @@ export const FROST_ENEMIES: Record<FrostKind, EnemyDef> = {
     staggerTime: 0.42,
     spawnTime: 1.2,
     waitDistance: 3.6,
-    cooldown: [0.4, 1.2],
+    cooldown: [0.55, 1.5],
     attacks: [
       {
         id: 'iceOverhead',

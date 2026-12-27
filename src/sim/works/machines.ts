@@ -5,6 +5,7 @@ import { dirX, dirZ, smoothstep } from '../../shared/math.ts';
 import type { Support } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { boxGap, heroNear, Part, stands } from './part.ts';
+import { Timetable } from './timetable.ts';
 import type { Works } from './works.ts';
 
 /** Where a common clock stands for this one: seconds since its round has begun. */
@@ -81,20 +82,16 @@ export class Bridge extends Carrier<'bridge'> {
   }
 }
 
-/** A platform that goes back and forth between a few points. */
+/** A platform that goes back and forth between a few points, always after the same timetable. */
 export class Mover extends Carrier<'mover'> {
-  /** Metres along its way, and the seconds it still waits. */
-  private s = 0;
-  private dir = 1;
-  private waits = 0;
-  private readonly lengths: number[];
+  private readonly table: Timetable;
+  /** Seconds that it has been on its way. */
+  private time: number;
 
   constructor(spot: Mover['spot']) {
     super(spot);
-    const { path, ring } = spot;
-    const all = ring ? [...path, path[0]] : path;
-    this.lengths = all.slice(1).map((p, i) => Math.hypot(p[0] - all[i][0], p[1] - all[i][1]));
-    this.s = (spot.from ?? 0) * this.lengths.reduce((a, b) => a + b, 0);
+    this.table = new Timetable(spot);
+    this.time = (spot.from ?? 0) * this.table.round;
     this.place();
     this.px = this.x;
     this.pz = this.z;
@@ -102,21 +99,7 @@ export class Mover extends Carrier<'mover'> {
   }
 
   private place(): void {
-    const { path } = this.spot;
-    let s = this.s;
-    for (let i = 0; i < this.lengths.length; i++) {
-      const l = this.lengths[i];
-      if (s > l && i < this.lengths.length - 1) {
-        s -= l;
-        continue;
-      }
-      const a = path[i];
-      const b = path[(i + 1) % path.length];
-      const k = Math.min(1, s / (l || 1));
-      this.x = a[0] + (b[0] - a[0]) * k;
-      this.z = a[1] + (b[1] - a[1]) * k;
-      break;
-    }
+    this.table.at(this.time, this);
     this.support.x = this.x;
     this.support.z = this.z;
   }
@@ -125,38 +108,18 @@ export class Mover extends Carrier<'mover'> {
     super.step(world, works, dt);
     this.px = this.x;
     this.pz = this.z;
-    const { speed, wait, when, ring } = this.spot;
+    const { when } = this.spot;
     const { support } = this;
     if (this.turnTo(!when || works.is(when))) this.say(world, this.on ? 'opens' : 'shuts');
     support.vx = support.vz = 0;
     if (!this.on) return;
-    if (this.waits > 0) {
-      this.waits -= dt;
-      return;
-    }
-    const total = this.lengths.reduce((a, b) => a + b, 0);
-    // Slows down in front of every stop.
-    let left = this.dir > 0 ? this.s : total - this.s;
-    let next = 0;
-    for (const l of this.dir > 0 ? this.lengths : [...this.lengths].reverse()) {
-      if (left < l - 1e-6) {
-        next = l - left;
-        break;
-      }
-      left -= l;
-    }
-    const ease = Math.min(1, 0.3 + Math.min(next, Math.max(0.05, left)) * 1.6);
-    const by = Math.min(next, speed * ease * dt);
-    this.s += by * this.dir;
-    if (next - by < 1e-5) {
-      this.waits = wait;
-      if (ring && this.s >= total - 1e-5) this.s = 0;
-      else if (!ring && (this.s >= total - 1e-5 || this.s <= 1e-5)) this.dir = -this.dir;
-    }
+    this.time += dt;
     this.place();
-    support.vx = (this.x - this.px) / dt;
-    support.vz = (this.z - this.pz) / dt;
-    works.carry(world, support, this.x - this.px, this.z - this.pz);
+    const [dx, dz] = [this.x - this.px, this.z - this.pz];
+    if (dx === 0 && dz === 0) return;
+    support.vx = dx / dt;
+    support.vz = dz / dt;
+    works.carry(world, support, dx, dz);
   }
 }
 

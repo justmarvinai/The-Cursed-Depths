@@ -4,13 +4,14 @@ import { ELEMENTS, type Element, POTION, PUSH } from '../../content/hazards.ts';
 import { ORE } from '../../content/ores.ts';
 import type { WeaponClass } from '../../content/weapons.ts';
 import { RIDE } from '../../content/works/numbers.ts';
-import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
+import { clamp, dirX, dirZ, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import type { Player } from '../../sim/entities/player.ts';
 import type { Ride } from '../../sim/works/ride.ts';
 import { createSculptMaterial, type SculptMaterial } from '../materials/sculptMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
-import { Cape, type CapeBody } from './cape.ts';
+import { groundHeight } from '../scene/ground.ts';
+import { Cape, type CapeBody, type CapeWater } from './cape.ts';
 import { DIG_STYLE, HERO_STYLE, HERO_STYLES, TRAIL } from './heroStyles.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
 import { type Outfit, Wardrobe } from './outfit.ts';
@@ -42,6 +43,10 @@ export class HeroActor {
   readonly root = new THREE.Matrix4();
   /** Filled every frame while the blade cuts: where it was between the last frame and this one. */
   readonly trail: WeaponSample[] = arc();
+  private readonly now: WeaponSample = { base: new THREE.Vector3(), tip: new THREE.Vector3() };
+  private held: WeaponClass = 'longsword';
+  /** 0 to 1: how white the blade glows. */
+  private glows = 0;
   /** The same for the second dagger. */
   readonly offTrail: WeaponSample[] = arc();
   trailCount = 0;
@@ -50,6 +55,8 @@ export class HeroActor {
   /** What carries the hero right now, and how high they stand on it. */
   riding: Ride | null = null;
   deck = 0;
+  /** The water that the hero swims in. */
+  readonly water: CapeWater = { y: 0, share: 0, under: false, backX: 0, backZ: 1 };
   /** Which pair of trails is filled. */
   dual = false;
   readonly wardrobe: Wardrobe;
@@ -120,6 +127,7 @@ export class HeroActor {
 
   /** Shows other clothes and another weapon. */
   dress(outfit: Outfit, weapon: WeaponClass): void {
+    this.held = weapon;
     this.wardrobe.dress(outfit);
     this.digging = false;
     this.animator.change(HERO_STYLES[weapon]);
@@ -227,8 +235,8 @@ export class HeroActor {
           i.phase = (this.riding.swing / RIDE.swing.time) * 3;
         } else if (this.riding && this.riding.ducks > 0) {
           i.clip = 'duck';
-          i.phase = 0.5;
-          i.fade = 0.07;
+          i.phase = clamp(1 - this.riding.ducks / RIDE.duck.time, 0, 1);
+          i.fade = 0.05;
         } else {
           i.clip = 'ride';
           i.phase = (this.time * 0.9) % 1;
@@ -281,10 +289,39 @@ export class HeroActor {
       pose[P.tilt],
     );
     this.holdWeapon(p.stats.elements);
+    this.heat(p, dt);
     this.updateBottle(i.clip === 'drink' ? i.phase : -1);
+    this.water.backX = -dirX(yaw);
+    this.water.backZ = -dirZ(yaw);
     this.updateCape(dt);
     this.flash = Math.max(0, this.flash - dt * 7);
     this.material.u.uFlash.value = this.flash * 0.75;
+  }
+
+  /** Where the edge of the weapon is right now. */
+  edge(): WeaponSample {
+    const { weaponBase, bladeDirection } = this.animator.solver;
+    const [from, to] = TRAIL[this.held];
+    const { base, tip } = this.now;
+    base.copy(weaponBase).addScaledVector(bladeDirection, from).applyMatrix4(this.root);
+    tip.copy(weaponBase).addScaledVector(bladeDirection, to).applyMatrix4(this.root);
+    base.y += this.group.position.y;
+    tip.y += this.group.position.y;
+    return this.now;
+  }
+
+  /** A blade that comes out of white-hot iron cools down slowly. */
+  private heat({ whiteHot }: Player, dt: number): void {
+    this.glows += ((whiteHot > 0 ? Math.min(1, 0.45 + whiteHot / 9) : 0) - this.glows) * Math.min(1, dt * 7);
+    const { u } = this.wardrobe.blade;
+    if (this.glows < 0.004) {
+      if (this.glows !== 0) u.uFlash.value = u.uCharge.value = 0;
+      this.glows = 0;
+      return;
+    }
+    u.uFlash.value = this.glows * 0.42;
+    u.uCharge.value = this.glows * (2.6 + Math.sin(this.time * 23) * 0.3);
+    u.uChargeColor.value.setRGB(2.4, 1.05, 0.28);
   }
 
   private holdWeapon(elements: Readonly<Record<Element, number>>): void {
@@ -354,7 +391,7 @@ export class HeroActor {
     const head = this.capeBody.capsules[6];
     this.joint(4, head.a);
     this.joint(7, head.b);
-    this.cape.update(this.chest, this.capeBody, dt);
+    this.cape.update(this.chest, this.capeBody, dt, groundHeight(this.input.x, this.input.z), this.water);
   }
 
   /** Re-poses the hero a few times between frames, so fast swings leave a round trail. */

@@ -49,7 +49,7 @@ Danger markers always combine colour with shape and motion, for colour-blind pla
 | Purple dashed ring, turning  | Support circle. Not dangerous itself                     |
 | Purple bubbling patch        | Cursed ground, slows you                                 |
 | Red edge on a barrel         | Powder keg, not an ordinary barrel                       |
-| Blue bubble around an enemy  | Shield, takes the damage first                           |
+| Blue bubble around an enemy  | Shield. Basic blows slide off, one strong blow breaks it |
 
 Since 0.11 there is a second language for people and things that mean well:
 
@@ -112,6 +112,22 @@ The light and the fog change together with the ground. The colours of danger nev
 - **Dangers show themselves before they strike:** darts have a box on the wall, and presses, blades and rolling stones get the same red marks as every other danger.
 - **Lamps on chains** hang over every hole, so its edge can always be seen.
 
+### What only one stage has
+
+Each of them has to be understood without a word, before anything happens.
+
+- **Firedamp:** a pale, slow haze close to the ground, and a brass cage with a yellow bird. When it is lit, a blue flame runs through the haze first
+- **Blood blossoms:** closed buds in dark red. Which kind it was shows only when they are open: thorns, a golden cup or violet dust
+- **Thin ice:** darker and smoother than all other ice, with white cracks that grow, then black water with floes
+- **White-hot iron:** a basin of iron with a bright core and a dark crust at its edge. The blade glows as long as it burns, and so does the hand that holds it
+- **Black mirrors:** a tall frame with a surface that shows nothing. Behind it the picture loses its colours, and only the souls glow
+
+### Riding
+
+- A way is a list of points, but everything follows a smooth curve through them, and the vehicle turns into its new direction softly. So nothing jerks in a bend.
+- Its nose points a little to the side that it drifts to, and it goes down with the hero.
+- To duck, the hero throws themselves down at once, one arm over the head and the weapon flat beside the body, and comes up again to look ahead.
+
 ## Making a model
 
 1. **Sculpt** in TypeScript with spheres, capsules, boxes and custom shapes, blended smoothly. Each part has a colour, roughness, metal and glow value.
@@ -128,7 +144,7 @@ Vertex budgets: hero 13,000 plus 2,000 to 8,000 for each piece of equipment (hid
 - Key poses written in code, blended with easing curves that favour strong wind-ups and fast strikes.
 - Legs and upper body are layered, so characters run and attack at the same time.
 - Feet lock to the ground, hands lock to weapons.
-- Capes, chains, tails and hair move with simple springs.
+- Capes, chains, tails and hair move with simple springs. In deep water the cape floats: it is slower, spreads out and stays at the surface.
 - Every enemy has at least: idle, move, each attack, stagger, spawn, death.
 
 ### Equipment on the body

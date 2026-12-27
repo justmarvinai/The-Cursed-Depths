@@ -2,6 +2,7 @@ import type { ChampionId } from './champions.ts';
 import type { BossKind, EnemyKind } from './enemies.ts';
 import type { GrowthKind } from './growth.ts';
 import type { Rarity, Slot } from './items/types.ts';
+import type { BudKind, MarvelKind } from './marvels.ts';
 import type { QuestSpot } from './quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
 import type { BlessingId } from './wonders.ts';
@@ -152,6 +153,17 @@ export interface WonderSpot extends Marked {
   gift?: BlessingId;
 }
 
+/** Something that only one stage has. It is never saved: whoever comes back finds it as it was. */
+export interface MarvelSpot extends Marked {
+  kind: MarvelKind;
+  r: number;
+  turn: number;
+  /** What a bud becomes. */
+  bud?: BudKind;
+  /** Where the bird hangs that sings as long as the air is good. */
+  bird?: Spot;
+}
+
 /** An anvil behind the hall of a boss. */
 export interface ForgeSpot extends Marked {
   /** The hidden room in which it stands. */
@@ -219,6 +231,7 @@ export interface Realm {
   ores: readonly OreSpot[];
   forges: readonly ForgeSpot[];
   wonders: readonly WonderSpot[];
+  marvels: readonly MarvelSpot[];
   /** Holes in the rock in which small animals live. */
   critters: readonly Spot[];
   sleepers: readonly SleeperSpot[];

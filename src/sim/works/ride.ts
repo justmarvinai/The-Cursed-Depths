@@ -1,17 +1,22 @@
 import { enemyDamageScale } from '../../content/balance.ts';
 import { RIDE, RIDE_REACH } from '../../content/works/numbers.ts';
 import type { RideLeg, RideThing } from '../../content/works/types.ts';
-import { angleDelta, angleOf, clamp, dirX, dirZ, turnTowards } from '../../shared/math.ts';
+import { angleDelta, angleOf, clamp, damp, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import type { PlayerInput } from '../core/input.ts';
 import type { World } from '../world.ts';
 import { Part } from './part.ts';
 import type { Works } from './works.ts';
 
-/** One stretch, measured once: how far each of its points is from the start. */
+/**
+ * One stretch, measured once: how far each of its points is from the start, and which way it goes there. Between
+ * two points it is a curve, or everything that rides on it would turn in jerks.
+ */
 class Line {
   readonly leg: RideLeg;
   readonly length: number;
   private readonly far: number[] = [0];
+  /** Directions at the points, one unit long. */
+  readonly ways: [number, number][] = [];
   private near = 0;
 
   constructor(leg: RideLeg) {
@@ -20,6 +25,21 @@ class Line {
     for (let i = 1; i < path.length; i++)
       this.far.push(this.far[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
     this.length = this.far[this.far.length - 1];
+    for (let i = 0; i < path.length; i++) {
+      // The longer neighbour counts more: a straight stays straight up to its end.
+      const [a, b, c] = [path[Math.max(0, i - 1)], path[i], path[Math.min(path.length - 1, i + 1)]];
+      const [p, q] = [Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1])];
+      const [x, z] = [(b[0] - a[0]) * p + (c[0] - b[0]) * q, (b[1] - a[1]) * p + (c[1] - b[1]) * q];
+      const l = Math.hypot(x, z) || 1;
+      this.ways.push([x / l, z / l]);
+    }
+  }
+
+  /** Two stretches that meet have the same direction there. */
+  join(next: Line, trunk: boolean): void {
+    const [end, start] = [this.ways[this.ways.length - 1], next.ways[0]];
+    if (trunk) next.ways[0] = end;
+    else this.ways[this.ways.length - 1] = start;
   }
 
   /** Place and direction so many metres from the start, `side` metres to the right of the middle. */
@@ -33,10 +53,20 @@ class Line {
     const [ax, az] = path[i];
     const [bx, bz] = path[i + 1];
     const l = far[i + 1] - far[i] || 1;
-    const k = (s - far[i]) / l;
-    const [dx, dz] = [(bx - ax) / l, (bz - az) / l];
-    out.x = ax + (bx - ax) * k - dz * side;
-    out.z = az + (bz - az) * k + dx * side;
+    const k = clamp((s - far[i]) / l, 0, 1);
+    const [ux, uz] = this.ways[i];
+    const [vx, vz] = this.ways[i + 1];
+    const [k2, k3] = [k * k, k * k * k];
+    const h0 = k3 - 2 * k2 + k;
+    const h = 3 * k2 - 2 * k3;
+    const h1 = k3 - k2;
+    let dx = ((bx - ax) * 6 * (k - k2)) / l + ux * (3 * k2 - 4 * k + 1) + vx * (3 * k2 - 2 * k);
+    let dz = ((bz - az) * 6 * (k - k2)) / l + uz * (3 * k2 - 4 * k + 1) + vz * (3 * k2 - 2 * k);
+    const d = Math.hypot(dx, dz) || 1;
+    dx /= d;
+    dz /= d;
+    out.x = ax + (bx - ax) * h + (ux * h0 + vx * h1) * l - dz * side;
+    out.z = az + (bz - az) * h + (uz * h0 + vz * h1) * l + dx * side;
     out.angle = angleOf(dx, dz);
     return out;
   }
@@ -78,7 +108,8 @@ export class Ride extends Part<'ride'> {
   hop = 1;
   private hopFrom = 0;
   private held = 0;
-  private drift = 0;
+  /** Metres in a second to the side, for whatever has no rails. */
+  drift = 0;
   /** Seconds that the hero still ducks, and seconds since the last blow has begun. */
   ducks = 0;
   swing = 9;
@@ -95,6 +126,9 @@ export class Ride extends Part<'ride'> {
   constructor(spot: Ride['spot']) {
     super(spot);
     this.lines = spot.legs.map((l) => new Line(l));
+    spot.legs.forEach(({ next }, i) => {
+      for (const n of next) this.lines[i].join(this.lines[n], next.length > 1);
+    });
     this.things = spot.legs.map((l) =>
       l.things.map((thing) => ({ spot: thing, gone: false, open: false, since: 9 })),
     );
@@ -153,11 +187,12 @@ export class Ride extends Part<'ride'> {
     this.pfacing = this.facing;
   }
 
-  private put(): void {
+  /** `share`: how much of the way to its new direction it turns at once. */
+  private put(share = 1): void {
     this.line.at(this.s, this.side, at);
     this.x = at.x;
     this.z = at.z;
-    this.facing = at.angle;
+    this.facing += angleDelta(this.facing, at.angle) * share;
   }
 
   override restore(): void {
@@ -245,7 +280,7 @@ export class Ride extends Part<'ride'> {
     this.follow(world, dt);
     this.bite(world, dt);
     if (this.phase === 'rides' && this.s >= this.line.length) this.goOn(world);
-    this.put();
+    this.put(damp(RIDE.turns, dt));
     p.x = this.x;
     p.z = this.z;
     const aims = this.swing < RIDE.swing.time;

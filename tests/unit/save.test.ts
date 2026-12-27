@@ -354,6 +354,59 @@ describe('older and strange saves', () => {
     expect(deepest({ layer: 2, level: 6, fogs: {} })).toEqual({ layer: 2, level: 6 });
   });
 
+  describe('a game from version 0.11.5', () => {
+    const old = (changes: object): RunState => {
+      store(9, { ...state(77), ...changes });
+      const saved = loadRun(storage);
+      if (!saved) throw new Error('nothing loaded');
+      return saved;
+    };
+    const found = {
+      chests: ['1.3.4-chest', '1.4.17-chest', '1.4-spare0', '1.10.2-chest', '1.5g-chest-x'],
+      guards: ['1.4.18-camp', '1.9.3a', 'gate-west'],
+      works: ['1.4.0-box', '1.7.0-valve'],
+      gates: ['door-1.4', '1.9.3-gate', '1.4.3-gate'],
+      camps: ['camp-adit', 'fire-1.4', 'fire-1.4-door', 'fire-1.9'],
+      keepsakes: ['keep-lamp', 'keep-portrait'],
+      carts: ['old-mine-9-cart0', 'old-mine-4-cart0'],
+      fogs: { 'old-mine-4': 'AAAA', 'old-mine-9': 'BAAA' },
+      smashed: { 'old-mine-4': 'AAAA', 'old-mine-9': 'AAAA' },
+      loot: [4, 9].map((level) => ({
+        ...{ item: { id: level, base: 'ring', rarity: 'rare', level: 4, affixes: [] } },
+        ...{ x: 5, z: 5, layer: 1, level },
+      })),
+    };
+
+    it('forgets what was found in the levels that were built anew, and nothing else', () => {
+      const saved = old({ ...found, layer: 1, level: 9, x: 40, z: 60, camp: 'fire-1.9' });
+      expect(saved).toMatchObject({
+        chests: ['1.3.4-chest', '1.10.2-chest'],
+        guards: ['1.9.3a', 'gate-west'],
+        works: ['1.7.0-valve'],
+        // The way through is still open.
+        gates: ['door-1.4', '1.9.3-gate'],
+        camps: found.camps,
+        keepsakes: found.keepsakes,
+        carts: ['old-mine-9-cart0'],
+        fogs: { 'old-mine-4': '', 'old-mine-9': 'BAAA' },
+        smashed: { 'old-mine-9': 'AAAA' },
+        ...{ layer: 1, level: 9, x: 40, z: 60, camp: 'fire-1.9', gold: 77 },
+      });
+      expect(saved.loot.map((l) => l.level)).toEqual([9]);
+    });
+
+    it('begins such a level at its first fire', () => {
+      const saved = old({ ...found, layer: 1, level: 4, x: 300, z: 300, camp: 'fire-1.4-door' });
+      expect(saved).toMatchObject({ layer: 1, level: 4, camp: '' });
+      const world = enter(saved);
+      run(world, 1);
+      const { player: p } = world;
+      expect(p.state).toBe('free');
+      expect(world.field.distance(p.x, p.z)).toBeGreaterThan(0);
+      expect(world.realm?.camp).toBe('fire-1.4');
+    });
+  });
+
   it('a game from version 0.4 goes on, and its story has begun long ago', () => {
     const { bosses, entered, ...rest } = state(12);
     store(2, { ...rest, fog: 'AAAA', finished: true });

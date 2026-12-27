@@ -286,6 +286,30 @@ export class Emitter {
     }
   }
 
+  /** A thorn or a splinter on its way: a short bright line that flies straight. */
+  needle(x: number, y: number, z: number, angle: number, speed: number, life: number, color: Rgb): void {
+    this.glow.emit(
+      Object.assign(this.spec, {
+        x,
+        y,
+        z,
+        vx: dirX(angle) * speed,
+        vy: 0,
+        vz: dirZ(angle) * speed,
+        life,
+        size: 0.05,
+        grow: 1,
+        color,
+        alpha: 1,
+        gravity: 0,
+        drag: 0,
+        shape: SHAPE.spark,
+        streak: 0.014,
+        bounce: 0,
+      }),
+    );
+  }
+
   flare(x: number, y: number, z: number, size: number, color: Rgb, life: number, alpha = 0.8): void {
     this.glow.emit(
       Object.assign(this.spec, {

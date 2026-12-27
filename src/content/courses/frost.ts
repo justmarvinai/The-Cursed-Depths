@@ -3,12 +3,20 @@ import { some } from './chamber.ts';
 import type { CoursePlan } from './course.ts';
 import { arena } from './rooms/arena.ts';
 import { arrive, farewell, guards } from './rooms/basics.ts';
-import { crumbles, gusts, islands, pads, wheel } from './rooms/jumps.ts';
+import { axes, crumbles, gusts, islands, pads, wheel } from './rooms/jumps.ts';
 import { drifts } from './rooms/moods.ts';
 import { frozen } from './rooms/rescue.ts';
 import { blocks, fires, levers, weights } from './rooms/riddles.ts';
 import { slide } from './rooms/ride.ts';
-import { bladeBridge, boulderRun, crusherLane, dartWalk, hatchHall, spikeHall } from './rooms/traps.ts';
+import {
+  bladeBridge,
+  boulderRun,
+  crusherLane,
+  dartWalk,
+  gauntlet,
+  hatchHall,
+  spikeHall,
+} from './rooms/traps.ts';
 
 const run = (c: Course, rooms: readonly Room[]): Chamber[] => rooms.map((room) => room(c));
 
@@ -20,7 +28,7 @@ const TEETH: CoursePlan = {
     const [a, b, d, e] = some(c, [spikeHall, crusherLane, dartWalk, bladeBridge, hatchHall], 4);
     return [
       ...run(c, [arrive, a, b]),
-      ...[guards(c, { strong: true, prize: true }), d(c), boulderRun(c), e(c), farewell(c)],
+      ...[guards(c, { strong: true, prize: true }), d(c), boulderRun(c), e(c), gauntlet(c), farewell(c)],
     ];
   },
 };
@@ -70,11 +78,11 @@ const BLIZZARD: CoursePlan = {
 const BREATH: CoursePlan = {
   skin: 'frost',
   rooms: (c) => {
-    const [a, b, d] = some(c, [islands, pads, crumbles, wheel], 3);
+    const [a, b, d, e] = some(c, [islands, pads, crumbles, wheel, axes], 4);
     return [
       ...run(c, [arrive, gusts, a, b]),
       guards(c, { strong: true, prize: true }),
-      ...run(c, [gusts, d]),
+      ...run(c, [gusts, d, e]),
       farewell(c),
     ];
   },
@@ -101,7 +109,7 @@ const SLED: CoursePlan = {
     guards(c, { strong: true, prize: true }),
     guards(c, { share: 0.9 }),
     slide(c, {
-      speed: 12,
+      speed: 13.2,
       chased: true,
       beats: [
         ['two', 'low', 'maze', 'bats'],

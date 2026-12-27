@@ -12,12 +12,12 @@ export const STRENGTH = {
     { base: 37.5, rise: 0.25 },
   ],
   damage: [
-    { base: 1.5, rise: 1.16 },
-    { base: 5.4, rise: 0.15 },
-    { base: 9.6, rise: 0.06 },
-    { base: 10.2, rise: 0.06 },
-    { base: 13.8, rise: 0.035 },
-    { base: 18.4, rise: 0.15 },
+    { base: 1.33, rise: 1.18 },
+    { base: 4.4, rise: 0.15 },
+    { base: 7.6, rise: 0.06 },
+    { base: 8, rise: 0.06 },
+    { base: 12.6, rise: 0.035 },
+    { base: 16.6, rise: 0.15 },
   ],
 } as const;
 
@@ -65,6 +65,9 @@ export const DASH = {
   cooldown: 1.2,
 } as const;
 
+/** The last blow of a combo opens a guard for this share of the time that a heavy attack opens it. */
+export const GUARD = { finisher: 0.45 } as const;
+
 export const HIT_STOP = {
   light: 0.04,
   finisher: 0.065,
@@ -105,5 +108,8 @@ export const WAVES = {
   perRoom: 4,
 } as const;
 
-/** Chance that a killed enemy leaves a potion. */
-export const DROPS = { normal: 0.02, elite: 0.2 } as const;
+/**
+ * Chances of a potion. They are rare since 0.11.6: a potion is worth keeping. `keeper` is one of the strong
+ * enemies that hold a door shut, `task` the end of a level with a task of its own. A boss always leaves one.
+ */
+export const DROPS = { normal: 0.004, elite: 0.05, keeper: 0.2, champion: 0.5, task: 0.3 } as const;

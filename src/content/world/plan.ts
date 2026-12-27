@@ -158,6 +158,7 @@ export const gateFrame = (x: number, z: number): PropPlacement[] => [
   { kind: 'post', x: x - 2.05, z },
   { kind: 'post', x: x + 2.05, z },
   { kind: 'beam', x, y: 3.12, z, stretch: [1.32, 1.1, 1.1] },
-  { kind: 'brace', x: x - 1.45, y: 2.45, z: z + 0.1 },
-  { kind: 'brace', x: x + 1.45, y: 2.45, z: z + 0.1, turn: 180 },
+  // Each one leans from its post up to the beam. The model falls from left to right.
+  { kind: 'brace', x: x - 1.45, y: 2.45, z: z + 0.1, turn: 180 },
+  { kind: 'brace', x: x + 1.45, y: 2.45, z: z + 0.1 },
 ];

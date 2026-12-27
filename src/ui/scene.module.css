@@ -156,6 +156,61 @@
 .lesson kbd {
   font-size: 1.25rem;
 }
+.rideKeys {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 5rem 0.9rem;
+  white-space: nowrap;
+  color: #f8eed9;
+  text-shadow: 0 1px 3px #000;
+  background: linear-gradient(90deg, transparent, rgba(8, 5, 5, 0.84) 18% 82%, transparent);
+  animation: rideKeys 9s ease-out both;
+}
+.rideKeys strong {
+  font: 600 1.3rem / 1.1 var(--text);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+.rideKeys ul {
+  display: flex;
+  gap: 2.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 1.35rem / 1.2 var(--text);
+}
+.rideKeys li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.rideKeys kbd {
+  font-size: 1.15rem;
+}
+.rideKeys kbd:last-of-type {
+  margin-right: 0.35rem;
+}
+@keyframes rideKeys {
+  from {
+    opacity: 0;
+    translate: -50% -0.8rem;
+  }
+  5%,
+  88% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+  to {
+    opacity: 0;
+    translate: -50% 0;
+  }
+}
 @keyframes lesson {
   from {
     opacity: 0;

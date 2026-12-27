@@ -17,6 +17,7 @@ import type { TrapView } from '../scene/trapView.ts';
 import { Beams } from './beams.ts';
 import { BossEffects } from './bossEffects.ts';
 import { Bubbles } from './bubbles.ts';
+import { EdgeEffects } from './edgeEffects.ts';
 import { CURSE, DANGER, DUST, Emitter, FIRE, HEAL, ICE, PALE, type Rgb, r, SOOT, STEEL } from './emitter.ts';
 import { FlyingBlades } from './flyingBlades.ts';
 import { FrostEffects } from './frostEffects.ts';
@@ -28,6 +29,7 @@ import type { HomeEffects } from './homeEffects.ts';
 import { JungleEffects, SAP } from './jungleEffects.ts';
 import { CINDER, LavaEffects } from './lavaEffects.ts';
 import { LootEffects } from './lootEffects.ts';
+import { MarvelEffects } from './marvelEffects.ts';
 import { PowerEffects } from './powerEffects.ts';
 import { QuestEffects } from './questEffects.ts';
 import { RealmEffects } from './realmEffects.ts';
@@ -81,9 +83,11 @@ export class Effects {
   readonly group = new THREE.Group();
   readonly fx: Emitter;
   private readonly hazards: HazardEffects;
+  private readonly edges: EdgeEffects;
   private readonly realm: RealmEffects;
   private readonly quests: QuestEffects;
   private readonly wonders: WonderEffects;
+  private readonly marvels: MarvelEffects;
   private readonly works: WorkEffects;
   /** Fires in braziers, put here by whoever draws the machines. */
   hearths: readonly { x: number; y: number; z: number; size: number }[] = [];
@@ -124,9 +128,11 @@ export class Effects {
   ) {
     this.fx = new Emitter(library, material, crystal, lights, camera, amount);
     this.hazards = new HazardEffects(this.fx);
+    this.edges = new EdgeEffects(this.fx);
     this.realm = new RealmEffects(this.fx);
     this.quests = new QuestEffects(this.fx);
     this.wonders = new WonderEffects(this.fx);
+    this.marvels = new MarvelEffects(this.fx);
     this.loot = new LootEffects(this.fx, this.beams);
     this.frost = new FrostEffects(this.fx);
     this.lava = new LavaEffects(this.fx);
@@ -279,6 +285,12 @@ export class Effects {
         fx.sparks(e.x, BODY[e.kind].middle, e.z, Math.random() * 6, 3, 8, 4, PALE);
         break;
       }
+      case 'edge':
+        this.edges.handle(e, world);
+        break;
+      case 'marvel':
+        this.marvels.handle(e, world);
+        break;
       case 'block': {
         // Sparks fly back at the player: this did nothing.
         const x = e.x - dirX(e.angle) * 0.75;
@@ -701,9 +713,11 @@ export class Effects {
     }
     for (let i = 0; i < traps.fuses; i++) this.fuse(traps.sparks[i], dt);
     this.hazards.update(world, dt);
+    this.edges.update(world, dt);
     this.realm.update(world, dt);
     this.quests.update(world, dt);
     this.wonders.update(world, dt);
+    this.marvels.update(world, hero, dt);
     this.loot.update(world, dt);
     this.powers.update(dt);
     this.gales.update(world, alpha, dt);

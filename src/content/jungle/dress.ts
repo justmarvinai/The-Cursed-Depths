@@ -2,7 +2,7 @@ import { Rng } from '../../shared/rng.ts';
 import type { RoomField } from '../../sim/room/field.ts';
 import type { GameMap, Realm } from '../map.ts';
 import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
-import { clearings, DEG, type Foot, type Ring, Spread, survey } from '../world/furnish.ts';
+import { backed, clearings, DEG, type Foot, type Ring, Spread, survey } from '../world/furnish.ts';
 import { type CellPlan, halfOf } from '../world/plan.ts';
 
 /** Metres between two lights in the ponds. */
@@ -204,13 +204,10 @@ export function dress(
     for (const f of feet) {
       if (f.nz < 0.55 || !curtains.free(f.x, f.z, 3.1)) continue;
       const at = foot(f, 0.02);
-      props.push({
-        kind: 'jungleVines',
-        x: at.x,
-        z: at.z,
-        turn: wall(at) + rng.range(-8, 8),
-        stretch: [rng.range(0.8, 1.2), rng.range(0.85, 1.1), 1],
-      });
+      const turn = wall(at) + rng.range(-8, 8);
+      const stretch: [number, number, number] = [rng.range(0.8, 1.2), rng.range(0.85, 1.1), 1];
+      if (backed(field, at.x, at.z, turn, 1.4))
+        props.push({ kind: 'jungleVines', x: at.x, z: at.z, turn, stretch });
       curtains.add(f.x, f.z);
     }
 

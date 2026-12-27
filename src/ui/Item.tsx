@@ -13,7 +13,7 @@ import { baseOf } from '../content/items/bases.ts';
 import type { Item, Rarity, WornSlot } from '../content/items/types.ts';
 import { uniqueOf } from '../content/items/uniques.ts';
 import { TEXT } from '../content/text/en.ts';
-import { WEAPONS } from '../content/weapons.ts';
+import { EDGE, WEAPONS } from '../content/weapons.ts';
 import { statsWith } from '../sim/items/actions.ts';
 import { armourOf, bonusesOf, gravesGain, hitOf, strengthOf, toughnessOf } from '../sim/items/stats.ts';
 import type { World } from '../sim/world.ts';
@@ -147,6 +147,11 @@ export function Card({ item, title, children }: { item: Item; title?: string; ch
         </p>
       )}
       {def.weapon && !title && <p className={css.style}>{style[def.weapon]}</p>}
+      {def.weapon && (
+        <p className={css.edge}>
+          <b>{TEXT.item.edge[EDGE[def.weapon].id][0]}</b> {TEXT.item.edge[EDGE[def.weapon].id][1]}
+        </p>
+      )}
       <ul>
         {bonusesOf(item).map((b, i) => {
           const { amount, words, bad } = bonusWords(b);

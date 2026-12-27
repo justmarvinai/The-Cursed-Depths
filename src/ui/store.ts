@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { LessonId } from '../app/lessons.ts';
 import type { Item } from '../content/items/types.ts';
 import type { BlessingId } from '../content/wonders.ts';
+import type { RideStyle } from '../content/works/types.ts';
 import { storage } from '../platform/storage.ts';
 import { loadRecords, type Records } from '../save/records.ts';
 import { type Action, loadSettings, type Settings, saveSettings } from '../save/settings.ts';
@@ -83,6 +84,8 @@ export interface Hud {
   air: number | null;
   /** The waves in a hall: which one it is, and how many are left. */
   siege: string;
+  /** What the hero rides on right now. */
+  ride: RideStyle | '';
   /** Promises to others, one per line. */
   errands: string;
   /** Gems in the pouch, or null before anybody can dig for them. */
@@ -218,6 +221,7 @@ export const useUi = create<UiState>()((set, get) => ({
     goals: null,
     air: null,
     siege: '',
+    ride: '',
     errands: '',
     shards: null,
     gift: null,

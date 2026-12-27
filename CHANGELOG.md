@@ -2,6 +2,53 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
+## [0.11.6] - 2026-12-27
+
+**Every stage has a secret of its own, every weapon a character, and the hero a voice.** The fights are slower and ask for the heavy attack, and the levels full of traps are no longer a walk.
+
+### Added
+
+- **Something that only one stage has.** All of them are dangers and tools at the same time, and the last levels of a stage already show the one of the next, without a word about it
+  - **Old Mine:** caves full of firedamp. A canary sings as long as the air is good and panics when it is not. One spark, and a second later everything in there blows up, enemies too
+  - **Enchanted Jungle:** blood blossoms that open when the hero feeds them a little health. Thorns that shoot at enemies, nectar that heals, or pollen that puts everybody to sleep. Nobody can see which one it is
+  - **Frost Caverns:** thin ice over black water. A dash or a heavy blow cracks it, and whoever still stands there a moment later falls in
+  - **Lava Chambers:** basins of white-hot iron. Hold the blade into one, and it burns everybody for 17 seconds, and takes a little health all the time
+  - **Forgotten Tombs:** black mirrors. Behind them the world has no colours, nobody sees the hero, and lost souls wait there who heal and carry gold and gems. The first blow ends it, and it is a strong one
+- **Every kind of weapon does something besides damage.** It stands on every weapon in the bag
+  - Shortsword: slows. Longsword: wounds that bleed. Greatsword: fells whoever is nearly dead. Twin daggers: every blow gives back a little health. War hammer: breaks armour, so others do more damage too. Spear: the point hits harder than the shaft. Twin hammers: whoever was hit strikes softer
+- **The hero has a voice:** small sounds for blows, heavy attacks, dashes, jumps, wounds, falls, coughing, shivering and more
+- **The hero makes remarks:** when they get wet or cold, when moss or snow of the next stage appears, after a big fight, at traps, at strange things. 66 occasions, short, and never two in a row. They can be switched off in the settings
+- **A panel with the keys** each time somebody gets into a mine cart, a raft, a sled or the boat of the souls
+- **An animation for ducking** on all rides: down at once, one arm over the head, and up again
+
+### Changed
+
+- **Basic blows no longer stop anybody**, except for the very smallest. Only a heavy attack throws an enemy off balance
+- **Shields break only from a heavy attack or from the last blow of a combo.** Everything else slides off. That is true for guards and for elites with a shield
+- **All weapons do less damage:** basic blows about 15 % less, heavy attacks about a third less
+- **Potions are rare.** A fire only makes sure that there is one on the belt, it no longer fills up all three. Enemies, chests and crates hardly ever hold one, and the trader has a single one for 60 gold instead of 25
+- Enemies do 9 to 22 % less damage, depending on the stage, because they are no longer interrupted all the time
+- The Ancient Root has 3100 health instead of 3500, or it would have become the longest fight of all. The effects of the weapons count half on every boss
+- **Whoever falls does not have to fight the whole way back again.** Groups that are completely beaten stay beaten after a fall. In levels with a task, everybody who stands in one room with a strong enemy stays beaten one by one, as it already was in the caves. After a rest at a fire the other big groups come back as before
+- **Levels with traps, jumps and machines are much harder.** Traps come in groups with short gaps, slabs fall after 0.65 seconds instead of 0.95, spikes stay up and hurt, stones roll faster, more lifts, wheels and lids. A fall costs 18 % of all health instead of 14 %
+- **Plates with darts:** 0.3 seconds after the click instead of 0.45, the darts come from more than one side, and there are more plates with less room between them
+- **Turning on rides is smooth.** Mine cart, raft, sled and boat follow a curve and turn softly into it. Before, they turned in jerks at every point of their way
+- **Every picture costs less.** The minimap was painted anew in three versions for every step into the unknown, and the soft shadows in corners were calculated twice more for everything transparent
+- The Last Word, a legendary greatsword, now works from 34 % of life downwards instead of 20 %
+
+### Fixed
+
+- **Maps that stayed empty.** Every level that is not a round number of metres wide had no map at all
+- **Walls without collision in the Enchanted Jungle.** They were curtains of vines that hung in the open, and pieces of a barrier that were strewn around like gravel. Both are gone
+- **The cape while swimming.** It lay on an invisible floor at the height of the ground. Now it floats behind the hero
+- **Braces of wooden arches** that pointed away from their beam, and beams that ended in the air
+- Some traps could not be passed without a hit at all, and two lifts in the shaft never met
+- **Lifts that drifted apart.** Whoever stayed in such a level for more than about seven minutes could find two lifts that no longer came near each other, and then there was no way over the hole
+
+### For old saved games
+
+- Everything goes on. 16 levels were built anew: whoever stands in one of them begins at its first fire, and its chests, enemies and machines begin anew. Doors that are open stay open, and equipment, gold, keepsakes and fires are kept
+
 ## [0.11.5] - 2026-12-26
 
 **No two levels are alike.** The friend found the game too repetitive, so most levels now ask for something else than fighting your way through caves. The jungle is the second stage, and every stage grows into the next one.

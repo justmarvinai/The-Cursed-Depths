@@ -9,7 +9,8 @@ import { World } from '../../src/sim/world.ts';
 import { deeper, type Leg, Traveller } from './journey.ts';
 import { Style, type StyleName, TASTES } from './styles.ts';
 
-const FOLDER = 'node_modules/.cache/cursed-heroes';
+/** HEROES=<folder> keeps the heroes of two versions apart. */
+const FOLDER = process.env.HEROES ?? 'node_modules/.cache/cursed-heroes';
 
 export const newWorld = (seed: number, layer = 1, level = 1): World => {
   const to = openLevel(seed, layer, level);

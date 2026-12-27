@@ -13,6 +13,7 @@ import type {
   ForgeSpot,
   GameMap,
   HollowSpot,
+  MarvelSpot,
   OreSpot,
   PackSpot,
   Realm,
@@ -38,6 +39,7 @@ import type { Skin } from '../works/types.ts';
 import { digDens } from './dens.ts';
 import { narrows } from './furnish.ts';
 import type { CellPlan, PlacePlan } from './plan.ts';
+import { fallen } from './timber.ts';
 
 /** One layer from top to bottom: ten handmade places, one for each level. The last one belongs to its boss. */
 export interface LayerPlan {
@@ -99,6 +101,7 @@ export interface Extras {
   ores: OreSpot[];
   forges: ForgeSpot[];
   wonders: WonderSpot[];
+  marvels: MarvelSpot[];
   critters: Spot[];
   /** Where the levers of the locked chambers are, by the name of their gate. */
   levers: ReadonlyMap<string, readonly [number, number, number]>;
@@ -269,6 +272,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     ores: [],
     forges: [],
     wonders: [],
+    marvels: [],
     critters: [],
     gates: plans.flatMap((p) =>
       move(p.gates, p.x, p.z).map((g) =>
@@ -506,6 +510,7 @@ export function* raise(plan: LevelPlan, build: (map: GameMap) => RoomField): Gen
     ores: more.ores,
     forges: more.forges,
     wonders: more.wonders,
+    marvels: more.marvels,
     critters: more.critters,
     gates: empty.gates.map((g) => ({ ...g, lever: more.levers.get(g.id) ?? g.lever })),
   };
@@ -529,21 +534,30 @@ export function* raise(plan: LevelPlan, build: (map: GameMap) => RoomField): Gen
   yield;
   const props = fixtures(realm, field);
   field.addProps(props);
+  const gone: PropPlacement[] = [];
   for (const p of loose) {
-    if (!SWIMS.test(p.kind) && (p.y ?? 0) < 0.6 && soaked(field, p)) continue;
+    if (!SWIMS.test(p.kind) && (p.y ?? 0) < 0.6 && soaked(field, p)) {
+      gone.push(p);
+      continue;
+    }
     const body = PROP_COLLIDERS[p.kind];
     // What carries a lamp stays, or the lamp would hang in the air.
     const holds = lights.some((l) => Math.hypot(l.x - p.x, l.z - p.z) < 1.4);
     if (body && !p.tilt && !holds) {
       const size = 'r' in body ? body.r : Math.max(body.w, body.d);
-      if (narrows(field, p.x, p.z, size * (p.scale ?? 1))) continue;
+      if (narrows(field, p.x, p.z, size * (p.scale ?? 1))) {
+        gone.push(p);
+        continue;
+      }
     }
     props.push(p);
     field.addProps([p]);
   }
   yield;
   if (!open(field, realm, full)) return null;
-  const done: GameMap = { ...full, props: [...full.props, ...props], lights: [...full.lights, ...lights] };
+  const hanging = new Set(fallen(props, gone));
+  const dressed = props.filter((p) => !hanging.has(p));
+  const done: GameMap = { ...full, props: [...full.props, ...dressed], lights: [...full.lights, ...lights] };
   const last = done.tracks.length > 0 ? railed(done, realm, field) : done;
   return { map: last, field };
 }

@@ -1,3 +1,4 @@
+import { MARVEL_OF } from '../content/marvels.ts';
 import type { LESSON_TEXT } from '../content/text/village.ts';
 import type { PartKind } from '../content/works/types.ts';
 import type { SaveStorage } from '../platform/storage.ts';
@@ -58,8 +59,12 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   rising: { keys: [], stays: 5, urgent: true, read: true },
   shade: { keys: [], stays: 10, urgent: true, read: true },
   wild: { keys: [], stays: 6, read: true },
-  ride: { keys: ['up', 'down'], stays: 8, urgent: true, read: true },
   duck: { keys: ['dash'], stays: 4, urgent: true },
+  gas: { keys: ['heavy'], stays: 9, read: true },
+  bud: { keys: ['interact'], stays: 9, read: true },
+  ice: { keys: ['heavy'], stays: 8, read: true },
+  basin: { keys: ['interact'], stays: 9, read: true },
+  mirror: { keys: ['interact'], stays: 9, read: true },
 };
 const IDS = Object.keys(LESSONS) as LessonId[];
 
@@ -74,6 +79,7 @@ const NEAR = {
   edge: 2.2,
   machine: 5,
   beam: 10,
+  marvel: 3.5,
 };
 const MACHINES: Readonly<Partial<Record<PartKind, LessonId>>> = {
   plate: 'trips',
@@ -209,7 +215,6 @@ export class Lessons {
         if (e.kind === 'tide' && e.what === 'comes') this.show('rising');
         if (e.kind === 'echo' && e.what === 'rises') this.show('shade');
         if (e.kind !== 'ride') break;
-        if (e.what === 'begins') this.show('ride');
         if (e.what === 'ducks') this.learn('duck');
         break;
       case 'tossLands':
@@ -261,6 +266,15 @@ export class Lessons {
     );
   }
 
+  /** What only this stage has. The first signs of the next stage are not explained: they are there to wonder about. */
+  private marvels({ realm, player: p, look }: World): boolean {
+    const own = realm?.marvels.list.find(
+      ({ spot: s }) =>
+        s.kind === MARVEL_OF[look] && Math.hypot(s.x - p.x, s.z - p.z) < Math.max(s.r + 1, NEAR.marvel),
+    );
+    return !!own && this.show(own.spot.kind);
+  }
+
   update(world: World, dt: number): void {
     const { player: p, prologue, realm } = world;
     this.pause -= dt;
@@ -309,7 +323,7 @@ export class Lessons {
     )
       this.show('candle');
     if (!realm || world.fighting) return;
-    if (this.machines(world)) return;
+    if (this.machines(world) || this.marvels(world)) return;
     if (world.field.chasmDistance(p.x, p.z) > -NEAR.edge) this.show('void');
     if (realm.camps.some((c) => Math.hypot(c.spot.x - p.x, c.spot.z - p.z) < NEAR.camp)) this.show('camp');
     if (realm.visited.size > 1) this.show('map');

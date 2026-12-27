@@ -113,14 +113,15 @@ test('the Foreman: his bar, his music, the seal, and the records afterwards', as
   await page.mouse.up();
   await expect.poll(() => track(page), { timeout: 15_000 }).toBeNull();
 
-  await page.evaluate(() => {
-    const game = window.__cd?.game;
-    const [foreman] = game?.world.realm?.bosses ?? [];
-    if (!game || !foreman) return;
-    const { player: hero } = game.world;
-    [hero.x, hero.z] = [foreman.seal.x, foreman.seal.z + 1];
-  });
-  await expect(page.getByText('Take the grave seal').first()).toBeVisible({ timeout: 20_000 });
+  // The last blow may still carry the hero away from the place where they were put.
+  await expect(async () => {
+    await page.evaluate(() => {
+      const game = window.__cd?.game;
+      const [foreman] = game?.world.realm?.bosses ?? [];
+      game?.world.player.place(foreman?.seal.x ?? 0, (foreman?.seal.z ?? 0) + 1);
+    });
+    await expect(page.getByText('Take the grave seal').first()).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
   await use(page, 'First Grave Seal');
   await page.keyboard.press('Escape');
   await playing(page);

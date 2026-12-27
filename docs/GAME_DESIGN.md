@@ -77,14 +77,14 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 ### What there is to find
 
-| Thing        | What it does                                                                                                                                                          |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Campfire     | Rest: health and potions come back, the game is saved, and the enemies return. Lit camps are connected by fast travel                                                 |
-| Chest        | Gold, sometimes a potion. Strongboxes hold much more. From 0.4 on also equipment                                                                                      |
-| Keepsake     | Belonged to the miner of this layer. A short story and 5 more health, for good. One in every level, and the door needs it                                             |
-| Loose stones | A heavy attack breaks them. Behind them is a secret chamber or a shortcut. The map does not show them                                                                 |
-| Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                                                                        |
-| Seal         | In some of the great places. Touching one starts a **special fight**: bars close the place until all enemies are gone. It brings a strongbox, and nobody has to do it |
+| Thing        | What it does                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Campfire     | Rest: health and potions come back, the game is saved, and the enemies return. Lit camps are connected by fast travel. Whoever falls wakes here too, but then only the groups with somebody left return |
+| Chest        | Gold, sometimes a potion. Strongboxes hold much more. From 0.4 on also equipment                                                                                                                        |
+| Keepsake     | Belonged to the miner of this layer. A short story and 5 more health, for good. One in every level, and the door needs it                                                                               |
+| Loose stones | A heavy attack breaks them. Behind them is a secret chamber or a shortcut. The map does not show them                                                                                                   |
+| Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                                                                                                          |
+| Seal         | In some of the great places. Touching one starts a **special fight**: bars close the place until all enemies are gone. It brings a strongbox, and nobody has to do it                                   |
 
 ### Hidden rooms **[feedback after 0.10]**
 
@@ -152,7 +152,7 @@ A fall -> the last campfire. Nothing is lost except some gold.
 - **Champions** are enemies with a name, two powers and good loot, about one in a level. They stay dead once they are beaten, and the door to the next level waits for it.
 - **Sleepers** lie in graves, stand as statues or hang in ice and roots **[feedback after 0.9]**. Whoever comes near hears something, then the stone shakes for 1.2 seconds in violet light, then somebody climbs out. Most statues are only statues. After a rest a broken one stays broken.
 - Enemies walk around lava, water, the void and gravity wells on their own. Only blows can carry them into it **[feedback after 0.9]**.
-- Resting or falling brings the packs back, except for the strong ones that the door has counted, and except for the small groups that only fill a corner: once beaten, they stay away until the hero leaves the level. The same is true for everybody who stands beside a strong enemy: each try gets a step further **[feedback after 0.10]**. The new pack at the same spot is not the same as before.
+- Resting brings the packs back (falling only those that were not completely beaten, D59), except for the strong ones that the door has counted, and except for the small groups that only fill a corner: once beaten, they stay away until the hero leaves the level. The same is true for everybody who stands beside a strong enemy: each try gets a step further **[feedback after 0.10]**. The new pack at the same spot is not the same as before.
 
 ### Levels with a task of their own **[feedback after 0.11]**
 
@@ -181,6 +181,25 @@ The friend found the game too repetitive. So about two of three levels are no lo
 - The rooms of a level, their order and their solutions come from the seed. Every new game asks other riddles, in the same game they stay the same.
 - **Jumping needs no new key.** The dash key becomes a jump as soon as the hero runs towards an edge, up to 3.7 m far. The landing is always on firm ground if there is any in reach. Whoever only walks stops at the edge.
 
+- **They are meant to be hard [feedback after 0.11.5].** Traps come in groups with only a short gap between them, slabs fall after two thirds of a second, and holes with moving ground are the rule. Whoever steps on a plate hears it click and has 0.3 seconds until the darts come, and they come from more than one side. Hurrying costs clearly more health than watching first.
+- **On every ride a small panel tells the keys** for a few seconds, each time somebody gets in: change the lane, duck, strike. The hero throws themselves down for low beams and comes up again to look ahead.
+
+### What only one stage has **[feedback after 0.11.5]**
+
+Each stage has one thing that exists nowhere else, and nobody can know it from the stage before. All of them are dangers and tools at the same time.
+
+| Stage            | What it is                                                                                                                                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Old Mine         | **Firedamp.** Some caves hold their breath. A canary in a cage sings as long as the air is good and panics when somebody walks in. One spark, from a heavy blow or an explosion, and one second later the whole cave blows up. The gas seeps out of the rock again |
+| Enchanted Jungle | **Blood blossoms.** Closed buds that open when the hero feeds them 7 % of their health. Nobody can see which one it is: thorns that shoot at enemies, nectar that heals more than it took, or pollen that puts everybody around to sleep                           |
+| Frost Caverns    | **Thin ice** over black water. It carries light feet. A heavy blow, a dash or something heavy cracks it, and a moment later whoever still stands there is in the water. It freezes over again                                                                      |
+| Lava Chambers    | **White-hot iron.** The hero holds the blade into a basin of molten metal. For 17 seconds it burns everybody it hits, and it takes a little health all the time                                                                                                    |
+| Forgotten Tombs  | **Black mirrors.** Whoever steps through sees the world from the other side for 16 seconds: colourless, nobody sees the hero, and lost souls wait there that heal and carry gold and gems. The first blow ends it, and it is a strong one                          |
+
+- In the last levels of a stage the first one of the **next** stage already stands somewhere. Nobody explains it there. The hero only wonders.
+- The first time each of them gets one line of explanation, with the key.
+- The map shows them as soon as they have been seen.
+
 ### Doors
 
 Only special fights lock the hero in **[Q21]**. Everything else can be left at any time.
@@ -202,7 +221,7 @@ All layers belong to the same saved game: from any fire the hero can travel to e
 - **Things that hide** (layer 2): bushes, plants with teeth and hunters that nobody sees. All of them give themselves away, and whoever strikes them first gets a stronger blow.
 - **Halls of the shadow** (layer 5) **[feedback after 0.9]**: some halls belong to the shadow. In the dark it bites after one second, and then again and again, 5 % of all health each time. Every candle that burns is a safe place, and when enough of them burn the hall is free for good. A line below the minimap tells how many are missing. The hero carries a **grave lantern** that keeps the shadow away for 17 seconds. The less oil is left, the smaller its light. In the light and outside of these halls it fills up again.
 - **Darkness** (layer 5): it wanders, and in it everybody sees only as far as their lantern reaches. Marks on the ground stay visible. A blow lights a candle, and candlelight keeps the dark away and makes the dead weaker.
-- **The void** (layer 5): whoever is not careful walks over its edge **[feedback after 0.9]**. The hero first totters for a moment and can still step back. A fall costs 14 % of health, and the hero wakes on firm ground. Nobody dies by falling. Every gap on the way to a chest is narrow enough for a dash.
+- **The void** (layer 5): whoever is not careful walks over its edge **[feedback after 0.9]**. The hero first totters for a moment and can still step back. A fall costs 18 % of health, and the hero wakes on firm ground. Nobody dies by falling. Every gap on the way to a chest is narrow enough for a dash.
 - **Dread** (layer 5): a shadow on the hero that makes the next heavy blow worse, until it is used up or the light takes it.
 - **Cover:** some attacks stop at pillars and rocks. The Frost Warden and the Flame Colossus have such attacks, and their hall has something to hide behind.
 
@@ -238,11 +257,13 @@ The character faces the mouse cursor, and attacks go towards it. A dash interrup
 - Presses up to 0.15 seconds early are buffered, so fast clicking never drops inputs. An attack pressed during a dash always follows right after it.
 - One click is one attack. Holding the button plays the whole combo again and again **[feedback after 0.1]**.
 - Attacks never stop the player **[feedback after 0.1]**. The hero keeps 80 % of the running speed during light hits, 68 % during the finisher and 55 % during a heavy attack. Standing still, each hit takes a step forward.
+- **Basic blows push, but they stop nobody [feedback after 0.11.5]**, except for the very smallest: rats, bats, moles, frostlings, flowers and crawlers. Everybody else goes on with what they are doing. Before, holding the button was enough to keep a whole group from ever striking.
+- The **last blow of the combo** counts as a strong one against shields.
 - These values are for the longsword. Every weapon class has its own timing and shape.
 
 ### Heavy attack
 
-0.38 s wind-up, 270 % damage, strong knockback, wide arc, breaks guards and cracked walls. It can end a light combo. It cannot be cancelled except by dashing.
+0.38 s wind-up, 210 % damage, strong knockback, wide arc, breaks guards and cracked walls. It can end a light combo. It cannot be cancelled except by dashing.
 
 Afterwards it needs a pause **[feedback after 0.5]**: 3.2 seconds for the longsword, 2.6 to 5 for the others. Attack speed does not shorten it. If a hard blow breaks the attack off before it lands, the pause is only 0.8 seconds.
 
@@ -250,8 +271,8 @@ Afterwards it needs a pause **[feedback after 0.5]**: 3.2 seconds for the longsw
 
 ### Potions
 
-- Three on the belt, filled up at every camp. Each restores 35 % of maximum health over the 0.9 s drink animation.
-- Normal enemies drop one in 3 % of cases, elites in 20 %.
+- **Rare since 0.11.6 [feedback after 0.11.5].** The belt holds three, but a fire only makes sure that there is one. The others have to be found or bought, and they stay after a rest. Each restores 35 % of maximum health over the 0.9 s drink animation.
+- Enemies almost never drop one (0.4 %), elites in 5 % of cases, champions in half of them. A boss always leaves one. All chances are in [BALANCE.md](BALANCE.md#loot).
 - The player moves at 40 % speed while drinking and can be hit. A hit does not cancel the potion. A dash does, and only the part already drunk counts.
 
 ### Controls [Q6]
@@ -275,11 +296,12 @@ E for the equipment and F for traders, camps, chests and levers is the owner's w
 
 - **Telegraphs.** Every enemy attack has a wind-up pose, a sound, and for area attacks a ground marker. Minimum warning is 0.35 s for light attacks and 0.7 s for heavy ones.
 - **Attack tokens.** At most 3 melee enemies attack at once in the first level of a layer and 4 in all others, together with 2 or 3 who throw. The others circle. This keeps crowds readable. It was 2 to 4 before the playtest of 0.11, which called the game too easy.
-- **Hit reactions.** Light hits flinch weak enemies. Strong enemies have poise, and heavies break it.
+- **Hit reactions.** Basic blows flinch only the smallest enemies. All others have poise. Basic blows wear it down, but only a heavy attack breaks it. So the heavy attack decides who may not strike next.
 - **Hit-stop.** 40 ms on light hits, 90 ms on heavies, 140 ms on kills of elites. Only the two fighters freeze, not the room.
 - **Mercy window.** After being hit, the player is invulnerable for 0.5 seconds.
 - **Friendly fire.** Traps, explosives and mine carts hurt enemies too. Luring enemies into them is a real tactic.
-- **Guarding.** A Timber Guard blocks everything light from the front (150 degrees). A heavy attack, an explosion or a trap breaks the guard for 3.2 seconds. During and after its own attack it is open.
+- **Guarding.** Whoever holds a shield blocks everything light from the front (150 degrees for a Timber Guard). **Only a heavy attack or the last blow of a combo gets through [feedback after 0.11.5]**, and explosions and traps. A heavy attack opens a Timber Guard for 3.2 seconds, the last blow of a combo for less than half of that. During and after its own attack it is open.
+- **The shield of a shielded elite** holds against any number of basic blows and breaks from a single strong one. After 6 seconds without damage it is back.
 - **Throwing.** An enemy thrown against rock takes extra damage and is dazed for a moment.
 - **Elites** stagger for a shorter time, so they cannot be held down forever.
 
@@ -319,7 +341,7 @@ The hero suffers from them as well. Cold is the first: every icy blow makes the 
 
 - Slots: weapon, helmet, chest, gloves, trousers, boots, accessory 1, accessory 2.
 - Worn equipment is visible on the character. The red hood and cape always stay, so nobody loses sight of the hero.
-- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear, and twin hammers **[feedback after 0.6]**. Each has its own stance, combo and heavy attack. The twin hammers are quicker than a greatsword and slower than the small blades. Their heavy attack sends two copies of light around the hero for 1 to 5 seconds, one second for each step of rarity. The hero can fight on meanwhile. The same key again calls the copies back, and the pause begins at that moment **[feedback after 0.11]**.
+- Weapon classes **[Q12]**: shortsword, longsword, greatsword (GDD), plus twin daggers, war hammer and spear, and twin hammers **[feedback after 0.6]**. Each has its own stance, combo and heavy attack. The twin hammers are quicker than a greatsword and slower than the small blades. **Every class also does something besides damage [feedback after 0.11.5]**, see the table below. The twin hammers' heavy attack sends two copies of light around the hero for 1 to 5 seconds, one second for each step of rarity. The hero can fight on meanwhile. The same key again calls the copies back, and the pause begins at that moment **[feedback after 0.11]**.
 - Armour weights: leather (speed, critical chance), chain (health), plate (twice the armour, but every piece slows the dash by 3 %).
 - Affixes by rarity: Common 0, Uncommon 1, Rare 2, Epic 3, Legendary 3 plus a unique effect.
 - The bag holds 24 items. Potions, gold and keys do not use space. With a full bag, finds stay on the ground.
@@ -385,6 +407,7 @@ The spirit is evil. There is no twist that excuses it.
 - **Records** in the title menu: time, games, slain, deaths and highest level over all games, the best victories over each boss, and practice.
 - **Time played** at the bottom of the settings **[feedback after 0.11]**: everything over all games, with the village and the menus of the hero, without the title and the pause. The records show the time in the mine, which stands still in every menu.
 - **Every message is shown once** **[feedback after 0.11]**. When another screen covers it, it is gone. That is also true for somebody who says thank you: their reward stays there. Only a request that is not finished goes on afterwards.
+- **The hero has a voice [feedback after 0.11.5].** Small sounds for blows, dashes, wounds, falls and landing, and now and then a short remark above the head: when they get wet or cold, when moss or snow of the next stage shows up, after a big fight, at a trap that nearly got them. There are 66 occasions with several lines each, at most one every 13 to 26 seconds, never in the way of somebody who has a request. Remarks can be switched off in the settings.
 - **The Nine** in the pause menu: every miner with the keepsakes that were found, and grey places for those that are missing.
 - **After each boss** a page sums up the journey. After the last one comes the ending.
 - **Between two levels** the picture turns black for two to four seconds and tells the name of the layer and the number of the level.

@@ -3,6 +3,7 @@ import type { RoomField } from '../../sim/room/field.ts';
 import type { Room } from '../levels/caves.ts';
 import { hide } from '../levels/hollows.ts';
 import type { Cell } from '../levels/layout.ts';
+import { marvels } from '../levels/marvels.ts';
 import { reachable, Site } from '../levels/site.ts';
 import { lull } from '../levels/sleepers.ts';
 import { showWonders, wonders } from '../levels/wonders.ts';
@@ -91,4 +92,5 @@ export function enrich(around: Surroundings, out: Extras): void {
   hide(task, can, taken, out);
   wonders(task, can, taken, out);
   showWonders(out);
+  marvels(task, can, taken, out, true);
 }

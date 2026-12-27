@@ -1,5 +1,6 @@
 import { POWERS } from '../content/items/uniques.ts';
 import type { GameMap, Realm as RealmData } from '../content/map.ts';
+import { FOG } from '../content/realm.ts';
 import type { PartKind } from '../content/works/types.ts';
 import { fbm, noise3 } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
@@ -32,6 +33,11 @@ export type MapMark =
   | 'cart'
   | 'shrine'
   | 'well'
+  | 'gas'
+  | 'bud'
+  | 'ice'
+  | 'basin'
+  | 'mirror'
   | 'lever'
   | 'works'
   | 'buried'
@@ -82,6 +88,13 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   errand: 'M0-12L3-3 12 0 3 3 0 12-3 3-12 0-3-3Z',
   shrine: 'M-10-5H10C10 0 6 3 3 3V7H7V11H-7V7H-3V3C-6 3-10 0-10-5ZM0-14L2.500-10 0-7-2.500-10Z',
   well: 'M-10-2C-10-6 10-6 10-2V8C10 12-10 12-10 8ZM-7-2C-7 .5 7 .5 7-2 7-4-7-4-7-2ZM-1-13H1V-6H-1Z',
+  // A cloud, a flower, a crack in the ice, a bowl with fire, a mirror on its foot
+  gas: 'M-7 7C-13 7-13-1-7-1-7-9 3-10 4-4 11-6 14 3 8 5 6 9-2 9-7 7ZM-3-13H-1V-10H-3ZM3-12H5V-9H3Z',
+  bud: 'M0 11C-2 5-10 5-11-3-6-3-3-1-1 2-5-4-3-9 0-13 3-9 5-4 1 2 3-1 6-3 11-3 10 5 2 5 0 11Z',
+  ice: 'M-12 0L-3-2-6-11 1-4 8-12 5-2 12 1 4 3 7 11 0 5-7 11-4 3Z',
+  basin: 'M-11 0H11C11 6 6 9 3 9V12H-3V9C-6 9-11 6-11 0ZM0-13C5-8 5-5 2-2H-2C-5-5-4-8 0-13Z',
+  mirror:
+    'M0-13C6-13 7-7 7-2 7 4 4 7 2 8V10H6V12H-6V10H-2V8C-4 7-7 4-7-2-7-7-6-13 0-13ZM0-10C-3-10-4-6-4-2-4 2-2 5 0 5S4 2 4-2 3-10 0-10Z',
   ore: 'M-5-9H5L11-2 0 11-11-2ZM-4-6L-6-3H-1L-2-6ZM2-6L1-3H6L4-6Z',
   cart: 'M-11-7H11L7 4H-7ZM-4.500 5.500A2.700 2.700 0 1 1-4.500 10.900 2.700 2.700 0 1 1-4.500 5.500ZM4.500 5.500A2.700 2.700 0 1 1 4.500 10.900 2.700 2.700 0 1 1 4.500 5.500Z',
   lever: 'M-10 5H10V10H-10ZM-3 5L4-8 7-6.500 1 5ZM6-13A4 4 0 1 1 6-5 4 4 0 1 1 6-13Z',
@@ -116,6 +129,11 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   cart: ['#5a4a3e', '#c4b09a'],
   shrine: ['#8a4a14', '#ffd08a'],
   well: ['#1d5a6b', '#8fe6f0'],
+  gas: ['#5d6a1c', '#d2e07a'],
+  bud: ['#8a1c4a', '#ff8ab8'],
+  ice: ['#1d4f7a', '#a4dcff'],
+  basin: ['#8a4a14', '#ffe2a0'],
+  mirror: ['#3a3a6b', '#b9b4ff'],
   lever: ['#5a4632', '#d6b98e'],
   works: ['#7a4a1c', '#f0b878'],
   buried: ['#1f5a4a', '#8ff0cc'],
@@ -167,7 +185,10 @@ export class MapPainter {
   private readonly known: Record<Look, HTMLCanvasElement>;
   private readonly fog: HTMLCanvasElement;
   readonly paper: HTMLCanvasElement;
-  private version = -1;
+  /** Where every drawing has got to, and what the fog of it has looked like then. */
+  private readonly versions: Record<Look, number> = { paper: -1, dark: -1, glass: -1 };
+  private readonly shown: Record<Look, Uint8Array | null> = { paper: null, dark: null, glass: null };
+  private fogged = -1;
   private realm: Realm | null = null;
   private readonly paths = new Map<MapMark, Path2D>();
 
@@ -184,8 +205,9 @@ export class MapPainter {
     this.data = data;
     for (const { id } of data.hollows) this.buried.set(id, field.isBuried(id));
     const [x0, z0, x1, z1] = map.bounds;
-    this.width = (x1 - x0) * DETAIL;
-    this.height = (z1 - z0) * DETAIL;
+    // Whole pixels only: most levels are not a round number of metres wide, and half a pixel empties the whole map.
+    this.width = Math.ceil((x1 - x0) * DETAIL);
+    this.height = Math.ceil((z1 - z0) * DETAIL);
     const { width: w, height: h } = this;
     const make = (): Record<Look, HTMLCanvasElement> => ({
       paper: canvas(w, h),
@@ -203,15 +225,53 @@ export class MapPainter {
     }
   }
 
+  /** Everything has to be drawn anew the next time somebody looks. */
+  private forget(): void {
+    for (const look of LOOKS) this.shown[look] = null;
+  }
+
+  /** The part of the drawing that a sheet of water covers: from the left, from above, width, height. */
+  private pool(water: Float32Array): [number, number, number, number] {
+    const { cols } = this.field;
+    let [c0, r0, c1, r1] = [cols, this.field.rows, 0, 0];
+    for (let i = 0; i < water.length; i++) {
+      if (water[i] < -1) continue;
+      const [c, r] = [i % cols, Math.floor(i / cols)];
+      [c0, r0, c1, r1] = [Math.min(c0, c), Math.min(r0, r), Math.max(c1, c), Math.max(r1, r)];
+    }
+    const px = (cells: number): number => Math.floor(cells * FIELD_CELL * DETAIL);
+    const [left, top] = [px(c0), px(r0)];
+    return [
+      left,
+      top,
+      Math.min(this.width, px(c1 + 1) + 1) - left,
+      Math.min(this.height, px(r1 + 1) + 1) - top,
+    ];
+  }
+
+  /** Draws a part of the rock anew, with the rails that lie on it. */
+  private repaint(left: number, top: number, w: number, h: number): void {
+    if (w <= 0 || h <= 0) return;
+    this.drawRock(left, top, w, h);
+    for (const look of LOOKS) {
+      const ctx = pen(this.full[look]);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, w, h);
+      ctx.clip();
+      this.drawRails(this.map, look);
+      ctx.restore();
+    }
+    this.forget();
+  }
+
   /** The water of a hall has run off, or this game never knew it. */
   private drain(): void {
     for (const b of this.field.basins) {
       const dry = b.level < 0.5;
       if ((this.dry.get(b.id) ?? false) === dry) continue;
       this.dry.set(b.id, dry);
-      this.drawRock(0, 0, this.width, this.height);
-      for (const look of LOOKS) this.drawRails(this.map, look);
-      this.version = -1;
+      this.repaint(...this.pool(b.map));
     }
   }
 
@@ -224,18 +284,7 @@ export class MapPainter {
       if (!rock) continue;
       this.buried.set(id, buried);
       const px = (cells: number): number => Math.floor(cells * FIELD_CELL * DETAIL);
-      const [left, top, w, h] = [px(rock.c0), px(rock.r0), px(rock.w) + 1, px(rock.h) + 1];
-      this.drawRock(left, top, w, h);
-      for (const look of LOOKS) {
-        const ctx = pen(this.full[look]);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(left, top, w, h);
-        ctx.clip();
-        this.drawRails(this.map, look);
-        ctx.restore();
-      }
-      this.version = -1;
+      this.repaint(px(rock.c0), px(rock.r0), px(rock.w) + 1, px(rock.h) + 1);
     }
   }
 
@@ -361,25 +410,46 @@ export class MapPainter {
     const { fog } = realm;
     this.dig();
     this.drain();
-    if (this.version !== fog.version || this.realm !== realm) {
-      this.version = fog.version;
+    if (this.realm !== realm) {
       this.realm = realm;
+      this.fogged = -1;
+      this.forget();
+    }
+    const before = this.shown[look];
+    if (before && this.versions[look] === fog.version) return this.known[look];
+    this.versions[look] = fog.version;
+    if (this.fogged !== fog.version) {
+      this.fogged = fog.version;
       this.fog.width = fog.cols;
       this.fog.height = fog.rows;
       const f = pen(this.fog);
       const image = f.createImageData(fog.cols, fog.rows);
       for (let i = 0; i < fog.seen.length; i++) image.data[i * 4 + 3] = fog.seen[i] * 255;
       f.putImageData(image, 0, 0);
-      for (const l of LOOKS) {
-        const ctx = pen(this.known[l]);
-        ctx.globalCompositeOperation = 'copy';
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(this.fog, 0, 0, this.width, this.height);
-        ctx.globalCompositeOperation = 'source-in';
-        ctx.drawImage(this.full[l], 0, 0);
-        ctx.globalCompositeOperation = 'source-over';
-      }
     }
+    const ctx = pen(this.known[look]);
+    ctx.save();
+    if (before) {
+      // Only what is new. Somebody on a ride uncovers something in every picture, and the whole sheet is large.
+      let [c0, r0, c1, r1] = [fog.cols, fog.rows, -1, -1];
+      for (let i = 0; i < before.length; i++) {
+        if (before[i] === fog.seen[i]) continue;
+        const [c, r] = [i % fog.cols, Math.floor(i / fog.cols)];
+        [c0, r0, c1, r1] = [Math.min(c0, c), Math.min(r0, r), Math.max(c1, c), Math.max(r1, r)];
+      }
+      // The edge of the fog is soft and reaches a little further.
+      const at = (cells: number): number => cells * FOG.cell * DETAIL;
+      ctx.beginPath();
+      ctx.rect(at(c0 - 2), at(r0 - 2), at(c1 - c0 + 5), at(r1 - r0 + 5));
+      ctx.clip();
+      before.set(fog.seen);
+    } else this.shown[look] = fog.seen.slice();
+    ctx.globalCompositeOperation = 'copy';
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.fog, 0, 0, fog.cols * FOG.cell * DETAIL, fog.rows * FOG.cell * DETAIL);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.drawImage(this.full[look], 0, 0);
+    ctx.restore();
     return this.known[look];
   }
 
@@ -426,6 +496,8 @@ export class MapPainter {
     for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
     for (const { spot, used, most } of realm.wonders.list)
       if (spot.kind !== 'gong' && used < most) put(spot.kind, spot.x, spot.z);
+    for (const { spot, spent } of realm.marvels.list)
+      if (!spent || spot.kind !== 'bud') put(spot.kind, spot.x, spot.z);
     for (const c of world.carts.list) if (c.state === 'stands' && !c.stuck) put('cart', c.x, c.z);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);
