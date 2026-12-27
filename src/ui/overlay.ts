@@ -213,8 +213,8 @@ export class Overlay {
   }
 
   handle(e: SimEvent, world: World): void {
-    const words = (text: string, kind: string, x: number, z: number, life = 1): void => {
-      if (this.numbersOn) this.number(text, `word ${kind}`, x, 2.5, z, 1, life);
+    const words = (text: string, kind: string, x: number, z: number, life = 1, y = 2.5): void => {
+      if (this.numbersOn) this.number(text, `word ${kind}`, x, y, z, 1, life);
     };
     switch (e.type) {
       case 'hit': {
@@ -254,7 +254,8 @@ export class Overlay {
         words(TEXT.guardBroken, 'good', e.x, e.z);
         break;
       case 'edge':
-        if (e.edge === 'fell') words(TEXT.felled, 'good', e.x, e.z);
+        // Above the number of the blow.
+        if (e.edge === 'fell') words(TEXT.felled, 'good', e.x, e.z, 1.1, 3.4);
         break;
       case 'status':
         if (e.frozen) words(TEXT.frozen, 'frost', e.x, e.z);

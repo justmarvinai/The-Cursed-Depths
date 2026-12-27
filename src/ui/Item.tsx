@@ -147,7 +147,7 @@ export function Card({ item, title, children }: { item: Item; title?: string; ch
         </p>
       )}
       {def.weapon && !title && <p className={css.style}>{style[def.weapon]}</p>}
-      {def.weapon && !title && (
+      {def.weapon && (
         <p className={css.edge}>
           <b>{TEXT.item.edge[EDGE[def.weapon].id][0]}</b> {TEXT.item.edge[EDGE[def.weapon].id][1]}
         </p>
