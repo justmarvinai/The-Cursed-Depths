@@ -44,7 +44,7 @@ node tests/tools/deaths.ts lancer 2 0.6 3 # who kills a traveller, and where, la
 node tests/tools/hurts.ts lancer 2 0.6 3 # what costs a traveller their health
 node tests/tools/trips.ts lancer 2 1 5 # one walk through several layers: deaths, health lost, kills and level for each level. The best view of the difficulty
 node tests/tools/weapons.ts        # compares the seven weapon classes
-node tests/tools/remarks.ts sword 2 1 3 # what the hero says on a walk: style, seed, first and last layer
+node tests/tools/remarks.ts sword 2 1 9 # what the hero says on a walk: style, seed, layer, last level
 HEROES=/some/folder node tests/tools/trips.ts lancer 2 1 5 # keeps the remembered heroes of two versions apart
 node tests/tools/load.ts "" "" 3  # triangles in every level of a layer, needs the dev server on 5199
 node tests/tools/shaders.ts 3     # does anything have to be prepared while somebody plays? Must say "0 too late"

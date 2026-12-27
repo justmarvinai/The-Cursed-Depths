@@ -1,4 +1,4 @@
-/** What the hero says on the way through some levels: node tests/tools/remarks.ts sword 2 1 3 */
+/** What the hero says on the way through a layer, up to a level: node tests/tools/remarks.ts sword 2 1 9 */
 import { Remarks } from '../../src/app/remarks.ts';
 import { STEP } from '../../src/sim/world.ts';
 import { walk } from './heroes.ts';
@@ -35,7 +35,7 @@ walk({
     };
   },
   leave({ time: t }) {
-    time += t;
+    time = t;
   },
 });
 console.log(`${said} remarks in ${(time / 60).toFixed(0)} minutes`);
