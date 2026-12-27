@@ -1586,6 +1586,7 @@ export class Game {
       goals: world.realm?.door && world.player.state !== 'ride' ? world.realm.goals : null,
       air: p.air < 1 ? Math.ceil(p.air * 60) / 60 : null,
       siege: siegeLine(world),
+      ride: world.player.state === 'ride' ? (world.works.ride?.spot.style ?? '') : '',
       errands: world.realm?.errands.open.map(errandLine).join('\n') ?? '',
       shards: p.pick || p.shards > 0 ? p.shards : null,
       gift: p.blessing.id,

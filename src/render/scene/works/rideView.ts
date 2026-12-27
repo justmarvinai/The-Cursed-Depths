@@ -95,6 +95,10 @@ export class RideView {
   private time = 0;
   private lean = 0;
   private yaw = 0;
+  /** How far its nose points to the side that it drifts to. */
+  private slip = 0;
+  private side = 0;
+  private low = 0;
   private bitten = 9;
 
   constructor(
@@ -188,6 +192,12 @@ export class RideView {
     const x = lerp(ride.px, ride.x, alpha);
     const z = lerp(ride.pz, ride.z, alpha);
     this.yaw = lerpAngle(ride.pfacing, ride.facing, alpha);
+    const across = dt > 0 ? (ride.side - this.side) / dt : 0;
+    this.side = ride.side;
+    const most = ride.spot.rails ? 0.16 : 0.42;
+    const drift = ride.phase === 'rides' ? Math.atan2(across, Math.max(5, ride.speed)) * 0.75 : 0;
+    this.slip += (clamp(drift, -most, most) - this.slip) * damp(6, dt);
+    this.low += ((ride.ducks > 0.12 ? 1 : 0) - this.low) * damp(16, dt);
     this.lead.x = dirX(this.yaw);
     this.lead.z = dirZ(this.yaw);
     this.vehicle(ride, RIDE_LOOK[style], x, z, dt);
@@ -231,12 +241,15 @@ export class RideView {
     roll += this.lean + Math.sin(this.time * 61) * 0.11 * shaken;
     pitch -= shaken * 0.16 * Math.sin((1 - shaken) * Math.PI);
     if (ride.phase === 'falls') pitch += Math.min(0.9, ride.lift * -0.16);
-    const lift = ride.lift + bob;
+    // Whoever throws themselves down presses it down as well.
+    const lift = ride.lift + bob - this.low * 0.05;
+    pitch += this.low * 0.035;
+    const nose = this.yaw - this.slip;
     this.deck = s.deck + lift + y - groundHeight(x, z);
     const [w, h, d] = s.size;
     const herd = this.herd(s.vehicle, 1).tint([1, 1, 1]);
-    if (s.across) herd.put(x, y + 0.02 + lift, z, this.yaw - FLAT, w, h, roll, -pitch, d);
-    else herd.put(x, y + 0.02 + lift, z, this.yaw, w, h, pitch, -roll, d);
+    if (s.across) herd.put(x, y + 0.02 + lift, z, nose - FLAT, w, h, roll, -pitch, d);
+    else herd.put(x, y + 0.02 + lift, z, nose, w, h, pitch, -roll, d);
     if (ride.phase === 'waits' || ride.phase === 'over')
       this.glyphs.put(GLYPH.ring, x, y + 0.04, z, 1.75, 0, FLAT, this.look?.glow ?? GOLD, 0.65);
   }

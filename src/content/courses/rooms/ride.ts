@@ -57,6 +57,33 @@ export function route(corners: readonly Spot[], radius: number): Spot[] {
   return out;
 }
 
+/** Both ends of a way swing softly into the line that it leaves and comes back to. */
+function ease(path: readonly Spot[], [dx, dz]: Spot): Spot[] {
+  /** From a to b, with these two directions. */
+  const swing = (a: Spot, b: Spot, [ax, az]: Spot, [bx, bz]: Spot): Spot[] =>
+    Array.from({ length: 7 }, (_, i) => {
+      const t = (i + 1) / 8;
+      const [h1, h2, h3] = [t ** 3 - 2 * t * t + t, 3 * t * t - 2 * t ** 3, t ** 3 - t * t];
+      return [a[0] + (b[0] - a[0]) * h2 + ax * h1 + bx * h3, a[1] + (b[1] - a[1]) * h2 + az * h1 + bz * h3];
+    });
+  const way = (i: number): number => Math.atan2(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]);
+  const straight = (i: number, k: number): boolean => Math.abs(way(i) - way(k)) < 0.01;
+  // The whole straight piece at either end takes part.
+  let from = 1;
+  let to = path.length - 2;
+  while (from < to && straight(0, from)) from++;
+  while (to > from && straight(path.length - 2, to - 1)) to--;
+  const [a, b, c, d] = [path[0], path[from], path[to], path[path.length - 1]];
+  const [first, last] = [Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(d[0] - c[0], d[1] - c[1])];
+  return [
+    a,
+    ...swing(a, b, [dx * first, dz * first], [b[0] - a[0], b[1] - a[1]]),
+    ...path.slice(from, to + 1),
+    ...swing(c, d, [d[0] - c[0], d[1] - c[1]], [dx * last, dz * last]),
+    d,
+  ];
+}
+
 const lengthOf = (path: readonly Spot[]): number =>
   path.reduce((n, p, i) => (i === 0 ? 0 : n + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1])), 0);
 
@@ -213,14 +240,17 @@ export function trip(c: Course, o: Trip): Chamber {
       turn * 0.98,
     ),
     ...[-side, side].map((s) =>
-      route(
-        [
-          [split, z[1]],
-          [split - side * 1.25, z[1] + s],
-          [-split + side * 1.25, z[1] + s],
-          [-split, z[1]],
-        ],
-        7,
+      ease(
+        route(
+          [
+            [split, z[1]],
+            [split - side * 1.25, z[1] + s],
+            [-split + side * 1.25, z[1] + s],
+            [-split, z[1]],
+          ],
+          7,
+        ),
+        [-1, 0],
       ),
     ),
     route(

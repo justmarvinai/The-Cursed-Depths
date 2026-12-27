@@ -1,6 +1,7 @@
 import type { Game } from '../app/game.ts';
 import { TEXT } from '../content/text/en.ts';
 import { LESSON_TEXT, VILLAGE_TEXT } from '../content/text/village.ts';
+import { RIDE_DOES, RIDE_KEYS } from '../content/text/works.ts';
 import shared from './ornaments.module.css';
 import css from './scene.module.css';
 import { useUi } from './store.ts';
@@ -50,6 +51,37 @@ export function Talk() {
 }
 
 /** One thing to learn, with its keys. */
+/** Every vehicle says which key does what, each time somebody climbs on. */
+export function RideKeys() {
+  const ride = useUi((s) => s.hud.ride);
+  const keys = useUi((s) => s.settings.keys);
+  if (!ride) return null;
+  const { name, steer } = RIDE_KEYS[ride];
+  const key = TEXT.keyName;
+  const does: [string[], string][] = [
+    [[keys.up, keys.left, keys.down, keys.right].map(key), steer],
+    [[key(keys.dash)], RIDE_DOES.duck],
+    [[key(keys.attack)], RIDE_DOES.strike],
+  ];
+  return (
+    <div key={ride} className={css.rideKeys} role="status" data-ride={ride}>
+      <strong>{name}</strong>
+      <ul>
+        {does.map(([list, what]) => (
+          <li key={what}>
+            {list.map((k) => (
+              <kbd key={k} className={shared.key}>
+                {k}
+              </kbd>
+            ))}
+            {what}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function Lesson() {
   const lesson = useUi((s) => s.lesson);
   const talking = useUi((s) => s.talk !== null);

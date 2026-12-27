@@ -247,6 +247,10 @@ export class GameView {
     const deep = p.swims ? field.waterDepth(p.x, p.z) : 0;
     const goal = p.swims ? Math.max(0.1, deep - (p.dives ? DIVES : FLOATS)) : 0;
     this.floats = lerp(this.floats, goal, damp(p.swims ? 9 : 14, dt));
+    const { water } = this.hero;
+    water.share += ((p.swims ? 1 : 0) - water.share) * damp(p.swims ? 6 : 12, dt);
+    water.under = p.dives;
+    if (p.swims) water.y = groundHeight(p.x, p.z) + deep - this.floats + 0.04;
     return this.floats;
   }
 

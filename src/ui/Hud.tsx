@@ -17,7 +17,7 @@ import { nameOf } from './itemText.ts';
 import { Minimap } from './Minimap.tsx';
 import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
-import { Lesson, Talk } from './Scene.tsx';
+import { Lesson, RideKeys, Talk } from './Scene.tsx';
 import { type Banner, type Find, forget, type Toast, useUi } from './store.ts';
 import { WideMap } from './WideMap.tsx';
 import world from './world.module.css';
@@ -464,6 +464,7 @@ export function Hud({ game }: { game: Game }) {
       <BossBar />
       {showFps && <div className={css.fps}>{fps} fps</div>}
       <News />
+      <RideKeys />
       <Lesson />
       <Talk />
       <div className={css.right}>

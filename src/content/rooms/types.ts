@@ -31,6 +31,7 @@ export type PropKind =
   | 'oreVein'
   | 'signpost'
   | 'rubble'
+  | 'stones'
   | 'cot'
   | 'table'
   | 'stool'

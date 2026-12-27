@@ -4,7 +4,7 @@ import { growthAt } from '../growth.ts';
 import type { GameMap, Growth, Realm } from '../map.ts';
 import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
 import type { SproutKind, Turn } from '../turns.ts';
-import { clearings, DEG, type Foot, Spread, survey } from './furnish.ts';
+import { backed, clearings, DEG, type Foot, Spread, survey } from './furnish.ts';
 import type { CellPlan } from './plan.ts';
 
 /** What one stage sends into its neighbour. Nobody can stumble over any of it. */
@@ -53,8 +53,8 @@ const SPROUTS: Readonly<Record<SproutKind, Sprouts>> = {
   },
   mine: {
     wall: [],
-    feet: ['shovel', 'ropeCoil', 'pickaxeProp', 'bucket', 'rubble'],
-    floor: ['rubble', 'bones'],
+    feet: ['shovel', 'ropeCoil', 'pickaxeProp', 'bucket', 'stones'],
+    floor: ['stones', 'bones'],
     gaps: { wall: 9, feet: 4, floor: 6 },
   },
 };
@@ -137,13 +137,14 @@ export function sprout(
         const at = foot(f, 0.02);
         // Not above lava, poison or the void: there it would stand on nothing.
         if (field.peril(at.x, at.z) > -0.3) continue;
-        props.push({
+        const hung: PropPlacement = {
           kind: rng.pick(wall),
           x: at.x,
           z: at.z,
           turn: Math.atan2(at.nx, at.nz) * DEG + rng.range(-6, 6),
           stretch: [rng.range(0.85, 1.15), rng.range(0.85, 1.1), 1],
-        });
+        };
+        if (backed(field, at.x, at.z, hung.turn ?? 0, 1.4)) props.push(hung);
         walls.add(f.x, f.z);
       }
     for (const f of feet) {

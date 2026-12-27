@@ -140,7 +140,6 @@ export const LESSON_TEXT = {
   shade:
     'It walks where you have walked, a moment later. It presses plates for you, but do not let it touch you.',
   wild: 'Nobody swims in this water. Take the raft.',
-  ride: 'Up and down change the track, the mouse swings your weapon.',
   duck: 'Duck!',
   seals: 'Put it to rest. Stand on every sign until the seal lies, and do not get hit.',
 } as const;

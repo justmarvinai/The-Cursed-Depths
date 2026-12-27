@@ -139,6 +139,8 @@ export const RIDE = {
   leap: 1.5,
   /** Metres between two joints of the rails. Each of them can be heard. */
   joint: 3.4,
+  /** How fast it turns into the direction of its way. Slower is softer, but its nose must not point into the rock. */
+  turns: 13,
 } as const;
 /** Metres: how far a blow from a vehicle reaches, and how near something has to be to hit it or to be picked up. */
 export const RIDE_REACH = { ahead: 3.4, side: 2.6, touches: 1.05, takes: 1.25 } as const;

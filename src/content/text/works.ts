@@ -1,5 +1,7 @@
 /** Words for machines, riddles, water, rides and waves. */
 
+import type { RideStyle } from '../works/types.ts';
+
 /** What the key does at a machine. */
 export const WORK_USE: Readonly<Record<string, string>> = {
   'work-lever': 'Pull the lever',
@@ -93,6 +95,15 @@ export const TASK_TEXT: Readonly<Record<string, { line: string; missing: string;
     done: 'The dark has nowhere left to stand',
   },
 };
+
+/** Which key does what on a ride. Shown for a few seconds whenever somebody climbs on. */
+export const RIDE_KEYS: Readonly<Record<RideStyle, { name: string; steer: string }>> = {
+  cart: { name: 'Mine cart', steer: 'Change tracks' },
+  raft: { name: 'Raft', steer: 'Steer' },
+  sled: { name: 'Sled', steer: 'Steer' },
+  ferry: { name: 'Soul ferry', steer: 'Steer' },
+};
+export const RIDE_DOES = { duck: 'Duck', strike: 'Strike' } as const;
 
 export const SIEGE_TEXT = {
   begins: 'The horn has been heard',

@@ -599,15 +599,28 @@ export const HERO_STYLE: HumanStyle = {
       { at: 0.5, hipY: -0.16, chestPitch: 18, chestYaw: -3, handH: 1.0, leftH: 0.94 },
       { at: 1, hipY: -0.13, chestPitch: 15, chestYaw: -6, handH: 1.02, leftH: 0.96 },
     ]),
-    // Down behind the edge, the weapon close to the body.
+    // Down at once, one arm over the head and the weapon flat beside the body. Then up again to look ahead.
     duck: makeClip(heroStance, [
       {
         at: 0,
-        ...{ hipY: -0.52, hipZ: -0.08, hipYaw: 0, hipPitch: 20, chestYaw: 0, chestPitch: 52, headPitch: 6 },
-        ...{ handA: -44, handR: 0.4, handH: 0.66, bladeA: -150, bladeE: 0, grip: 0 },
-        ...{ leftA: 26, leftR: 0.46, leftH: 0.78, footRX: -0.19, footRZ: -0.24, footLX: 0.17, footLZ: 0.2 },
+        ...{ hipY: -0.2, hipZ: -0.05, hipYaw: 0, hipPitch: 8, chestYaw: -4, chestPitch: 22, headPitch: -4 },
+        ...{ handA: -58, handR: 0.42, handH: 1, bladeA: -96, bladeE: 14, grip: 0 },
+        ...{ leftA: 16, leftR: 0.5, leftH: 1.1, footRX: -0.2, footRZ: -0.22, footLX: 0.18, footLZ: 0.22 },
       },
-      { at: 1, hipY: -0.52 },
+      {
+        at: 0.17,
+        ...{ hipY: -0.68, hipZ: -0.2, hipPitch: 24, chestYaw: 10, chestPitch: 74, headPitch: 26 },
+        ...{ handA: -64, handR: 0.36, handH: 0.42, bladeA: -156, bladeE: -4 },
+        ...{ leftA: 2, leftR: 0.52, leftH: 0.92, footRX: -0.24, footRZ: -0.32, footLX: 0.22, footLZ: 0.24 },
+      },
+      { at: 0.3, hipY: -0.62, chestPitch: 70, leftH: 0.97, handH: 0.46 },
+      { at: 0.72, hipY: -0.65, chestPitch: 72, headPitch: 18, chestYaw: 6, leftH: 0.95, handH: 0.44 },
+      {
+        at: 1,
+        ...{ hipY: -0.13, hipZ: -0.05, hipPitch: 6, chestYaw: -6, chestPitch: 12, headPitch: -10 },
+        ...{ handA: -58, handR: 0.42, handH: 1.04, bladeA: -96, bladeE: 16 },
+        ...{ leftA: 16, leftR: 0.52, leftH: 1, footRX: -0.2, footRZ: -0.2, footLX: 0.17, footLZ: 0.2 },
+      },
     ]),
     // On one knee before a fire. The sword stands on its point.
     rest: makeClip(heroStance, [

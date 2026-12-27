@@ -58,7 +58,6 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   rising: { keys: [], stays: 5, urgent: true, read: true },
   shade: { keys: [], stays: 10, urgent: true, read: true },
   wild: { keys: [], stays: 6, read: true },
-  ride: { keys: ['up', 'down'], stays: 8, urgent: true, read: true },
   duck: { keys: ['dash'], stays: 4, urgent: true },
 };
 const IDS = Object.keys(LESSONS) as LessonId[];
@@ -209,7 +208,6 @@ export class Lessons {
         if (e.kind === 'tide' && e.what === 'comes') this.show('rising');
         if (e.kind === 'echo' && e.what === 'rises') this.show('shade');
         if (e.kind !== 'ride') break;
-        if (e.what === 'begins') this.show('ride');
         if (e.what === 'ducks') this.learn('duck');
         break;
       case 'tossLands':
