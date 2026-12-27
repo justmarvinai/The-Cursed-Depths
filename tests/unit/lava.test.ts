@@ -117,13 +117,14 @@ describe('lava', () => {
       const w = river(-9, 6);
       const e = put(w, kind, -1.6, -4);
       e.cooldown = 99;
-      e.takeHit(w, 1, false, hazardHit(14 * e.mass ** 0.6), Math.PI / 2);
+      e.takeHit(w, 1, false, hazardHit(14 * e.mass ** 0.6), Math.PI / 2, 'hazard');
       return { e, events: run(w, 1.6) };
     };
     const hound = thrown('fireDemon');
     expect(of(hound.events, 'lavaHiss')).toHaveLength(1);
     const hurt = of(hound.events, 'hit').filter((h) => h.by === 'hazard');
-    expect(hurt[0].amount).toBeGreaterThan(ENEMIES.fireDemon.health * 0.5);
+    // The first one is the push.
+    expect(hurt[1].amount).toBeGreaterThan(ENEMIES.fireDemon.health * 0.5);
     // They climb out again instead of standing in it.
     if (hound.e.state !== 'dead') expect(field.lavaDistance(hound.e.x, hound.e.z)).toBeLessThan(0.1);
     expect(of(thrown('salamander').events, 'lavaHiss')).toHaveLength(0);

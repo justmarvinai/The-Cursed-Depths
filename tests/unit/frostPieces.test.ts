@@ -34,7 +34,9 @@ describe('unique pieces of the Frost Caverns', () => {
     const gales = events.filter((e) => e.type === 'windBlade').length;
     expect(gales).toBe(Math.floor(swings / 3));
     expect(gales).toBeGreaterThan(0);
-    const each = (e: Enemy): number => hits(events).filter((h) => h.enemy === e.id).length;
+    // Whoever was hit by the wind bleeds afterwards, because it comes from a longsword.
+    const each = (e: Enemy): number =>
+      hits(events).filter((h) => h.enemy === e.id && h.by === 'player').length;
     // Nobody stands in reach of the sword itself.
     for (const e of row) expect(each(e)).toBe(gales);
     expect(each(beside)).toBe(0);

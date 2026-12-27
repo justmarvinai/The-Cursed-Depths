@@ -24,6 +24,8 @@ const STEPS: readonly Spot[] = [
 const TICK = STRIDE / (PLAYER.runSpeed * 0.96);
 /** A way only counts if there is a little room and a little time to spare: metres and seconds. */
 const SPARE = { room: 0.05, time: 0.05 } as const;
+/** Seconds by which a jump may begin at another moment than it was planned. */
+const JITTER = 0.09;
 
 /** Where a step leads to, if it leads anywhere. */
 export const goalOf = (s: Step): Spot | null =>
@@ -407,7 +409,9 @@ export class Guide {
     if (parts.length === 0) return false;
     for (let t = 0; t < LEAP.time + 0.5; t += 0.04) {
       const s = Math.min(d, (t / LEAP.time) * LEAP.distance);
-      if (this.bad(parts, works.clock + t, p.x + dx * s, p.z + dz * s)) return true;
+      // A foot can leave the ground a moment sooner or later.
+      for (const off of [-JITTER, 0, JITTER])
+        if (this.bad(parts, works.clock + t + off, p.x + dx * s, p.z + dz * s)) return true;
     }
     return false;
   }

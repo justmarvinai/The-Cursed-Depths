@@ -35,7 +35,17 @@ export function hall({ parts = [], tasks, siege, basins, ...more }: Hall): World
       sleepers: [],
       hollows: [],
     },
-    ...{ quests: [], ores: [], forges: [], wonders: [], critters: [], gates: [], ambushes: [], bosses: [] },
+    ...{
+      quests: [],
+      ores: [],
+      forges: [],
+      wonders: [],
+      marvels: [],
+      critters: [],
+      gates: [],
+      ambushes: [],
+      bosses: [],
+    },
     ...{ exit: null, door: null, back: null },
     works: { skin: 'mine', parts, basins, tasks, siege },
   } as never;

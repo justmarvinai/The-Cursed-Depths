@@ -68,6 +68,8 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   if (!landed) return false;
   if (point && !covered)
     world.emit({ type: 'edge', enemy: e.id, edge: 'point', x: e.x, z: e.z, first: true });
+  // Before the edge of the greatsword, which only takes those who are nearly dead.
+  if (heavy && stats.powers.has('last-word')) lastWord(world, p, e, a, angle);
   if (!covered) leaveMark(world, e, a.weight !== 'light');
   // Quick weapons touch often, slow ones hard. Both chill and burn equally well.
   const weight = (stats.weapon.baseDamage * a.damage * share) / 10;
@@ -77,7 +79,6 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   if (stats.powers.has('ember-twins')) addEmber(world, p, e, a);
   if (heavy && stats.powers.has('heart-and-root')) rootDown(world, e);
   if (stats.powers.has('shadow-blade')) secondBlade(world, p, e, angle);
-  if (heavy && stats.powers.has('last-word')) lastWord(world, p, e, a, angle);
   if (crit) {
     let heal = stats.critHeal;
     if (stats.powers.has('ring-of-blood'))

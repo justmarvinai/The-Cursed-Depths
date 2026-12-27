@@ -470,7 +470,7 @@ export const ITEM_TEXT = {
     'last-word': {
       name: 'The Last Word',
       effect:
-        'A heavy blow buries whoever has less than 20% of their life left. Every one you put in the ground heals 4.',
+        'A heavy blow buries whoever has less than 34% of their life left. Every one you put in the ground heals 4.',
       story: 'He never said much at a funeral. He let the spade finish.',
     },
   } satisfies Record<UniqueId, { name: string; effect: string; story: string }>,

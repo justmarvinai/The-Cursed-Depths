@@ -250,5 +250,5 @@ export const POWERS = {
   /** Extra damage for every group beaten, and how many of them count. */
   pick: { each: 0.012, most: 50 },
   /** Whoever has less than this share of their life left goes into the ground, and what that gives back. */
-  lastWord: { below: 0.2, heals: 4 },
+  lastWord: { below: 0.34, heals: 4 },
 } as const;

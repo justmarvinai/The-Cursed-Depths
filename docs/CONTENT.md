@@ -694,7 +694,7 @@ Uniques are Legendary, with one fixed effect plus three random affixes. The eigh
 |     5 | Gravebound Gauntlets       | gloves       | Whoever you defeat frees one of the dead. They fight for you for 6 s, up to three at once.                    |
 |     5 | Lanternbearer's Grace      | accessory    | A deadly blow leaves you with 1 health and stuns everybody around you. Lit again at every fire.               |
 |     5 | Gravedigger's Pick         | war hammer   | 1.2 % more damage for every group of enemies beaten since you found it, up to 60 %.                           |
-|     5 | The Last Word **B**        | greatsword   | A heavy blow buries whoever has less than 20 % of their health left. Every one of them heals 4.               |
+|     5 | The Last Word **B**        | greatsword   | A heavy blow buries whoever has less than 34 % of their health left. Every one of them heals 4.               |
 
 The final boss has no equipment reward because the game ends there. Its reward is the ending. Layer 5 uniques drop from its special chests and elites.
 

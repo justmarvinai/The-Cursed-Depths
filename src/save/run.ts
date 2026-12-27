@@ -12,13 +12,18 @@ import { cleanQuests } from './quests.ts';
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 9;
+export const RUN_VERSION = 10;
 
 type Raw = Record<string, unknown>;
 /** Until 0.11.3 the jungle was the fourth layer. Where each old number is now. */
 const MOVED: Readonly<Record<number, number>> = { 1: 1, 2: 3, 3: 4, 4: 2, 5: 5, 6: 6 };
 /** The old number of a layer that is known by its new one. */
 const before = (layer: number): number => Number(Object.keys(MOVED).find((l) => MOVED[Number(l)] === layer));
+/** The levels that 0.11.6 built anew, most of them because their obstacles became harder. */
+const REBUILT = [
+  ...['1.4', '1.5', '1.8', '2.2', '2.5', '2.6', '2.8', '3.2', '3.8', '3.9'],
+  ...['4.3', '4.4', '4.8', '5.3', '5.5', '5.8'],
+] as const;
 /** One step per old version. Each turns the data of that version into the next one. */
 const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
   // 0.4 brought equipment and levels. Whoever has already fought gets the experience for it.
@@ -157,6 +162,49 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     }
     data.quests = tales;
     data.bag = bag;
+  },
+  // 0.11.6 made the levels with obstacles harder, so they look different inside. Everything that was found or
+  // beaten there is forgotten. Fires still burn, open doors stay open, and all other levels are as they were.
+  9: (data) => {
+    const anew = (id: string): boolean =>
+      REBUILT.some((l) => id.startsWith(l) && !/^\d/.test(id.slice(l.length)));
+    const at = `${num(data.layer, 1)}.${num(data.level, 1)}`;
+    const maps = new Set(
+      REBUILT.map((l) => {
+        const [layer, level] = l.split('.').map(Number);
+        return `${PLANS[layer - 1].id}-${level}`;
+      }),
+    );
+    for (const list of [
+      'chests',
+      'cracks',
+      'hollows',
+      'guards',
+      'risen',
+      'freed',
+      'ores',
+      'shrines',
+      'works',
+    ])
+      data[list] = words(data[list]).filter((id) => !anew(id));
+    // Doors have the name of their level at the end, gates at the beginning.
+    data.gates = words(data.gates).filter((id) => !anew(id));
+    data.carts = words(data.carts).filter((id) => ![...maps].some((m) => id.startsWith(`${m}-`)));
+    data.fogs = Object.fromEntries(
+      Object.entries(texts(data.fogs)).map(([id, fog]) => [id, maps.has(id) ? '' : fog]),
+    );
+    data.smashed = Object.fromEntries(Object.entries(texts(data.smashed)).filter(([id]) => !maps.has(id)));
+    if (Array.isArray(data.loot))
+      data.loot = data.loot.filter((f: unknown) => {
+        if (typeof f !== 'object' || f === null) return false;
+        const { layer, level } = f as Raw;
+        return !anew(`${layer}.${level}`);
+      });
+    if (!anew(at)) return;
+    data.camp = '';
+    data.x = data.z = 0;
+    data.packs = {};
+    data.trader = null;
   },
 };
 

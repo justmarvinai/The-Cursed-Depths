@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { campName, firesOf } from '../../src/app/story.ts';
 import { ENEMIES } from '../../src/content/enemies.ts';
+import { POTION } from '../../src/content/hazards.ts';
 import { baseOf } from '../../src/content/items/bases.ts';
 import { TRADER } from '../../src/content/items/loot.ts';
 import { LEVELS } from '../../src/content/levels/numbers.ts';
@@ -113,8 +114,7 @@ describe('the door to the next level', () => {
       // The first blow may only break a shield.
       for (let i = 0; i < 3; i++)
         for (const m of pack.members)
-          if (m.body && m.alive && (m.guard || m.champion))
-            m.body.takeHit(w, 1e6, false, LONGSWORD.combo[0], 0, 'status');
+          if (m.body && m.alive && (m.guard || m.champion)) m.body.takeHit(w, 1e6, false, LONGSWORD.heavy, 0);
       run(w, 0.2);
       w.dismiss(() => true);
       pack.members.length = 0;
@@ -362,7 +362,7 @@ describe('camps', () => {
     events.push(...w.drainEvents());
     expect(types(events)).toEqual(expect.arrayContaining(['camp', 'rest']));
     expect(w.player.health).toBe(w.player.maxHealth);
-    expect(w.player.potions).toBe(3);
+    expect(w.player.potions).toBe(POTION.camp);
     expect(w.realm?.camp).toBe(camp.id);
     expect(w.realm?.night).toBe(1);
   });
