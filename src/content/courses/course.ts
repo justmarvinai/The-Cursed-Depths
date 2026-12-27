@@ -2,7 +2,7 @@ import { Rng } from '../../shared/rng.ts';
 import { mirrored } from '../levels/mirror.ts';
 import { LEVEL } from '../levels/numbers.ts';
 import { crowds } from '../levels/settle.ts';
-import type { Carve, DoorSpot, GameMap, Spot } from '../map.ts';
+import type { Carve, DoorSpot, GameMap, PackSpot, Spot } from '../map.ts';
 import { type Errand, errandsOf } from '../quests/deal.ts';
 import { voices } from '../quests/rules.ts';
 import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
@@ -172,6 +172,7 @@ export function planCourse(
       style: { ...home.style, lamps: Math.min(home.style.lamps, DENSE), ...course.style },
       carve: [],
       ...room.plan,
+      packs: escorts(room.plan.packs ?? []),
       props: [...(room.plan.props ?? []), ...lamps.props],
       lights: [...(room.plan.lights ?? []), ...lamps.lights],
     };
@@ -221,6 +222,12 @@ export function planCourse(
     },
   };
 }
+
+/** Whoever stands in one room with a strong one belongs to its fight: each of them that is beaten stays beaten. */
+export const escorts = (packs: readonly PackSpot[]): PackSpot[] =>
+  packs.some((p) => p.guard || p.champion)
+    ? packs.map((p) => (p.guard || p.champion ? p : { ...p, beside: true }))
+    : [...packs];
 
 /** Lamps on chains light up the holes, where nobody could have put a post. */
 const LAMPS: Readonly<Record<Skin, { prop: PropKind; light: RoomLight['kind'] }>> = {
