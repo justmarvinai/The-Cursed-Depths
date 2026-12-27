@@ -258,7 +258,7 @@ export class Overlay {
         if (e.edge === 'fell') words(TEXT.felled, 'good', e.x, e.z, 1.1, 3.4);
         break;
       case 'status':
-        if (e.frozen) words(TEXT.frozen, 'frost', e.x, e.z);
+        if (e.frozen) words(TEXT.frozen, 'frost', e.x, e.z, 1, 3.4);
         break;
       case 'notice':
         this.number('!', 'alert', e.x, LABEL[e.kind].bar + 0.3, e.z, 1, 0.8);
