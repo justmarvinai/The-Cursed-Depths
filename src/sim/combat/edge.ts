@@ -78,7 +78,7 @@ export function leaveMark(world: World, e: Enemy, last: boolean): void {
   if (p.weapon.id === 'daggers') {
     const all = p.leechIn > 0 ? daggers.others : 1;
     p.leechIn = 0.03;
-    p.mend((last ? daggers.last : daggers.light) * all);
+    p.mend((last ? daggers.last : daggers.light) * all * share(e));
     tell(last);
     return;
   }

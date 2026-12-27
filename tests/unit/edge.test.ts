@@ -181,6 +181,14 @@ describe('what each weapon leaves behind', () => {
     expect(boss.marks.taken(boss)).toBeCloseTo(1 + EDGE.hammer.more * EDGE.boss, 5);
     expect(boss.marks.pace(boss)).toBeCloseTo(1 - (1 - EDGE.shortsword.pace) * EDGE.boss, 5);
   });
+
+  it('and give back only half as much blood', () => {
+    const w = armed('daggers');
+    const p = w.player;
+    p.health = 40;
+    strike(w, w.spawn('foreman', p.x, p.z + 3), light(w));
+    expect(p.health).toBeCloseTo(40 + p.maxHealth * EDGE.daggers.light * EDGE.boss, 5);
+  });
 });
 
 it('every class of weapon has an effect of its own', () => {
