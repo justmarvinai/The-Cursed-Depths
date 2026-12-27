@@ -144,10 +144,8 @@ export class Wonders {
     } else if (wish === 'gems') {
       amount = rng.int(...WELL.shards);
       addShards(world, amount, x, z);
-    } else if (wish === 'heals') {
-      p.heal(world, p.maxHealth);
-      world.dropPotion(x, z + 1.5);
-    } else if (wish === 'blesses') p.blessing.take(world, rng.pick(BLESSINGS));
+    } else if (wish === 'heals') p.heal(world, p.maxHealth);
+    else if (wish === 'blesses') p.blessing.take(world, rng.pick(BLESSINGS));
     else if (wish === 'guests') {
       this.door = spot;
       this.guests.call(world, WELL.budget(world.floor));

@@ -103,7 +103,7 @@ export const SIEGE = {
   /** Whoever falls goes on so many waves before the one that beat them. */
   back: 1,
   /** Drops a potion after every so many waves. */
-  potion: 2,
+  potion: 4,
   stream: 0.7,
   /** Seconds between two stones from the ceiling, in a wave that shakes it. */
   drops: [0.8, 1.5],

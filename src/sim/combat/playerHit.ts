@@ -2,9 +2,10 @@ import { PLAYER } from '../../content/balance.ts';
 import { ELEMENTS, type Element, STATUS } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
 import { CANDLE } from '../../content/tomb.ts';
-import type { AttackDef } from '../../content/weapons.ts';
+import { type AttackDef, EDGE } from '../../content/weapons.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
+import { atPoint, leaveMark } from './edge.ts';
 import { addEmber, fervour } from './firePowers.ts';
 import { lastWord, secondBlade } from './tombPowers.ts';
 import { rootDown } from './wildPowers.ts';
@@ -33,8 +34,10 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   // Halvar's blade falls on everybody who cannot defend themselves.
   const helpless = e.status.frozen > 0 || e.state === 'stagger';
   const avalanche = helpless && stats.powers.has('halvars-avalanche') ? POWERS.avalanche.damage : 0;
+  const point = atPoint(p.weapon.id, e, p.x, p.z, a.reach);
   let base =
     stats.hit *
+    (point ? 1 + EDGE.spear.damage : 1) *
     a.damage *
     share *
     (1 + kind + bonus) *
@@ -55,8 +58,12 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     world.emit({ type: 'shadowBurst', enemy: e.id, x: e.x, z: e.z });
   }
   const amount = world.cheats.oneHitKills ? 9999 : Math.max(1, Math.round(base));
+  const covered = (e.elite?.shield ?? 0) > 0;
   const landed = e.takeHit(world, amount, crit, a, angle, 'player', main);
   if (!landed) return false;
+  if (point && !covered)
+    world.emit({ type: 'edge', enemy: e.id, edge: 'point', x: e.x, z: e.z, first: true });
+  if (!covered) leaveMark(world, e, a.weight !== 'light');
   // Quick weapons touch often, slow ones hard. Both chill and burn equally well.
   const weight = (stats.weapon.baseDamage * a.damage * share) / 10;
   for (const el of ELEMENTS)

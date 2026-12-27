@@ -54,6 +54,14 @@ export function islands(c: Course): Chamber {
   const [bx, bz] = walk[middle];
   const side = bz > 0 ? -1 : 1;
   const bay: Spot = [bx + 0.4, bz + side * 5];
+  // Two of the rocks lie in the line of fire. Whoever stops there to look around is hit.
+  const every = 2.5 - hard * 0.6;
+  const mouths = [1, 5].map(
+    (i, k): PartSpot => ({
+      ...{ kind: 'dart', id: c.id('dart'), x: walk[i][0], z: k ? 7.3 : -7.3, turn: k ? 180 : 0, reach: 14.6 },
+      ...{ count: 4, beat: { every, from: k * every * 0.4 } },
+    }),
+  );
   return {
     ...{ w, d, in: 0, out: 0 },
     plan: {
@@ -65,6 +73,7 @@ export function islands(c: Course): Chamber {
       ],
       chests: [{ id: c.id('chest'), x: bay[0], z: bay[1] - 0.2, turn: 0 }],
       works: {
+        parts: mouths,
         guide: [
           ...go([-long / 2 - 1, walk[0][1]]),
           ...walk.map((leap): Step => ({ leap })),

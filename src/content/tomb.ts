@@ -17,7 +17,7 @@ export const VOID = {
   rim: 0.1,
   /** Seconds until the hero is back, and the share of all health it costs. */
   time: 0.75,
-  cost: 0.14,
+  cost: 0.18,
   mercy: 1.1,
   /** How far from every edge a spot has to be to come back to. */
   firm: 0.75,

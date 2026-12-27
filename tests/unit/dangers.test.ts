@@ -17,6 +17,7 @@ import { World } from '../../src/sim/world.ts';
 import { emptyWorld, field, press, run } from './helpers.ts';
 
 const slash = LONGSWORD.combo[0];
+const last = LONGSWORD.combo[2];
 const { heavy } = LONGSWORD;
 
 /** Awake, facing the player, and it leaves the first move to us. */
@@ -163,10 +164,13 @@ describe('elites', () => {
     }
   });
 
-  it('shielded: the shield takes damage first and comes back', () => {
+  it('shielded: only a strong blow breaks the shield, and it comes back', () => {
     const w = emptyWorld();
     const e = stand(w, 'miner', 4, 0, { elite: 'shielded' });
-    e.takeHit(w, 999, false, slash, 0);
+    for (let i = 0; i < 9; i++) expect(e.takeHit(w, 999, false, slash, 0)).toBe(false);
+    expect(e.elite?.shield).toBeGreaterThan(0);
+    e.takeHit(w, 999, false, last, 0);
+    expect(e.elite?.shield).toBe(0);
     expect(e.health).toBe(e.maxHealth);
     e.takeHit(w, 5, false, slash, 0);
     expect(e.health).toBe(e.maxHealth - 5);

@@ -27,12 +27,13 @@ export class EliteState {
     return this.modifiers.includes(modifier);
   }
 
-  /** Takes damage before the body does. Returns true if the shield caught it. */
-  absorb(world: World, e: Enemy, amount: number): boolean {
+  /** The shield breaks from one strong blow and holds against everything else. Returns true if it caught the hit. */
+  absorb(world: World, e: Enemy, strong: boolean): boolean {
     this.calm = 0;
     if (this.shield <= 0) return false;
-    this.shield = Math.max(0, this.shield - amount);
-    if (this.shield === 0) world.emit({ type: 'shield', enemy: e.id, x: e.x, z: e.z, up: false });
+    if (!strong) return true;
+    this.shield = 0;
+    world.emit({ type: 'shield', enemy: e.id, x: e.x, z: e.z, up: false });
     return true;
   }
 

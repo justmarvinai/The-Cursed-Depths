@@ -20,6 +20,7 @@ import {
   tone,
   whiteNoise,
 } from './dsp.ts';
+import { EDGE_SOUNDS } from './edgeSounds.ts';
 import { FROST_SOUNDS } from './frostSounds.ts';
 import { GRAVEDIGGER_SOUNDS } from './gravediggerSounds.ts';
 import { HOME_SOUNDS } from './homeSounds.ts';
@@ -64,6 +65,7 @@ export const SOUNDS = {
   ...WORK_SOUNDS,
   ...RIDE_SOUNDS,
   ...MOOD_SOUNDS,
+  ...EDGE_SOUNDS,
   swing: {
     variants: 5,
     gain: 0.42,

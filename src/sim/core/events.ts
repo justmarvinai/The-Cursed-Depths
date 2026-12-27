@@ -10,7 +10,7 @@ import type { TaleList } from '../../content/quests/types.ts';
 import type { Shell } from '../../content/sleepers.ts';
 import type { EchoJob } from '../../content/unquietOne.ts';
 import type { Cue } from '../../content/village/finale.ts';
-import type { AttackWeight } from '../../content/weapons.ts';
+import type { AttackWeight, EdgeId } from '../../content/weapons.ts';
 import type { BlessingId, CritterKind, Voice, WishId } from '../../content/wonders.ts';
 import type { PartKind } from '../../content/works/types.ts';
 import type { SpearShape } from '../combat/spears.ts';
@@ -176,6 +176,8 @@ export type SimEvent =
   | { type: 'split'; x: number; z: number }
   | { type: 'status'; enemy: number; element: Element; x: number; z: number; frozen: boolean }
   | { type: 'shadowBurst'; enemy: number; x: number; z: number }
+  // What a class of weapon does besides damage. `first`: it was not there a moment ago.
+  | { type: 'edge'; enemy: number; edge: EdgeId; x: number; z: number; first: boolean }
   // Explosives and traps
   | {
       type: 'bombThrown';

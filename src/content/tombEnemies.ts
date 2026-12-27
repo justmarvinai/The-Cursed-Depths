@@ -26,6 +26,7 @@ export const TOMB_ENEMIES: Record<TombKind, EnemyDef> = {
     mass: 0.45,
     speed: 4.7,
     turnRate: 9,
+    flinches: true,
     poise: 4,
     commitAt: 1,
     staggerTime: 0.38,

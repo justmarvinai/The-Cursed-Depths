@@ -66,7 +66,7 @@ export interface WeaponDef {
 
 export const LONGSWORD: WeaponDef = {
   id: 'longsword',
-  baseDamage: 10,
+  baseDamage: 8.5,
   heavyCooldown: 3.2,
   comboReset: 0.65,
   combo: [
@@ -133,7 +133,7 @@ export const LONGSWORD: WeaponDef = {
     recovery: 0.36,
     chainAt: 0.75,
     moveAt: 0.8,
-    damage: 2.7,
+    damage: 2.1,
     sweepFrom: -115 * DEG,
     sweepTo: 105 * DEG,
     reach: 2.75,
@@ -181,7 +181,7 @@ const strong = (id: string, more: Partial<AttackDef>): AttackDef =>
 /** Quick and close. The heavy attack is a leap that ends behind the enemy's guard. */
 export const SHORTSWORD: WeaponDef = {
   id: 'shortsword',
-  baseDamage: 8,
+  baseDamage: 6.8,
   heavyCooldown: 2.6,
   comboReset: 0.6,
   combo: [
@@ -230,7 +230,7 @@ export const SHORTSWORD: WeaponDef = {
     windup: 0.22,
     active: 0.16,
     recovery: 0.3,
-    damage: 2.6,
+    damage: 2,
     sweepFrom: -28 * DEG,
     sweepTo: 28 * DEG,
     reach: 2.1,
@@ -244,7 +244,7 @@ export const SHORTSWORD: WeaponDef = {
 export const GREATSWORD: WeaponDef = {
   id: 'greatsword',
   keep: 0.8,
-  baseDamage: 18,
+  baseDamage: 15.3,
   heavyCooldown: 4.2,
   comboReset: 0.85,
   combo: [
@@ -279,7 +279,7 @@ export const GREATSWORD: WeaponDef = {
     windup: 0.55,
     active: 0.2,
     recovery: 0.48,
-    damage: 3.1,
+    damage: 2.4,
     sweepFrom: -170 * DEG,
     sweepTo: 170 * DEG,
     reach: 3.25,
@@ -293,7 +293,7 @@ export const GREATSWORD: WeaponDef = {
 /** Fastest of all, and the shortest. The heavy attack throws both blades. */
 export const DAGGERS: WeaponDef = {
   id: 'daggers',
-  baseDamage: 6.4,
+  baseDamage: 5.3,
   crit: 0.1,
   heavyCooldown: 3.4,
   comboReset: 0.5,
@@ -361,7 +361,7 @@ export const DAGGERS: WeaponDef = {
     windup: 0.2,
     active: 0.08,
     recovery: 0.34,
-    damage: 2.1,
+    damage: 1.65,
     sweepFrom: -40 * DEG,
     sweepTo: 40 * DEG,
     reach: 1.5,
@@ -376,7 +376,7 @@ export const DAGGERS: WeaponDef = {
 /** The ground shakes. Nothing breaks a guard better. */
 export const HAMMER: WeaponDef = {
   id: 'hammer',
-  baseDamage: 23,
+  baseDamage: 19.5,
   heavyCooldown: 4.6,
   comboReset: 0.9,
   combo: [
@@ -412,7 +412,7 @@ export const HAMMER: WeaponDef = {
     windup: 0.62,
     active: 0.12,
     recovery: 0.55,
-    damage: 2.9,
+    damage: 2.3,
     sweepFrom: -30 * DEG,
     sweepTo: 30 * DEG,
     reach: 2.4,
@@ -430,7 +430,7 @@ export const HAMMER_ORBIT = { radius: 1.75, height: 1.05, flies: 0.24 } as const
 /** A hammer in each hand: quicker than a greatsword, heavier than any small blade. */
 export const TWIN_HAMMERS: WeaponDef = {
   id: 'twinhammers',
-  baseDamage: 14,
+  baseDamage: 11.8,
   heavyCooldown: 6,
   orbits: { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 },
   comboReset: 0.75,
@@ -497,7 +497,7 @@ export const TWIN_HAMMERS: WeaponDef = {
     recovery: 0.26,
     chainAt: 0.45,
     moveAt: 0.45,
-    damage: 0.32,
+    damage: 0.26,
     sweepFrom: -180 * DEG,
     sweepTo: 180 * DEG,
     reach: 2.35,
@@ -514,7 +514,7 @@ export const TWIN_HAMMERS: WeaponDef = {
 export const SPEAR: WeaponDef = {
   id: 'spear',
   keep: 1.7,
-  baseDamage: 10,
+  baseDamage: 8.5,
   heavyCooldown: 3.4,
   comboReset: 0.65,
   combo: [
@@ -551,7 +551,7 @@ export const SPEAR: WeaponDef = {
     windup: 0.36,
     active: 0.18,
     recovery: 0.36,
-    damage: 2.4,
+    damage: 1.9,
     sweepFrom: -178 * DEG,
     sweepTo: 178 * DEG,
     reach: 3.2,
@@ -569,6 +569,29 @@ export const WEAPONS: Readonly<Record<WeaponClass, WeaponDef>> = {
   twinhammers: TWIN_HAMMERS,
   spear: SPEAR,
 };
+
+/**
+ * What each class does besides damage. A basic blow no longer stops anybody but the smallest, so every weapon
+ * needs its own way through a crowd. Bosses feel `boss` of it.
+ */
+export const EDGE = {
+  boss: 0.5,
+  /** Walks and turns slower, and takes longer for its own blows. */
+  shortsword: { id: 'slow', pace: 0.68, attack: 0.82, lasts: 2.2 },
+  /** Wounds that go on bleeding: share of a normal hit per second for each of them. */
+  longsword: { id: 'bleed', each: 0.12, wounds: 3, lasts: 4, tick: 0.5 },
+  /** Whoever has less than this share of its life left after a blow falls at once. Never a boss. */
+  greatsword: { id: 'fell', below: 0.18, elite: 0.09 },
+  /** Share of the hero's own health for each blow that draws blood. Others in the same swing count less. */
+  daggers: { id: 'leech', light: 0.0025, last: 0.008, others: 0.4 },
+  /** Takes more from everybody. */
+  hammer: { id: 'sunder', more: 0.16, lasts: 5 },
+  /** Its own blows are weaker. */
+  twinhammers: { id: 'weaken', less: 0.2, lasts: 4 },
+  /** The point of the spear, from this share of its reach on. */
+  spear: { id: 'point', from: 0.6, damage: 0.35 },
+} as const;
+export type EdgeId = (typeof EDGE)[WeaponClass]['id'];
 
 /** One in each hand. */
 export const isPair = (id: WeaponClass | undefined): boolean => id === 'daggers' || id === 'twinhammers';

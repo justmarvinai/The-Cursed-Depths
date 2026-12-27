@@ -7,6 +7,7 @@ import { MELODY } from '../content/quests/rules.ts';
 import { taleOf } from '../content/quests/tales.ts';
 import type { SoulBody } from '../content/quests/types.ts';
 import type { EchoJob } from '../content/unquietOne.ts';
+import type { EdgeId } from '../content/weapons.ts';
 import { CHIME, type CritterKind, type Voice } from '../content/wonders.ts';
 import { clamp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
@@ -542,6 +543,15 @@ function tale(
 }
 
 /** The seals: a chord in D major that opens from below. */
+const EDGE_SOUND: Readonly<Record<EdgeId, SoundName>> = {
+  slow: 'edgeSlow',
+  bleed: 'edgeBleed',
+  fell: 'edgeFell',
+  leech: 'edgeLeech',
+  sunder: 'edgeSunder',
+  weaken: 'edgeWeaken',
+  point: 'edgePoint',
+};
 const SEAL_TONES = [0.749, 1, 1.26, 1.498, 2] as const;
 
 /** Decides which sound belongs to what just happened. */
@@ -772,6 +782,9 @@ export function react(out: Player, e: SimEvent, world: World): void {
       break;
     case 'status':
       out.play(e.frozen ? 'freeze' : ELEMENT[e.element], { x: e.x });
+      break;
+    case 'edge':
+      if (e.first) out.play(EDGE_SOUND[e.edge], { x: e.x });
       break;
     case 'shadowBurst':
       out.play('cursedBlast', { x: e.x, pitch: 1.3, gain: 0.7 });

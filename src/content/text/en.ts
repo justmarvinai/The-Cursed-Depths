@@ -676,6 +676,7 @@ export const TEXT = {
   plates: (left: number): string => (left > 0 ? 'Armour cracked' : 'Armour broken'),
   guardBroken: 'Guard broken',
   frozen: 'Frozen',
+  felled: 'Felled',
   noPotion: 'No potion',
   kills: (kills: number): string => (kills === 1 ? '1 slain' : `${kills} slain`),
   health: 'Health',

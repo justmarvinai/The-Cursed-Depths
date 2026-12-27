@@ -187,7 +187,7 @@ describe('combo', () => {
     expect(frozen).toBeGreaterThan(0);
   });
 
-  it('kills a miner with about one full combo', () => {
+  it('kills a miner with one combo and a half', () => {
     let hits = 0;
     for (let seed = 0; seed < 20; seed++) {
       const w = emptyWorld(seed);
@@ -198,8 +198,8 @@ describe('combo', () => {
       }
       expect(e.health).toBeLessThanOrEqual(0);
     }
-    expect(hits / 20).toBeGreaterThan(2.4);
-    expect(hits / 20).toBeLessThan(4.2);
+    expect(hits / 20).toBeGreaterThan(3.2);
+    expect(hits / 20).toBeLessThan(5.2);
   });
 });
 
