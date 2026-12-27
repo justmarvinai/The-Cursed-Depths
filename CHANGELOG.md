@@ -42,6 +42,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - **The cape while swimming.** It lay on an invisible floor at the height of the ground. Now it floats behind the hero
 - **Braces of wooden arches** that pointed away from their beam, and beams that ended in the air
 - Some traps could not be passed without a hit at all, and two lifts in the shaft never met
+- **Lifts that drifted apart.** Whoever stayed in such a level for more than about seven minutes could find two lifts that no longer came near each other, and then there was no way over the hole
 
 ### For old saved games
 

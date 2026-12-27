@@ -173,6 +173,7 @@
 - All worktrees share `node_modules/.cache/cursed-heroes` through the link. Set `HEROES=<folder>` for each version, or two versions mix their heroes.
 - A test that puts the hero onto something that falls has to put them somewhere else afterwards. Without firm ground to return to they fall for ever.
 
+- Whatever has to stay in step for longer than a minute is calculated from the time (`timetable.ts`, `beatOf`), never added up step by step. Two lifts lost each other after seven minutes that way, and only a traveller who had fallen before found out.
 - A guide that lights candles has to begin again when they go out during a fight (`again` in a step of a room).
 - When travellers fall ten times and more in one level, count what they fight again on the way. A rule about who returns (D59) did more than weaker enemies.
 

@@ -68,7 +68,7 @@ export type MachineSpot =
   | (Part & { kind: 'gate'; w: number; when: When })
   /** Lies over a gap while `when` is true. Half width and half length. */
   | (Sized & { kind: 'bridge'; when: When })
-  /** Goes from point to point and waits there. `ring`: round and round. */
+  /** Goes from point to point and waits there. `ring`: round and round, `from`: this share of a round ahead. */
   | (Sized & {
       kind: 'mover';
       path: readonly Spot[];
