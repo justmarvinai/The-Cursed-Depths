@@ -266,7 +266,7 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Sickle          | Blade Mantis   | Enraged, Splitting   | The Green Mire      |
 | The Hollow King | Rootwalker     | Vampiric, Commanding | The Court of Thorns |
 
-**Boss: The Ancient Root.** 3500 health, which level 10 turns into about 27,300. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
+**Boss: The Ancient Root.** 3100 health, which level 10 turns into about 24,200. It stands in the middle of a round clearing and never moves, but its roots reach every corner. All numbers are in `src/content/ancientRoot.ts`.
 
 1. _Awakening (100 to 68 %)._ Roots as thick as barrels fall on the hero, alone or two in a row. The last one of a string stays on the ground for 2.7 seconds, and that is the moment to hit: its bark takes 62 % of the damage, the end of a fallen root 150 %. Spears run away from the trunk, three rings strike one after the other, one arm wipes around the whole clearing.
 2. _Growth (68 to 34 %)._ The heart closes. Walls of roots cut the clearing into three parts, and in each of them a node feeds the heart. Walls can be cut down. When all three nodes are gone, the heart lies open for 5.4 seconds.
@@ -614,15 +614,15 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 
 **What each class does besides damage [feedback after 0.11.5]** (`EDGE` in `content/weapons.ts`). Basic blows stop nobody but the smallest, so every weapon has another way through a crowd. It stands on every weapon in the bag. Bosses feel half of it.
 
-| Class        | Name          | Effect                                                                                                                            |
-| ------------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Shortsword   | Hamstring     | Slows for 2.2 s: 32 % on foot, 18 % in every blow                                                                                 |
-| Longsword    | Open wounds   | Up to three wounds bleed for 4 s, each 12 % of a normal hit per second                                                            |
-| Greatsword   | Reaper        | Whoever has less than 18 % of their life left after a blow falls at once. Elites below 9 %, bosses never                          |
-| Twin Daggers | Bloodthirst   | Every blow gives back 0.4 % of the hero's health, the last one of a combo 1.2 %. Others who are hit in the same moment count 40 % |
-| War Hammer   | Broken armour | Whoever was hit takes 16 % more damage from everything for 5 s                                                                    |
-| Spear        | The point     | Whoever is hit by the last 40 % of its length takes 35 % more                                                                     |
-| Twin Hammers | Numb arms     | Whoever was hit deals 20 % less damage for 4 s                                                                                    |
+| Class        | Name          | Effect                                                                                                                                         |
+| ------------ | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shortsword   | Hamstring     | Slows for 2.2 s: 32 % on foot, 18 % in every blow                                                                                              |
+| Longsword    | Open wounds   | Up to three wounds bleed for 4 s, each 12 % of a normal hit per second                                                                         |
+| Greatsword   | Reaper        | Whoever has less than 18 % of their life left after a blow falls at once. Elites below 9 %, bosses never                                       |
+| Twin Daggers | Bloodthirst   | Every blow gives back 0.4 % of the hero's health, the last one of a combo 1.2 %. Others who are hit in the same moment count 40 %, a boss half |
+| War Hammer   | Broken armour | Whoever was hit takes 16 % more damage from everything for 5 s                                                                                 |
+| Spear        | The point     | Whoever is hit by the last 40 % of its length takes 35 % more                                                                                  |
+| Twin Hammers | Numb arms     | Whoever was hit deals 20 % less damage for 4 s                                                                                                 |
 
 ## Armour and accessories
 
