@@ -227,6 +227,8 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 
 **Measured in 0.11.5** (High, at three places in each of the ten levels of every layer), in millions of triangles: the Old Mine 0.59 to 1.72 on average and 1.88 at most, the Enchanted Jungle 0.76 to 1.75 on average and 1.89 at most, the Frost Caverns 0.82 to 1.49 on average and 1.67 at most, the Lava Chambers 0.85 to 1.53 on average and 1.65 at most, the Forgotten Tombs 0.65 to 1.40 on average and 1.62 at most. The highest was level 2.8 with 33 enemies awake and 308 draw calls; 13 of 150 places were above the budget of 1.6. The bot of this tool can neither die nor win, so crowds gather that a player would have beaten.
 
+**Measured in 0.11.6** in the same way: the Old Mine 0.67 to 1.69 on average and 1.75 at most, the Enchanted Jungle 0.76 to 1.55 on average and 1.71 at most, the Frost Caverns 0.81 to 1.49 on average and 1.55 at most, the Lava Chambers 0.85 to 1.51 on average and 1.62 at most, the Forgotten Tombs 0.65 to 1.49 on average and 1.53 at most. The highest was level 1.9 with 42 enemies awake and 347 draw calls; 6 of 150 places were above the budget of 1.6. The most draw calls anywhere were 347.
+
 | Measure            | Budget                                                      |
 | ------------------ | ----------------------------------------------------------- |
 | Frame rate         | 60 fps, never below 50 in the busiest boss moment           |
@@ -234,7 +236,7 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 | Draw calls         | 300 including shadows                                       |
 | Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)      |
 | Lights             | fixed pool: 12 point lights, 3 with shadows                 |
-| First download     | under 10 MB (9.92 in 0.11.5), later layers load during play |
+| First download     | under 10 MB (9.96 in 0.11.6), later layers load during play |
 | Full game download | under 35 MB (was 30 before the machines of 0.11.5)          |
 | Fast travel        | under 2 s                                                   |
 | Memory             | under 900 MB, stable after hours                            |

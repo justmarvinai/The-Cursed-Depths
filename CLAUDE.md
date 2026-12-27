@@ -44,7 +44,7 @@
 - The first shadows of a new scene are drawn with another shader than the later ones. Warm up twice.
 - The way-finding map around the hero is 42 x 36 m. Enemies further away walk straight ahead.
 - The machine has 4 cores. At most three picture runs or eight pages at once, or a page needs over a minute to open. For pictures of a finished state build a copy into the scratchpad and serve that, then the dev server may reload as it likes.
-- The first download has to stay under 10 MB (9.92 in version 0.11.5, so the next big thing for the first level has to replace something). `deepShaft` moved to the group of the machines for that. `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
+- The first download has to stay under 10 MB (9.96 in version 0.11.6, so the next big thing for the first level has to replace something). `deepShaft` moved to the group of the machines for that. `groupOf` in `library.ts` decides what comes later. Nothing that a constructor asks for may be in a later group (the Foreman holds the Foreman's Maul). Only the finished build shows such a mistake.
 - Browser tests that start in a deeper layer with `cd.begin` do not test how the page opens there. A saved game in layer 2 or 3 crashed for two versions (keys of `fogs` are names of maps, not numbers). Every new layer belongs into the test "a saved game in the ... goes on" of `world.spec.ts`.
 - Shafts of boots and greaves belong to the shin (`knee…`), only the shoe to the foot. A whole boot on the foot stands still while the leg walks through it. Cloth in front of the legs needs softer weights than trousers (`legWeights` in `armour.ts`), or the knees come through.
 - Look at how a weapon is held from the side and from the front, while standing, walking and carrying (`heroStyles.ts`). From above alone nobody noticed for five versions that the war hammer showed its side to the enemy.
@@ -178,6 +178,9 @@
 - When travellers fall ten times and more in one level, count what they fight again on the way. A rule about who returns (D59) did more than weaker enemies.
 - Compare falls and lost health. Same health but more falls: potions or groups that return. More health in one layer only: one kind of enemy (the frozen miner, once basic blows no longer stopped it).
 - `HEROES` is the folder of the remembered heroes in all tools. `boss.ts` once used the same word for a filter and would have found nobody. The filter is `ONLY` now.
+- Levels inside a layer end at 10. `spawn(kind, x, z, { floor: 20 })` gives an enemy whose damage is NaN.
+- Life that a blow gives back has to be tried on bosses, too. At first both dagger heroes won every fight against the Gravedigger.
+- For pictures of a feature switch the hints off: `cd.ui.getState().change({ hints: false })`, or a line of help lies over the picture.
 
 **Sound facts learned so far:**
 
