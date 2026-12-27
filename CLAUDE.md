@@ -176,6 +176,8 @@
 - Whatever has to stay in step for longer than a minute is calculated from the time (`timetable.ts`, `beatOf`), never added up step by step. Two lifts lost each other after seven minutes that way, and only a traveller who had fallen before found out.
 - A guide that lights candles has to begin again when they go out during a fight (`again` in a step of a room).
 - When travellers fall ten times and more in one level, count what they fight again on the way. A rule about who returns (D59) did more than weaker enemies.
+- Compare falls and lost health. Same health but more falls: potions or groups that return. More health in one layer only: one kind of enemy (the frozen miner, once basic blows no longer stopped it).
+- `HEROES` is the folder of the remembered heroes in all tools. `boss.ts` once used the same word for a filter and would have found nobody. The filter is `ONLY` now.
 
 **Sound facts learned so far:**
 

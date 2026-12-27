@@ -9,11 +9,12 @@ import { Style, type StyleName } from './styles.ts';
 /**
  * How hard is the boss? Travellers collect their equipment in all levels above, then fight him again and again.
  * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [layer] [ready]
+ * ONLY=shadow lets only some of them fight, HEROES=<folder> takes the remembered heroes from there.
  * With `ready` the heroes get usual pieces of this depth instead of walking there. Quick, but only a first look.
  */
 const skills = (process.argv[2] ?? '0.2,0.5,0.8').split(',').map(Number);
 const fights = Number(process.argv[3] ?? 4);
-const only = process.env.HEROES;
+const only = process.env.ONLY;
 const STYLES: readonly StyleName[] = ['sword', 'juggernaut', 'shadow', 'lancer'];
 const layer = Number(process.argv[4] ?? 1);
 

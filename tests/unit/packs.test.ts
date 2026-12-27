@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { escorts } from '../../src/content/courses/course.ts';
 import type { PackSpot } from '../../src/content/map.ts';
 import { Pack } from '../../src/sim/realm/packs.ts';
 
@@ -56,4 +57,27 @@ describe('A group after a rest', () => {
       expect(kinds(again)).toEqual(kinds(p));
     },
   );
+});
+
+describe('Around a strong one in a level with a task', () => {
+  const room = (more: Partial<PackSpot>): PackSpot[] =>
+    escorts([spot({ id: 'a', ...more }), spot({ id: 'b', small: true })]);
+
+  it('everybody in the same room belongs to its fight', () => {
+    const [strong, other] = room({ guard: true });
+    expect(strong.beside).toBeUndefined();
+    expect(other).toMatchObject({ id: 'b', small: true, beside: true });
+    expect(room({}).some((p) => p.beside)).toBe(false);
+  });
+
+  it('whoever is beaten there stays beaten, one by one', () => {
+    const gone = (where: PackSpot): number => {
+      const p = new Pack(where, 3, 7, 0);
+      beat(p, 1);
+      p.gather(7, 1, true);
+      return p.members.length - left(p);
+    };
+    expect(gone(room({ champion: 'weaver' })[1])).toBe(1);
+    expect(gone(room({})[1])).toBe(0);
+  });
 });

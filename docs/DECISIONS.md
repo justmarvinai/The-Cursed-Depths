@@ -316,5 +316,5 @@ A hero who comments on everything is tiring after ten minutes. A synthesised voi
 ## D59. Whoever falls does not fight the whole way back again
 
 _Accepted, 2026-12-27._
-A group that is completely beaten stays beaten after a fall. If somebody chooses to rest at a fire, the big groups come back as before. Whoever left one enemy standing meets the whole group again.
+A group that is completely beaten stays beaten after a fall. If somebody chooses to rest at a fire, the big groups come back as before. Whoever left one enemy standing meets the whole group again, unless a strong one stands in the same room: there each beaten enemy counts, in the caves as in the levels with a task.
 Since 0.11.6 the weapons do less, fast blows stop nobody and potions are rare, so every fight takes longer. With all groups back after each fall, single spots became walls: one automatic player fell more than 30 times in one level, on the way to the same enemy each time. The other answer was to make the enemies weaker, but the owner had just asked for harder fights, not for easier ones.

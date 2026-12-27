@@ -27,8 +27,8 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - **Shields break only from a heavy attack or from the last blow of a combo.** Everything else slides off. That is true for guards and for elites with a shield
 - **All weapons do less damage:** basic blows about 15 % less, heavy attacks about a third less
 - **Potions are rare.** A fire only makes sure that there is one on the belt, it no longer fills up all three. Enemies, chests and crates hardly ever hold one, and the trader has a single one for 60 gold instead of 25
-- Enemies do about a tenth less damage, because they are no longer interrupted all the time
-- **Whoever falls does not have to fight the whole way back again.** Groups that are completely beaten stay beaten after a fall. After a rest at a fire the big ones come back as before
+- Enemies do 9 to 22 % less damage, depending on the stage, because they are no longer interrupted all the time
+- **Whoever falls does not have to fight the whole way back again.** Groups that are completely beaten stay beaten after a fall. In levels with a task, everybody who stands in one room with a strong enemy stays beaten one by one, as it already was in the caves. After a rest at a fire the other big groups come back as before
 - **Levels with traps, jumps and machines are much harder.** Traps come in groups with short gaps, slabs fall after 0.65 seconds instead of 0.95, spikes stay up and hurt, stones roll faster, more lifts, wheels and lids. A fall costs 18 % of all health instead of 14 %
 - **Plates with darts:** 0.3 seconds after the click instead of 0.45, the darts come from more than one side, and there are more plates with less room between them
 - **Turning on rides is smooth.** Mine cart, raft, sled and boat follow a curve and turn softly into it. Before, they turned in jerks at every point of their way

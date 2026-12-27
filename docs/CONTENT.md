@@ -614,15 +614,15 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 
 **What each class does besides damage [feedback after 0.11.5]** (`EDGE` in `content/weapons.ts`). Basic blows stop nobody but the smallest, so every weapon has another way through a crowd. It stands on every weapon in the bag. Bosses feel half of it.
 
-| Class        | Name          | Effect                                                                                                                             |
-| ------------ | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Shortsword   | Hamstring     | Slows for 2.2 s: 32 % on foot, 18 % in every blow                                                                                  |
-| Longsword    | Open wounds   | Up to three wounds bleed for 4 s, each 12 % of a normal hit per second                                                             |
-| Greatsword   | Reaper        | Whoever has less than 18 % of their life left after a blow falls at once. Elites below 9 %, bosses never                           |
-| Twin Daggers | Bloodthirst   | Every blow gives back 0.25 % of the hero's health, the last one of a combo 0.8 %. Others who are hit in the same moment count 40 % |
-| War Hammer   | Broken armour | Whoever was hit takes 16 % more damage from everything for 5 s                                                                     |
-| Spear        | The point     | Whoever is hit by the last 40 % of its length takes 35 % more                                                                      |
-| Twin Hammers | Numb arms     | Whoever was hit deals 20 % less damage for 4 s                                                                                     |
+| Class        | Name          | Effect                                                                                                                            |
+| ------------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Shortsword   | Hamstring     | Slows for 2.2 s: 32 % on foot, 18 % in every blow                                                                                 |
+| Longsword    | Open wounds   | Up to three wounds bleed for 4 s, each 12 % of a normal hit per second                                                            |
+| Greatsword   | Reaper        | Whoever has less than 18 % of their life left after a blow falls at once. Elites below 9 %, bosses never                          |
+| Twin Daggers | Bloodthirst   | Every blow gives back 0.4 % of the hero's health, the last one of a combo 1.2 %. Others who are hit in the same moment count 40 % |
+| War Hammer   | Broken armour | Whoever was hit takes 16 % more damage from everything for 5 s                                                                    |
+| Spear        | The point     | Whoever is hit by the last 40 % of its length takes 35 % more                                                                     |
+| Twin Hammers | Numb arms     | Whoever was hit deals 20 % less damage for 4 s                                                                                    |
 
 ## Armour and accessories
 
