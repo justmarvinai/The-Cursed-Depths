@@ -99,14 +99,16 @@ export interface Bolt {
 
 /** A mouth in the wall. It breathes in first, then three bolts follow each other. */
 export class Dart extends Danger<'dart'> {
-  readonly bolts: Bolt[] = Array.from({ length: DART.count }, () => ({ s: 0, live: false }));
+  readonly count = this.spot.count ?? DART.count;
+  readonly warn = this.spot.warn ?? DART.warn;
+  readonly bolts: Bolt[] = Array.from({ length: this.count }, () => ({ s: 0, live: false }));
   private shot = 0;
 
   threat(clock: number, x: number, z: number, r: number): boolean {
-    const t = this.round(clock, this.spot.beat) - DART.warn;
+    const t = this.round(clock, this.spot.beat) - this.warn;
     if (t < 0) return false;
     const [dx, dz] = [dirX(this.angle), dirZ(this.angle)];
-    for (let i = 0; i < DART.count; i++) {
+    for (let i = 0; i < this.count; i++) {
       const s = 0.3 + (t - i * DART.gap) * DART.speed;
       if (s < 0.3 || s > this.spot.reach) continue;
       if (Math.hypot(x - this.x - dx * s, z - this.z - dz * s) < DART.half + r) return true;
@@ -120,19 +122,19 @@ export class Dart extends Danger<'dart'> {
     if (this.phase === 'rest' && this.called(works, this.spot, dt)) {
       this.become('warn');
       if (heroNear(world, this.x, this.z, 13)) this.say(world, 'warns');
-    } else if (this.phase === 'warn' && this.t >= DART.warn) {
+    } else if (this.phase === 'warn' && this.t >= this.warn) {
       this.become('strike');
       this.shot = 0;
     } else if (this.phase === 'strike') {
-      if (this.shot < DART.count && this.t >= this.shot * DART.gap) {
+      if (this.shot < this.count && this.t >= this.shot * DART.gap) {
         const b = this.bolts[this.shot++];
         b.s = 0.3;
         b.live = true;
         if (heroNear(world, this.x, this.z, 14)) this.say(world, 'shoots');
       }
-      if (this.shot >= DART.count && this.bolts.every((b) => !b.live)) this.become('rest');
+      if (this.shot >= this.count && this.bolts.every((b) => !b.live)) this.become('rest');
     }
-    this.amount = this.phase === 'warn' ? this.t / DART.warn : Math.max(0, this.amount - dt * 4);
+    this.amount = this.phase === 'warn' ? this.t / this.warn : Math.max(0, this.amount - dt * 4);
     const [dx, dz] = [dirX(this.angle), dirZ(this.angle)];
     for (const b of this.bolts) {
       if (!b.live) continue;
@@ -156,11 +158,15 @@ export class Dart extends Danger<'dart'> {
   }
 }
 
-/** A block that falls from the ceiling. Its shadow grows first. */
+/** A block that falls from the ceiling. Its shadow grows first, and while it lies there nobody gets through. */
 export class Crusher extends Danger<'crusher'> {
   threat(clock: number, x: number, z: number, r: number): boolean {
     const t = this.round(clock, this.spot.beat) - CRUSHER.warn - CRUSHER.fall;
-    return t > -0.05 && t < 0.15 && boxGap({ ...this.spot, angle: this.angle }, x, z) < r * 0.5;
+    return (
+      t > -0.05 &&
+      t < CRUSHER.stays + CRUSHER.rise * 0.4 &&
+      boxGap({ ...this.spot, angle: this.angle }, x, z) < r * 0.5
+    );
   }
 
   override step(world: World, works: Works, dt: number): void {
@@ -193,6 +199,34 @@ export class Crusher extends Danger<'crusher'> {
       this.amount = Math.max(0, 1 - this.t / CRUSHER.rise);
       if (this.amount === 0) this.become('rest');
     }
+    if (this.amount < 0.65) return;
+    const { player: p } = world;
+    if (p.lift < 1.6 && p.state !== 'dead') this.bar(world, p, PLAYER.radius);
+    const count = world.enemies.length;
+    for (let i = 0; i < count; i++) {
+      const e = world.enemies[i];
+      if (e.targetable && !e.def.flying) this.bar(world, e, e.radius);
+    }
+  }
+
+  /** Whoever stands in it is pushed out on the side where there is ground. */
+  private bar(world: World, body: { x: number; z: number }, r: number): void {
+    const { w, d } = this.spot;
+    if (boxGap({ x: this.x, z: this.z, w, d, angle: this.angle }, body.x, body.z) >= r * 0.3) return;
+    const [s, c] = [dirX(this.angle), dirZ(this.angle)];
+    const [ox, oz] = [body.x - this.x, body.z - this.z];
+    const along = ox * c - oz * s;
+    const over = ox * s + oz * c;
+    const a = (Math.sign(along) || 1) * (w + r * 0.3);
+    const b = (Math.sign(over) || 1) * (d + r * 0.3);
+    const ways: [number, number, number][] = [
+      [Math.abs(a - along), this.x + a * c + over * s, this.z - a * s + over * c],
+      [Math.abs(b - over), this.x + along * c + b * s, this.z - along * s + b * c],
+    ];
+    ways.sort((one, two) => one[0] - two[0]);
+    const [, x, z] = ways.find(([, px, pz]) => world.field.distance(px, pz) >= r * 0.9) ?? ways[0];
+    body.x = x;
+    body.z = z;
   }
 }
 
@@ -252,7 +286,7 @@ export class Blade extends Danger<'blade'> {
 export class Thorns extends Danger<'spikes'> {
   threat(clock: number, x: number, z: number, r: number): boolean {
     const t = this.round(clock, this.spot.beat) - THORNS.warn;
-    return t > -0.05 && t < 0.35 && boxGap({ ...this.spot, angle: this.angle }, x, z) < r * 0.4;
+    return t > -0.05 && t < THORNS.up + 0.05 && boxGap({ ...this.spot, angle: this.angle }, x, z) < r * 0.4;
   }
 
   override step(world: World, works: Works, dt: number): void {
@@ -269,15 +303,14 @@ export class Thorns extends Danger<'spikes'> {
       const { w, d } = this.spot;
       const box = { x: this.x, z: this.z, w, d, angle: this.angle };
       const { player: p } = world;
-      if (this.t < 0.3)
-        this.hurts(
-          world,
-          THORNS.player,
-          THORNS.enemy,
-          angleOf(p.vx || p.x - this.x, p.vz || p.z - this.z),
-          (x, z, r) => boxGap(box, x, z) < r * 0.2,
-          2,
-        );
+      this.hurts(
+        world,
+        THORNS.player,
+        THORNS.enemy,
+        angleOf(p.vx || p.x - this.x, p.vz || p.z - this.z),
+        (x, z, r) => boxGap(box, x, z) < r * 0.2,
+        2,
+      );
       if (this.t >= THORNS.up) this.become('rest');
     }
     const to = this.phase === 'strike' ? 1 : this.phase === 'warn' ? 0.16 : 0;

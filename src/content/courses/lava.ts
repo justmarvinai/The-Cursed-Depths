@@ -3,11 +3,11 @@ import { some } from './chamber.ts';
 import type { CoursePlan } from './course.ts';
 import { arena } from './rooms/arena.ts';
 import { arrive, farewell, guards } from './rooms/basics.ts';
-import { crumbles, islands, lifts, pads, wheel } from './rooms/jumps.ts';
+import { axes, crumbles, islands, lifts, pads, wheel } from './rooms/jumps.ts';
 import { beltHall, flight } from './rooms/moods.ts';
 import { altar, gift } from './rooms/rescue.ts';
 import { bells, fires } from './rooms/riddles.ts';
-import { crusherLane, dartWalk, plateWalk, spikeHall } from './rooms/traps.ts';
+import { crusherLane, dartWalk, gauntlet, plateWalk, spikeHall } from './rooms/traps.ts';
 
 const run = (c: Course, rooms: readonly Room[]): Chamber[] => rooms.map((room) => room(c));
 
@@ -26,11 +26,11 @@ const EMBER: CoursePlan = {
   skin: 'lava',
   molten: true,
   rooms: (c) => {
-    const [a, b, d, e] = some(c, [islands, crumbles, lifts, pads, wheel], 4);
+    const [a, b, d, e, f] = some(c, [islands, crumbles, lifts, pads, wheel, axes], 5);
     return [
       ...run(c, [arrive, a, b]),
       guards(c, { strong: true, prize: true }),
-      ...run(c, [d, e]),
+      ...run(c, [d, e, f]),
       farewell(c),
     ];
   },
@@ -50,6 +50,7 @@ const FOUNDRY: CoursePlan = {
         beltHall(c),
         guards(c, { share: 0.9 }),
         b(c),
+        gauntlet(c),
         farewell(c),
       ],
     ];
@@ -86,7 +87,7 @@ const FLIGHT: CoursePlan = {
   molten: true,
   rooms: (c) => [
     ...[arrive(c), flight(c), guards(c, { strong: true, prize: true })],
-    ...[islands(c), flight(c), farewell(c)],
+    ...[axes(c), islands(c), flight(c), farewell(c)],
   ],
 };
 

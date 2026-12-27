@@ -1,12 +1,12 @@
 import { PLAYER } from '../content/balance.ts';
 import type { Spot } from '../content/map.ts';
-import { HATCH, LEAP, STONE } from '../content/works/numbers.ts';
+import { HATCH, LEAP, PAD, STONE } from '../content/works/numbers.ts';
 import type { Step } from '../content/works/types.ts';
 import { idleInput, type PlayerInput } from '../sim/core/input.ts';
 import { Danger } from '../sim/works/dangers.ts';
 import { Flow, Hatch, Mover } from '../sim/works/machines.ts';
-import { boxGap } from '../sim/works/part.ts';
-import { RUNE_HALF } from '../sim/works/sources.ts';
+import { type AnyPart, boxGap } from '../sim/works/part.ts';
+import { PLATE_HALF, Plate, RUNE_HALF } from '../sim/works/sources.ts';
 import type { World } from '../sim/world.ts';
 import { holdOn } from './rider.ts';
 
@@ -22,6 +22,8 @@ const STEPS: readonly Spot[] = [
   [-1, 0],
 ];
 const TICK = STRIDE / (PLAYER.runSpeed * 0.96);
+/** A way only counts if there is a little room and a little time to spare: metres and seconds. */
+const SPARE = { room: 0.05, time: 0.05 } as const;
 
 /** Where a step leads to, if it leads anywhere. */
 export const goalOf = (s: Step): Spot | null =>
@@ -110,6 +112,17 @@ export class Guide {
     this.leaping = false;
     this.stoneAt = null;
     this.blind = this.hasty();
+  }
+
+  /** Does something wait where this pad throws to? */
+  private hotLanding(w: World, [x, z]: Spot, gap: number): boolean {
+    const pad = w.works.parts.find((o) => o.spot.kind === 'pad' && Math.hypot(o.x - x, o.z - z) < 0.3);
+    if (pad?.spot.kind !== 'pad') return false;
+    const [tx, tz] = pad.spot.to;
+    const parts = this.around(w, [[tx, tz]], 1).filter((o) => o instanceof Danger);
+    const lands = w.works.clock + Math.max(0, gap - PAD.reach) / PLAYER.runSpeed + PAD.time;
+    for (let t = -0.1; t < 0.6; t += 0.05) if (this.bad(parts, lands + t, tx, tz)) return true;
+    return false;
   }
 
   /** Somebody else has moved the hero, or time has passed: everything on the way has to be looked at again. */
@@ -231,7 +244,9 @@ export class Guide {
       // Another pad may throw them somewhere else on the way: that one does not count.
       if (p.state === 'leap') this.leaping ||= Math.hypot(p.x - s.fly[0], p.z - s.fly[1]) < 1.2;
       else if (this.leaping) return true;
-      if (!this.leaping && Math.hypot(p.x - s.fly[0], p.z - s.fly[1]) > 3) this.find(w, s.fly, input);
+      const gap = Math.hypot(p.x - s.fly[0], p.z - s.fly[1]);
+      if (!this.leaping && gap > 3) this.find(w, s.fly, input);
+      else if (!this.leaping && gap < PAD.reach + 0.6 && this.hotLanding(w, s.fly, gap)) return false;
       else this.walk(w, s.fly, input, 0.05);
       return false;
     }
@@ -370,6 +385,8 @@ export class Guide {
       if (this.firm) this.walk(w, this.firm, input, 0.15);
       return false;
     }
+    // Something swings or flies across the gap.
+    if (edge <= LEAP.before && this.crossed(w, dx / d, dz / d, d)) return false;
     input.moveX = dx / d;
     input.moveZ = dz / d;
     input.aimX = to[0];
@@ -380,6 +397,18 @@ export class Guide {
     if (edge > 0.7 && (this.halted < 6 || edge > LEAP.before)) return false;
     if (p.dashCooldown <= 0) input.dash = true;
     else input.moveX = input.moveZ = 0;
+    return false;
+  }
+
+  /** Would something hit somebody who jumps now, or right after they have come down? */
+  private crossed(w: World, dx: number, dz: number, d: number): boolean {
+    const { player: p, works } = w;
+    const parts = this.around(w, [[p.x, p.z]], 5).filter((o) => o instanceof Danger);
+    if (parts.length === 0) return false;
+    for (let t = 0; t < LEAP.time + 0.5; t += 0.04) {
+      const s = Math.min(d, (t / LEAP.time) * LEAP.distance);
+      if (this.bad(parts, works.clock + t, p.x + dx * s, p.z + dz * s)) return true;
+    }
     return false;
   }
 
@@ -443,6 +472,9 @@ export class Guide {
     while (this.path.length > 0 && this.walk(w, this.path[0], input, this.path.length > 1 ? 0.22 : 0.3))
       this.path.shift();
     if (this.path.length === 0) return true;
+    // Something stands right on that spot: next to it will do.
+    if (this.since > 5 && this.path.length === 1 && Math.hypot(to[0] - w.player.x, to[1] - w.player.z) < 0.75)
+      return true;
     // Somebody has pushed the hero away.
     if (this.since > 6 && Math.floor(this.since * 60) % 240 === 0) this.path = this.route(w, to);
     return false;
@@ -513,10 +545,33 @@ export class Guide {
   /** When it makes sense to look for a way again. */
   private again = 0;
 
+  /** Whatever could hurt somebody on the way from one corner of a box to the other. */
+  private around(w: World, spots: readonly Spot[], wide: number): AnyPart[] {
+    const [xs, zs] = [spots.map((s) => s[0]), spots.map((s) => s[1])];
+    const [x0, x1] = [Math.min(...xs) - wide, Math.max(...xs) + wide];
+    const [z0, z1] = [Math.min(...zs) - wide, Math.max(...zs) + wide];
+    return w.works.parts.filter(
+      (p) =>
+        (p instanceof Danger || p instanceof Hatch || (p instanceof Plate && !p.spot.stones)) &&
+        Math.max(x0 - p.x, p.x - x1, z0 - p.z, p.z - z1) < 14 + (p.spot.kind === 'dart' ? p.spot.reach : 0),
+    );
+  }
+
+  /** Nothing of a part ever reaches further than this from its middle. */
+  private reachOf({ spot }: AnyPart): number {
+    if (spot.kind === 'dart' || spot.kind === 'blade') return spot.reach + 1.4;
+    if (spot.kind === 'boulder') return Math.hypot(spot.to[0] - spot.x, spot.to[1] - spot.z) + 2;
+    return 'd' in spot ? Math.hypot(spot.w, spot.d) + 0.8 : 2;
+  }
+
   /** Would this place hurt at this moment, or let somebody fall? */
-  private bad(w: World, clock: number, x: number, z: number): boolean {
-    for (const part of w.works.parts) {
-      if (part instanceof Danger && part.threat(clock, x, z, PLAYER.radius)) return true;
+  private bad(parts: readonly AnyPart[], clock: number, x: number, z: number): boolean {
+    for (const part of parts) {
+      const far = this.reachOf(part);
+      if (Math.abs(x - part.x) > far || Math.abs(z - part.z) > far) continue;
+      if (part instanceof Danger && part.threat(clock, x, z, PLAYER.radius + SPARE.room)) return true;
+      if (part instanceof Plate && Math.max(Math.abs(x - part.x), Math.abs(z - part.z)) < PLATE_HALF + 0.2)
+        return true;
       // Nobody walks up to an open lid closer than this.
       if (!(part instanceof Hatch) || boxGap(part.support, x, z) > 0.25) continue;
       const { beat } = part.spot;
@@ -545,6 +600,8 @@ export class Guide {
     const m = Math.floor(wide / STRIDE);
     const lanes = 2 * m + 1;
     const goal = m * n + n - 1;
+    const parts = this.around(w, spots, wide);
+    const last = spots[n - 1];
     const at = (key: number): Spot => {
       const i = key % n;
       const side = (Math.floor(key / n) - m) * STRIDE;
@@ -556,18 +613,28 @@ export class Guide {
     for (let t = 1; t < Math.ceil(26 / TICK); t++) {
       const next: number[] = [];
       const clock = works.clock + t * TICK;
+      const closed = new Set<number>();
       for (const here of row) {
         const i = here % n;
         const l = Math.floor(here / n);
         for (const [di, dl] of STEPS) {
           const j = here + di + dl * n;
           const key = t * size + j;
-          if (i + di < 0 || i + di >= n || l + dl < 0 || l + dl >= lanes || from.has(key)) continue;
+          if (i + di < 0 || i + di >= n || l + dl < 0 || l + dl >= lanes) continue;
+          if (from.has(key) || closed.has(key)) continue;
           const [x, z] = at(j);
-          if (this.bad(w, clock, x, z) || this.bad(w, clock - TICK * 0.5, x, z)) continue;
+          const late = t * TICK > SPARE.time ? SPARE.time : 0;
+          if (
+            this.bad(parts, clock, x, z) ||
+            this.bad(parts, clock - late, x, z) ||
+            this.bad(parts, clock + late, x, z)
+          ) {
+            closed.add(key);
+            continue;
+          }
           from.set(key, (t - 1) * size + here);
           next.push(j);
-          if (j !== goal) continue;
+          if (j !== goal && Math.hypot(x - last[0], z - last[1]) > 0.35) continue;
           const out: Spot[] = [];
           for (let k = key; k >= size; k = from.get(k) ?? -1) out.unshift(at(k % size));
           return out;

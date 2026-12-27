@@ -3,7 +3,7 @@ import { some } from './chamber.ts';
 import type { CoursePlan } from './course.ts';
 import { arena } from './rooms/arena.ts';
 import { arrive, farewell, guards } from './rooms/basics.ts';
-import { crumbles, islands, lifts, wheel } from './rooms/jumps.ts';
+import { axes, crumbles, islands, lifts, wheel } from './rooms/jumps.ts';
 import { buried, walled, winch } from './rooms/rescue.ts';
 import { railway } from './rooms/ride.ts';
 import {
@@ -11,6 +11,7 @@ import {
   boulderRun,
   crusherLane,
   dartWalk,
+  gauntlet,
   hatchHall,
   plateWalk,
   spikeHall,
@@ -40,7 +41,7 @@ const TRAPS: CoursePlan = {
     const [a, b, d, e] = some(c, [spikeHall, dartWalk, plateWalk, crusherLane, hatchHall, bladeBridge], 4);
     return [
       ...run(c, [arrive, a, b]),
-      ...[guards(c, { strong: true, prize: true }), d(c), boulderRun(c), e(c), farewell(c)],
+      ...[guards(c, { strong: true, prize: true }), d(c), boulderRun(c), e(c), gauntlet(c), farewell(c)],
     ];
   },
 };
@@ -71,11 +72,11 @@ const FLOOD: CoursePlan = {
 const SHAFT: CoursePlan = {
   skin: 'mine',
   rooms: (c) => {
-    const [a, b, d, e] = some(c, [islands, lifts, crumbles, wheel], 4);
+    const [a, b, d, e, f] = some(c, [islands, lifts, crumbles, wheel, axes], 5);
     return [
       ...run(c, [arrive, a, b]),
       guards(c, { strong: true, prize: true }),
-      ...run(c, [d, e]),
+      ...run(c, [d, e, f]),
       farewell(c),
     ];
   },
@@ -102,7 +103,7 @@ const LINE: CoursePlan = {
     guards(c, { strong: true, prize: true }),
     guards(c, { share: 0.9 }),
     railway(c, {
-      speed: 10.8,
+      speed: 12,
       chased: true,
       beats: [
         ['two', 'boarder', 'low', 'rain', 'gate'],

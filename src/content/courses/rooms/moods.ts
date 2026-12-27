@@ -78,7 +78,7 @@ export function flight(c: Course): Chamber {
   const half = 3.4;
   const pool: Hurdle[] = ['gap', 'slalom', 'slabs', 'lever', 'gap', 'wide', 'slalom', 'lever'];
   rng.shuffle(pool);
-  const list = pool.slice(0, 6 + Math.round(c.hard));
+  const list = pool.slice(0, 7 + Math.round(c.hard));
   const carve: Carve[] = [box(0, 0, w - 0.6, half), oval(-w + 6, 0, 6.4, 6.6), oval(w - 6, 0, 6.4, 6.8)];
   const chasm: Carve[] = [];
   const parts: PartSpot[] = [];
@@ -141,7 +141,7 @@ export function flight(c: Course): Chamber {
           ...parts,
           {
             ...{ kind: 'tide', id: tide, x: -w + 9.6, z: 0, to: [w - 9.4, 0], half },
-            ...{ speed: 3.15 + c.hard * 0.35, from: [-w + 6, 1.4] },
+            ...{ speed: 3.7 + c.hard * 0.4, from: [-w + 6, 1.4] },
           },
         ],
         tasks: c.task ? [task(c, c.task, tide, w - 8, 0)] : [],

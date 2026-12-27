@@ -3,11 +3,11 @@ import { some } from './chamber.ts';
 import type { CoursePlan } from './course.ts';
 import { arena } from './rooms/arena.ts';
 import { arrive, farewell, guards } from './rooms/basics.ts';
-import { crumbles, islands, lifts, pads, wheel } from './rooms/jumps.ts';
+import { axes, crumbles, islands, lifts, pads, wheel } from './rooms/jumps.ts';
 import { altar, gift } from './rooms/rescue.ts';
 import { blocks, levers, lights, signs, weights } from './rooms/riddles.ts';
 import { river } from './rooms/ride.ts';
-import { dartWalk, hatchHall, plateWalk, spikeHall, tileFloor } from './rooms/traps.ts';
+import { dartWalk, gauntlet, hatchHall, plateWalk, spikeHall, tileFloor } from './rooms/traps.ts';
 import { pool } from './rooms/water.ts';
 
 const run = (c: Course, rooms: readonly Room[]): Chamber[] => rooms.map((room) => room(c));
@@ -51,11 +51,11 @@ const RUINS: CoursePlan = {
 const CAPS: CoursePlan = {
   skin: 'wild',
   rooms: (c) => {
-    const [a, b, d] = some(c, [islands, crumbles, wheel, lifts], 3);
+    const [a, b, d, e] = some(c, [islands, crumbles, wheel, lifts, axes], 4);
     return [
       ...run(c, [arrive, pads, a]),
       guards(c, { strong: true, prize: true }),
-      ...run(c, [b, pads, d]),
+      ...run(c, [b, pads, d, e]),
       farewell(c),
     ];
   },
@@ -69,7 +69,14 @@ const SNARES: CoursePlan = {
     const [a, b, d, e] = some(c, [dartWalk, tileFloor, hatchHall, spikeHall, plateWalk], 4);
     return [
       ...run(c, [arrive, a, b]),
-      ...[guards(c, { strong: true, prize: true }), d(c), guards(c, { share: 0.8 }), e(c), farewell(c)],
+      ...[
+        guards(c, { strong: true, prize: true }),
+        d(c),
+        guards(c, { share: 0.8 }),
+        e(c),
+        gauntlet(c),
+        farewell(c),
+      ],
     ];
   },
 };
@@ -95,7 +102,7 @@ const RIVER: CoursePlan = {
     guards(c, { strong: true, prize: true }),
     guards(c, { share: 0.9 }),
     river(c, {
-      speed: 9.6,
+      speed: 10.6,
       beats: [
         ['two', 'boarder', 'low', 'two', 'one'],
         [

@@ -105,11 +105,21 @@ interface Row {
   things: readonly (RideThing & { at: number })[];
 }
 
+/** How fast somebody goes, and seconds from one track to the next. */
+interface Pace {
+  speed: number;
+  track: number;
+}
+const paceOf = ({ speed, rails }: Pick<Trip, 'speed' | 'rails'>): Pace => ({
+  speed,
+  track: rails ? 0.31 : 0.46,
+});
+
 /** Metres that somebody needs to see it, to decide, and to get over so many tracks. */
-const room = (speed: number, tracks: number): number => speed * (0.42 + 0.33 * tracks) + 1.5;
+const room = ({ speed, track }: Pace, tracks: number): number => speed * (0.3 + track * tracks) + 1.6;
 
 /** The rows of all these beats, one behind the other. Whoever is quick gets through every one of them unharmed. */
-function rows(rng: Rng, beats: readonly Beat[], first: number, speed: number): Row[] {
+function rows(rng: Rng, beats: readonly Beat[], first: number, speed: Pace): Row[] {
   const out: Row[] = [];
   // Where somebody may be when the next one comes.
   let maybe: readonly number[] = [first];
@@ -117,7 +127,9 @@ function rows(rng: Rng, beats: readonly Beat[], first: number, speed: number): R
   const other = (): number => rng.pick(LANES.filter((l) => l !== lane));
   const add = (things: Row['things'], free: readonly number[] = LANES, more = 0): void => {
     const away = Math.max(...maybe.map((a) => Math.min(...free.map((f) => Math.abs(a - f)))));
-    out.push({ need: room(speed, away) + more, free, things });
+    // Whatever still lies behind the last line does not count as room.
+    const tail = Math.max(0, ...(out[out.length - 1]?.things ?? []).map((t) => t.at));
+    out.push({ need: room(speed, away) + more + tail, free, things });
     maybe = free;
   };
   const wall = (open: number): void =>
@@ -197,6 +209,9 @@ function rows(rng: Rng, beats: readonly Beat[], first: number, speed: number): R
   return out;
 }
 
+/** What comes when a stretch is longer than its answers. */
+const FILL = ['two', 'low', 'one', 'two', 'low', 'maze', 'rain', 'two', 'low', 'loot'] as const;
+
 /** Turns one answer after the other into things on the way. What does not fit any more is left out. */
 function strew(
   rng: Rng,
@@ -204,10 +219,16 @@ function strew(
   from: number,
   to: number,
   last: number,
-  speed: number,
+  speed: Pace,
 ): RideThing[] {
   let list = rows(rng, beats, last, speed);
   const long = (): number => list.reduce((n, r, i) => (i === 0 ? n : n + r.need), 0);
+  // The way is never empty for long. Whatever else comes, the wish list comes first.
+  const more = [...beats];
+  while (long() < (to - from) * 0.88 && more.length < 24) {
+    more.push(rng.pick(FILL));
+    list = rows(rng, more, last, speed);
+  }
   while (list.length > 1 && long() > to - from) list = list.slice(0, -1);
   // Whatever is left over is shared by all, so that nothing comes like the beat of a drum.
   const spare = (to - from - long()) / list.length;
@@ -223,6 +244,7 @@ function strew(
 export function trip(c: Course, o: Trip): Chamber {
   const { rng } = c;
   const { w, row, half, span } = o;
+  const pace = paceOf(o);
   const z = [-row, 0, row];
   const turn = row / 2;
   const [start, end] = [-w + 8, w - 8];
@@ -274,7 +296,7 @@ export function trip(c: Course, o: Trip): Chamber {
       path: paths[0],
       next: [2, 1],
       things: [
-        ...strew(rng, a, 15, straight, 0, o.speed),
+        ...strew(rng, a, o.flies ? 24 : 18, straight, 0, pace),
         { kind: 'sign', at: first - 1, lane: 0, left, right },
         // Whoever stays in the middle meets the rock between the two ways.
         { kind: 'block', at: first - 0.6, lane: 0 },
@@ -286,14 +308,14 @@ export function trip(c: Course, o: Trip): Chamber {
       return {
         path: way,
         next: lost ? [] : [3],
-        things: strew(rng, beats, 13, lost ? lengthOf(way) - 9 : rounds - 9, 0, o.speed),
+        things: strew(rng, beats, 13, lost ? lengthOf(way) - 9 : rounds - 9, 0, pace),
         ...(lost && { broken: true as const }),
       };
     }),
     {
       path: paths[3],
       next: [],
-      things: strew(rng, b, last - (straight - 6), last - 13 - (o.flies ? 4 : 0), 0, o.speed),
+      things: strew(rng, b, last - (straight - 6), last - 13 - (o.flies ? 4 : 0), 0, pace),
       ...(o.chased && { chased: true as const }),
     },
   ];
@@ -365,7 +387,7 @@ const gaps = (x: number, z: number, half: number): Carve[] => [box(x + 4.4, z, 4
 /** Three rails through the dark. */
 export const railway = (c: Course, o: More): Chamber =>
   trip(c, {
-    ...{ style: 'cart', rails: true, span: 2.15, speed: 10, half: 4.5, w: 50, row: 19, every: 13 },
+    ...{ style: 'cart', rails: true, span: 2.15, speed: 11, half: 4.5, w: 50, row: 19, every: 13 },
     ...o,
     bed: () => ({
       // In the middle of the first and of the last row the floor is missing.
@@ -378,7 +400,7 @@ type More = Pick<Trip, 'beats' | 'fork'> & Partial<Pick<Trip, 'chased' | 'every'
 /** Down a wild river, on a few logs. It goes wherever somebody leans. */
 export const river = (c: Course, o: More): Chamber =>
   trip(c, {
-    ...{ style: 'raft', rails: false, span: 2.7, speed: 8.6, half: 4.9, w: 50, row: 20, every: 13 },
+    ...{ style: 'raft', rails: false, span: 2.7, speed: 9.6, half: 4.9, w: 50, row: 20, every: 13 },
     ...o,
     bed: (ways) => ({
       works: {
@@ -390,7 +412,7 @@ export const river = (c: Course, o: More): Chamber =>
 /** Down through a glacier. In the ice nothing brakes. */
 export const slide = (c: Course, o: More): Chamber =>
   trip(c, {
-    ...{ style: 'sled', rails: false, span: 2.7, speed: 11, half: 4.7, w: 50, row: 19, every: 14 },
+    ...{ style: 'sled', rails: false, span: 2.7, speed: 12.2, half: 4.7, w: 50, row: 19, every: 14 },
     flies: 9.8,
     ...o,
     bed: (ways) => ({ ice: ways }),
@@ -399,7 +421,7 @@ export const slide = (c: Course, o: More): Chamber =>
 /** Nobody has ever seen the ground below this boat. */
 export const crossing = (c: Course, o: More): Chamber =>
   trip(c, {
-    ...{ style: 'ferry', rails: false, span: 2.8, speed: 7.8, half: 5.2, w: 50, row: 20.5, every: 12.5 },
+    ...{ style: 'ferry', rails: false, span: 2.8, speed: 8.8, half: 5.2, w: 50, row: 20.5, every: 12.5 },
     ...o,
     bed: (ways) => ({ chasm: cut(ways) }),
   });

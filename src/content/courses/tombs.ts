@@ -3,11 +3,19 @@ import { some } from './chamber.ts';
 import type { CoursePlan } from './course.ts';
 import { arena } from './rooms/arena.ts';
 import { arrive, farewell, guards } from './rooms/basics.ts';
-import { crumbles, islands, lifts, wheel } from './rooms/jumps.ts';
+import { axes, crumbles, islands, lifts, wheel } from './rooms/jumps.ts';
 import { chain, darkHall, repeated, twice } from './rooms/moods.ts';
 import { blocks, levers, lights, signs, weights } from './rooms/riddles.ts';
 import { crossing } from './rooms/ride.ts';
-import { bladeBridge, crusherLane, dartWalk, plateWalk, spikeHall, tileFloor } from './rooms/traps.ts';
+import {
+  bladeBridge,
+  crusherLane,
+  dartWalk,
+  gauntlet,
+  plateWalk,
+  spikeHall,
+  tileFloor,
+} from './rooms/traps.ts';
 
 const run = (c: Course, rooms: readonly Room[]): Chamber[] => rooms.map((room) => room(c));
 
@@ -34,7 +42,7 @@ const WATCH: CoursePlan = {
     return [
       ...run(c, [arrive, a, b]),
       guards(c, { strong: true, prize: true }),
-      ...run(c, [d, e, f]),
+      ...run(c, [d, e, f, gauntlet]),
       farewell(c),
     ];
   },
@@ -54,11 +62,11 @@ const DARK: CoursePlan = {
 const HANGING: CoursePlan = {
   skin: 'tomb',
   rooms: (c) => {
-    const [a, b] = some(c, [islands, crumbles, bladeBridge], 2);
+    const [a, b, d] = some(c, [islands, crumbles, bladeBridge, axes], 3);
     return [
       ...run(c, [arrive, lifts, a, wheel]),
       guards(c, { strong: true, prize: true }),
-      ...run(c, [b, lifts]),
+      ...run(c, [b, lifts, d]),
       farewell(c),
     ];
   },
@@ -102,7 +110,7 @@ const FERRY: CoursePlan = {
     guards(c, { strong: true, prize: true }),
     guards(c, { share: 0.9 }),
     crossing(c, {
-      speed: 8.8,
+      speed: 9.8,
       beats: [
         ['boarder', 'two', 'low', 'maze', 'bats'],
         [

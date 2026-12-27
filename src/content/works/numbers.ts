@@ -35,9 +35,9 @@ export const LEAP = {
 export const PAD = { reach: 0.75, time: 0.85, height: 3.1, rest: 0.5 } as const;
 
 /** Slabs that fall after somebody has stepped on them: seconds until then, and until they are back. */
-export const CRUMBLE = { holds: 0.95, gone: 2.6, back: 0.5 } as const;
+export const CRUMBLE = { holds: 0.65, gone: 3, back: 0.5 } as const;
 /** Lids over a hole: they shake first. Share of a round in which they are open. */
-export const HATCH = { warn: 0.55, open: 0.34, swing: 0.22, lap: 0.2 } as const;
+export const HATCH = { warn: 0.45, open: 0.38, swing: 0.22, lap: 0.2 } as const;
 
 /** A heavy stone. Seconds somebody has to lean against it, metres for each push, and seconds for that. */
 export const STONE = { lean: 0.22, step: 1.5, time: 0.42, half: 0.7, slide: 6.5 } as const;
@@ -45,17 +45,20 @@ export const STONE = { lean: 0.22, step: 1.5, time: 0.42, half: 0.7, slide: 6.5 
 /** Traps. Damage counts like that of an enemy and grows with the depth. */
 export const DART = {
   warn: 0.45,
+  /** Whoever steps on a plate hears it click and has less time. */
+  snap: 0.3,
   speed: 15,
-  player: 11,
+  player: 12,
   enemy: 26,
   half: 0.28,
   gap: 0.13,
   count: 3,
 } as const;
-export const CRUSHER = { warn: 0.6, fall: 0.12, stays: 0.55, rise: 1.0, player: 24, enemy: 90 } as const;
+export const CRUSHER = { warn: 0.5, fall: 0.12, stays: 0.5, rise: 0.7, player: 24, enemy: 90 } as const;
 export const BLADE = { player: 17, enemy: 55, half: 0.42, wide: 0.75, angle: 1.05 } as const;
-export const THORNS = { warn: 0.55, up: 0.75, player: 14, enemy: 34 } as const;
-export const BOULDER = { warn: 1.1, speed: 7.5, radius: 1.05, player: 23, enemy: 110 } as const;
+/** They hurt as long as they are up, not only when they come. */
+export const THORNS = { warn: 0.45, up: 0.7, player: 15, enemy: 34 } as const;
+export const BOULDER = { warn: 1.0, speed: 8.5, radius: 1.05, player: 23, enemy: 110 } as const;
 
 export const WATER = {
   /** From this depth on somebody swims, and from this one on they only wade. */
@@ -119,7 +122,7 @@ export const RIDE = {
   /** From rail to rail: seconds, height, and seconds until the next jump while the key is held. */
   hop: { time: 0.26, height: 0.55, again: 0.34 },
   /** Without rails: metres in a second to the side, and how fast that changes. */
-  free: { speed: 6.2, pull: 17 },
+  free: { speed: 7.2, pull: 26 },
   /** Seconds that somebody ducks, and how many of them may be left when they duck again. */
   duck: { time: 0.72, again: 0.1 },
   /** A blow from the vehicle: seconds until the next one, its whole length, and when it hits. */

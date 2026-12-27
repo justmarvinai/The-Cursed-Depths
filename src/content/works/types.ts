@@ -99,7 +99,16 @@ export type MachineSpot =
 
 /** What hurts. `off`: harmless while this is true. `when`: sleeps until this is true. */
 export type DangerSpot =
-  | (Part & { kind: 'dart'; reach: number; beat?: Beat; when?: When; off?: When })
+  /** `count`: bolts in one breath. `warn`: seconds before the first of them. */
+  | (Part & {
+      kind: 'dart';
+      reach: number;
+      count?: number;
+      warn?: number;
+      beat?: Beat;
+      when?: When;
+      off?: When;
+    })
   | (Sized & { kind: 'crusher'; beat?: Beat; when?: When; off?: When })
   /** Swings from side to side. `reach`: metres from the middle. */
   | (Part & { kind: 'blade'; reach: number; beat: Beat; off?: When })

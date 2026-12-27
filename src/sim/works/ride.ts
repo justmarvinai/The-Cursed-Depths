@@ -108,7 +108,8 @@ export class Ride extends Part<'ride'> {
   hop = 1;
   private hopFrom = 0;
   private held = 0;
-  private drift = 0;
+  /** Metres in a second to the side, for whatever has no rails. */
+  drift = 0;
   /** Seconds that the hero still ducks, and seconds since the last blow has begun. */
   ducks = 0;
   swing = 9;
