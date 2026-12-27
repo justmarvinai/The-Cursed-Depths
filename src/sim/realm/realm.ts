@@ -37,7 +37,7 @@ import {
 import type { AttackWeight } from '../../content/weapons.ts';
 import { CRITTERS } from '../../content/wonders.ts';
 import { doorFireOf } from '../../content/world/doorFire.ts';
-import { angleDelta, angleOf } from '../../shared/math.ts';
+import { angleDelta, angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
 import { touchGold } from '../combat/firePowers.ts';
 import type { PlayerInput } from '../core/input.ts';
@@ -57,6 +57,7 @@ import { Critters } from './critters.ts';
 import { Entrance } from './entrance.ts';
 import { Fog } from './fog.ts';
 import { Hollow } from './hollow.ts';
+import { Marvels } from './marvels.ts';
 import { hash, Pack } from './packs.ts';
 import { addShell, Sleeper } from './sleepers.ts';
 import type { RunState, Threshold } from './state.ts';
@@ -96,11 +97,17 @@ export type Use =
   | 'forge'
   | 'shrine'
   | 'well'
+  | 'bud'
+  | 'basin'
+  | 'mirror'
   /** A cart to push, and one that can only be searched. */
   | 'cart'
   | 'load'
   | WorkUse
   | QuestUse;
+/** One heavy blow makes one spark, however many things it meets. */
+const SPARK = -9900;
+
 export interface Target {
   use: Use;
   id: string;
@@ -222,6 +229,7 @@ export class Realm {
   readonly brittle: Breakables;
   readonly coins: Coin[] = [];
   readonly wonders: Wonders;
+  readonly marvels: Marvels;
   readonly chimes: Chimes;
   readonly critters: Critters;
   readonly upgrades: Record<Upgrade, number>;
@@ -300,6 +308,7 @@ export class Realm {
       (h) => new Hollow(h, run.hollows.includes(h.id) || (open && h.kind === 'forge')),
     );
     this.wonders = new Wonders(data.wonders, run.shrines);
+    this.marvels = new Marvels(data.marvels);
     this.chimes = new Chimes(map);
     this.critters = new Critters(CRITTERS[((map.look ?? 1) - 1) % CRITTERS.length], data.critters, run.seed);
     this.fallen = new Set(Object.entries(run.bosses).flatMap(([id, b]) => (b.won ? [id] : [])));
@@ -555,6 +564,7 @@ export class Realm {
     this.veins.step(dt);
     this.brittle.step(world, dt);
     this.wonders.step(world, dt);
+    this.marvels.step(world, dt);
     this.chimes.step(world, dt);
     this.critters.step(world, dt);
     this.stepCoins(world, dt);
@@ -638,6 +648,7 @@ export class Realm {
     // Nobody needs to be told what they are doing already.
     if (p.state !== 'dig') this.veins.offer((id, x, z, reach) => offer('ore', id, x, z, reach));
     this.wonders.offer(offer);
+    this.marvels.offer(world, offer);
     if (p.state !== 'push') world.carts.offer(offer);
     world.works.offer(offer);
     const anvil = this.forge;
@@ -697,6 +708,11 @@ export class Realm {
       case 'shrine':
       case 'well':
         this.wonders.use(world, id);
+        break;
+      case 'bud':
+      case 'basin':
+      case 'mirror':
+        this.marvels.use(world, id);
         break;
       default:
         if (target.use.startsWith('work-')) world.works.use(world, id);
@@ -1053,6 +1069,10 @@ export class Realm {
     done: Set<number>,
   ): boolean {
     let any = false;
+    if (weight === 'heavy' && !done.has(SPARK)) {
+      done.add(SPARK);
+      this.marvels.strike(world, x + dirX(facing) * reach * 0.6, z + dirZ(facing) * reach * 0.6);
+    }
     this.cracks.forEach((c, i) => {
       const key = -1000 - i;
       if (c.done || done.has(key)) return;
@@ -1105,6 +1125,7 @@ export class Realm {
     this.brittle.blast(world, x, z, radius);
     world.carts.blast(world, x, z, radius);
     world.works.blast(world, x, z, radius);
+    this.marvels.blast(world, x, z, radius);
   }
 
   private shatter(world: World, c: Thing<CrackSpot>, angle: number): void {

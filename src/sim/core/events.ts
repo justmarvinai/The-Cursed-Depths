@@ -5,6 +5,7 @@ import type { EnemyKind } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
 import type { BaseId, Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
+import type { BudKind, MarvelKind } from '../../content/marvels.ts';
 import type { Attribute } from '../../content/progress.ts';
 import type { TaleList } from '../../content/quests/types.ts';
 import type { Shell } from '../../content/sleepers.ts';
@@ -14,6 +15,7 @@ import type { AttackWeight, EdgeId } from '../../content/weapons.ts';
 import type { BlessingId, CritterKind, Voice, WishId } from '../../content/wonders.ts';
 import type { PartKind } from '../../content/works/types.ts';
 import type { SpearShape } from '../combat/spears.ts';
+import type { MarvelWhat } from '../realm/marvels.ts';
 
 /** Who caused damage: the player's weapon, a trap or explosion, or a lasting effect. */
 export type HitBy = 'player' | 'hazard' | 'status';
@@ -108,6 +110,18 @@ export type SimEvent =
       wish: WishId | null;
       /** Gold or gems. */
       amount: number;
+    }
+  /** `what` depends on the kind, see `sim/realm/marvels.ts`. */
+  | {
+      type: 'marvel';
+      marvel: string;
+      kind: MarvelKind;
+      what: MarvelWhat;
+      x: number;
+      z: number;
+      r: number;
+      bud: BudKind | null;
+      duration: number;
     }
   | { type: 'gong'; x: number; z: number; loud: boolean }
   | { type: 'chime'; x: number; z: number; voice: Voice; note: number; prop: number; loud: number }

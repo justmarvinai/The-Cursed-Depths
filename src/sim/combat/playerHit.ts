@@ -1,6 +1,7 @@
 import { PLAYER } from '../../content/balance.ts';
 import { ELEMENTS, type Element, STATUS } from '../../content/hazards.ts';
 import { POWERS } from '../../content/items/uniques.ts';
+import { BASIN, MIRROR } from '../../content/marvels.ts';
 import { CANDLE } from '../../content/tomb.ts';
 import { type AttackDef, EDGE } from '../../content/weapons.ts';
 import type { Enemy } from '../entities/enemy.ts';
@@ -47,6 +48,8 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     (p.unseen ? 1 + POWERS.whisper.damage : 1) *
     fervour(p) *
     p.blessing.damage *
+    (p.whiteHot > 0 ? 1 + BASIN.damage : 1) *
+    (p.fromBeyond ? 1 + MIRROR.strike : 1) *
     (1 + (e.elite ? stats.eliteDamage : 0)) *
     (1 + extra) *
     spread *
@@ -59,7 +62,9 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   }
   const amount = world.cheats.oneHitKills ? 9999 : Math.max(1, Math.round(base));
   const covered = (e.elite?.shield ?? 0) > 0;
-  const landed = e.takeHit(world, amount, crit, a, angle, 'player', main);
+  // White-hot iron cuts through everything that somebody holds in front of them.
+  const source = p.whiteHot > 0 ? { ...a, guardBreak: true } : a;
+  const landed = e.takeHit(world, amount, crit, source, angle, 'player', main);
   if (!landed) return false;
   if (point && !covered)
     world.emit({ type: 'edge', enemy: e.id, edge: 'point', x: e.x, z: e.z, first: true });
@@ -68,6 +73,7 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   const weight = (stats.weapon.baseDamage * a.damage * share) / 10;
   for (const el of ELEMENTS)
     if (stats.elements[el] > 0) e.status.add(world, e, el, weight, stats.hit / stats.weapon.baseDamage);
+  if (p.whiteHot > 0) e.status.add(world, e, 'fire', weight, stats.hit / stats.weapon.baseDamage);
   if (stats.powers.has('ember-twins')) addEmber(world, p, e, a);
   if (heavy && stats.powers.has('heart-and-root')) rootDown(world, e);
   if (stats.powers.has('shadow-blade')) secondBlade(world, p, e, angle);

@@ -539,6 +539,12 @@ export class Enemy {
 
   protected stepApproach(world: World, dt: number): void {
     const p = world.player;
+    if (p.beyond > 0 && this.def.role !== 'boss') {
+      // Whoever has no home to go back to stands there and does not understand.
+      if (this.mind) this.mind.loses(world, this);
+      else this.brake(dt);
+      return;
+    }
     const dx = p.x - this.x;
     const dz = p.z - this.z;
     const dist = Math.hypot(dx, dz) || 0.001;

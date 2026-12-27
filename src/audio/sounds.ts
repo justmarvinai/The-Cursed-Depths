@@ -28,6 +28,7 @@ import { HOME_SOUNDS } from './homeSounds.ts';
 import { JUNGLE_SOUNDS } from './jungleSounds.ts';
 import { LAVA_SOUNDS } from './lavaSounds.ts';
 import { LOOT_SOUNDS } from './lootSounds.ts';
+import { MARVEL_SOUNDS } from './marvelSounds.ts';
 import { MINE_SOUNDS } from './mineSounds.ts';
 import { MOOD_SOUNDS } from './moodSounds.ts';
 import { BELL, click, GLASS, rubble, type SoundDef, STEEL, thud, voice, whoosh } from './parts.ts';
@@ -64,6 +65,7 @@ export const SOUNDS = {
   ...DEPTH_SOUNDS,
   ...TALE_SOUNDS,
   ...WONDER_SOUNDS,
+  ...MARVEL_SOUNDS,
   ...WORK_SOUNDS,
   ...RIDE_SOUNDS,
   ...MOOD_SOUNDS,

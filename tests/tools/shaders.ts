@@ -78,6 +78,20 @@ await page.evaluate(
             ...{ ...spot, id: `${spot.kind} ${spot.id}` },
             act: () => (spot.kind === 'gong' ? realm.wonders.strike(world, close, new Set()) : again()),
           })),
+          ...realm.marvels.list.map(({ spot }) => ({
+            ...{
+              x: spot.x,
+              z: spot.z + (spot.r > 2 ? 1 - spot.r : 0.3),
+              id: `${spot.kind} ${spot.bud ?? ''}`,
+            },
+            act: () => {
+              if (spot.kind === 'gas' || spot.kind === 'ice') realm.marvels.strike(world, spot.x, spot.z);
+              // Somebody for the thorns to shoot at
+              if (spot.kind === 'bud') world.spawn('miner', spot.x + 3, spot.z);
+              again();
+              world.dismiss(() => true);
+            },
+          })),
           ...realm.chimes.list.slice(0, 3).map((c) => ({
             ...{ x: c.x, z: c.z, id: 'chime' },
             act: () => realm.chimes.strike(world, close, new Set()),

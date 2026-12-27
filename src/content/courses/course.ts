@@ -112,7 +112,16 @@ function tunnel(a: Placed, b: Placed): Carve {
 
 const nothing = (): Extras => ({
   ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], hollows: [], quests: [], ores: [] },
-  ...{ forges: [], wonders: [], critters: [], levers: new Map(), traps: {}, props: [], lights: [] },
+  ...{
+    forges: [],
+    wonders: [],
+    marvels: [],
+    critters: [],
+    levers: new Map(),
+    traps: {},
+    props: [],
+    lights: [],
+  },
 });
 
 /** A level that is made of chambers. The same game always gets the same one. */

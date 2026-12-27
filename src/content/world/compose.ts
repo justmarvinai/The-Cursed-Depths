@@ -13,6 +13,7 @@ import type {
   ForgeSpot,
   GameMap,
   HollowSpot,
+  MarvelSpot,
   OreSpot,
   PackSpot,
   Realm,
@@ -100,6 +101,7 @@ export interface Extras {
   ores: OreSpot[];
   forges: ForgeSpot[];
   wonders: WonderSpot[];
+  marvels: MarvelSpot[];
   critters: Spot[];
   /** Where the levers of the locked chambers are, by the name of their gate. */
   levers: ReadonlyMap<string, readonly [number, number, number]>;
@@ -270,6 +272,7 @@ function compose(plan: LevelPlan): { map: GameMap; realm: Realm } {
     ores: [],
     forges: [],
     wonders: [],
+    marvels: [],
     critters: [],
     gates: plans.flatMap((p) =>
       move(p.gates, p.x, p.z).map((g) =>
@@ -507,6 +510,7 @@ export function* raise(plan: LevelPlan, build: (map: GameMap) => RoomField): Gen
     ores: more.ores,
     forges: more.forges,
     wonders: more.wonders,
+    marvels: more.marvels,
     critters: more.critters,
     gates: empty.gates.map((g) => ({ ...g, lever: more.levers.get(g.id) ?? g.lever })),
   };

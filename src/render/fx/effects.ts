@@ -29,6 +29,7 @@ import type { HomeEffects } from './homeEffects.ts';
 import { JungleEffects, SAP } from './jungleEffects.ts';
 import { CINDER, LavaEffects } from './lavaEffects.ts';
 import { LootEffects } from './lootEffects.ts';
+import { MarvelEffects } from './marvelEffects.ts';
 import { PowerEffects } from './powerEffects.ts';
 import { QuestEffects } from './questEffects.ts';
 import { RealmEffects } from './realmEffects.ts';
@@ -86,6 +87,7 @@ export class Effects {
   private readonly realm: RealmEffects;
   private readonly quests: QuestEffects;
   private readonly wonders: WonderEffects;
+  private readonly marvels: MarvelEffects;
   private readonly works: WorkEffects;
   /** Fires in braziers, put here by whoever draws the machines. */
   hearths: readonly { x: number; y: number; z: number; size: number }[] = [];
@@ -130,6 +132,7 @@ export class Effects {
     this.realm = new RealmEffects(this.fx);
     this.quests = new QuestEffects(this.fx);
     this.wonders = new WonderEffects(this.fx);
+    this.marvels = new MarvelEffects(this.fx);
     this.loot = new LootEffects(this.fx, this.beams);
     this.frost = new FrostEffects(this.fx);
     this.lava = new LavaEffects(this.fx);
@@ -284,6 +287,9 @@ export class Effects {
       }
       case 'edge':
         this.edges.handle(e, world);
+        break;
+      case 'marvel':
+        this.marvels.handle(e, world);
         break;
       case 'block': {
         // Sparks fly back at the player: this did nothing.
@@ -711,6 +717,7 @@ export class Effects {
     this.realm.update(world, dt);
     this.quests.update(world, dt);
     this.wonders.update(world, dt);
+    this.marvels.update(world, hero, dt);
     this.loot.update(world, dt);
     this.powers.update(dt);
     this.gales.update(world, alpha, dt);

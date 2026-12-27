@@ -31,6 +31,9 @@ export const REMARK = {
   /** How much of the ground has to be covered before the hero notices it. */
   growth: 0.2,
   edge: 1.1,
+  /** Metres to melted rock, and to something that belongs into another stage. */
+  hot: 1.6,
+  strange: 5,
 } as const;
 
 const often = { chance: 0.8, again: 90 } as const;

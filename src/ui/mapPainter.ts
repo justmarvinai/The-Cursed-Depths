@@ -33,6 +33,11 @@ export type MapMark =
   | 'cart'
   | 'shrine'
   | 'well'
+  | 'gas'
+  | 'bud'
+  | 'ice'
+  | 'basin'
+  | 'mirror'
   | 'lever'
   | 'works'
   | 'buried'
@@ -83,6 +88,13 @@ const SHAPES: Readonly<Record<MapMark, string>> = {
   errand: 'M0-12L3-3 12 0 3 3 0 12-3 3-12 0-3-3Z',
   shrine: 'M-10-5H10C10 0 6 3 3 3V7H7V11H-7V7H-3V3C-6 3-10 0-10-5ZM0-14L2.500-10 0-7-2.500-10Z',
   well: 'M-10-2C-10-6 10-6 10-2V8C10 12-10 12-10 8ZM-7-2C-7 .5 7 .5 7-2 7-4-7-4-7-2ZM-1-13H1V-6H-1Z',
+  // A cloud, a flower, a crack in the ice, a bowl with fire, a mirror on its foot
+  gas: 'M-7 7C-13 7-13-1-7-1-7-9 3-10 4-4 11-6 14 3 8 5 6 9-2 9-7 7ZM-3-13H-1V-10H-3ZM3-12H5V-9H3Z',
+  bud: 'M0 11C-2 5-10 5-11-3-6-3-3-1-1 2-5-4-3-9 0-13 3-9 5-4 1 2 3-1 6-3 11-3 10 5 2 5 0 11Z',
+  ice: 'M-12 0L-3-2-6-11 1-4 8-12 5-2 12 1 4 3 7 11 0 5-7 11-4 3Z',
+  basin: 'M-11 0H11C11 6 6 9 3 9V12H-3V9C-6 9-11 6-11 0ZM0-13C5-8 5-5 2-2H-2C-5-5-4-8 0-13Z',
+  mirror:
+    'M0-13C6-13 7-7 7-2 7 4 4 7 2 8V10H6V12H-6V10H-2V8C-4 7-7 4-7-2-7-7-6-13 0-13ZM0-10C-3-10-4-6-4-2-4 2-2 5 0 5S4 2 4-2 3-10 0-10Z',
   ore: 'M-5-9H5L11-2 0 11-11-2ZM-4-6L-6-3H-1L-2-6ZM2-6L1-3H6L4-6Z',
   cart: 'M-11-7H11L7 4H-7ZM-4.500 5.500A2.700 2.700 0 1 1-4.500 10.900 2.700 2.700 0 1 1-4.500 5.500ZM4.500 5.500A2.700 2.700 0 1 1 4.500 10.900 2.700 2.700 0 1 1 4.500 5.500Z',
   lever: 'M-10 5H10V10H-10ZM-3 5L4-8 7-6.500 1 5ZM6-13A4 4 0 1 1 6-5 4 4 0 1 1 6-13Z',
@@ -117,6 +129,11 @@ const INK: Readonly<Record<MapMark, readonly [string, string]>> = {
   cart: ['#5a4a3e', '#c4b09a'],
   shrine: ['#8a4a14', '#ffd08a'],
   well: ['#1d5a6b', '#8fe6f0'],
+  gas: ['#5d6a1c', '#d2e07a'],
+  bud: ['#8a1c4a', '#ff8ab8'],
+  ice: ['#1d4f7a', '#a4dcff'],
+  basin: ['#8a4a14', '#ffe2a0'],
+  mirror: ['#3a3a6b', '#b9b4ff'],
   lever: ['#5a4632', '#d6b98e'],
   works: ['#7a4a1c', '#f0b878'],
   buried: ['#1f5a4a', '#8ff0cc'],
@@ -428,6 +445,8 @@ export class MapPainter {
     for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
     for (const { spot, used, most } of realm.wonders.list)
       if (spot.kind !== 'gong' && used < most) put(spot.kind, spot.x, spot.z);
+    for (const { spot, spent } of realm.marvels.list)
+      if (!spent || spot.kind !== 'bud') put(spot.kind, spot.x, spot.z);
     for (const c of world.carts.list) if (c.state === 'stands' && !c.stuck) put('cart', c.x, c.z);
     const { trader } = realm;
     if (trader?.met) put('trader', trader.spot.x, trader.spot.z);

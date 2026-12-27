@@ -43,6 +43,10 @@ export class HeroActor {
   readonly root = new THREE.Matrix4();
   /** Filled every frame while the blade cuts: where it was between the last frame and this one. */
   readonly trail: WeaponSample[] = arc();
+  private readonly now: WeaponSample = { base: new THREE.Vector3(), tip: new THREE.Vector3() };
+  private held: WeaponClass = 'longsword';
+  /** 0 to 1: how white the blade glows. */
+  private glows = 0;
   /** The same for the second dagger. */
   readonly offTrail: WeaponSample[] = arc();
   trailCount = 0;
@@ -123,6 +127,7 @@ export class HeroActor {
 
   /** Shows other clothes and another weapon. */
   dress(outfit: Outfit, weapon: WeaponClass): void {
+    this.held = weapon;
     this.wardrobe.dress(outfit);
     this.digging = false;
     this.animator.change(HERO_STYLES[weapon]);
@@ -284,12 +289,39 @@ export class HeroActor {
       pose[P.tilt],
     );
     this.holdWeapon(p.stats.elements);
+    this.heat(p, dt);
     this.updateBottle(i.clip === 'drink' ? i.phase : -1);
     this.water.backX = -dirX(yaw);
     this.water.backZ = -dirZ(yaw);
     this.updateCape(dt);
     this.flash = Math.max(0, this.flash - dt * 7);
     this.material.u.uFlash.value = this.flash * 0.75;
+  }
+
+  /** Where the edge of the weapon is right now. */
+  edge(): WeaponSample {
+    const { weaponBase, bladeDirection } = this.animator.solver;
+    const [from, to] = TRAIL[this.held];
+    const { base, tip } = this.now;
+    base.copy(weaponBase).addScaledVector(bladeDirection, from).applyMatrix4(this.root);
+    tip.copy(weaponBase).addScaledVector(bladeDirection, to).applyMatrix4(this.root);
+    base.y += this.group.position.y;
+    tip.y += this.group.position.y;
+    return this.now;
+  }
+
+  /** A blade that comes out of white-hot iron cools down slowly. */
+  private heat({ whiteHot }: Player, dt: number): void {
+    this.glows += ((whiteHot > 0 ? Math.min(1, 0.45 + whiteHot / 9) : 0) - this.glows) * Math.min(1, dt * 7);
+    const { u } = this.wardrobe.blade;
+    if (this.glows < 0.004) {
+      if (this.glows !== 0) u.uFlash.value = u.uCharge.value = 0;
+      this.glows = 0;
+      return;
+    }
+    u.uFlash.value = this.glows * 0.42;
+    u.uCharge.value = this.glows * (2.6 + Math.sin(this.time * 23) * 0.3);
+    u.uChargeColor.value.setRGB(2.4, 1.05, 0.28);
   }
 
   private holdWeapon(elements: Readonly<Record<Element, number>>): void {

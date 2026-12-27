@@ -1,10 +1,12 @@
 import { type GrowthKind, growthAt } from '../content/growth.ts';
+import { MARVEL_OF } from '../content/marvels.ts';
 import { readingTime } from '../content/quests/tales.ts';
 import { REMARK, REMARK_RULES, type RemarkRule } from '../content/remarks.ts';
 import { REMARKS, type RemarkId } from '../content/text/remarks.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { loadRecord, saveRecord } from '../save/records.ts';
 import type { SimEvent } from '../sim/core/events.ts';
+import type { MarvelWhat } from '../sim/realm/marvels.ts';
 import type { World } from '../sim/world.ts';
 
 const IDS = Object.keys(REMARKS) as RemarkId[];
@@ -38,6 +40,17 @@ const WORKS: Readonly<Record<string, RemarkId>> = {
   'ride-hits': 'bruised',
   'ride-arrives': 'arrived',
   'tide-comes': 'ashes',
+};
+
+/** What only one stage has. */
+const MARVEL: Readonly<Partial<Record<MarvelWhat, RemarkId>>> = {
+  panics: 'gas',
+  blows: 'gasBlew',
+  opens: 'fed',
+  breaks: 'iceBroke',
+  dips: 'whiteHot',
+  enters: 'beyond',
+  leaves: 'returns',
 };
 
 export interface Said {
@@ -198,6 +211,11 @@ export class Remarks {
       case 'levelUp':
         this.think('stronger');
         break;
+      case 'marvel': {
+        const id = MARVEL[e.what];
+        if (id) this.think(id);
+        break;
+      }
     }
   }
 
@@ -258,6 +276,13 @@ export class Remarks {
     }
     if (p.chill.value > REMARK.cold) this.think('freezing');
     if (gloom.inShadow && !world.fighting) this.think('dark');
+    if (!world.fighting && world.field.lavaDistance(p.x, p.z) > -REMARK.hot) this.think('scorching');
+    for (const { spot, phase } of realm.marvels.list) {
+      const far = Math.hypot(spot.x - p.x, spot.z - p.z);
+      if (spot.kind === 'ice' && phase === 'still' && far < spot.r) this.think('thinIce');
+      // Something from another stage, and no word that explains it
+      if (spot.kind !== MARVEL_OF[world.look] && far < REMARK.strange) this.think('strange');
+    }
     if (!p.swims && !world.fighting && world.field.chasmDistance(p.x, p.z) > -REMARK.edge) this.think('edge');
 
     const near = world.enemies.filter(

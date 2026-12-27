@@ -299,7 +299,8 @@ export class Gloom {
     if (p.state === 'dead') return;
     const shone = this.lit(p.x, p.z);
     // In the night of a spirit the fight itself is about the light.
-    this.inShadow = dark > 0.5 && !shone && (!this.night || this.hungry);
+    // Behind the mirror even the darkness is blind.
+    this.inShadow = dark > 0.5 && !shone && p.beyond <= 0 && (!this.night || this.hungry);
     const before = this.oil;
     const change = this.inShadow ? -1 / LANTERN.burns : 1 / (shone ? LANTERN.light : LANTERN.fills);
     this.oil = clamp(before + change * dt, 0, 1);

@@ -39,6 +39,7 @@ import { groundHeight } from './scene/ground.ts';
 import { HeatView } from './scene/heatView.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
 import { LootView } from './scene/lootView.ts';
+import { MarvelView } from './scene/marvelView.ts';
 import { QuestView } from './scene/questView.ts';
 import { RealmView } from './scene/realmView.ts';
 import { RollingCarts } from './scene/rollingCarts.ts';
@@ -130,6 +131,7 @@ export class GameView {
   quests!: QuestView;
   smith!: SmithView;
   wonders!: WonderView;
+  marvels!: MarvelView;
   boss!: BossView;
   village!: VillageView;
   toppling!: Toppling;
@@ -197,6 +199,7 @@ export class GameView {
     this.trader = new TraderView(library, detail, stage.lights);
     this.quests = new QuestView(library, stage.look.sculpt, detail, stage.lights);
     this.wonders = new WonderView(library, stage.look.sculpt, stage.lights);
+    this.marvels = new MarvelView(library, stage.look.sculpt);
     this.smith = new SmithView(library, stage.look.sculpt, detail);
     this.smith.onStrike = (x, y, z) => this.effects.anvil(x, y, z);
     this.boss = new BossView(library, stage.look.sculpt, detail);
@@ -213,6 +216,7 @@ export class GameView {
       this.quests.group,
       this.smith.group,
       this.wonders.group,
+      this.marvels.group,
       this.boss.group,
       this.village.group,
       this.toppling.group,
@@ -426,6 +430,7 @@ export class GameView {
     this.quests.handle(event);
     this.smith.handle(event);
     this.wonders.handle(event);
+    this.marvels.handle(event);
     this.effects.handle(event, world);
   }
 
@@ -615,6 +620,7 @@ export class GameView {
     this.quests.update(world, this.carrier, dt);
     this.smith.update(world, dt);
     this.wonders.update(world, dt);
+    this.marvels.update(world, dt);
     this.clock.value += dt;
     if (this.works) this.works.group.visible = hasWorks(world.map);
     if (this.works?.group.visible) {
@@ -663,7 +669,10 @@ export class GameView {
     this.stage.post.set('uLow', share < 0.35 ? (0.35 - share) / 0.35 : 0);
     this.cold += (p.chill.value - this.cold) * Math.min(1, dt * (p.chill.frozen > 0 ? 14 : 6));
     this.stage.post.set('uFrost', this.cold);
-    this.hero.material.u.uVeil.value = p.hidden * 0.72;
+    const { beyond } = this.marvels;
+    this.stage.post.set('uBeyond', beyond);
+    this.hero.material.u.uVeil.value = Math.max(p.hidden * 0.72, beyond * 0.2);
+    this.hero.material.u.uAura.value.setRGB(0.42, 0.72, 1.5).multiplyScalar(beyond);
     this.hero.material.u.uFrost.value = this.cold * (p.chill.frozen > 0 ? 0.95 : 0.6);
     this.stage.post.set('uFade', this.fade);
     this.slow += ((world.slow > 0 ? 1 : 0) - this.slow) * Math.min(1, dt * 9);

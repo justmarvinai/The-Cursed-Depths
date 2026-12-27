@@ -20,7 +20,7 @@ class GradeEffect extends Effect {
     super(
       'GradeEffect',
       /* glsl */ `
-      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost; uniform float uHeat; uniform float uDawn;
+      uniform float uHurt; uniform float uLow; uniform float uFade; uniform float uTime; uniform float uSlow; uniform float uFrost; uniform float uHeat; uniform float uDawn; uniform float uBeyond;
       /* Hot air bends the light. It rises, and it is stronger far away than near the hero. */
       void mainUv(inout vec2 uv){
         if(uHeat>.001){
@@ -38,11 +38,23 @@ class GradeEffect extends Effect {
         c*=mix(vec3(1.),vec3(1.035,1.,.95),smoothstep(.25,.9,l));
         c=mix(c,c*c*(3.-2.*c),.22);
         c=mix(c,vec3(l)*vec3(1.12,1.02,.72)+vec3(.012,.008,0.),uSlow*.62);
+        if(uBeyond>.001){
+          /* Behind the mirror there are no colours. What is dark here shines a little there. */
+          float turned=l*.95+.018*(1.-smoothstep(0.,.2,l));
+          c=mix(c,vec3(turned)*vec3(.58,.76,1.22)+max(vec3(0.),c-vec3(l))*vec3(.1,.35,.9),uBeyond*.88);
+        }
         vec2 q=(uv-.5)*vec2(1.,.92); float d=dot(q,q);
         c*=1.-smoothstep(.1,.52,d)*(.72-.4*uDawn);
         float edge=smoothstep(.07,.42,d);
         float beat=.75+.25*sin(uTime*6.5);
         c=mix(c,vec3(.42,.012,.01),clamp(edge*(uHurt*.7+uLow*.42*beat),0.,.85));
+        if(uBeyond>.001){
+          /* Pale mist creeps in from all sides. */
+          vec2 g=(uv-.5)*vec2(1.78,1.); float k=0.; float s=.5;
+          for(int i=0;i<3;i++){ vec2 w=g*(3.+float(i)*4.)+vec2(uTime*.11,-uTime*.07)*(1.+float(i)); w+=sin(w.yx*1.6+uTime*.3)*.7; k+=s*(sin(w.x)*cos(w.y)*.5+.5); s*=.5; }
+          float veil=smoothstep(.09,.4,d+(k-.45)*.12);
+          c=mix(c,vec3(.2,.27,.44)*(.5+k*.8),veil*.4*uBeyond);
+        }
         if(uFrost>.001){
           /* Ice flowers grow from the edges of the picture. */
           vec2 g=(uv-.5)*vec2(1.78,1.); float k=0.; float s=1.;
@@ -68,6 +80,7 @@ class GradeEffect extends Effect {
           ['uFrost', new THREE.Uniform(0)],
           ['uHeat', new THREE.Uniform(0)],
           ['uDawn', new THREE.Uniform(0)],
+          ['uBeyond', new THREE.Uniform(0)],
         ]),
       },
     );
@@ -120,7 +133,7 @@ export class PostStack {
   }
 
   set(
-    name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost' | 'uHeat' | 'uDawn',
+    name: 'uHurt' | 'uLow' | 'uFade' | 'uTime' | 'uSlow' | 'uFrost' | 'uHeat' | 'uDawn' | 'uBeyond',
     value: number,
   ): void {
     const u = this.grade.uniforms.get(name);

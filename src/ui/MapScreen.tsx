@@ -35,6 +35,11 @@ const LEGEND: readonly MapMark[] = [
   'cart',
   'shrine',
   'well',
+  'gas',
+  'bud',
+  'ice',
+  'basin',
+  'mirror',
   'lever',
   'works',
   'buried',
@@ -103,6 +108,12 @@ function isHere(kind: MapMark, { data }: Realm, { gloom, carts, works }: World):
       return has('altar') || data.wonders.some((w) => w.kind === kind);
     case 'well':
       return data.wonders.some((w) => w.kind === kind);
+    case 'gas':
+    case 'bud':
+    case 'ice':
+    case 'basin':
+    case 'mirror':
+      return data.marvels.some((m) => m.kind === kind);
     default:
       return true;
   }

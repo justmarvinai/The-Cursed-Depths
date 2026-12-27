@@ -141,5 +141,12 @@ export const LESSON_TEXT = {
     'It walks where you have walked, a moment later. It presses plates for you, but do not let it touch you.',
   wild: 'Nobody swims in this water. Take the raft.',
   duck: 'Duck!',
+  gas: 'Bad air. One spark sets it off: a heavy blow, a fire, a bomb. Lure them in, strike, and run.',
+  bud: 'A blood blossom drinks a little of your health. Red ones shoot, golden ones heal, violet ones bring sleep.',
+  ice: 'Thin ice. A heavy blow breaks it under everybody who stands on it. Also under you.',
+  basin:
+    'White-hot iron. For a while your weapon burns them and cuts through every shield, but it burns you too.',
+  mirror:
+    'Behind the black glass nobody sees you. Free the lost souls there. Your first blow brings you back, and it hits hard.',
   seals: 'Put it to rest. Stand on every sign until the seal lies, and do not get hit.',
 } as const;

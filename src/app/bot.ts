@@ -1,5 +1,6 @@
 import { NOVA, WEB } from '../content/frost.ts';
 import { BLAST, ROCKFALL, SPIKES } from '../content/hazards.ts';
+import { GAS, THIN_ICE } from '../content/marvels.ts';
 import { angleDelta, angleOf } from '../shared/math.ts';
 import { FlowField } from '../sim/ai/flow.ts';
 import { idleInput, type PlayerInput } from '../sim/core/input.ts';
@@ -13,6 +14,8 @@ import { outOfReach, tombDangers, tombStep } from './botTomb.ts';
 import { holdOn } from './rider.ts';
 
 const step = { x: 0, z: 0 };
+/** Seconds that are left to run once it has begun. */
+const FUSES = { gas: GAS.fuse, ice: THIN_ICE.cracks } as const;
 
 /** Somebody who comes in a straight line. Bosses have a rule of their own. */
 const runs = (e: Enemy): boolean =>
@@ -76,6 +79,9 @@ export class Bot {
     for (const n of w.cold.novas) if (this.sees(`v${n.id}`)) out.push([n.x, n.z, NOVA.radius, n.wait]);
     for (const t of w.cold.webs)
       if (t.wait > 0 && this.sees(`t${t.id}`)) out.push([t.x, t.z, WEB.radius, t.wait]);
+    for (const { spot, phase, t } of w.realm?.marvels.list ?? [])
+      if (phase === 'warns' && spot.kind in FUSES && this.sees(`m${spot.id}${Math.round(w.time - t)}`))
+        out.push([spot.x, spot.z, spot.r + 0.3, FUSES[spot.kind as keyof typeof FUSES] - t]);
     fireDangers((key) => this.sees(key), w, out);
     if (w.look === 4) jungleDangers((key) => this.sees(key), w, out);
     if (w.look === 5) tombDangers((key) => this.sees(key), w, out);
