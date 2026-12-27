@@ -583,7 +583,7 @@ export const EDGE = {
   /** Whoever has less than this share of its life left after a blow falls at once. Never a boss. */
   greatsword: { id: 'fell', below: 0.18, elite: 0.09 },
   /** Share of the hero's own health for each blow that draws blood. Others in the same swing count less. */
-  daggers: { id: 'leech', light: 0.0025, last: 0.008, others: 0.4 },
+  daggers: { id: 'leech', light: 0.004, last: 0.012, others: 0.4 },
   /** Takes more from everybody. */
   hammer: { id: 'sunder', more: 0.16, lasts: 5 },
   /** Its own blows are weaker. */
