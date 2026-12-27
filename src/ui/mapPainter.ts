@@ -185,7 +185,10 @@ export class MapPainter {
   private readonly known: Record<Look, HTMLCanvasElement>;
   private readonly fog: HTMLCanvasElement;
   readonly paper: HTMLCanvasElement;
-  private version = -1;
+  /** Where every drawing has got to, and what the fog of it has looked like then. */
+  private readonly versions: Record<Look, number> = { paper: -1, dark: -1, glass: -1 };
+  private readonly shown: Record<Look, Uint8Array | null> = { paper: null, dark: null, glass: null };
+  private fogged = -1;
   private realm: Realm | null = null;
   private readonly paths = new Map<MapMark, Path2D>();
 
@@ -222,15 +225,53 @@ export class MapPainter {
     }
   }
 
+  /** Everything has to be drawn anew the next time somebody looks. */
+  private forget(): void {
+    for (const look of LOOKS) this.shown[look] = null;
+  }
+
+  /** The part of the drawing that a sheet of water covers: from the left, from above, width, height. */
+  private pool(water: Float32Array): [number, number, number, number] {
+    const { cols } = this.field;
+    let [c0, r0, c1, r1] = [cols, this.field.rows, 0, 0];
+    for (let i = 0; i < water.length; i++) {
+      if (water[i] < -1) continue;
+      const [c, r] = [i % cols, Math.floor(i / cols)];
+      [c0, r0, c1, r1] = [Math.min(c0, c), Math.min(r0, r), Math.max(c1, c), Math.max(r1, r)];
+    }
+    const px = (cells: number): number => Math.floor(cells * FIELD_CELL * DETAIL);
+    const [left, top] = [px(c0), px(r0)];
+    return [
+      left,
+      top,
+      Math.min(this.width, px(c1 + 1) + 1) - left,
+      Math.min(this.height, px(r1 + 1) + 1) - top,
+    ];
+  }
+
+  /** Draws a part of the rock anew, with the rails that lie on it. */
+  private repaint(left: number, top: number, w: number, h: number): void {
+    if (w <= 0 || h <= 0) return;
+    this.drawRock(left, top, w, h);
+    for (const look of LOOKS) {
+      const ctx = pen(this.full[look]);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left, top, w, h);
+      ctx.clip();
+      this.drawRails(this.map, look);
+      ctx.restore();
+    }
+    this.forget();
+  }
+
   /** The water of a hall has run off, or this game never knew it. */
   private drain(): void {
     for (const b of this.field.basins) {
       const dry = b.level < 0.5;
       if ((this.dry.get(b.id) ?? false) === dry) continue;
       this.dry.set(b.id, dry);
-      this.drawRock(0, 0, this.width, this.height);
-      for (const look of LOOKS) this.drawRails(this.map, look);
-      this.version = -1;
+      this.repaint(...this.pool(b.map));
     }
   }
 
@@ -243,18 +284,7 @@ export class MapPainter {
       if (!rock) continue;
       this.buried.set(id, buried);
       const px = (cells: number): number => Math.floor(cells * FIELD_CELL * DETAIL);
-      const [left, top, w, h] = [px(rock.c0), px(rock.r0), px(rock.w) + 1, px(rock.h) + 1];
-      this.drawRock(left, top, w, h);
-      for (const look of LOOKS) {
-        const ctx = pen(this.full[look]);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(left, top, w, h);
-        ctx.clip();
-        this.drawRails(this.map, look);
-        ctx.restore();
-      }
-      this.version = -1;
+      this.repaint(px(rock.c0), px(rock.r0), px(rock.w) + 1, px(rock.h) + 1);
     }
   }
 
@@ -380,25 +410,46 @@ export class MapPainter {
     const { fog } = realm;
     this.dig();
     this.drain();
-    if (this.version !== fog.version || this.realm !== realm) {
-      this.version = fog.version;
+    if (this.realm !== realm) {
       this.realm = realm;
+      this.fogged = -1;
+      this.forget();
+    }
+    const before = this.shown[look];
+    if (before && this.versions[look] === fog.version) return this.known[look];
+    this.versions[look] = fog.version;
+    if (this.fogged !== fog.version) {
+      this.fogged = fog.version;
       this.fog.width = fog.cols;
       this.fog.height = fog.rows;
       const f = pen(this.fog);
       const image = f.createImageData(fog.cols, fog.rows);
       for (let i = 0; i < fog.seen.length; i++) image.data[i * 4 + 3] = fog.seen[i] * 255;
       f.putImageData(image, 0, 0);
-      for (const l of LOOKS) {
-        const ctx = pen(this.known[l]);
-        ctx.globalCompositeOperation = 'copy';
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(this.fog, 0, 0, fog.cols * FOG.cell * DETAIL, fog.rows * FOG.cell * DETAIL);
-        ctx.globalCompositeOperation = 'source-in';
-        ctx.drawImage(this.full[l], 0, 0);
-        ctx.globalCompositeOperation = 'source-over';
-      }
     }
+    const ctx = pen(this.known[look]);
+    ctx.save();
+    if (before) {
+      // Only what is new. Somebody on a ride uncovers something in every picture, and the whole sheet is large.
+      let [c0, r0, c1, r1] = [fog.cols, fog.rows, -1, -1];
+      for (let i = 0; i < before.length; i++) {
+        if (before[i] === fog.seen[i]) continue;
+        const [c, r] = [i % fog.cols, Math.floor(i / fog.cols)];
+        [c0, r0, c1, r1] = [Math.min(c0, c), Math.min(r0, r), Math.max(c1, c), Math.max(r1, r)];
+      }
+      // The edge of the fog is soft and reaches a little further.
+      const at = (cells: number): number => cells * FOG.cell * DETAIL;
+      ctx.beginPath();
+      ctx.rect(at(c0 - 2), at(r0 - 2), at(c1 - c0 + 5), at(r1 - r0 + 5));
+      ctx.clip();
+      before.set(fog.seen);
+    } else this.shown[look] = fog.seen.slice();
+    ctx.globalCompositeOperation = 'copy';
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.fog, 0, 0, fog.cols * FOG.cell * DETAIL, fog.rows * FOG.cell * DETAIL);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.drawImage(this.full[look], 0, 0);
+    ctx.restore();
     return this.known[look];
   }
 

@@ -516,7 +516,9 @@ export class Realm {
       gold: gold - lostGold(gold),
       deaths: this.deaths + 1,
       night: this.night + 1,
-      packs: Object.fromEntries(this.packs.filter((p) => p.stays).map((p) => [p.spot.id, p.survivors])),
+      packs: Object.fromEntries(
+        this.packs.filter((p) => p.stays || p.beaten).map((p) => [p.spot.id, p.survivors]),
+      ),
     };
   }
 
@@ -876,8 +878,8 @@ export class Realm {
     world.emit({ type: 'trader', x, z, first });
   }
 
-  /** Whole again, but so is everything else that lives down here. */
-  private rest(world: World): void {
+  /** Whole again, but so is everything else that lives down here. Whoever fell only meets those they had not beaten. */
+  private rest(world: World, fell = false): void {
     const p = world.player;
     p.health = p.maxHealth;
     p.grace = true;
@@ -885,7 +887,7 @@ export class Realm {
     this.night++;
     this.errands.leave(world);
     world.dismiss(() => true);
-    for (const pack of this.packs) pack.gather(this.seed, this.night);
+    for (const pack of this.packs) pack.gather(this.seed, this.night, fell);
     for (const s of this.sleepers) s.rest();
     this.trader?.arrive(world, this.night);
     world.hazards.refill();
@@ -967,7 +969,7 @@ export class Realm {
     this.abandon(world);
     p.revive();
     p.place(at.x, at.z);
-    this.rest(world);
+    this.rest(world, true);
     this.look(world);
   }
 

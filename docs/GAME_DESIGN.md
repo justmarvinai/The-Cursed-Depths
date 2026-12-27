@@ -77,14 +77,14 @@ A fall -> the last campfire. Nothing is lost except some gold.
 
 ### What there is to find
 
-| Thing        | What it does                                                                                                                                                          |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Campfire     | Rest: health and potions come back, the game is saved, and the enemies return. Lit camps are connected by fast travel                                                 |
-| Chest        | Gold, sometimes a potion. Strongboxes hold much more. From 0.4 on also equipment                                                                                      |
-| Keepsake     | Belonged to the miner of this layer. A short story and 5 more health, for good. One in every level, and the door needs it                                             |
-| Loose stones | A heavy attack breaks them. Behind them is a secret chamber or a shortcut. The map does not show them                                                                 |
-| Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                                                                        |
-| Seal         | In some of the great places. Touching one starts a **special fight**: bars close the place until all enemies are gone. It brings a strongbox, and nobody has to do it |
+| Thing        | What it does                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Campfire     | Rest: health and potions come back, the game is saved, and the enemies return. Lit camps are connected by fast travel. Whoever falls wakes here too, but then only the groups with somebody left return |
+| Chest        | Gold, sometimes a potion. Strongboxes hold much more. From 0.4 on also equipment                                                                                                                        |
+| Keepsake     | Belonged to the miner of this layer. A short story and 5 more health, for good. One in every level, and the door needs it                                                                               |
+| Loose stones | A heavy attack breaks them. Behind them is a secret chamber or a shortcut. The map does not show them                                                                                                   |
+| Lever gate   | Opens from one side only, and stays open. It turns a long way into a short one                                                                                                                          |
+| Seal         | In some of the great places. Touching one starts a **special fight**: bars close the place until all enemies are gone. It brings a strongbox, and nobody has to do it                                   |
 
 ### Hidden rooms **[feedback after 0.10]**
 
@@ -182,7 +182,7 @@ The friend found the game too repetitive. So about two of three levels are no lo
 - **Jumping needs no new key.** The dash key becomes a jump as soon as the hero runs towards an edge, up to 3.7 m far. The landing is always on firm ground if there is any in reach. Whoever only walks stops at the edge.
 
 - **They are meant to be hard [feedback after 0.11.5].** Traps come in groups with only a short gap between them, slabs fall after two thirds of a second, and holes with moving ground are the rule. Whoever steps on a plate hears it click and has 0.3 seconds until the darts come, and they come from more than one side. Hurrying costs clearly more health than watching first.
-- **On every ride a sign tells the keys** as soon as somebody gets in, and it stays until each of them has been used once. The hero bends down for low beams, leans into the bends and holds on when something hits.
+- **On every ride a small panel tells the keys** for a few seconds, each time somebody gets in: change the lane, duck, strike. The hero throws themselves down for low beams and comes up again to look ahead.
 
 ### What only one stage has **[feedback after 0.11.5]**
 

@@ -311,7 +311,7 @@ export function darkHall(c: Course): Chamber {
         tasks: c.task ? [task(c, c.task, id, 0, 0)] : [],
         guide: [
           ...go([-w + 3, 0]),
-          { unless: id, steps: lit.map(([x, z]): Step => ({ light: [x, z] })) },
+          { unless: id, again: true, steps: lit.map(([x, z]): Step => ({ light: [x, z] })) },
           { calm: true },
           { find: [w, 0] },
         ],

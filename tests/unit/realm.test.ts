@@ -339,6 +339,24 @@ describe('enemies of the open world', () => {
     expect(realm.elsewhere(w, level(1, 2, 5)).packs).toEqual({});
   });
 
+  it('in big groups stay beaten after a fall, also in a saved game, but come back after a rest', () => {
+    const w = open();
+    const { realm } = w;
+    const group = realm?.packs.find((p) => !p.spot.small && !p.spot.beside && !p.strong);
+    if (!realm || !group) throw new Error('no big group');
+    const find = (r: typeof realm | null) => r?.packs.find((p) => p.spot.id === group.spot.id);
+    group.restore([]);
+    // The page may close on the screen of a death.
+    expect(realm.afterlife(w).packs).toEqual({ [group.spot.id]: [] });
+    realm.wakeUp(w);
+    expect(group.survivors).toEqual([]);
+    const again = open(first, realm.snapshot(w));
+    expect(find(again.realm)?.survivors).toEqual([]);
+    goTo(again, data.camps[0].x, data.camps[0].z + 1.7);
+    press(again, { interact: true });
+    expect(find(again.realm)?.survivors.length).toBeGreaterThan(1);
+  });
+
   it('get stronger with the depth of their home', () => {
     const w = open();
     const weak = w.spawn('miner', 40, 22, { floor: 1 });

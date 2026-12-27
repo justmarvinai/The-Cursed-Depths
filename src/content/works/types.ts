@@ -247,8 +247,8 @@ export type Step =
   | { calm: true }
   /** Rides to the end of the line. */
   | { ride: string }
-  /** Only as long as this is not true yet. */
-  | { unless: When; steps: readonly Step[] };
+  /** Only as long as this is not true yet. `again`: over and over until it is. */
+  | { unless: When; steps: readonly Step[]; again?: true };
 
 /** Everything in a level that moves, asks or hurts. */
 export interface WorksPlan {

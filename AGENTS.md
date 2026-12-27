@@ -4,7 +4,7 @@ Guide for every coding agent on this project. Read this first, then only the doc
 
 ## Status
 
-**Milestones 1 to 9.2 and the updates 0.11.1 to 0.11.4 are merged. The update 0.11.5 (32 levels with a task of their own, the jungle as the second stage, stages that grow into each other, no loading picture at doors) is finished and waits for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
+**Milestones 1 to 9.2 and the updates 0.11.1 to 0.11.5 are merged. The update 0.11.6 (one mechanic of its own for each stage, new fights with effects for every weapon, much harder levels with traps, a voice and remarks for the hero, repairs) is finished and waits for the owner's test.** The layers 6 to 9 and the last one (9.3 to 9.7) start only after the approval, one at a time. Milestone 10 (1.0) comes after them. Update this section when that changes.
 
 ## What we are building
 
@@ -44,6 +44,8 @@ node tests/tools/deaths.ts lancer 2 0.6 3 # who kills a traveller, and where, la
 node tests/tools/hurts.ts lancer 2 0.6 3 # what costs a traveller their health
 node tests/tools/trips.ts lancer 2 1 5 # one walk through several layers: deaths, health lost, kills and level for each level. The best view of the difficulty
 node tests/tools/weapons.ts        # compares the seven weapon classes
+node tests/tools/remarks.ts sword 2 1 3 # what the hero says on a walk: style, seed, first and last layer
+HEROES=/some/folder node tests/tools/trips.ts lancer 2 1 5 # keeps the remembered heroes of two versions apart
 node tests/tools/load.ts "" "" 3  # triangles in every level of a layer, needs the dev server on 5199
 node tests/tools/shaders.ts 3     # does anything have to be prepared while somebody plays? Must say "0 too late"
 node tests/tools/shaders.ts 3 3,8,10 things # the same for sidequests, gems, altars, everything that breaks, and the forge

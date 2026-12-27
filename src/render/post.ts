@@ -103,7 +103,10 @@ export class PostStack {
     if (quality.occlusion !== 'off') {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const ao = new N8AOPostPass(scene, camera, size.x, size.y);
+      // It would draw everything transparent two more times, only to keep it free of these faint shadows.
+      ao.autoDetectTransparency = false;
       Object.assign(ao.configuration, {
+        transparencyAware: false,
         aoRadius: 0.9,
         intensity: 2.6,
         distanceFalloff: 0.7,

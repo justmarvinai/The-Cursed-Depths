@@ -74,16 +74,21 @@ export class Pack {
       : !!this.spot.small && this.survivors.length === 0;
   }
 
+  /** Nobody is left. After a fall they stay down, so nobody has to fight the whole way back once more. */
+  get beaten(): boolean {
+    return this.members.length > 0 && this.survivors.length === 0;
+  }
+
   /** Is every single one of them beaten for good? */
   private get counts(): boolean {
     const { beside, guard, champion } = this.spot;
     return beside === true || guard === true || champion !== undefined;
   }
 
-  /** New enemies move in. */
-  gather(seed: number, night: number): void {
+  /** New enemies move in. After a fall only where somebody was still left. */
+  gather(seed: number, night: number, fell = false): void {
     this.awake = false;
-    if (this.stays) {
+    if (this.stays || (fell && this.beaten)) {
       this.members = this.members.filter((m) => !m.called);
       for (const m of this.members) m.body = null;
       return;

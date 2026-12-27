@@ -200,6 +200,11 @@ export class Guide {
     const { player: p, works } = w;
     if ('unless' in s) {
       if (!works.is(s.unless)) {
+        if (s.again) {
+          // Candles go out while somebody fights. Then all of it once more.
+          this.todo.unshift(...s.steps);
+          return false;
+        }
         this.todo.splice(1, 0, ...s.steps);
         this.open = s;
       }

@@ -18,6 +18,20 @@ describe('A group after a rest', () => {
     expect(left(p)).toBe(p.members.length);
   });
 
+  it('comes back when somebody chose to rest, but not after a fall', () => {
+    const p = new Pack(spot({}), 3, 7, 0);
+    beat(p, 99);
+    expect(p.beaten).toBe(true);
+    p.gather(7, 1, true);
+    expect(left(p)).toBe(0);
+    p.gather(7, 2);
+    expect(left(p)).toBe(p.members.length);
+    // Whoever left somebody standing meets all of them again.
+    beat(p, 1);
+    p.gather(7, 3, true);
+    expect(left(p)).toBe(p.members.length);
+  });
+
   it('is gone for good when it was small and all of it was beaten', () => {
     const p = new Pack(spot({ small: true }), 3, 7, 0);
     beat(p, 99);

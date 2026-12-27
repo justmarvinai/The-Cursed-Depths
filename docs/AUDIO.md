@@ -40,6 +40,12 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 
 **The storm** howls in two voices that slide through each other, and becomes quiet at a fire. **The rising lava** roars every five metres, so it can be heard how far away it is. **The one who repeats every step** can be heard as well: each of its steps is a thud with a breath in it.
 
+**The hero has a voice** since 0.11.6 (`heroVoice.ts`), made like everything else: pulses of vocal cords and air, shaped by the three resonances of a throat that move from one vowel to the next. There are no words, only 17 kinds of sounds: a short breath with a blow, a deeper one with a heavy attack, air with a dash, a grunt or a cry with a wound, a gasp after diving, coughing, shivering, a hum, a chuckle, a sigh. `throat.ts` decides when the hero is quiet: only about every third blow is heard, more important sounds may interrupt others, and nobody shouts at every step. A synthesised throat stays recognisable as one, so these sounds are short and quiet on purpose.
+
+**What only one stage has** (`marvelSounds.ts`): a canary that sings and then panics, gas that hisses and goes up with a deep blow, buds that open with a wet sound, ice that cracks in runs before it breaks, iron that hisses around the blade, and a mirror behind which everything sounds as if from far away.
+
+**Weapons** leave a sound behind when they do more than damage (`edgeSounds.ts`): a wound, armour that cracks, a last blow that ends somebody.
+
 **Ashfold:** somebody works behind the nailed boards. Three dull blows, then a rest. The boards tremble with every blow.
 
 ## Surroundings
