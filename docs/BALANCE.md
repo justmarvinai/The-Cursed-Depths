@@ -105,7 +105,7 @@ Before layer scaling. Warning is the time from the first sign to the damage.
 | Volatile charge   |   1.3 s |  1.6 m |     13 |    22 |
 | Thrown into rock  |       - |      - |      - |     8 |
 
-A pushed cart starts with 3 m a second, reaches at most 11 and tips over below 3.2. It holds 6 to 13 gold, in 30 % of all cases a gem, and in 12 % each a potion or a piece of equipment.
+A pushed cart starts with 3 m a second, reaches at most 11 and tips over below 3.2. It holds 6 to 13 gold, in 30 % of all cases a gem, in 12 % a piece of equipment and in 3 % a potion.
 
 Explosions do 60 % of their damage at the rim. A lit keg that touches another lights it after 0.14 s.
 
@@ -156,20 +156,20 @@ Everything is in `src/content/works/numbers.ts`. Damage is before layer scaling,
 | Fires            | one in the middle and one at the door                                                                                                                                                                                                             |
 | Reward           | 170 experience and 320 gold for the whole task, shared among its steps. At the end two pieces (one of them a weapon): 10 % Uncommon, 52 % Rare, 31 % Epic, 7 % Legendary                                                                          |
 | Working          | Valve 1.6 s, box 1.8 s, somebody under stones or in ice 2.4 s. Moving or striking stops it                                                                                                                                                        |
-| Jump             | 3.7 m in 0.4 s. A fall costs 14 % of all health and never kills                                                                                                                                                                                   |
+| Jump             | 3.7 m in 0.4 s. A fall costs 18 % of all health and never kills                                                                                                                                                                                   |
 | Mushroom, geyser | Flies 0.85 s, rests 0.5 s                                                                                                                                                                                                                         |
-| Slab that falls  | Holds 0.95 s, comes back after 2.6 s                                                                                                                                                                                                              |
-| Trapdoor         | Shakes 0.55 s, then open for a third of its round                                                                                                                                                                                                 |
-| Darts            | Warn 0.45 s, three of them, 11 damage each. Enemies take 26                                                                                                                                                                                       |
-| Press            | Warns 0.6 s, 24 damage. Enemies take 90                                                                                                                                                                                                           |
+| Slab that falls  | Holds 0.65 s, comes back after 3 s                                                                                                                                                                                                                |
+| Trapdoor         | Shakes 0.45 s, then open for 38 % of its round                                                                                                                                                                                                    |
+| Darts            | Warn 0.45 s, or 0.3 s when somebody steps on a plate. Three of them, 12 damage each. Enemies take 26                                                                                                                                              |
+| Press            | Warns 0.5 s, 24 damage. Enemies take 90                                                                                                                                                                                                           |
 | Swinging blade   | 17 damage. Enemies take 55                                                                                                                                                                                                                        |
-| Spikes           | Warn 0.55 s, 14 damage. Enemies take 34                                                                                                                                                                                                           |
-| Rolling stone    | Warns 1.1 s, 7.5 m/s, 23 damage. Enemies take 110                                                                                                                                                                                                 |
+| Spikes           | Warn 0.45 s, hurt as long as they are up (0.7 s), 15 damage. Enemies take 34                                                                                                                                                                      |
+| Rolling stone    | Warns 1 s, 8.5 m/s, 23 damage. Enemies take 110                                                                                                                                                                                                   |
 | Deep water       | Swimming 62 % of the speed, wading 80 %. One breath lasts 9 s, then every second costs 9 % of all health. A hall is empty after 7 s                                                                                                               |
 | Blizzard         | 11.5 % cold a second, so nobody lasts longer than 9 s between two fires. A coat of ice costs 8 % of all health. Warm within 5 m of a fire                                                                                                         |
 | Rising lava      | Waits 1.5 s, then as fast as its hall says. Hurries 1.7 times when the hero is 17 m ahead. Costs a fall and 6 % more                                                                                                                              |
 | Echo             | Repeats every step after 3.6 s. A touch costs 12 % of all health, at most once in 1.5 s                                                                                                                                                           |
-| Waves            | 6 in level 6, 7 in level 9. The budget of a group times the crowd of a special fight, times 0.8 in the first wave and 1.4 in the last one. At most 22 enemies at once. A potion after every second one. After a death it goes on one wave earlier |
+| Waves            | 6 in level 6, 7 in level 9. The budget of a group times the crowd of a special fight, times 0.8 in the first wave and 1.4 in the last one. At most 22 enemies at once. A potion after every fourth one. After a death it goes on one wave earlier |
 | Rides            | Rock 17, stone from above 18, beam 16, flyer 11, closed gate 19, whatever rolls behind 21 damage. The end of a broken line costs 18 % of all health. A crash halves the speed                                                                     |
 | Boarder          | Bites after 1.3 s and then every 1.1 s, 5 % of all health each                                                                                                                                                                                    |
 
@@ -280,7 +280,7 @@ Darkness, shadow, candles, the void, cracks and wells are in `src/content/tomb.t
 
 | Thing         | Value                                                                                                                                                                                          |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The void      | Whoever walks on at its edge falls after 0.2 s. A fall costs 14 % of all health and never kills. 1.1 s of mercy. Ordinary enemies are gone, elites lose 30 % and champions 7 %, then climb out |
+| The void      | Whoever walks on at its edge falls after 0.2 s. A fall costs 18 % of all health and never kills. 1.1 s of mercy. Ordinary enemies are gone, elites lose 30 % and champions 7 %, then climb out |
 | Crack         | Warns 0.8 s, stays open for 1.5 s, 21 damage. Enemies take 62                                                                                                                                  |
 | Gravity well  | Warns 1 s, pulls for 2.3 s over 5 m, then 22 damage within 1.85 m. Enemies take 58. A run is just faster than its pull. Enemies who stand on their feet walk around it                         |
 | Darkness      | Clouds that move with 1.5 m/s and rest 2.5 s at each end of their way                                                                                                                          |
@@ -327,21 +327,21 @@ Small rooms with endless waves, in the title menu.
 
 ## Loot
 
-| Source          |      Equipment | Common / Uncommon / Rare / Epic / Legendary | Also                          |
-| --------------- | -------------: | ------------------------------------------- | ----------------------------- |
-| Normal enemy    |            1 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold 17 %, potion 2 %         |
-| Normal chest    |           60 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 35 %      |
-| Elite enemy     |           50 % | 25 / 38 / 25 / 10 / 2                       | gold always, potion 20 %      |
-| Champion        | 100 %, 2 items | 0 / 0 / 74 / 20 / 6                         | gold always                   |
-| Special chest   | 100 %, 2 items | 0 / 43 / 42 / 12 / 3                        | gold always, potion 40 %      |
-| Task of a level | 100 %, 2 items | 0 / 10 / 52 / 31 / 7                        | gold always, a potion         |
-| Boss            | 100 %, 3 items | 0 / 0 / 35 / 45 / 20                        | one from the boss reward pool |
-| Merchant        |        5 goods | 10 / 35 / 35 / 17 / 3, one at least Epic    | up to 2 potions, 25 gold each |
+| Source          |      Equipment | Common / Uncommon / Rare / Epic / Legendary | Also                                                     |
+| --------------- | -------------: | ------------------------------------------- | -------------------------------------------------------- |
+| Normal enemy    |            1 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold 17 %, potion 0.4 %                                  |
+| Normal chest    |           60 % | 60 / 25 / 10 / 4 / 1 (GDD)                  | gold always, potion 7 %                                  |
+| Elite enemy     |           50 % | 25 / 38 / 25 / 10 / 2                       | gold always, potion 5 %, those who hold a door shut 20 % |
+| Champion        | 100 %, 2 items | 0 / 0 / 74 / 20 / 6                         | gold always, potion 50 %                                 |
+| Special chest   | 100 %, 2 items | 0 / 43 / 42 / 12 / 3                        | gold always, potion 30 %                                 |
+| Task of a level | 100 %, 2 items | 0 / 10 / 52 / 31 / 7                        | gold always, potion 30 %                                 |
+| Boss            | 100 %, 3 items | 0 / 0 / 35 / 45 / 20                        | one from the boss reward pool, a potion                  |
+| Merchant        |        5 goods | 10 / 35 / 35 / 17 / 3, one at least Epic    | one potion, 60 gold                                      |
 
 | What breaks   | Gold         | Equipment | Potion | Hidden weapon |
 | ------------- | ------------ | --------: | -----: | ------------: |
-| Crate, barrel | 26 %, 2 to 6 |     5.5 % |    3 % |        0.45 % |
-| Urn, mushroom | 20 %, 2 to 5 |     2.8 % |  1.4 % |        0.25 % |
+| Crate, barrel | 26 %, 2 to 6 |     5.5 % |  0.6 % |        0.45 % |
+| Urn, mushroom | 20 %, 2 to 5 |     2.8 % |  0.3 % |        0.25 % |
 | Stone, basalt | 3 %, 2 to 5  |         - |      - |             - |
 
 - A level has about 40 crates and barrels in the mine and 60 urns in the tomb. The hidden weapon is Epic, 12 % Legendary, and two places ahead of where it lies. It turns up about once in six levels.

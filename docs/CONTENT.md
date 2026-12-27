@@ -469,7 +469,7 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 - **Darkness.** Clouds of it wander through the halls. In them everybody sees only as far as the lantern reaches. Marks on the ground, eyes and the hero stay visible.
 - **Candles.** A blow lights one for 16 seconds. Darkness keeps 4.6 metres away from it, and everybody who belongs to the tomb takes 1.25 times the damage in its light.
 - **Dread.** Some blows leave a shadow on the hero for 6 seconds: the next heavy blow hurts 30 % more. Candlelight takes it away.
-- **The void.** Nobody walks over an edge, but blows and dashes can carry them over. The hero wakes on firm ground with 14 % less health, never dead. Ordinary enemies are gone, those with a name climb out again.
+- **The void.** Nobody walks over an edge, but blows and dashes can carry them over. The hero wakes on firm ground with 18 % less health, never dead. Ordinary enemies are gone, those with a name climb out again.
 - **The corrupted.** From the House of Echoes on, enemies from the four other layers join in black and violet, 10 % faster. When they fall, a wisp leaves them that follows the hero for four seconds.
 
 | Enemy            | Role     | Health | Damage | Cost | From | Behaviour                                                                                    |
@@ -587,16 +587,16 @@ Teaches: nothing new. It tests everything the player has learned.
 
 Elites are 25 % larger with 3.2 times health, 1.3 times damage, a name and a glow. One modifier in layers 1-2, two from layer 3. Champions always have two.
 
-| Modifier      | Effect                                  |
-| ------------- | --------------------------------------- |
-| Enraged       | Attacks faster below 50 % health        |
-| Swift         | 35 % faster movement                    |
-| Shielded      | Shield returns after 6 s without damage |
-| Vampiric      | Heals from hits on the player           |
-| Volatile      | Drops timed charges while moving        |
-| Splitting     | Becomes two weaker copies on death      |
-| Commander     | Nearby enemies deal more damage         |
-| Cursed Ground | Leaves zones that slow the player       |
+| Modifier      | Effect                                                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Enraged       | Attacks faster below 50 % health                                                                                                         |
+| Swift         | 35 % faster movement                                                                                                                     |
+| Shielded      | Holds against all basic blows, breaks from one strong blow (a heavy attack or the last one of a combo), returns after 6 s without damage |
+| Vampiric      | Heals from hits on the player                                                                                                            |
+| Volatile      | Drops timed charges while moving                                                                                                         |
+| Splitting     | Becomes two weaker copies on death                                                                                                       |
+| Commander     | Nearby enemies deal more damage                                                                                                          |
+| Cursed Ground | Leaves zones that slow the player                                                                                                        |
 
 The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volatile, Splitting, Commanding, Defiling. Each one also has its own glow, and every elite announces itself with a horn.
 
@@ -604,13 +604,25 @@ The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volat
 
 | Class        | Speed     | Reach      | Damage per hit | Signature                                                                                                                                                                                                  |
 | ------------ | --------- | ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shortsword   | fast      | short      | 8              | Four-hit combo. Heavy is a leap that ends behind a guard.                                                                                                                                                  |
-| Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows.                                                                                                                                                                     |
-| Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs, staggers almost everybody.                                                                                                                                                       |
-| Twin Daggers | very fast | very short | 6              | Five-hit combo, +10 % crit. Heavy throws both, and they return.                                                                                                                                            |
-| War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle.                                                                                                                                            |
-| Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle.                                                                                                                                                       |
-| Twin Hammers | medium    | short      | 14             | Four blows, the last one with both. Heavy: two copies made of pale light circle around the hero for 1 to 5 seconds, a second more for each rarity. Both hammers stay in the hands, and the hero fights on. |
+| Shortsword   | fast      | short      | 6.8            | Four-hit combo. Heavy is a leap that ends behind a guard.                                                                                                                                                  |
+| Longsword    | medium    | medium     | 8.5            | The standard GDD combo of three blows.                                                                                                                                                                     |
+| Greatsword   | slow      | long       | 15.3           | Two-hit combo, wide arcs.                                                                                                                                                                                  |
+| Twin Daggers | very fast | very short | 5.3            | Five-hit combo, +10 % crit. Heavy throws both, and they return.                                                                                                                                            |
+| War Hammer   | slow      | short      | 19.5           | Two-hit combo. Finisher and heavy shake the ground in a circle.                                                                                                                                            |
+| Spear        | medium    | very long  | 8.5            | Three narrow thrusts. Heavy sweeps in a full circle.                                                                                                                                                       |
+| Twin Hammers | medium    | short      | 11.8           | Four blows, the last one with both. Heavy: two copies made of pale light circle around the hero for 1 to 5 seconds, a second more for each rarity. Both hammers stay in the hands, and the hero fights on. |
+
+**What each class does besides damage [feedback after 0.11.5]** (`EDGE` in `content/weapons.ts`). Basic blows stop nobody but the smallest, so every weapon has another way through a crowd. It stands on every weapon in the bag. Bosses feel half of it.
+
+| Class        | Name          | Effect                                                                                                                             |
+| ------------ | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Shortsword   | Hamstring     | Slows for 2.2 s: 32 % on foot, 18 % in every blow                                                                                  |
+| Longsword    | Open wounds   | Up to three wounds bleed for 4 s, each 12 % of a normal hit per second                                                             |
+| Greatsword   | Reaper        | Whoever has less than 18 % of their life left after a blow falls at once. Elites below 9 %, bosses never                           |
+| Twin Daggers | Bloodthirst   | Every blow gives back 0.25 % of the hero's health, the last one of a combo 0.8 %. Others who are hit in the same moment count 40 % |
+| War Hammer   | Broken armour | Whoever was hit takes 16 % more damage from everything for 5 s                                                                     |
+| Spear        | The point     | Whoever is hit by the last 40 % of its length takes 35 % more                                                                      |
+| Twin Hammers | Numb arms     | Whoever was hit deals 20 % less damage for 4 s                                                                                     |
 
 ## Armour and accessories
 
