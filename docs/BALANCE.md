@@ -122,26 +122,26 @@ Eight automatic players walk through all 45 levels (`node tests/tools/balance.ts
 | duelist     | shortsword | leather | strength, dexterity, vitality  |
 | executioner | greatsword | plate   | strength, vitality             |
 
-**Version 0.11.5 at skill 0.6**, minutes and deaths in each layer without its boss:
+**Version 0.11.6 at skill 0.6**, minutes and deaths in each layer without its boss:
 
 | Traveller    | Old Mine | Jungle  | Frost Caverns | Lava Chambers | Tombs    | together    |
 | ------------ | -------- | ------- | ------------- | ------------- | -------- | ----------- |
-| sword 1      | 52 / 2   | 54 / 0  | 70 / 2        | 64 / 5        | 66 / 4   | 5:06 h / 13 |
-| sword 2      | 49 / 0   | 57 / 2  | 61 / 0        | 65 / 3        | 57 / 2   | 4:50 h / 7  |
-| juggernaut 1 | 60 / 3   | 79 / 13 | 100 / 13      | 78 / 7        | 97 / 20  | 6:54 h / 56 |
-| juggernaut 2 | 66 / 5   | 69 / 11 | 85 / 4        | 88 / 8        | 98 / 21  | 6:46 h / 49 |
-| shadow 1     | 62 / 6   | 68 / 8  | 92 / 8        | 78 / 14       | 100 / 31 | 6:40 h / 67 |
-| shadow 2     | 60 / 6   | 76 / 18 | 87 / 8        | 78 / 12       | 74 / 14  | 6:15 h / 58 |
-| lancer 1     | 58 / 4   | 56 / 1  | 70 / 2        | 55 / 3        | 72 / 9   | 5:11 h / 19 |
-| lancer 2     | 59 / 2   | 53 / 1  | 68 / 1        | 77 / 12       | 74 / 14  | 5:31 h / 30 |
+| sword 1      | 63 / 1   | 60 / 1  | 78 / 1        | 62 / 0        | 70 / 6   | 5:32 h / 9  |
+| sword 2      | 66 / 5   | 77 / 15 | 76 / 0        | 89 / 11       | 85 / 16  | 6:33 h / 47 |
+| juggernaut 1 | 67 / 7   | 80 / 9  | 100 / 4       | 95 / 21       | 100 / 27 | 7:23 h / 68 |
+| juggernaut 2 | 66 / 1   | 72 / 9  | 106 / 11      | 80 / 8        | 99 / 21  | 7:03 h / 50 |
+| shadow 1     | 67 / 9   | 75 / 4  | 87 / 0        | 78 / 2        | 84 / 14  | 6:30 h / 29 |
+| shadow 2     | 67 / 10  | 79 / 15 | 78 / 0        | 91 / 22       | 68 / 8   | 6:23 h / 55 |
+| lancer 1     | 64 / 6   | 66 / 4  | 77 / 3        | 63 / 1        | 56 / 3   | 5:28 h / 17 |
+| lancer 2     | 63 / 5   | 87 / 24 | 89 / 9        | 65 / 8        | 59 / 5   | 6:03 h / 51 |
 
-- They need 4:50 to 6:54 hours and fall 299 times together, 7 to 67 times each. Version 0.11.4, with caves in every level and the ice as the second layer, had 332 falls.
-- Falls in the five layers: 28, 54, 38, 64 and 115. Health lost, counted in whole bars for each traveller: 30, 35, 39, 46 and 57.
-- A level with a task takes 7.8 minutes and costs 3.7 bars of health and 0.69 falls. A level of caves takes 8.0 minutes, 6.7 bars and 1.18 falls. So the tasks are a change of pace, and the caves stay the hard part.
-- The hardest corners: level 9 of layer 5 (53 falls), level 6 of layer 5 (26 falls), level 8 of layer 5 (22 falls) and level 9 of layer 4 (20). The most falls of one traveller in one level: 13.
-- They leave the layers with level 11, 17 to 18, 22 to 23, 27 to 28 and 31 to 33.
+- They need 5:28 to 7:23 hours and fall 326 times together, 9 to 68 times each. In version 0.11.5 it was 299 times.
+- Falls in the five layers: 44, 81, 28, 73 and 100. In 0.11.5: 28, 54, 38, 64 and 115. Health lost, counted in whole bars for each traveller: 35, 34, 39, 44 and 50, before 30, 35, 39, 46 and 57.
+- A level with a task takes 8.4 minutes and costs 3.6 bars of health and 0.72 falls. A level of caves takes 8.8 minutes, 6.6 bars and 1.37 falls.
+- The hardest corners: level 9 of layer 5 (41 falls), level 9 of layer 4 (28 falls), level 9 of layer 1 (25 falls) and level 6 of layer 5 (25). The most falls of one traveller in one level: 12.
+- They leave the layers with level 11, 17 to 18, 22 to 23, 27 and 31 to 32.
 - They do no sidequests, dig for no gems and use no altars, wells or forges. Whoever does is stronger, and needs longer.
-- 137 of the 299 falls happen in the levels 8 and 9 of a layer. A corner can become a wall for one hero. So nobody heavy stands beside a strong enemy, whoever is beaten there stays beaten, and small groups call nobody. A person changes the plan after the third time, a bot never does.
+- 146 of the 326 falls happen in the levels 8 and 9 of a layer. A corner can become a wall for one hero. So nobody heavy stands beside a strong enemy, and whoever was beaten before a fall stays beaten (D59). A person changes the plan after the third time, a bot never does.
 - A traveller knows every way and the answer to every riddle, and never looks around. A person needs clearly longer.
 
 The bosses are measured with these eight heroes, four fights each. A person learns between two attempts and a bot does not, so an average player should need a handful of attempts.
