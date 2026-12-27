@@ -4,6 +4,7 @@ import type { RoomField } from '../../sim/room/field.ts';
 import { BREAKABLES } from '../breakables.ts';
 import type { Carve, Den, GameMap, Realm, Spot, Track } from '../map.ts';
 import type { PropPlacement, RoomLight } from '../rooms/types.ts';
+import { fallen } from './timber.ts';
 
 /** Where the carts live: a short tunnel behind bars at each end of their track, and a dark chamber in the rock. */
 const DEN = {
@@ -374,18 +375,7 @@ function clear({ line }: Way, map: GameMap, out: Dens): void {
     for (const p of map.props)
       if (BREAKABLES[p.kind] && !out.moved.has(p) && Math.hypot(p.x - l.x, p.z - l.z) < 0.75) drop(p);
   }
-  // A beam needs both of its posts.
-  const posts = gone.filter((p) => p.kind === 'post');
-  for (const p of map.props) {
-    if ((p.kind !== 'beam' && p.kind !== 'brace') || out.moved.has(p)) continue;
-    const a = (p.turn ?? 0) * RAD;
-    const reach = p.kind === 'beam' ? 1.6 * (p.stretch?.[0] ?? 1) : 0.6;
-    const lies = (o: PropPlacement): boolean =>
-      [-1, 1].some(
-        (k) => Math.hypot(p.x + Math.cos(a) * reach * k - o.x, p.z - Math.sin(a) * reach * k - o.z) < 0.7,
-      );
-    if (posts.some(lies)) drop(p);
-  }
+  for (const p of fallen(map.props, gone)) if (!out.moved.has(p)) drop(p);
 }
 
 /** Bars that were put up by hand, with nothing but rock behind them. */

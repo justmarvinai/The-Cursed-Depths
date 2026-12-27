@@ -1,5 +1,6 @@
 import { POWERS } from '../content/items/uniques.ts';
 import type { GameMap, Realm as RealmData } from '../content/map.ts';
+import { FOG } from '../content/realm.ts';
 import type { PartKind } from '../content/works/types.ts';
 import { fbm, noise3 } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
@@ -184,8 +185,9 @@ export class MapPainter {
     this.data = data;
     for (const { id } of data.hollows) this.buried.set(id, field.isBuried(id));
     const [x0, z0, x1, z1] = map.bounds;
-    this.width = (x1 - x0) * DETAIL;
-    this.height = (z1 - z0) * DETAIL;
+    // Whole pixels only: most levels are not a round number of metres wide, and half a pixel empties the whole map.
+    this.width = Math.ceil((x1 - x0) * DETAIL);
+    this.height = Math.ceil((z1 - z0) * DETAIL);
     const { width: w, height: h } = this;
     const make = (): Record<Look, HTMLCanvasElement> => ({
       paper: canvas(w, h),
@@ -374,7 +376,7 @@ export class MapPainter {
         const ctx = pen(this.known[l]);
         ctx.globalCompositeOperation = 'copy';
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(this.fog, 0, 0, this.width, this.height);
+        ctx.drawImage(this.fog, 0, 0, fog.cols * FOG.cell * DETAIL, fog.rows * FOG.cell * DETAIL);
         ctx.globalCompositeOperation = 'source-in';
         ctx.drawImage(this.full[l], 0, 0);
         ctx.globalCompositeOperation = 'source-over';

@@ -37,7 +37,7 @@ export const cartCrossing: RoomTemplate = {
     ...support(4.6, -5.35, 4),
     ...tunnel(-1, 2.5),
     ...tunnel(1, -2.5),
-    { kind: 'brace', x: 3.3, y: 2.4, z: -5.3 },
+    { kind: 'brace', x: 3.3, y: 2.4, z: -5.3, turn: 180 },
     // Loading place, north-east
     { kind: 'crate', x: 7.6, z: -4.6, turn: 8 },
     { kind: 'crate', x: 8.75, z: -4.85, turn: -14, scale: 0.9 },
