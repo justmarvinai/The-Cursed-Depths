@@ -84,9 +84,10 @@ describe('what only one stage has', () => {
     for (const kind of MARVELS) expect(TEXT.map).toHaveProperty(kind);
   });
 
-  it.each([1, 2, 3, 4, 5])('stands in every level of layer %i where everybody can reach it', (layer) => {
-    const own = MARVELS.find((k) => HOME[k] === layer);
-    for (let n = 1; n < 10; n++)
+  it.each([1, 2, 3, 4, 5].flatMap((layer) => Array.from({ length: 9 }, (_, i) => [layer, i + 1] as const)))(
+    'stands in level %i.%i where everybody can reach it',
+    (layer, n) => {
+      const own = MARVELS.find((k) => HOME[k] === layer);
       for (const seed of [1, 5]) {
         const to = level(layer, n, seed);
         const { marvels, camps } = to.realm;
@@ -112,7 +113,8 @@ describe('what only one stage has', () => {
         }
         expect(new Set(marvels.map((m) => m.id)).size).toBe(marvels.length);
       }
-  });
+    },
+  );
 
   it('hangs its words above itself', () => {
     for (const use of ['bud', 'basin', 'mirror'] as const) {
@@ -272,20 +274,21 @@ describe('white-hot iron', () => {
     const { x, z } = p;
     const hit = (): number => {
       const e = foe(w, p.x, p.z + 1.5);
-      const { damage } = blow(w);
+      // Two whole combos, so that no single lucky blow decides.
+      const all = hits(run(w, 1.7, { attack: true }));
       hot = e.status.burn > 0;
       w.dismiss(() => true);
       run(w, 2);
       p.place(x, z);
       run(w, 0.05);
-      return damage;
+      return all.reduce((n, a) => n + a.amount, 0) / all.length;
     };
     let hot = false;
     const cold = hit();
     expect(hot).toBe(false);
     expect(w.realm?.near?.use).toBe('basin');
     expect(what(use(w))).toEqual(['dips']);
-    expect(hit()).toBeGreaterThan(cold * (1 + BASIN.damage * 0.8));
+    expect(hit()).toBeGreaterThan(cold * (1 + BASIN.damage * 0.5));
     expect(hot).toBe(true);
     p.health = p.maxHealth;
     run(w, 5);

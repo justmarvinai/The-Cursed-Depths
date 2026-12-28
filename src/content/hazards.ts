@@ -81,7 +81,7 @@ export const STANDING_CART = {
   /** Pushes the hero out of its way. */
   nudge: 4.5,
   /** What lies in it: gold always, the rest by chance. */
-  holds: { gold: [6, 13], gems: 0.3, piece: 0.12, potion: 0.03 },
+  holds: { gold: [6, 13], gems: 0.3, piece: 0.12, potion: 0.12 },
 } as const;
 
 /** The hero leans against a cart: seconds until it moves, and until the hero stands straight again. */
@@ -117,5 +117,4 @@ export const STATUS = {
   mire: { slow: 0.55 },
 } as const;
 
-/** `camp`: a fire gives back so many, not more. The others on the belt have to be found. */
-export const POTION = { start: 1, camp: 1, most: 3, heal: 0.35, time: 0.9, walk: 0.4, reach: 0.75 } as const;
+export const POTION = { start: 1, most: 3, heal: 0.35, time: 0.9, walk: 0.4, reach: 0.75 } as const;

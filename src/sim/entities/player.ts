@@ -128,8 +128,6 @@ export class Player {
   /** Metres that the hero hangs over an edge after a blow. They find their feet again, but not at once. */
   lean = 0;
   potions: number = POTION.start;
-  /** Set while one swing is still drawing blood, see edge.ts. */
-  leechIn = 0;
   gold = 0;
   /** Gems in the pouch, and whether a pickaxe hangs on the belt. */
   shards = 0;
@@ -326,7 +324,6 @@ export class Player {
     this.rageTime -= dt;
     if (this.rageTime <= 0) this.rage = 0;
     this.smelt = Math.max(0, this.smelt - dt);
-    this.leechIn = Math.max(0, this.leechIn - dt);
     this.sporesIn = Math.max(0, this.sporesIn - dt);
     stepShadow(world, this, dt);
     fade(world, this, dt);

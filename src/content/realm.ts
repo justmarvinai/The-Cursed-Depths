@@ -72,7 +72,7 @@ export const GOLD = {
   lost: 0.25,
 } as const;
 
-export const CHEST = { reach: 1.7, open: 0.7, potion: 0.07, richPotion: 0.3 } as const;
+export const CHEST = { reach: 1.7, open: 0.7, potion: 0.35 } as const;
 export const CAMP = { reach: 2.3, safe: 9 } as const;
 export const LEVER = { reach: 1.6, time: 0.6 } as const;
 export const EXIT_REACH = 3;

@@ -253,10 +253,6 @@ export class Overlay {
       case 'guardBreak':
         words(TEXT.guardBroken, 'good', e.x, e.z);
         break;
-      case 'edge':
-        // Above the number of the blow.
-        if (e.edge === 'fell') words(TEXT.felled, 'good', e.x, e.z, 1.1, 3.4);
-        break;
       case 'status':
         if (e.frozen) words(TEXT.frozen, 'frost', e.x, e.z, 1, 3.4);
         break;

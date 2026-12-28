@@ -22,8 +22,8 @@ export const BLOW = { light: 1, finisher: 2, heavy: 3, blast: 9 } as const;
  * equipment, very few a potion, and once in several levels somebody has hidden a great weapon.
  */
 export const SPOILS = {
-  box: { gold: 0.26, amount: [2, 6], piece: 0.055, potion: 0.006, treasure: 0.0045 },
-  urn: { gold: 0.2, amount: [2, 5], piece: 0.028, potion: 0.003, treasure: 0.0025 },
+  box: { gold: 0.26, amount: [2, 6], piece: 0.055, potion: 0.03, treasure: 0.0045 },
+  urn: { gold: 0.2, amount: [2, 5], piece: 0.028, potion: 0.014, treasure: 0.0025 },
   stone: { gold: 0.03, amount: [2, 5], piece: 0, potion: 0, treasure: 0 },
 } as const;
 /** The great weapon is a little ahead of the place where it lies. */

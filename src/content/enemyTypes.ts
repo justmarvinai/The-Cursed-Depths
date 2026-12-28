@@ -173,8 +173,6 @@ export interface EnemyDef {
   mass: number;
   speed: number;
   turnRate: number;
-  /** So small that every blow stops it. All others only stagger when a heavy attack hits them. */
-  flinches?: true;
   /** Damage to poise needed before it flinches. */
   poise: number;
   /** From this share of the wind-up on, the enemy is committed: only finishers and heavies stop it. */

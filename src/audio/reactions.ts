@@ -7,7 +7,6 @@ import { MELODY } from '../content/quests/rules.ts';
 import { taleOf } from '../content/quests/tales.ts';
 import type { SoulBody } from '../content/quests/types.ts';
 import type { EchoJob } from '../content/unquietOne.ts';
-import type { EdgeId } from '../content/weapons.ts';
 import { CHIME, type CritterKind, type Voice } from '../content/wonders.ts';
 import { clamp } from '../shared/math.ts';
 import type { SimEvent } from '../sim/core/events.ts';
@@ -565,15 +564,6 @@ const MARVEL_SOUND: Readonly<Partial<Record<MarvelWhat, SoundName>>> = {
   whole: 'mirrorWhole',
   leaves: 'mirrorLeaves',
 };
-const EDGE_SOUND: Readonly<Record<EdgeId, SoundName>> = {
-  slow: 'edgeSlow',
-  bleed: 'edgeBleed',
-  fell: 'edgeFell',
-  leech: 'edgeLeech',
-  sunder: 'edgeSunder',
-  weaken: 'edgeWeaken',
-  point: 'edgePoint',
-};
 /** The seals: a chord in D major that opens from below. */
 const SEAL_TONES = [0.749, 1, 1.26, 1.498, 2] as const;
 
@@ -813,9 +803,6 @@ export function react(out: Player, e: SimEvent, world: World): void {
       if (e.what === 'blows') out.push(0.8, 1.4);
       break;
     }
-    case 'edge':
-      if (e.first) out.play(EDGE_SOUND[e.edge], { x: e.x });
-      break;
     case 'shadowBurst':
       out.play('cursedBlast', { x: e.x, pitch: 1.3, gain: 0.7 });
       break;

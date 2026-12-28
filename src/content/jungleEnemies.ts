@@ -27,7 +27,6 @@ export const JUNGLE_ENEMIES: Record<JungleKind, EnemyDef> = {
     mass: 0.35,
     speed: 4.4,
     turnRate: 9,
-    flinches: true,
     poise: 4,
     commitAt: 1,
     staggerTime: 0.38,

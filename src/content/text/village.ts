@@ -102,9 +102,9 @@ export const ENDING_TEXT = {
 export const LESSON_TEXT = {
   move: 'Walk',
   attack: 'Strike. Hold it for the whole combo.',
-  heavy: 'Heavy blow. Slow, but only this one staggers anybody bigger than a rat.',
+  heavy: 'Heavy blow. Slow, but it breaks almost everything.',
   dash: 'Dash through the blow. Nothing can hit you while you do.',
-  block: 'Its guard stops light blows. A heavy one breaks it, or the last blow of your combo.',
+  block: 'Its guard stops light blows. A heavy one breaks it.',
   potion: 'Drink a potion',
   camp: 'Rest here. You wake at your last fire when you fall.',
   map: 'The map shows where you have been. Press it twice to keep it in view.',

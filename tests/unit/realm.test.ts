@@ -380,7 +380,7 @@ describe('camps', () => {
     events.push(...w.drainEvents());
     expect(types(events)).toEqual(expect.arrayContaining(['camp', 'rest']));
     expect(w.player.health).toBe(w.player.maxHealth);
-    expect(w.player.potions).toBe(POTION.camp);
+    expect(w.player.potions).toBe(POTION.most);
     expect(w.realm?.camp).toBe(camp.id);
     expect(w.realm?.night).toBe(1);
   });

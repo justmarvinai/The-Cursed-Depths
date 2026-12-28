@@ -1,4 +1,4 @@
-import { DROPS, PLAYER } from '../../content/balance.ts';
+import { PLAYER } from '../../content/balance.ts';
 import { BLOW } from '../../content/breakables.ts';
 import { CHAMPION, type ChampionId } from '../../content/champions.ts';
 import { FORGE } from '../../content/forge.ts';
@@ -361,7 +361,7 @@ export class Realm {
     if (run.trader) this.trader?.load(world, run.trader);
     this.trader?.arrive(world, run.night);
     player.health = run.health > 0 ? Math.min(run.health, player.maxHealth) : player.maxHealth;
-    player.potions = run.health > 0 ? run.potions : Math.max(run.potions, POTION.camp);
+    player.potions = run.health > 0 ? run.potions : POTION.most;
     player.grace = run.grace || run.health <= 0;
     world.time = run.time;
     world.kills = run.kills;
@@ -802,7 +802,7 @@ export class Realm {
     this.guards.add(pack.spot.id);
     const { foes, beaten } = this.goals;
     world.emit({ type: 'foe', pack: pack.spot.id, x: e.x, z: e.z, left: foes - beaten });
-    if (world.lootRng.chance(DROPS.keeper)) world.dropPotion(e.x, e.z + 0.8);
+    world.dropPotion(e.x, e.z + 0.8);
   }
 
   /** Nobody is here any more. Only for the pictures at the end of the story. */
@@ -883,7 +883,7 @@ export class Realm {
     const p = world.player;
     p.health = p.maxHealth;
     p.grace = true;
-    p.potions = Math.max(p.potions, POTION.camp);
+    p.potions = Math.max(p.potions, POTION.most);
     this.night++;
     this.errands.leave(world);
     world.dismiss(() => true);
@@ -1016,7 +1016,7 @@ export class Realm {
     world.player.gold += gold;
     touchGold(world, world.player);
     world.emit({ type: 'gold', x, z, amount: gold });
-    if (rng.chance(rich ? CHEST.richPotion : CHEST.potion)) world.dropPotion(x + 0.9, z + 0.9);
+    if (rich || rng.chance(CHEST.potion)) world.dropPotion(x + 0.9, z + 0.9);
     world.loot.from(world, rng, rich ? 'rich' : 'chest', x, z, this.placeAt(x, z).depth, gift);
   }
 
@@ -1169,7 +1169,7 @@ export class Realm {
     world.slowDown(CHAMPION.slow);
     const { foes, beaten } = this.goals;
     world.emit({ type: 'champion', champion, x: e.x, z: e.z, left: foes - beaten });
-    if (world.lootRng.chance(DROPS.champion)) world.dropPotion(e.x, e.z + 0.8);
+    world.dropPotion(e.x, e.z + 0.8);
   }
 
   /** A little gold on the ground. */
@@ -1192,7 +1192,7 @@ export class Realm {
       const a = rng.range(0, Math.PI * 2);
       world.loot.drop(world, item, x + Math.sin(a) * 1.1, z + Math.cos(a) * 1.1);
     }
-    if (world.lootRng.chance(DROPS.task)) world.dropPotion(x, z);
+    world.dropPotion(x, z);
   }
 
   /** So much gold that it falls in several heaps. */

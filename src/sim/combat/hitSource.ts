@@ -8,9 +8,6 @@ export interface HitSource {
   guardBreak: boolean;
 }
 
-/** Only a heavy attack or the last blow of a combo gets through a shield, whatever it is made of. */
-export const breaks = (s: HitSource): boolean => s.guardBreak || s.weight === 'finisher';
-
 /** A small hurt without a push: burning, poison. */
 export const TICK: HitSource = { weight: 'light', knockback: 0, poise: 0, guardBreak: false };
 

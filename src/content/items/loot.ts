@@ -65,6 +65,6 @@ export const TRADER = {
   reach: 2.4,
   safe: 8,
   /** Potions on the cart, and their price. */
-  potions: 1,
-  potion: 60,
+  potions: 2,
+  potion: 25,
 } as const;

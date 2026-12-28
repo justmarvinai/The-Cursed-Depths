@@ -1,8 +1,6 @@
 import type { BaseId, Rarity, Slot, StatId, UniqueId, WornSlot } from '../items/types.ts';
 import type { Attribute } from '../progress.ts';
-import { EDGE, type EdgeId, type WeaponClass } from '../weapons.ts';
-
-const share = (v: number): string => `${Math.round(v * 100)}%`;
+import type { WeaponClass } from '../weapons.ts';
 
 /** Every word about equipment, levels and the trader. */
 export const ITEM_TEXT = {
@@ -175,32 +173,13 @@ export const ITEM_TEXT = {
   style: {
     shortsword: 'Fast. Four blows, and a leap as the heavy attack.',
     longsword: 'Even in everything. Three blows, wide enough for a small group.',
-    greatsword: 'Slow, with the widest blows of all.',
+    greatsword: 'Slow, with the widest blows of all. Staggers almost everybody.',
     daggers: 'Fastest and shortest. The heavy attack throws both blades.',
-    hammer: 'Slow. The ground shakes under every second blow.',
+    hammer: 'Slow. The ground shakes, and shields break.',
     twinhammers:
       'One in each hand. The heavy attack calls copies of light that circle around you, longer with a rarer pair. The same key calls them back early.',
     spear: 'Long, narrow thrusts. The heavy attack sweeps a full circle.',
   } satisfies Record<WeaponClass, string>,
-  /** What each class does besides damage: a name and what it means. */
-  edge: {
-    slow: ['Hamstring', `Slows for ${EDGE.shortsword.lasts} s, on foot and in every blow.`],
-    bleed: ['Open wounds', `Up to ${EDGE.longsword.wounds} wounds bleed for ${EDGE.longsword.lasts} s.`],
-    fell: [
-      'Reaper',
-      `Fells whoever has less than ${share(EDGE.greatsword.below)} of their life left. Elites: ${share(EDGE.greatsword.elite)}.`,
-    ],
-    leech: ['Bloodthirst', 'Every blow gives you back a little health. The last one of a combo gives more.'],
-    sunder: [
-      'Broken armour',
-      `Whoever was hit takes ${share(EDGE.hammer.more)} more damage for ${EDGE.hammer.lasts} s.`,
-    ],
-    weaken: [
-      'Numb arms',
-      `Whoever was hit deals ${share(EDGE.twinhammers.less)} less damage for ${EDGE.twinhammers.lasts} s.`,
-    ],
-    point: ['The point', `Hits with the tip deal ${share(EDGE.spear.damage)} more. Keep your distance.`],
-  } satisfies Record<EdgeId, readonly [string, string]>,
   /** Words that a bonus adds to the name: before it, or after "of". */
   words: {
     damage: ['Sharp', 'Slaying'],
