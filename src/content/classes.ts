@@ -90,7 +90,10 @@ export const CLASS: Readonly<Record<HeroClass, ClassDef>> = {
   lancer: {
     ...usual,
     weapon: 'spear',
+    health: 1.05,
+    armour: 1.1,
     dashCooldown: 0.1,
+    steal: 0.025,
     trait: 'canary',
     weaponPowers: ['spores', 'vigil', 'fists', 'gravebound'],
     setPowers: ['garden', 'silk', 'ashwalkers', 'hollow'],

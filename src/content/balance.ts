@@ -47,7 +47,7 @@ export const DANGER = {
    * poison, so there they hit a little less. Those of the ice only stand in the way, and heroes have more powers
    * with every stage.
    */
-  kinds: { health: [1, 0.95, 1.12, 1.05, 1.05, 1], damage: [1, 0.9, 1.28, 1.08, 1.1, 1] },
+  kinds: { health: [1, 0.95, 1.12, 1.05, 1.05, 1], damage: [1, 0.9, 1.2, 1.08, 1.1, 1] },
 } as const;
 
 const grown = (what: keyof typeof GROWTH, layer: number, floor: number): number => {
