@@ -35,6 +35,7 @@
 
 - The first picture after a room change redraws the shadows of all lamps at once. Measure the load only after several pictures.
 - A hidden mesh compiles its shader when it first appears, which stutters. `GameView.warmUp` draws everything once while loading, so new effects need no extra work as long as they are in the scene from the start.
+- three.js has one shadow material for everything and does not notice when its `side` changes. Which shader it takes depends on what was drawn right before, so a hat could make the shader of the cape come too late. Something with two sides that casts a shadow gets a `customDepthMaterial` of its own. `node tests/tools/shaders.ts 1 1 clothes` finds this.
 - An empty `BufferGeometry` is not drawn by `warmUp`, so its shader comes too late. Give such a mesh a shape from the start, with exactly the attributes of the real one (three.js prepares another shader with normals than without). The same happened to plants that only one far corner of a level has. The tool has to be tried with a level as the very first one, because later levels profit from the earlier ones. `node tests/tools/shaders.ts <layer>` finds this. Whatever new thing can be used or broken has to be added to its `things`.
 - The browser empties the drawing buffer at every pause. Draw again before `readPixels` after an `await`.
 - `play.ts`: `cd.play` draws, `cd.bot` only calculates. Use `cd.bot` in loops. `await cd.begin()` starts a new game, `await cd.go(x, z)` jumps in the open world, `await cd.visit(room)` opens a practice room, `cd.use()` presses F.
@@ -196,6 +197,9 @@
 - When fights get longer, everything that burns down in the meantime has to last longer too (lantern, candles, blessings). After the hordes the lantern went out in every fight, and the dark took a fifth of all health in one level.
 - Bosses share the scales of all enemies. After a change of `DANGER` or `GROWTH` look at the time of a victory (`boss.ts`), too: it went from three minutes to seven without anybody touching a boss. A tool that stops each fight after 400 seconds hid that and only said "fell".
 - One class loses nearly every fight against one boss: look first at what the armour of the others can do there. The Knight in fireproof armour never burnt, the Lancer burnt all the time.
+- The armour of a stage holds off 40 % of its own element. Whoever calculates a blow has to give `reductionOf` the element of the attack, or it looks twice as strong as it is.
+- Tests with typed health of a hero ("370 to 550") are wrong after the next change of the gear. Dress real heroes instead (`statsAt` in `danger.test.ts`).
+- The Knight's armour holds off the first blow also in browser tests. Use another class there, or two blows.
 - A power that grows with every group (`pick`) was full after three levels and gave more than all other powers together. Look at such numbers at the end of a stage, not at its beginning (`dps` of the remembered heroes).
 - Parts of a face that are separate layers over the skin (lids, lips) leave a dark line around them that looks like glasses. Melt them into the head in the distance field (`MELTS` in `faces.ts`), only the upper lids stay apart, or the eyes stare.
 - The hero in the menus is drawn twice as large and averaged (`fine` in `portraits.ts`). The edges of small pictures without it look torn, also with SMAA.

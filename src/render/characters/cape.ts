@@ -82,6 +82,9 @@ export class Cape {
     this.mesh = new THREE.Mesh(this.geometry(), material);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
+    // All shadows share one material, and which shader it takes depends on what was drawn right before. With one of
+    // its own the cape has the right one from the start, whatever somebody wears.
+    this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial();
   }
 
   private geometry(): THREE.BufferGeometry {

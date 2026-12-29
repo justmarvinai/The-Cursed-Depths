@@ -94,7 +94,7 @@ export const CLASS: Readonly<Record<HeroClass, ClassDef>> = {
     health: 1.1,
     armour: 1.2,
     dashCooldown: 0.1,
-    steal: 0.03,
+    steal: 0.04,
     trait: 'canary',
     weaponPowers: ['spores', 'vigil', 'fists', 'gravebound'],
     setPowers: ['garden', 'silk', 'ashwalkers', 'hollow'],

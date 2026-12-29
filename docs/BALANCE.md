@@ -87,7 +87,7 @@ critical hit          = 160 % damage
 | Assassin  |  115 % |  130 % |                 5.5 % | +6 % speed, +5 % critical chance, +20 % last blow of a combo, dash back 12 % sooner |
 | Barbarian |  115 % |   85 % |                   2 % | +10 % heavy attack                                                                  |
 | Viking    |  110 % |  115 % |                   3 % | +10 % last blow of a combo                                                          |
-| Lancer    |  110 % |  120 % |                   3 % | dash back 10 % sooner                                                               |
+| Lancer    |  110 % |  120 % |                   4 % | dash back 10 % sooner                                                               |
 | Templar   |  110 % |  135 % |                   2 % | -3 % speed                                                                          |
 
 **Life steal** is a share of the damage of a blow. It depends on how many it meets **[feedback after 0.11.6]**:
@@ -145,18 +145,18 @@ Automatic players of all six classes walk through all 45 levels (`node tests/too
 | Assassin  | 68 / 3   | 80 / 8  | 102 / 3       | 107 / 11      | 112 / 15 | 7:50 h / 40 |
 | Barbarian | 70 / 2   | 65 / 0  | 75 / 1        | 86 / 5        | 87 / 9   | 6:23 h / 17 |
 | Viking    | 80 / 4   | 79 / 1  | 89 / 2        | 106 / 10      | 77 / 2   | 7:12 h / 19 |
-| Lancer    | 73 / 2   | 83 / 5  | 104 / 4       | 102 / 9       | 103 / 13 | 7:46 h / 33 |
+| Lancer    | 73 / 4   | 91 / 5  | 95 / 1        | 87 / 5        | 93 / 10  | 7:18 h / 25 |
 | Templar   | 75 / 2   | 97 / 12 | 106 / 4       | 109 / 14      | 99 / 12  | 8:06 h / 44 |
 
 Health lost in one level, counted in whole bars, and falls, on average over all classes:
 
 | Difficulty |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |  11 |   12 |   13 |
 | ---------- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | ---: | ---: |
-| Bars       | 1.7 | 2.2 | 3.1 | 2.4 | 3.2 | 2.7 | 3.9 | 6.0 | 8.3 | 8.0 | 5.7 | 13.9 | 21.0 |
-| Falls      | 0.0 | 0.0 | 0.0 | 0.3 | 0.1 | 0.0 | 0.4 | 0.4 | 1.2 | 1.3 | 1.0 |  2.6 |  4.5 |
+| Bars       | 1.7 | 2.1 | 3.1 | 2.4 | 3.2 | 2.7 | 3.8 | 6.0 | 8.0 | 7.8 | 5.6 | 13.2 | 20.9 |
+| Falls      | 0.0 | 0.0 | 0.0 | 0.3 | 0.1 | 0.1 | 0.4 | 0.4 | 1.2 | 1.2 | 0.9 |  2.4 |  4.8 |
 
-- They fall 180 times together, 17 to 44 times each, and defeat 190 enemies in a level.
-- Hardest levels: 5.9 (27 falls), 4.9 (18 falls), 4.6 (16 falls), 2.9 (14 falls), 5.8 (13 falls). The most falls of one of them in one level: 7.
+- They fall 172 times together, 17 to 44 times each, and defeat 189 enemies in a level.
+- Hardest levels: 5.9 (29 falls), 4.9 (18 falls), 2.9 (14 falls), 4.6 (13 falls), 1.9 (12 falls). The most falls of one of them in one level: 7.
 - They leave the stages with level 11, 17, 22, 25 to 26, 29 to 30.
 - They do no sidequests and use no altars and wells. Whoever does is stronger, and needs longer.
 - Some levels lie above the line and some below, because a ride costs less health than a hall full of waves. The line is what enemies are made of, not a promise.
@@ -209,8 +209,8 @@ All numbers are in `src/content/realm.ts`.
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
 |   0.3 | 4 of 48  | 2:08              |
-|   0.6 | 11 of 48 | 2:28              |
-|   0.9 | 42 of 48 | 2:49              |
+|   0.6 | 13 of 48 | 2:31              |
+|   0.9 | 43 of 48 | 2:49              |
 
 Careless players fall in every phase, everybody else in the last one. No blow takes more than 23 % of the health.
 
@@ -237,8 +237,8 @@ Poison, roots and everything that grows are in `src/content/wild.ts`, the enemie
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
 |   0.3 | 0 of 48  | -                 |
-|   0.6 | 14 of 48 | 3:24              |
-|   0.9 | 46 of 48 | 4:09              |
+|   0.6 | 15 of 48 | 3:27              |
+|   0.9 | 46 of 48 | 4:08              |
 
 Careless players fall in the second phase, when the green water rises, and everybody else in the last one. Falling roots cost the most. Since 0.10 they stop following a little earlier, so that everybody can walk out from under them without a dash. For that its blows are 12 % harder. No blow takes more than 20 % of the health.
 
@@ -261,7 +261,7 @@ Ice and cold are in `src/content/frost.ts`, the enemies in `frostEnemies.ts`.
 | ----: | -------- | ----------------- |
 |   0.3 | 4 of 48  | 2:16              |
 |   0.6 | 24 of 48 | 2:41              |
-|   0.9 | 41 of 48 | 3:29              |
+|   0.9 | 42 of 48 | 3:32              |
 
 Nearly everybody who loses falls in the last phase. No blow takes more than 18 % of the health.
 
@@ -284,10 +284,10 @@ Lava and fire are in `src/content/fire.ts`, the enemies in `lavaEnemies.ts`, the
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
 |   0.3 | 8 of 48  | 3:30              |
-|   0.6 | 22 of 48 | 3:41              |
-|   0.9 | 38 of 48 | 4:12              |
+|   0.6 | 21 of 48 | 3:39              |
+|   0.9 | 37 of 48 | 4:11              |
 
-Most attempts end in the second phase, when the lake rises. Since 0.11.4 he throws lava at whoever stands on the bridge at the entrance. Fire and lava cost as much as the slams. No blow takes more than 8 % of the health.
+Most attempts end in the second phase, when the lake rises. Since 0.11.4 he throws lava at whoever stands on the bridge at the entrance. Fire and lava cost as much as the slams. No blow takes more than 9 % of the health.
 
 ## The Forgotten Tombs
 
@@ -312,7 +312,7 @@ Darkness, shadow, candles, the void, cracks and wells are in `src/content/tomb.t
 | ----: | -------- | ----------------- |
 |   0.3 | 10 of 48 | 4:03              |
 |   0.6 | 21 of 48 | 3:55              |
-|   0.9 | 38 of 48 | 4:23              |
+|   0.9 | 39 of 48 | 4:26              |
 
 Careless players fall into open graves and stay too far from his lantern. Whoever watches lets him fall into his own graves eight times in a fight. No blow takes more than 22 % of the health.
 
@@ -325,8 +325,8 @@ One hall and one boss so far. The numbers of the boss are in `unquietOne.ts`.
 | Skill | Won      | Time of a victory |
 | ----: | -------- | ----------------- |
 |   0.3 | 3 of 48  | 3:16              |
-|   0.6 | 19 of 48 | 4:17              |
-|   0.9 | 25 of 48 | 5:12              |
+|   0.6 | 18 of 48 | 4:15              |
+|   0.9 | 28 of 48 | 5:18              |
 
 Careless players fall in the second phase, when they watch the spirit and not the floor. No blow takes more than 28 % of the health.
 
@@ -516,10 +516,11 @@ A well gives back less than it takes on average, if only gold counts: 0.51 times
 | 0.12    | Whoever was beaten before a fall stays beaten, one by one. Only a rest brings groups back                                                                                 | One traveller fell 18 times at one spot, because one enemy left standing meant the whole crowd again (D68)                                                             |
 | 0.12    | Waves and locked fights go on with whoever was left. A strong enemy keeps 70 % of its wounds after a fall                                                                 | The same thought as D68. One traveller fell 16 times at the same strong enemy, another 16 times in the same locked fight                                               |
 | 0.12    | Slagfist: 4.6 to 1.9 times the health of a golem. The shield of an elite: 28 to 25 % of its health, back after 12 s instead of 6                                          | A shell and a shield together: 0 of 8 single fights won by the Viking, and 11 falls                                                                                    |
-| 0.12    | Twin daggers: 6.4 to 6.5 damage, the last cut 2.6 times (was 2) and all around. Assassin: health 15 %, armour 30 %, Lancer: health 10 %, armour 20 %, life steal 3 %      | The last classes that fell ten times and more in the levels 9 of the lower stages                                                                                      |
+| 0.12    | Twin daggers: 6.4 to 6.5 damage, the last cut 2.6 times (was 2) and all around. Assassin: health 15 %, armour 30 %, Lancer: health 10 %, armour 20 %, life steal 4 %      | The last classes that fell ten times and more in the levels 9 of the lower stages                                                                                      |
 | 0.12    | Tomb Guardian: damage 17.5 to 16, cost 5.5 to 6. Damage: 1.1 + 0.063 for each step of the difficulty (was 0.07), in the lava 1.04 (was 1.08), in the tombs 1 (was 1.1)    | The last levels of the two lowest stages cost some travellers more than ten falls. A quarter of the health went to the guardians, always two or three of them together |
 | 0.12    | Health of the bosses: Foreman 4250 to 2100, Root 3100 to 1550, Warden 3300 to 1450, Colossus 2650 to 1550, Gravedigger 7000 to 3650, Unquiet One 4200 to 2350             | It grows with the difficulty now, like that of everybody else. Without this change a victory took six to seven minutes instead of three to four                        |
 | 0.12    | Blows of the bosses: Root 9.1 to 12.8, Warden 9.6 to 13.4, Gravedigger 7.6 to 11.3, Unquiet One 6.9 to 17.5, Colossus 5.5 to 5                                            | Shorter fights and life steal had made them too easy. The Colossus burns whoever stands still, that is enough                                                          |
+| 0.12    | Lancer: life steal 3 to 4 %                                                                                                                                               | They won 37 of 96 fights against bosses, the others 46 to 75. Now it is 43                                                                                             |
 | 0.12    | Burning ground 3.4 to 2.9, burning clothes 2.4 to 2.1. Trail of Ash and Fire Within: flames only hurt half as much                                                        | A quarter of all health lost in the lava. The Lancer won 1 of 16 fights against the Colossus, the Knight in fireproof armour nearly all                                |
 | 0.12    | Lantern: 17 to 26 s. Grave candle: 16 to 24 s                                                                                                                             | The fights last twice as long with the new hordes, so the light went out in the middle of nearly all of them. The dark took a fifth of all health in the Nine Graves   |
 | 0.12    | Notches (Templar): 1.2 % for each group up to 60 %, now 1 % up to 25 %                                                                                                    | With twice as many groups it was full after three levels, and the Templar did half as much damage again as everybody else                                              |

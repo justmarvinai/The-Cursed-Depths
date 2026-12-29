@@ -15,7 +15,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
   - **At Runa's forge** gem shards turn a piece into one for the next stage. The boss before it drops the pattern that is needed. The armour then looks like the stage it was made for: leaves, ice, embers, bone. The weapon is a new one each time, 24 new weapons in all
   - Every new stage of the weapon brings a power, and a whole set another
 - **The difficulty has a number,** and it stands on the map and in the dark between two levels. The first stage goes from 1 to 9, the second from 2 to 10, the third from 3 to 11 and so on. The boss of each stage is one step more
-- **Life steal:** every blow gives back a little of its damage as health. 2 % for one enemy, 3.5 % for two, 4 % for three, and never more than two and a half times the first number. The Viking and the Lancer begin with 3 %, the Assassin with 5.5 %, because the daggers meet the fewest enemies at once
+- **Life steal:** every blow gives back a little of its damage as health. 2 % for one enemy, 3.5 % for two, 4 % for three, and never more than two and a half times the first number. The Viking begins with 3 %, the Lancer with 4 % and the Assassin with 5.5 %, because spear and daggers meet the fewest enemies at once
 - **15 costumes at the trader** that do nothing at all: a hen for the head, tiny wings, a key for the back. A sixteenth one has to be earned
 
 ### Changed

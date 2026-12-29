@@ -1,11 +1,15 @@
 import { chromium } from 'playwright';
+import { CLASSES } from '../../src/content/classes.ts';
+import { COSMETIC, COSMETICS } from '../../src/content/cosmetics.ts';
+import { PIECES } from '../../src/content/gear.ts';
 
 /**
  * Is a shader ever prepared while somebody plays? Each one makes the picture stutter once.
  * Visits every group, chest, keepsake and fire of the levels 1 to 9 of a layer and prints what comes too late.
- * node tests/tools/shaders.ts [layer] [levels, for example 1,2,3] [things]
+ * node tests/tools/shaders.ts [layer] [levels, for example 1,2,3] [things, task or clothes]
  * With `things` it takes every sidequest, digs, prays, rings, breaks one of everything and uses the forge instead.
  * With `task` somebody who knows the way plays the task of each level, from the first machine to the last ride.
+ * With `clothes` all classes put on the gear of all stages down to this one, and everything the trader has.
  * Needs a running server, like load.ts. The address can be given as SHOT_URL.
  */
 const layer = Number(process.argv[2] ?? 1);
@@ -21,7 +25,7 @@ await page.waitForFunction(() => window.__cd && window.__cd.ui.getState().screen
   timeout: 100_000,
 });
 await page.evaluate(
-  async ([of, list, what]) => {
+  async ([of, list, what, wardrobe]) => {
     const only = what === 'things';
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
@@ -160,6 +164,32 @@ await page.evaluate(
         });
         console.log(`late ${of}.${level} the task is ${done() ? 'done' : 'NOT done'}`);
       }
+      if (what === 'clothes') {
+        spots.length = 0;
+        const { kit } = world.player;
+        const shown = (id: string): void => {
+          kit.version++;
+          world.player.refresh();
+          for (let k = 0; k < 3; k++) {
+            cd.bot(0.1, { fight: false });
+            cd.draw();
+          }
+          check(id);
+        };
+        for (let tier = 1; tier <= wardrobe.tiers; tier++)
+          for (const hero of wardrobe.classes) {
+            kit.hero = hero;
+            for (const piece of wardrobe.pieces) kit.gear[piece] = { tier, rank: 5 };
+            for (const helmet of [true, false]) {
+              kit.look = { ...kit.look, helmet };
+              shown(`${hero} ${tier}`);
+            }
+          }
+        for (const [id, slot] of wardrobe.costumes) {
+          kit.wears[slot] = id;
+          shown(id);
+        }
+      }
       for (const s of spots) {
         await cd.go(s.x, s.z + (only ? 1 : 1.5));
         cd.draw();
@@ -171,6 +201,16 @@ await page.evaluate(
       console.log(`late ${of}.${level} ${start} shaders, ${late} too late, ${spots.length} places`);
     }
   },
-  [layer, levels, mode] as const,
+  [
+    layer,
+    levels,
+    mode,
+    {
+      classes: CLASSES,
+      pieces: PIECES,
+      tiers: Math.min(5, layer),
+      costumes: COSMETICS.map((id) => [id, COSMETIC[id].slot] as const),
+    },
+  ] as const,
 );
 await browser.close();
