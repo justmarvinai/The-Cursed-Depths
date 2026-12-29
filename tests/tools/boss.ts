@@ -4,18 +4,17 @@ import { levelsOf } from '../../src/sim/realm/layers.ts';
 import type { RunState } from '../../src/sim/realm/state.ts';
 import { STEP } from '../../src/sim/world.ts';
 import { heroAt, load, readyAt } from './heroes.ts';
-import { Style, type StyleName } from './styles.ts';
+import { STYLES, Style, type StyleName } from './styles.ts';
 
 /**
  * How hard is the boss? Travellers collect their equipment in all levels above, then fight him again and again.
  * node tests/tools/boss.ts [skills, for example 0.2,0.5,0.8] [fights per hero] [layer] [ready]
- * ONLY=shadow lets only some of them fight, HEROES=<folder> takes the remembered heroes from there.
+ * ONLY=viking lets only some of them fight, HEROES=<folder> takes the remembered heroes from there.
  * With `ready` the heroes get usual pieces of this depth instead of walking there. Quick, but only a first look.
  */
 const skills = (process.argv[2] ?? '0.2,0.5,0.8').split(',').map(Number);
 const fights = Number(process.argv[3] ?? 4);
 const only = process.env.ONLY;
-const STYLES: readonly StyleName[] = ['sword', 'juggernaut', 'shadow', 'lancer'];
 const layer = Number(process.argv[4] ?? 1);
 
 interface Result {
@@ -37,7 +36,7 @@ function fight(name: string, run: RunState, skill: number, seed: number): Result
   p.place((x0 + x1) / 2, z1 - 0.6);
   p.health = p.maxHealth;
   const bot = new Bot(skill, seed);
-  bot.heavies = new Style((name.split('/')[0] ?? 'sword') as StyleName).heavies;
+  bot.heavies = new Style((name.split('/')[0] ?? 'knight') as StyleName).heavies;
   const out: Result = { won: false, time: 0, left: 1, phase: 0, hits: {}, carts: 0, pillars: 0 };
   let last = '';
   while (out.time < 400 && !boss.record.won && p.state !== 'dead') {

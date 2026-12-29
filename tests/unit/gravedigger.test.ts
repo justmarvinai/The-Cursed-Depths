@@ -10,6 +10,7 @@ import type { BossFight } from '../../src/sim/realm/bossFight.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { plain } from './helpers.ts';
 
 const den = openLevel(3, STAGE.tombs, 10);
 const { map, field } = den;
@@ -27,6 +28,7 @@ interface Acre {
 
 function acre(seed = 3): Acre {
   const w = new World(seed, map, field, newRun(seed, false, den));
+  plain(w);
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   const [x0, z0, x1, z1] = fight.spot.hall;
@@ -263,16 +265,16 @@ describe('the Gravedigger', () => {
     expect(c.w.gloom.lit(b.x, b.z)).toBe(true);
   });
 
-  it('gives the hall its light back when he is dead, and leaves his spade behind', () => {
+  it('gives the hall its light back when he is dead, and takes his helpers with him', () => {
     const c = acre();
     const b = c.begin();
     wound(c, b, 0.3);
     b.takeHit(c.w, 1e7, false, { weight: 'heavy', poise: 0, knockback: 0, guardBreak: false }, 0);
     expect(b.state).toBe('dead');
-    c.steps(DIGGER.outro + DIGGER.spoils + 1);
+    const seen = c.steps(DIGGER.outro + DIGGER.spoils + 1);
     expect(c.w.gloom.night).toBeNull();
     expect(c.w.gloom.carried).toBeNull();
-    expect(c.w.loot.list.some((f) => f.item.unique === 'last-word')).toBe(true);
+    expect(of(seen, 'coins').some((e) => e.kind === 'core')).toBe(true);
     expect(c.w.enemies.filter((e) => e.state !== 'dead')).toHaveLength(0);
   });
 });

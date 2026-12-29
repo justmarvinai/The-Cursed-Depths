@@ -1,41 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../src/content/balance.ts';
-import type { Item, Rarity, UniqueId } from '../../src/content/items/types.ts';
-import { POWERS, uniqueOf } from '../../src/content/items/uniques.ts';
+import { classOf } from '../../src/content/classes.ts';
+import { TIERS } from '../../src/content/gear.ts';
+import { POWERS } from '../../src/content/powers.ts';
 import { WEAPON_CLASSES, WEAPONS, type WeaponClass } from '../../src/content/weapons.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
-import { equip } from '../../src/sim/items/actions.ts';
+import { become } from '../../src/sim/items/actions.ts';
 import { strengthOf } from '../../src/sim/items/stats.ts';
 import type { World } from '../../src/sim/world.ts';
-import { emptyWorld, press, run } from './helpers.ts';
+import { emptyWorld, plain, press, run, wearing } from './helpers.ts';
 
-const armed = (id: WeaponClass, unique?: UniqueId): World => {
-  const w = emptyWorld();
-  const item: Item = {
-    id: 900,
-    base: id,
-    rarity: 'common',
-    level: 1,
-    affixes: [],
-    ...(unique && { unique }),
-  };
-  w.player.gear.add(item);
-  equip(w, item.id);
-  w.drainEvents();
-  return w;
-};
-/** Puts a unique piece on, without its random bonuses. */
-const wearing = (id: UniqueId, w = emptyWorld()): World => {
-  w.player.gear.add({
-    id: 901,
-    base: uniqueOf(id).base,
-    rarity: 'legendary',
-    level: 1,
-    affixes: [],
-    unique: id,
-  });
-  equip(w, 901);
+const armed = (id: WeaponClass): World => {
+  const w = plain(emptyWorld(), classOf(id));
   w.drainEvents();
   return w;
 };
@@ -49,12 +26,13 @@ const target = (w: World, dx: number, dz: number, kind: Enemy['def']['kind'] = '
 const hits = (events: SimEvent[]): Extract<SimEvent, { type: 'hit' }>[] =>
   events.filter((e): e is Extract<SimEvent, { type: 'hit' }> => e.type === 'hit');
 
-describe('seven weapon classes', () => {
+describe('six weapon classes', () => {
   it('have different names for all attacks and stay close together in strength', () => {
+    // Whoever has less health and armour hits harder: the daggers are at the top, the greatsword at the bottom.
     const all = WEAPON_CLASSES.flatMap((c) => [...WEAPONS[c].combo, WEAPONS[c].heavy]);
     expect(new Set(all.map((a) => a.id)).size).toBe(all.length);
     const strength = WEAPON_CLASSES.map((c) => strengthOf(armed(c).player.stats));
-    expect(Math.max(...strength) / Math.min(...strength)).toBeLessThan(1.2);
+    expect(Math.max(...strength) / Math.min(...strength)).toBeLessThan(1.25);
   });
 
   it('need a pause after every heavy attack, light ones do not', () => {
@@ -150,14 +128,6 @@ describe('seven weapon classes', () => {
     expect(hits(events)).toHaveLength(0);
   });
 
-  it('shortsword leaps with its heavy attack', () => {
-    const w = armed('shortsword');
-    const { z } = w.player;
-    press(w, { heavy: true });
-    run(w, 0.7);
-    expect(w.player.z - z).toBeGreaterThan(2.3);
-  });
-
   it('attack speed shortens the attack, not the way of the hero', () => {
     const w = armed('greatsword');
     w.player.stats.attackSpeed = 1.5;
@@ -179,13 +149,13 @@ describe('seven weapon classes', () => {
     const w = armed('hammer');
     press(w, { attack: true });
     expect(w.player.state).toBe('attack');
-    equip(w, w.player.gear.bag[0].id);
+    become(w, 'knight', w.player.kit.look);
     expect(w.player.state).toBe('free');
     run(w, 0.5, { holdAttack: true });
   });
 });
 
-describe('unique pieces', () => {
+describe('what a class can do', () => {
   const blow = (w: World): number => {
     const e = target(w, 0, 1.4);
     press(w, { attack: true });
@@ -194,8 +164,8 @@ describe('unique pieces', () => {
     return h?.amount ?? 0;
   };
 
-  it('Boots of the Wind: the first hit after a dash is harder, the next is not', () => {
-    const w = wearing('boots-of-the-wind');
+  it('Wind: the first hit after a dash is harder, the next is not', () => {
+    const w = wearing('wind');
     w.player.stats.critChance = 0;
     const plain = blow(w);
     press(w, { dash: true });
@@ -205,20 +175,20 @@ describe('unique pieces', () => {
     expect(w.player.gust).toBe(0);
   });
 
-  it('Ring of Blood: critical hits heal, twice as much when badly hurt', () => {
+  it('Blood: critical hits heal a share of all health, twice as much when badly hurt', () => {
     const heal = (health: number): number => {
-      const w = wearing('ring-of-blood');
+      const w = wearing('blood');
       w.player.stats.critChance = 1;
       w.player.health = health;
       blow(w);
-      return Math.round(w.player.health - health);
+      return (w.player.health - health) / w.player.maxHealth;
     };
-    expect(heal(80)).toBe(POWERS.blood.heal);
-    expect(heal(20)).toBe(POWERS.blood.heal * 2);
+    expect(heal(80)).toBeCloseTo(POWERS.blood.heal);
+    expect(heal(20)).toBeCloseTo(POWERS.blood.heal * 2);
   });
 
-  it('Gloves of Rage: an unbroken combo gets faster and faster, a pause ends it', () => {
-    const w = wearing('gloves-of-rage');
+  it('Rage: an unbroken combo gets faster and faster, a pause ends it', () => {
+    const w = wearing('rage');
     target(w, 0, 1.4);
     const before = w.player.pace;
     run(w, 4, { holdAttack: true });
@@ -227,8 +197,8 @@ describe('unique pieces', () => {
     expect(w.player.pace).toBeCloseTo(before, 5);
   });
 
-  it('Helm of the Guardian: holds off one blow, then needs time', () => {
-    const w = wearing('helm-of-the-guardian');
+  it('Shieldbearer: holds off one blow, then needs time', () => {
+    const w = wearing('guardian');
     const full = w.player.health;
     expect(w.player.takeHit(w, 50, 0, true)).toBe(false);
     expect(w.player.health).toBe(full);
@@ -239,8 +209,8 @@ describe('unique pieces', () => {
     expect(w.player.takeHit(w, 20, 0, false)).toBe(false);
   });
 
-  it("Foreman's Maul: the ground shakes twice", () => {
-    const w = armed('hammer', 'foremans-maul');
+  it('Maul: the ground shakes twice', () => {
+    const w = wearing('maul');
     target(w, 0, 1.6);
     press(w, { heavy: true });
     const events = run(w, 2);
@@ -248,8 +218,8 @@ describe('unique pieces', () => {
     expect(hits(events)).toHaveLength(2);
   });
 
-  it("Canary's Cage: a dash at the last moment slows everybody else", () => {
-    const w = wearing('canarys-cage');
+  it('Canary: a dash at the last moment slows everybody else', () => {
+    const w = wearing('canary');
     const e = w.spawn('miner', w.player.x + 6, w.player.z);
     run(w, 1.2);
     e.enter('approach');
@@ -263,8 +233,8 @@ describe('unique pieces', () => {
     expect(w.slow).toBe(0);
   });
 
-  it("Powderman's Trousers: explosions do nothing, and finishers leave a charge only for enemies", () => {
-    const w = wearing('powdermans-trousers');
+  it('Blasting powder: explosions do nothing, and finishers leave a charge only for enemies', () => {
+    const w = wearing('powder');
     expect(w.player.takeHit(w, 50, 0, true, { element: 'fire', blast: true })).toBe(false);
     const e = target(w, 0, 1.6);
     const events = run(w, 3, { holdAttack: true });
@@ -272,10 +242,6 @@ describe('unique pieces', () => {
     expect(events.some((x) => x.type === 'blast' && x.own)).toBe(true);
     expect(hits(events).some((h) => h.by === 'hazard' && h.enemy === e.id)).toBe(true);
     expect(events.some((x) => x.type === 'playerHurt')).toBe(false);
-  });
-
-  it("Miner's Last Lamp brings more gold", () => {
-    expect(wearing('miners-last-lamp').player.stats.goldFound).toBeGreaterThan(1.3);
   });
 });
 
@@ -308,10 +274,9 @@ describe('elements on equipment', () => {
 });
 
 describe('twin hammers', () => {
-  const held = (rarity: Rarity): World => {
+  const held = (tier: number): World => {
     const w = armed('twinhammers');
-    const { weapon } = w.player.gear.worn;
-    if (weapon) w.player.gear.worn.weapon = { ...weapon, rarity };
+    w.player.kit.gear.weapon = { tier, rank: 0 };
     w.player.refresh();
     return w;
   };
@@ -322,32 +287,28 @@ describe('twin hammers', () => {
     return combo.reduce((s, a) => s + beat(a), 0) / combo.length;
   };
 
-  it('are faster than a greatsword, but slower than a shortsword and daggers', () => {
+  it('are faster than a greatsword, but slower than daggers', () => {
     expect(pace('twinhammers')).toBeLessThan(pace('greatsword') * 0.8);
-    expect(pace('twinhammers')).toBeGreaterThan(pace('shortsword') * 1.15);
     expect(pace('twinhammers')).toBeGreaterThan(pace('daggers') * 1.15);
   });
 
-  it.each([
-    ['common', 1],
-    ['uncommon', 2],
-    ['rare', 3],
-    ['epic', 4],
-    ['legendary', 5],
-  ] as const)('%s: copies circle around the hero for %i seconds', (rarity, seconds) => {
-    const w = held(rarity);
-    const { orbit } = w.player;
-    press(w, { heavy: true });
-    let circling = 0;
-    for (let t = 0; t < 7; t += 1 / 60) {
-      run(w, 1 / 60);
-      if (orbit.active) circling += 1 / 60;
-    }
-    expect(circling).toBeCloseTo(seconds, 1);
-  });
+  it.each(WEAPONS.twinhammers.orbits?.map((s, i) => [i + 1, s] as const) ?? [])(
+    'made for stage %i: copies circle around the hero for %f seconds',
+    (tier, seconds) => {
+      const w = held(tier);
+      const { orbit } = w.player;
+      press(w, { heavy: true });
+      let circling = 0;
+      for (let t = 0; t < 7; t += 1 / 60) {
+        run(w, 1 / 60);
+        if (orbit.active) circling += 1 / 60;
+      }
+      expect(circling).toBeCloseTo(seconds, 1);
+    },
+  );
 
   it('touch everybody around again and again, and nobody more than twice in a turn', () => {
-    const w = held('rare');
+    const w = held(3);
     const all = [
       target(w, 0, 1.8),
       target(w, 1.8, 0),
@@ -374,7 +335,7 @@ describe('twin hammers', () => {
   });
 
   it('leave the hands free: the hero fights, drinks and dashes while the copies circle', () => {
-    const w = held('legendary');
+    const w = held(TIERS);
     const p = w.player;
     press(w, { heavy: true });
     run(w, 0.6);
@@ -403,7 +364,7 @@ describe('twin hammers', () => {
   });
 
   it('come back when the key is pressed again, and the pause begins at once', () => {
-    const w = held('legendary');
+    const w = held(TIERS);
     const p = w.player;
     press(w, { heavy: true });
     run(w, 0.32);
@@ -428,14 +389,13 @@ describe('twin hammers', () => {
   });
 
   it('are gone with the hero, and with the weapon', () => {
-    const w = held('legendary');
+    const w = held(TIERS);
     const p = w.player;
     press(w, { heavy: true });
     run(w, 0.6);
-    p.gear.worn.weapon = null;
-    p.refresh();
+    become(w, 'knight', p.kit.look);
     expect(p.orbit.active).toBe(false);
-    const v = held('legendary');
+    const v = held(TIERS);
     press(v, { heavy: true });
     run(v, 0.6);
     v.player.takeHit(v, 9999, 0, true);
@@ -444,7 +404,7 @@ describe('twin hammers', () => {
   });
 
   it('do not cost the whole pause when a hard blow breaks them off before they land', () => {
-    const w = held('epic');
+    const w = held(4);
     const p = w.player;
     p.health = p.maxHealth;
     press(w, { heavy: true });
@@ -458,7 +418,7 @@ describe('twin hammers', () => {
 
   it('do more damage in the same time with more attack speed', () => {
     const total = (extra: number): number => {
-      const w = held('common');
+      const w = held(1);
       const e = target(w, 0, 1.6);
       e.health = 99999;
       w.player.stats = { ...w.player.stats, attackSpeed: 1 + extra, critChance: 0 };

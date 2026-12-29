@@ -162,6 +162,8 @@ export class Game {
   private canvas: HTMLCanvasElement;
   /** Where the equipment screen shows the hero, while it is open. */
   niche: HTMLCanvasElement | null = null;
+  /** Runa has just given her old pickaxe away. */
+  lent = false;
   /** Who stands in the niche of the creator. */
   private preview: (Attire & { version: number }) | null = null;
   /** Counts down, because the version of real equipment counts up. -1 stands for nobody. */
@@ -1500,6 +1502,7 @@ export class Game {
         this.openTrader();
         break;
       case 'forge':
+        this.lent = e.type === 'forge' && e.lends;
         this.openForge();
         break;
       case 'found':

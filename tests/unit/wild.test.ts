@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { CHAMPIONS } from '../../src/content/champions.ts';
 import { ENEMIES, type EnemyKind, MIN_WARNING } from '../../src/content/enemies.ts';
-import { WORN_SLOTS } from '../../src/content/items/types.ts';
 import { JUNGLE_ENEMIES } from '../../src/content/jungleEnemies.ts';
 import type { GameMap } from '../../src/content/map.ts';
 import { BUSH, DEWCUP, GLOB, HOLD, PUFF, SEED, SNAPPER, VEIL, VENOM, VINES } from '../../src/content/wild.ts';
@@ -11,7 +10,7 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
-import { press, run } from './helpers.ts';
+import { plain, press, run } from './helpers.ts';
 
 /** A clearing with a bog in the north-west, a pond in the north-east, and one plant of each kind in the south. */
 const map: GameMap = {
@@ -33,8 +32,7 @@ const field = new RoomField(map);
 function clearing(x = 0, z = 0): World {
   const w = new World(3, map, field);
   w.waves.enabled = false;
-  for (const slot of WORN_SLOTS) if (slot !== 'weapon') w.player.gear.worn[slot] = null;
-  w.player.refresh();
+  plain(w);
   w.player.place(x, z);
   w.player.health = w.player.maxHealth;
   return w;

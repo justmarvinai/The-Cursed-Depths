@@ -181,8 +181,7 @@
 .colours button {
   all: unset;
   cursor: pointer;
-  flex: 1;
-  max-width: 2.9rem;
+  flex: 0 0 2.1rem;
   aspect-ratio: 1;
   background: var(--colour);
   box-shadow:

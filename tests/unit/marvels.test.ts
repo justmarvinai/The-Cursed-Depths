@@ -20,7 +20,7 @@ import type { Level } from '../../src/sim/realm/layers.ts';
 import type { MarvelWhat } from '../../src/sim/realm/marvels.ts';
 import type { World } from '../../src/sim/world.ts';
 import { hasHeight } from '../../src/ui/promptHeight.ts';
-import { hits, press, run } from './helpers.ts';
+import { hits, plain, press, run } from './helpers.ts';
 import { enter, level, reach } from './levelChecks.ts';
 
 /** The position of each stage by its look. */
@@ -41,7 +41,7 @@ function find(kind: MarvelKind, bud?: BudKind): { to: Level; spot: MarvelSpot } 
 /** The hero stands at such a place, and nobody else is there. */
 function stand(kind: MarvelKind, bud?: BudKind): { w: World; spot: MarvelSpot } {
   const { to, spot } = find(kind, bud);
-  const w = enter(to);
+  const w = plain(enter(to));
   for (const p of w.realm?.packs ?? []) p.restore([]);
   const flat = kind === 'gas' || kind === 'ice';
   const a = (spot.turn * Math.PI) / 180;

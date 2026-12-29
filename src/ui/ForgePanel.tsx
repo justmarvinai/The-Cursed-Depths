@@ -53,7 +53,7 @@ export function ForgePanel({ game }: { game: Game }) {
   const price = forgePrice(game.world, piece);
   const missing = price === null ? 0 : price - shards;
   // While the hammer falls, the picture is already the new piece.
-  const next = works ? made.tier : Math.min(TIERS, made.tier + 1);
+  const next = works || price === null ? made.tier : made.tier + 1;
   const all = PIECES.every((p) => kit.gear[p].tier >= Math.min(TIERS, game.world.layer));
   const strike = (): void => {
     let done = false;
@@ -66,7 +66,7 @@ export function ForgePanel({ game }: { game: Game }) {
     <div className={`${ui.screen} ${world.camp}`} ref={ref}>
       <Panel title={text.title} className={css.forge}>
         <p className={css.words}>
-          {all ? text.all : text.friend[(game.world.layer - 1) % text.friend.length]}
+          {game.lent ? text.lends : all ? text.all : text.friend[(game.world.layer - 1) % text.friend.length]}
         </p>
         <h3>
           {text.choose}
@@ -100,33 +100,25 @@ export function ForgePanel({ game }: { game: Game }) {
           })}
         </div>
         <div className={css.anvil} aria-live="polite" style={tierStyle(next)} data-hot={works}>
-          {price === null && !works ? (
-            <p>
-              {made.tier >= Math.min(TIERS, kit.pattern) && made.tier < TIERS ? text.noPattern : text.all}
-            </p>
-          ) : (
-            <>
-              <figure>
-                <img src={game.view.portraits.icon(kit.hero, piece, next)} alt="" draggable={false} />
-              </figure>
-              <div>
-                <b>{gearName(kit.hero, piece, next)}</b>
-                <small>{text.pattern(stage[next - 1])}</small>
-                {works ? (
-                  <p>{text.works}</p>
-                ) : (
-                  <>
-                    <ul>
-                      {gainsOf(game.world, piece, { tier: next, rank: 0 }).map((g) => (
-                        <li key={g}>{g}</li>
-                      ))}
-                    </ul>
-                    <Teaches game={game} piece={piece} tier={next} />
-                  </>
-                )}
-              </div>
-            </>
-          )}
+          <figure>
+            <img src={game.view.portraits.icon(kit.hero, piece, next)} alt="" draggable={false} />
+          </figure>
+          <div>
+            <b>{gearName(kit.hero, piece, next)}</b>
+            <small>{text.pattern(stage[next - 1])}</small>
+            {(works || price === null) && (
+              <p>{works ? text.works : made.tier < TIERS ? text.noPattern : text.finished}</p>
+            )}
+            {!works && price !== null && (
+              <ul>
+                {gainsOf(game.world, piece, { tier: next, rank: 0 }).map((g) => (
+                  <li key={g}>{g}</li>
+                ))}
+              </ul>
+            )}
+            {!works && <Teaches game={game} piece={piece} tier={next} />}
+            {!works && price !== null && made.rank > 0 && <small>{text.keeps}</small>}
+          </div>
         </div>
         <div className={css.deeds}>
           <button

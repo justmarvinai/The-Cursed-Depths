@@ -1,9 +1,9 @@
-/** What the hero says on the way through a layer, up to a level: node tests/tools/remarks.ts sword 2 1 9 */
+/** What the hero says on the way through a layer, up to a level: node tests/tools/remarks.ts knight 2 1 9 */
 import { Remarks } from '../../src/app/remarks.ts';
 import { STEP } from '../../src/sim/world.ts';
 import { walk } from './heroes.ts';
 
-const [, , name = 'sword', seed = '2', layer = '1', to = '3'] = process.argv;
+const [, , name = 'knight', seed = '2', layer = '1', to = '3'] = process.argv;
 const kept = new Map<string, string>();
 const remarks = new Remarks({
   read: (k) => kept.get(k) ?? null,

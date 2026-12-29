@@ -14,6 +14,7 @@ import { RoomField } from '../../src/sim/room/field.ts';
 import type { Ride } from '../../src/sim/works/ride.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 import { enter } from './courseHelpers.ts';
+import { plain } from './helpers.ts';
 
 const thing = (kind: RideThing['kind'], at: number, lane = 0, more: object = {}): RideThing =>
   ({ kind, at, lane, ...more }) as RideThing;
@@ -75,7 +76,9 @@ function tunnel(
   } as never;
   const field = new RoomField(map);
   addBarriers(field, realm);
-  const w = new World(5, map, field, { ...newRun(5, false, { layer: 1, level: 1, map, realm }), works });
+  const w = plain(
+    new World(5, map, field, { ...newRun(5, false, { layer: 1, level: 1, map, realm }), works }),
+  );
   w.player.stats.maxHealth = w.player.health = 1000;
   const ride = w.works.rides[0];
   const seen: string[] = [];

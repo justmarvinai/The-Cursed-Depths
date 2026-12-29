@@ -146,6 +146,9 @@ const WIELDED: Readonly<Record<string, HeroClass>> = {
   warhammer: 'templar',
 };
 
+/** Who waited at the end of each stage then. */
+const BOSS_OF = ['foreman', 'ancientRoot', 'warden', 'flameColossus', 'gravedigger'] as const;
+
 /** Pieces of the old kind that somebody holds. */
 const pieces = (v: unknown): Raw[] => (isRaw(v) ? Object.values(v).filter(isRaw) : list(v));
 
@@ -163,7 +166,9 @@ export function melt(data: Raw): void {
   const stage = whole(data.layer, 1, 1, TIERS);
   const rank = Math.min(3, Math.floor((whole(data.level, 1, 1, 10) - 1) / 3));
   data.gear = Object.fromEntries(PIECES.map((p) => [p, { tier: stage, rank }]));
-  data.pattern = stage;
+  // Whoever has beaten the boss of their stage has earned what he knew.
+  const beaten = isRaw(data.bosses) ? data.bosses[BOSS_OF[stage - 1]] : null;
+  data.pattern = isRaw(beaten) && beaten.won === true ? Math.min(TIERS, stage + 1) : stage;
   data.graves = whole(weapon?.packs, 0, 0, POWERS.pick.most);
   let [scraps, cores] = [0, 0];
   const count = (piece: unknown): void => {

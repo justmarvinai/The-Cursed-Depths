@@ -1,11 +1,10 @@
 import { Bot } from '../../src/app/bot.ts';
 import { keepDry } from '../../src/app/botFire.ts';
 import type { Spot } from '../../src/content/map.ts';
-import { CAMP, UPGRADES, type Upgrade } from '../../src/content/realm.ts';
+import { CAMP } from '../../src/content/realm.ts';
 import { Rng } from '../../src/shared/rng.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
-import type { Fallen } from '../../src/sim/items/loot.ts';
 import { levelsOf, openLevel } from '../../src/sim/realm/layers.ts';
 import { STEP, World } from '../../src/sim/world.ts';
 import { Expedition, minefield } from './expedition.ts';
@@ -41,6 +40,7 @@ export interface Goal {
   kind:
     | 'camp'
     | 'chest'
+    | 'ore'
     | 'keepsake'
     | 'crack'
     | 'gate'
@@ -91,6 +91,8 @@ export class Traveller {
   private readonly style: Style | null;
 
   constructor(world: World, skill: number, seed = 7, style: Style | null = null) {
+    // Runa's errand in the first level is a talk. Travellers do not talk.
+    if (world.depth > 1) world.player.pick = true;
     this.style = style;
     this.skill = skill;
     this.luck = new Rng(seed, 11);
@@ -111,7 +113,6 @@ export class Traveller {
     this.rows = Math.ceil(world.map.bounds[3] / CELL);
     this.far = new Float32Array(this.cols * this.rows);
     this.down = false;
-    this.skipped.clear();
     this.mine();
   }
 
@@ -133,6 +134,10 @@ export class Traveller {
       const locked = realm.ambushes.some((a) => a.spot.id === spot.ambush && a.phase !== 'won');
       if (!done && !locked) add('chest', spot.id, spot.x, spot.z);
     }
+    // Two of three veins: nobody finds all of them.
+    if (this.world.player.pick)
+      for (const { spot, left } of realm.veins.list)
+        if (left > 0 && Math.round(spot.x * 7 + spot.z * 3) % 3) add('ore', spot.id, spot.x, spot.z);
     for (const { spot, done } of realm.keepsakes) if (!done) add('keepsake', spot.id, spot.x, spot.z);
     for (const { spot, done } of realm.cracks) if (!done) add('crack', spot.id, spot.x, spot.z);
     for (const { spot, done } of realm.gates) {
@@ -208,7 +213,7 @@ export class Traveller {
     const island = [...this.far.keys()].filter((i) => this.far[i] < 1e9);
     const wide = Math.ceil(ONE_DASH / CELL);
     for (const goal of goals) {
-      if (goal.kind === 'chest') continue;
+      if (goal.kind === 'chest' || goal.kind === 'ore') continue;
       this.chart(goal.x, goal.z);
       for (const i of island)
         for (let r = -wide; r <= wide; r++)
@@ -513,41 +518,6 @@ export class Traveller {
     );
   }
 
-  /** Pieces that lie where the straight way does not lead. */
-  private readonly skipped = new Set<number>();
-  private tried = 0;
-
-  private nearest(): Fallen | undefined {
-    const { player: p, loot } = this.world;
-    if (p.gear.full || p.state === 'dead') return undefined;
-    return loot.list.find((f) => !this.skipped.has(f.item.id) && Math.hypot(f.x - p.x, f.z - p.z) < 5);
-  }
-
-  /** Picks up what lies around before going on. */
-  private collect(it: Fallen): void {
-    const { player: p } = this.world;
-    const d = Math.hypot(it.x - p.x, it.z - p.z);
-    const input = idleInput();
-    if (d > 0.3) {
-      input.moveX = (it.x - p.x) / d;
-      input.moveZ = (it.z - p.z) / d;
-    }
-    input.aimX = it.x;
-    input.aimZ = it.z;
-    keepDry(this.world, input);
-    this.world.step(input);
-    this.tried += STEP;
-    if (this.tried < 2.5) return;
-    this.skipped.add(it.item.id);
-    this.tried = 0;
-  }
-
-  /** Spends the gold at a fire, as everybody does. */
-  spend(): void {
-    const { world } = this;
-    for (const u of Object.keys(UPGRADES) as Upgrade[]) while (world.realm?.buy(world, u));
-  }
-
   /**
    * Looks for everything in this level and leaves it through the door. `until` ends the visit early,
    * `after` is called behind every goal.
@@ -647,7 +617,7 @@ export class Traveller {
     let vain = 0;
     let last = '';
     this.lost = false;
-    while (!this.done(goal) || this.nearest()) {
+    while (!this.done(goal)) {
       if (this.down || this.lost) break;
       if (world.time - start > seconds)
         throw new Error(
@@ -675,10 +645,8 @@ export class Traveller {
         vain = now === last && !locked ? vain + STEP : 0;
         if (vain > 12) [bored, vain] = [9, 0];
         last = now;
-      } else if (this.nearest()) this.collect(this.nearest() as Fallen);
-      else {
+      } else {
         this.step();
-        this.tried = 0;
         if (bored > 0) bored -= STEP * 0.4;
         if (bored < 4 && bored > 0) bored = 0;
       }

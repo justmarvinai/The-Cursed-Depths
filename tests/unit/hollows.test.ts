@@ -29,8 +29,8 @@ describe('rooms that nobody has marked', () => {
   it('are in some levels, not in all', () => {
     expect(found.length).toBeGreaterThan(looked * 0.15);
     expect(found.length).toBeLessThan(looked * 0.75);
-    // Behind the hall of a boss there is only the forge, and nobody has to look for it.
-    expect(openLevel(3, 1, 10).realm.hollows.map((h) => h.kind)).toEqual(['forge']);
+    // Behind the hall of a boss there is nothing to look for.
+    expect(openLevel(3, 1, 10).realm.hollows).toEqual([]);
   });
 
   it('are nothing but rock before somebody finds them', () => {

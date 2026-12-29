@@ -93,8 +93,8 @@ describe('things that break', () => {
     expect(w.field.solid).toEqual(before);
   });
 
-  it('crates hold gold sometimes, equipment now and then, a potion rarely, and almost never a great weapon', () => {
-    const count = { coins: 0, lootFell: 0, drop: 0, treasure: 0, all: 0 };
+  it('crates hold gold sometimes, scraps now and then, a potion rarely, and almost never something hidden', () => {
+    const count = { gold: 0, scrap: 0, drop: 0, wearFound: 0, all: 0 };
     for (let seed = 1; seed <= 6; seed++) {
       const to = level(1, 1 + (seed % 5), seed);
       const w = new World(seed, to.map, to.field, newRun(seed, false, to));
@@ -102,18 +102,17 @@ describe('things that break', () => {
         if (b.kind.holds !== 'box') continue;
         w.drainEvents();
         w.realm?.blast(w, b.place.x, b.place.z, 0.01);
-        const types = w.drainEvents().map((e) => e.type);
+        const found = w.drainEvents().map((e) => (e.type === 'coins' ? e.kind : e.type));
         count.all++;
-        for (const t of ['coins', 'lootFell', 'drop', 'treasure'] as const) if (types.includes(t)) count[t]++;
+        for (const t of ['gold', 'scrap', 'drop', 'wearFound'] as const) if (found.includes(t)) count[t]++;
       }
     }
     const { box } = SPOILS;
     expect(count.all).toBeGreaterThan(120);
-    expect(count.coins / count.all).toBeGreaterThan(box.gold * 0.5);
-    expect(count.coins).toBeGreaterThan(count.lootFell);
-    expect(count.lootFell).toBeGreaterThan(0);
-    expect(count.lootFell / count.all).toBeLessThan(0.14);
-    expect(count.treasure).toBeLessThan(5);
+    expect(count.gold / count.all).toBeGreaterThan(box.gold * 0.5);
+    expect(count.scrap / count.all).toBeGreaterThan(box.piece * 0.5);
+    expect(count.scrap / count.all).toBeLessThan(box.piece * 1.6);
+    expect(count.wearFound).toBeLessThan(5);
   });
 
   it('nothing that carries a lamp breaks, and nothing in the hall of a boss', () => {

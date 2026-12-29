@@ -14,7 +14,7 @@ import type { SpawnOptions } from '../../src/sim/entities/enemy.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { groupCost, planEncounter } from '../../src/sim/run/encounter.ts';
 import { World } from '../../src/sim/world.ts';
-import { emptyWorld, field, press, run } from './helpers.ts';
+import { emptyWorld, field, plain, press, run } from './helpers.ts';
 
 const slash = LONGSWORD.combo[0];
 const { heavy } = LONGSWORD;
@@ -29,6 +29,7 @@ const stand = (w: World, kind: EnemyKind, dz: number, dx = 0, options?: SpawnOpt
 
 const trapRoom = (traps: RoomTraps): World => {
   const w = new World(3, { ...RAIL_HUB, traps }, field);
+  plain(w);
   w.waves.enabled = false;
   w.player.place(0, 1);
   return w;

@@ -10,6 +10,7 @@ import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { TIDE_GRID } from '../../src/sim/room/tide.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { plain } from './helpers.ts';
 
 const den = openLevel(3, STAGE.lava, 10);
 const { map, field } = den;
@@ -30,6 +31,7 @@ function lake(seed = 3, change: Partial<RunState> = {}): Lake {
     ...newRun(seed, false, den),
     ...change,
   });
+  plain(w);
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   w.cheats.godMode = true;

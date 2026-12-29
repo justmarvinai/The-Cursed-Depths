@@ -96,9 +96,12 @@ await page.evaluate(
             ...{ x: c.x, z: c.z, id: 'chime' },
             act: () => realm.chimes.strike(world, close, new Set()),
           })),
-          ...realm.hollows
-            .filter((h) => !h.sealed)
-            .map((h) => ({ x: h.spot.x, z: h.spot.z, id: 'hollow', act: () => h.reveal(world) })),
+          ...realm.hollows.map((h) => ({
+            x: h.spot.x,
+            z: h.spot.z,
+            id: 'hollow',
+            act: () => h.hurt(world, 9),
+          })),
           ...quests.flatMap((q) => [
             { x: q.x, z: q.z, id: `${q.tale} asks`, act: again },
             ...q.points.map(([x, z]) => ({ x, z, id: `${q.tale} place`, act: again })),

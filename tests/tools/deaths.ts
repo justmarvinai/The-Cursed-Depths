@@ -27,9 +27,9 @@ walk({
     };
   },
   leave({ map, player: p, time, realm }) {
-    const { base, level } = p.gear.worn.weapon ?? {};
+    const { tier, rank } = p.kit.gear.weapon;
     console.log(
-      `${map.id}: ${(time / 60).toFixed(1)} min, ${realm?.deaths} deaths so far, level ${p.growth.charLevel}, health ${Math.round(p.maxHealth)}, armour ${Math.round(p.stats.armour)}, ${base} ${level}`,
+      `${map.id}: ${(time / 60).toFixed(1)} min, ${realm?.deaths} deaths so far, level ${p.growth.charLevel}, health ${Math.round(p.maxHealth)}, armour ${Math.round(p.stats.armour)}, weapon ${tier}.${rank}`,
     );
   },
 });

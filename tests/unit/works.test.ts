@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EQUIPMENT } from '../../src/content/items/loot.ts';
+import { SPILL } from '../../src/content/parts.ts';
 import { WORK_USE } from '../../src/content/text/works.ts';
 import { CRUMBLE, LEAP, SIEGE, STONE, WATER, WORK } from '../../src/content/works/numbers.ts';
 import type { Basin, PartSpot, SiegeSpot, TaskSpot } from '../../src/content/works/types.ts';
@@ -43,18 +43,20 @@ describe('The task of a level', () => {
     { kind: 'lever', id: 'b', x: 3, z: 0 },
   ];
   const tasks: TaskSpot[] = [{ id: 't', text: 'forge', x: 0, z: 0, when: 'a & b', of: ['a', 'b'] }];
-  it('pays for each step once, and the last one brings equipment', () => {
+  it('pays for each step once, and the last one brings scraps and cores', () => {
     const w = hall({ parts, tasks });
     const pull = (x: number): void => {
       put(w, x, 1.2);
       press(w, { interact: true });
       run(w, 0.5);
     };
-    const { player: p, loot } = w;
-    const rich = (): number => p.gold + (w.realm?.coins ?? []).reduce((sum, c) => sum + c.amount, 0);
+    const { player: p } = w;
+    const lying = (kind: string): number =>
+      (w.realm?.coins ?? []).reduce((sum, c) => sum + (c.kind === kind ? c.amount : 0), 0);
+    const rich = (): number => p.gold + lying('gold');
     const learnt = (): number => p.growth.charLevel * 1e4 + p.growth.xp;
-    const pieces = (): number => loot.list.length + p.gear.bag.length;
-    const [gold, xp, before] = [rich(), learnt(), pieces()];
+    const cores = (): number => p.kit.cores + lying('core');
+    const [gold, xp] = [rich(), learnt()];
     pull(-3);
     const [half, more] = [rich(), learnt()];
     expect(half).toBeGreaterThan(gold);
@@ -64,10 +66,11 @@ describe('The task of a level', () => {
     pull(-3);
     expect(rich()).toBe(half);
     expect(learnt()).toBe(more);
-    expect(pieces()).toBe(before);
+    expect(cores()).toBe(0);
     pull(3);
     expect(rich()).toBeGreaterThan(half);
-    expect(pieces()).toBe(before + EQUIPMENT.trial.count);
+    expect(cores()).toBeGreaterThanOrEqual(SPILL.trial.cores);
+    expect(p.kit.scraps + lying('scrap')).toBeGreaterThanOrEqual(SPILL.trial.scraps[0]);
   });
 });
 

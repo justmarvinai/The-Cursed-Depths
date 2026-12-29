@@ -1,4 +1,4 @@
-import { WORN_SLOTS } from '../../src/content/items/types.ts';
+import { PIECES } from '../../src/content/gear.ts';
 import { reductionOf, strengthOf } from '../../src/sim/items/stats.ts';
 import { walk } from './heroes.ts';
 import { type StyleName, TASTES } from './styles.ts';
@@ -9,7 +9,7 @@ import { type StyleName, TASTES } from './styles.ts';
  */
 const skill = Number(process.argv[2] ?? 0.85);
 const seed = Number(process.argv[3] ?? 1);
-const name = process.argv[4] ?? 'sword';
+const name = process.argv[4] ?? 'knight';
 if (!(name in TASTES)) throw new Error(`styles: ${Object.keys(TASTES).join(', ')}`);
 const long = process.argv[5] === 'long';
 const layer = Number(process.argv[6] ?? 1);
@@ -46,7 +46,8 @@ const world = walk({
       for (const e of w.peekEvents()) {
         if (e.type === 'playerHurt') hurt += e.amount;
         if (e.type === 'drink') drunk++;
-        if (e.type === 'lootTaken') found[e.item.rarity] = (found[e.item.rarity] ?? 0) + 1;
+        if (e.type === 'parts') found[e.kind] = (found[e.kind] ?? 0) + e.amount;
+        if (e.type === 'shards') found.gem = (found.gem ?? 0) + e.amount;
       }
       if (w.player.gold > had) gold += w.player.gold - had;
       had = w.player.gold;
@@ -75,10 +76,7 @@ console.log(
   `${name} ${skill}/${seed}: ${(time / 60).toFixed(1)} min, ${deaths} deaths, ${kills} kills, level ${player.growth.charLevel}, found ${JSON.stringify(found)}`,
 );
 if (long)
-  for (const slot of WORN_SLOTS) {
-    const i = player.gear.worn[slot];
-    if (i)
-      console.log(
-        `  ${slot}: ${i.rarity} ${i.unique ?? i.base} (${i.level}) ${i.affixes.map((a) => `${a.stat} ${a.value}`).join(', ')}`,
-      );
+  for (const piece of PIECES) {
+    const { tier, rank } = player.kit.gear[piece];
+    console.log(`  ${piece}: stage ${tier}, ${rank} steps`);
   }

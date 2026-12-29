@@ -3,6 +3,7 @@ import { CHAMPION, CHAMPIONS, type ChampionId } from '../../src/content/champion
 import { ENEMIES } from '../../src/content/enemies.ts';
 import { BLAST, CRACK_LINE } from '../../src/content/hazards.ts';
 import { LEVEL } from '../../src/content/levels/numbers.ts';
+import { SPILL } from '../../src/content/parts.ts';
 import { HORDE } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
@@ -259,7 +260,7 @@ describe('champions', () => {
     expect([...homes].sort()).toEqual(Object.keys(CHAMPIONS).sort());
   });
 
-  it('call for help twice, leave rare loot and never come back', () => {
+  it('call for help twice, leave cores and never come back', () => {
     const w = open();
     w.cheats.godMode = true;
     const pack = lair(w, 'brakeman');
@@ -274,13 +275,11 @@ describe('champions', () => {
       calls.push(run(w, 0.3).filter((e) => e.type === 'call').length);
     }
     expect(calls).toEqual([1, 1]);
-    const before = w.loot.list.length;
     boss.takeHit(w, 1e5, false, LONGSWORD.combo[0], 0);
     const events = run(w, 0.1);
     expect(events.some((e) => e.type === 'champion' && e.champion === 'brakeman')).toBe(true);
-    const found = w.loot.list.slice(before).map((f) => f.item.rarity);
-    expect(found.length).toBeGreaterThanOrEqual(2);
-    for (const r of found) expect(['rare', 'epic', 'legendary']).toContain(r);
+    const cores = events.filter((e) => e.type === 'coins' && e.kind === 'core');
+    expect(cores).toHaveLength(SPILL.champion.cores);
 
     const saved = w.realm?.snapshot(w);
     expect(saved?.champions).toEqual(['brakeman']);

@@ -56,12 +56,12 @@
 .wears button:disabled {
   cursor: default;
 }
-.wears img {
+.wears button > img {
   width: 7.4rem;
   height: 7.4rem;
   object-fit: contain;
 }
-.wears button:disabled img {
+.wears button:disabled > img {
   opacity: 0.55;
 }
 .wears b {

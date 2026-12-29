@@ -79,7 +79,7 @@ export class Player {
   keepsakes = 0;
   /** Everything above summed up. `refresh` keeps it right. */
   stats: Stats = this.derive();
-  health: number = PLAYER.maxHealth;
+  health: number = this.stats.maxHealth;
   state: PlayerState = 'free';
   /** Seconds spent in the current state, now and one step ago. */
   t = 0;
