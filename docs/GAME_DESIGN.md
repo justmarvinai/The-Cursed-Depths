@@ -60,7 +60,7 @@ A fall -> the beginning of the level. In a room full of traps or riddles: the be
 
 - **Scope [feedback after 0.9]:** nine layers, one for each of the nine miners who died down there, and a tenth, the last one, where the curse is sealed. Five of the nine exist, and the last one with a single level. Until the others are built, the way leads from the Forgotten Tombs straight into the last layer.
 - **Ten levels in each layer**, as the GDD planned it from the beginning. Nine to explore, the tenth belongs to the boss.
-- **Length:** the times of automatic players are in [BALANCE.md](BALANCE.md): about an hour for each layer. People need longer. The first plan **[Q4]** was 2 to 3 hours for the whole game, the owner's new wish makes it clearly longer.
+- **Length:** the times of automatic players for every stage are in [BALANCE.md](BALANCE.md). People need longer. The first plan **[Q4]** was 2 to 3 hours for the whole game, the owner's new wish makes it clearly longer.
 
 ## 4. The world
 
@@ -438,7 +438,7 @@ The spirit is evil. There is no twist that excuses it.
 - **The Nine** in the pause menu: every miner with the keepsakes that were found, and grey places for those that are missing.
 - **After each boss** a page sums up the journey. After the last one comes the ending.
 - **Between two levels** the picture turns black for two to four seconds and tells the name of the layer and the number of the level.
-- Screens: title, opening, settings, records, The Nine, credits, camp, map, passage, found keepsake, inventory and character, merchant, pause, death, ending.
+- Screens: title, opening, settings, records, The Nine, credits, camp, map, passage, found keepsake, character creator, hero and gear, forge, merchant, pause, death, ending.
 - Style: dark, calm and warm, see ART_DIRECTION.md. Every text is readable at 1280 x 720.
 - Language: English only **[Q8]**. All text still lives in one place, so a translation stays possible.
 - Accessibility: key rebinding, shake and flash sliders, text size, high-contrast telegraphs, separate volume sliders.

@@ -1200,7 +1200,11 @@ export class Player {
   scorch(world: World, amount: number, from: Scorch): void {
     if (this.state === 'dead' || world.cheats.godMode) return;
     const share = reductionOf(this.stats, world.depth, 'fire');
-    const dealt = Math.max(1, Math.round(amount * enemyDamageScale(world.layer, world.floor) * (1 - share)));
+    const { powers } = this.stats;
+    const tough = powers.has('ashwalkers') ? POWERS.ashwalkers : powers.has('ember') ? POWERS.ember : null;
+    const felt = tough && from !== 'lava' ? 1 - tough.holds : 1;
+    const scale = enemyDamageScale(world.layer, world.floor);
+    const dealt = Math.max(1, Math.round(amount * scale * felt * (1 - share)));
     if (this.survives(world, dealt))
       world.emit({ type: 'scorch', x: this.x, z: this.z, amount: dealt, from });
   }

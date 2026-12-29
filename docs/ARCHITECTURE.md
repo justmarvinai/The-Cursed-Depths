@@ -10,7 +10,7 @@ How the game is built and why. The rules agents must follow while coding are in 
 | Build           | Vite 8                                    | Fast dev server, small static output, works for Vercel and Electron alike |
 | 3D              | three.js 0.187, `WebGLRenderer` (WebGL 2) | Mature, predictable, runs everywhere                                      |
 | Post-processing | `postprocessing` 6.39, `n8ao` 2.1         | Bloom, ambient occlusion, colour grading in few passes                    |
-| Interface       | React 19, Zustand 5, CSS Modules          | Inventory, tooltips and menus are real UI work                            |
+| Interface       | React 19, Zustand 5, CSS Modules          | The hero, the forge and menus are real UI work                            |
 | Physics         | Own 2D collision on the ground plane      | All gameplay is flat. No physics engine to download or fight with         |
 | Audio           | Web Audio API, own synthesis              | All sounds are generated, nothing to download                             |
 | Tests           | Vitest 5, Playwright 1.63                 | Logic tests, plus real browser checks and screenshots                     |

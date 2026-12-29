@@ -88,6 +88,20 @@ describe('what gear from the Lava Chambers can do', () => {
     expect(run(w, 1, { moveX: -1 }).some((x) => x.type === 'fire')).toBe(false);
   });
 
+  it('whoever wears ash or carries fire inside feels only half of the flames, but all of the lava', () => {
+    const taken = (power: Parameters<typeof wearing>[0], from: 'fire' | 'burn' | 'lava'): number => {
+      const world = wearing(power);
+      const before = world.player.health;
+      world.player.scorch(world, 20, from);
+      return before - world.player.health;
+    };
+    for (const power of ['ashwalkers', 'ember'] as const) {
+      expect(taken(power, 'lava')).toBe(taken('crown', 'lava'));
+      for (const from of ['fire', 'burn'] as const)
+        expect(taken(power, from) / taken('crown', from)).toBeCloseTo(1 - POWERS[power].holds, 1);
+    }
+  });
+
   it('Crown of Cinders: the less health, the harder the blow', () => {
     const at = (share: number): number =>
       blow('crown', ({ player: p }) => {

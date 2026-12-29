@@ -210,7 +210,7 @@ test('a game that has waited behind the Ancient Root since 0.8 goes on in the la
   expect(problems).toEqual([]);
 });
 
-test('death: a wanderer wakes at the last fire, one life is really over', async ({ page }) => {
+test('death: a wanderer begins the level again, one life is really over', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);
   const fall = async () => {
     // Away from the fire, but not among enemies.
@@ -222,9 +222,13 @@ test('death: a wanderer wakes at the last fire, one life is really over', async 
     await page.evaluate(() => {
       const world = window.__cd?.game.world;
       if (!world) return;
-      world.player.gold = 100;
-      world.player.health = 1;
-      world.bombs.drop(world, world.player.x, world.player.z);
+      const { player } = world;
+      player.gold = 100;
+      // The armour of the Knight holds off the first one.
+      for (let i = 0; i < 2; i++) {
+        player.mercy = 0;
+        player.takeHit(world, 9999, 0, true);
+      }
     });
     await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeVisible({ timeout: 45_000 });
   };
@@ -237,11 +241,8 @@ test('death: a wanderer wakes at the last fire, one life is really over', async 
   expect(await gold(page)).toBe(75);
   const at = await player(page);
   expect(at.health).toBe(at.most);
-  const camp = await page.evaluate(() => {
-    const { x = 0, z = 0 } = window.__cd?.game.world.realm?.data.camps[0] ?? {};
-    return { x, z };
-  });
-  expect(Math.hypot(at.x - camp.x, at.z - camp.z)).toBeLessThan(3);
+  const [x = 0, z = 0] = await page.evaluate(() => window.__cd?.game.world.realm?.start ?? []);
+  expect(Math.hypot(at.x - x, at.z - z)).toBeLessThan(3);
 
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Leave the mine' }).click();

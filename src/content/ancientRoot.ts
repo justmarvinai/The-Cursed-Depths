@@ -164,8 +164,8 @@ const BODY: Omit<EnemyDef, 'kind' | 'health' | 'damage' | 'radius' | 'attacks'> 
 export const ANCIENT_ROOT: EnemyDef = {
   ...BODY,
   kind: 'ancientRoot',
-  health: 3100,
-  damage: 9.1,
+  health: 1550,
+  damage: 12.8,
   radius: 2.35,
   attacks: Object.values(ROOT_MOVES),
 };

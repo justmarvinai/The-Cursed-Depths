@@ -710,7 +710,7 @@ export const TEXT = {
     best: 'New record',
     again: 'Fight again',
     againHint: 'R',
-    wake: 'Wake at the fire',
+    wake: 'Begin the level again',
     lost: (gold: number): string =>
       gold === 0 ? 'Your pockets were empty.' : `The mine keeps ${gold} gold.`,
     final: 'Your one life ends here.',

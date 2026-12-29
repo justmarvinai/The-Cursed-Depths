@@ -241,6 +241,9 @@ export class Expedition {
         this.trouble.set(key, times);
         if (times > 3) this.fail('stuck');
         this.guide = this.plan();
+        // Out of a pocket in the rock leads the wide way, not the shortest.
+        const at = this.guide.next && goalOf(this.guide.next);
+        if (at && walker.reach()(at) && walker.back(at)) this.guide.resume();
         looked = null;
       }
     }

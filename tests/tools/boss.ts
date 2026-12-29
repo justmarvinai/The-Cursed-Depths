@@ -39,7 +39,7 @@ function fight(name: string, run: RunState, skill: number, seed: number): Result
   bot.heavies = new Style((name.split('/')[0] ?? 'knight') as StyleName).heavies;
   const out: Result = { won: false, time: 0, left: 1, phase: 0, hits: {}, carts: 0, pillars: 0 };
   let last = '';
-  while (out.time < 400 && !boss.record.won && p.state !== 'dead') {
+  while (out.time < 600 && !boss.record.won && p.state !== 'dead') {
     world.step(boss.phase === 'fight' ? bot.play(world) : idleInput());
     out.time += STEP;
     out.left = Math.min(out.left, p.health / p.maxHealth);

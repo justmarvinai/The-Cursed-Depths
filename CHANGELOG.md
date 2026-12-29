@@ -26,7 +26,9 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - **Whoever dies begins the level again,** not at the last fire. Everybody they had beaten stays beaten, locked fights go on with whoever was left, and a strong enemy keeps most of its wounds. So each try gets a step further
 - **The forge stands in the first level of each stage** from the second one on, not behind the boss
 - **The trader sells scraps, cores, potions and costumes,** no weapons and no armour
-- Bosses drop their pattern, cores and a lot of scraps
+- Bosses drop their pattern, cores and a lot of scraps. Their health and their blows are measured anew for the six classes: a victory takes about three minutes in the mine and four to five further down, and from the second boss on they hit harder
+- The grave lantern and the grave candles burn half as long again, because the fights with the hordes take longer
+- Burning ground and burning clothes hurt a little less
 - Twin daggers reach a little further and wider, and their last cut goes all around
 - The shield of an elite comes back after 12 seconds instead of 6
 

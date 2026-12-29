@@ -193,6 +193,13 @@
 - A power that changes the dash has to be tried on slabs that fall. The step through the shadow kept its long cooldown over a gap, and one level could not be finished with that armour.
 - Slabs that nearly touch stop the feet at the seam. Leave a clear gap of 0.6 m, or none at all.
 - One strong enemy alone against each class (`Bot`, `summon`, 8 fights) shows a wall faster than a whole level. A shell and a shield on the same enemy count twice.
+- When fights get longer, everything that burns down in the meantime has to last longer too (lantern, candles, blessings). After the hordes the lantern went out in every fight, and the dark took a fifth of all health in one level.
+- Bosses share the scales of all enemies. After a change of `DANGER` or `GROWTH` look at the time of a victory (`boss.ts`), too: it went from three minutes to seven without anybody touching a boss. A tool that stops each fight after 400 seconds hid that and only said "fell".
+- One class loses nearly every fight against one boss: look first at what the armour of the others can do there. The Knight in fireproof armour never burnt, the Lancer burnt all the time.
+- A power that grows with every group (`pick`) was full after three levels and gave more than all other powers together. Look at such numbers at the end of a stage, not at its beginning (`dps` of the remembered heroes).
+- Parts of a face that are separate layers over the skin (lids, lips) leave a dark line around them that looks like glasses. Melt them into the head in the distance field (`MELTS` in `faces.ts`), only the upper lids stay apart, or the eyes stare.
+- The hero in the menus is drawn twice as large and averaged (`fine` in `portraits.ts`). The edges of small pictures without it look torn, also with SMAA.
+- A key that a button shows needs a listener. "Enter" stood on the button of the creator, and nothing happened (`useEnter`).
 
 **Sound facts learned so far:**
 

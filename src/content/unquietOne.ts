@@ -274,8 +274,8 @@ const BODY: Omit<EnemyDef, 'kind' | 'health' | 'damage' | 'attacks'> = {
 export const UNQUIET_ONE: EnemyDef = {
   ...BODY,
   kind: 'unquietOne',
-  health: 4200,
-  damage: 6.9,
+  health: 2350,
+  damage: 17.5,
   attacks: Object.values(UNQUIET_MOVES),
 };
 /** Somebody who has already lost once. Whoever hurts them hurts the one who has called them. */

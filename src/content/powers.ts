@@ -25,8 +25,8 @@ export const POWERS = {
   pale: { wait: 0.14, radius: 2.6, damage: 0.9, chill: 1.4 },
   /** Against everybody who cannot defend themselves right now. */
   avalanche: { damage: 0.35 },
-  /** Fire around the hero with every potion. */
-  ember: { radius: 4.2 },
+  /** Fire around the hero with every potion. `holds` as with `ashwalkers`. */
+  ember: { radius: 4.2, holds: 0.5 },
   /** Metres around a dash in which others get cold. */
   silk: { reach: 1.15, chill: 1.6 },
   /** Ice that takes its share of one blow, and the cold for whoever struck it. */
@@ -44,8 +44,8 @@ export const POWERS = {
   hide: { heal: 0.008 },
   /** Embers for each light blow, and what every one of them does when the last blow sets them off. */
   twins: { most: 6, lasts: 4, damage: 0.32, radius: 2.4 },
-  /** Fire behind a dash. */
-  ashwalkers: { gap: 0.9, radius: 0.75, lasts: 3, damage: 0.2 },
+  /** Fire behind a dash. `holds` is the share of all flames, not of lava, that its wearer does not feel. */
+  ashwalkers: { gap: 0.9, radius: 0.75, lasts: 3, damage: 0.2, holds: 0.5 },
   /** Extra damage with no health left. In between it grows evenly. */
   crown: { most: 0.5 },
   /**

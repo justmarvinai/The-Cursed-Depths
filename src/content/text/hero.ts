@@ -176,7 +176,8 @@ export const HERO_TEXT = {
     avalanche: { name: 'Avalanche', effect: 'Deals 35% more damage to enemies that are dazed or frozen.' },
     ember: {
       name: 'Fire Within',
-      effect: 'Drinking a potion sets everybody around you on fire and drives out the cold.',
+      effect:
+        'Drinking a potion sets everybody around you on fire and drives out the cold. Flames hurt you only half as much.',
     },
     silk: {
       name: 'Silken Step',
@@ -204,7 +205,10 @@ export const HERO_TEXT = {
       name: 'Embers',
       effect: 'Every light hit leaves an ember. The last blow of a combo sets all of them off.',
     },
-    ashwalkers: { name: 'Trail of Ash', effect: 'Your dashes leave burning ground behind.' },
+    ashwalkers: {
+      name: 'Trail of Ash',
+      effect: 'Your dashes leave burning ground behind, and flames hurt you only half as much.',
+    },
     crown: {
       name: 'Berserk',
       effect: 'The less health you have, the harder you hit: up to 50% more damage.',
