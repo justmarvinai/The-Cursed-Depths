@@ -50,14 +50,23 @@ export interface Walk {
 
 /** Follows the plan of a level to its end. */
 export function follow(w: World, most = 240): Walk {
-  const guide = new Guide(w);
+  let guide = new Guide(w);
   const out: Walk = { time: null, why: '', hurts: [], falls: 0, events: [] };
   let { health } = w.player;
   while (w.time < most) {
     if (guide.done) return { ...out, time: w.time };
     const now = guide.next;
+    const { attempts } = w.player;
     w.step(guide.think(w, STEP));
     const events = w.drainEvents();
+    if (w.player.attempts !== attempts) {
+      const { reached } = guide;
+      guide = new Guide(w);
+      guide.reached = reached;
+      const { x, z } = w.player;
+      // Whatever lies in front of the feet.
+      guide.join(w, (to) => Math.hypot(to[0] - x, to[1] - z) < 6);
+    }
     for (const e of events) {
       if (e.type === 'heroFalls') out.falls++;
       if (e.type === 'work' || e.type === 'heroFalls' || e.type === 'siege') out.events.push(e);

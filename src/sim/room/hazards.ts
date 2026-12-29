@@ -7,7 +7,10 @@ import { angleDelta, angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { RailPath } from '../../shared/rail.ts';
 import { explode } from '../combat/blast.ts';
 import { hazardHit } from '../combat/hitSource.ts';
+import type { Cause } from '../entities/player.ts';
 import type { World } from '../world.ts';
+
+const TRAP: Cause = { trap: true };
 
 export interface SpikeTrap {
   id: number;
@@ -234,7 +237,13 @@ export class Hazards {
   }
 
   private hurtPlayer(world: World, amount: number, angle: number): boolean {
-    return world.player.takeHit(world, amount * enemyDamageScale(world.layer, world.floor), angle, true);
+    return world.player.takeHit(
+      world,
+      amount * enemyDamageScale(world.layer, world.floor),
+      angle,
+      true,
+      TRAP,
+    );
   }
 
   // ---- Floor spikes: a step on the plate clicks, then they strike

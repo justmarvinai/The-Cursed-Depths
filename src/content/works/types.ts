@@ -250,9 +250,17 @@ export type Step =
   /** Only as long as this is not true yet. `again`: over and over until it is. */
   | { unless: When; steps: readonly Step[]; again?: true };
 
+/** A room full of traps or riddles. Whoever fails in it begins it anew at the end where they came in. */
+export interface TrialSpot {
+  area: readonly [number, number, number, number];
+  /** Firm ground in front of it and behind it. */
+  ends: readonly [Spot, Spot];
+}
+
 /** Everything in a level that moves, asks or hurts. */
 export interface WorksPlan {
   skin: Skin;
+  trials?: readonly TrialSpot[];
   parts: readonly PartSpot[];
   basins?: readonly Basin[];
   tasks?: readonly TaskSpot[];

@@ -7,7 +7,7 @@ import { type Errand, errandsOf } from '../quests/deal.ts';
 import { voices } from '../quests/rules.ts';
 import type { PropKind, PropPlacement, RoomLight } from '../rooms/types.ts';
 import { turnOf } from '../turns.ts';
-import type { Skin } from '../works/types.ts';
+import type { Skin, TrialSpot } from '../works/types.ts';
 import type { Extras, LayerPlan, LevelPlan } from '../world/compose.ts';
 import { middleFireOf } from '../world/doorFire.ts';
 import { type CellPlan, type PlacePlan, way } from '../world/plan.ts';
@@ -110,6 +110,28 @@ function tunnel(a: Placed, b: Placed): Carve {
   return way(HALF, [ax - sa * 2, az], [far, az], [far, bz], [bx + sb * 2, bz]);
 }
 
+/**
+ * Whoever fails in a room full of traps or riddles begins it anew. Fights do not count, and neither do quiet rooms.
+ * Seen from the middle of the room, before it is put anywhere.
+ */
+export function trialOf(room: Chamber): TrialSpot | null {
+  const { works, chasm } = room.plan;
+  const asks =
+    (chasm?.length ?? 0) > 0 ||
+    works?.parts?.some((p) => p.kind !== 'ladder') ||
+    works?.basins?.some((b) => b.dives);
+  if (room.host || room.door || works?.siege || !asks) return null;
+  const { w, d } = room;
+  return {
+    area: [-w - 1.4, -d - 2, w + 1.4, d + 2],
+    // In the middle of the tunnels on both sides.
+    ends: [
+      [-w - GAP / 2, room.in],
+      [w + GAP / 2, room.out],
+    ],
+  };
+}
+
 const nothing = (): Extras => ({
   ...{ packs: [], chests: [], camps: [], traders: [], sleepers: [], hollows: [], quests: [], ores: [] },
   ...{
@@ -166,6 +188,7 @@ export function planCourse(
   const cells = placed.map((p, i): CellPlan => {
     const { room, x, z, west } = p;
     const lamps = hang(course.skin, room);
+    const trial = trialOf(room);
     const whole: PlacePlan = {
       ...{ id: i === 0 ? home.id : `${home.id}-${i}`, depth: level, mood: home.mood, water: home.water },
       ...{ stone: home.stone, veins: home.veins },
@@ -173,6 +196,7 @@ export function planCourse(
       carve: [],
       ...room.plan,
       packs: escorts(room.plan.packs ?? []),
+      ...(trial && { works: { ...room.plan.works, trials: [trial] } }),
       props: [...(room.plan.props ?? []), ...lamps.props],
       lights: [...(room.plan.lights ?? []), ...lamps.lights],
     };

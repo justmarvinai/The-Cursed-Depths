@@ -437,10 +437,9 @@ export class GameView {
     this.hero.deck = this.hero.riding ? (this.works?.ride.deck ?? 0) : 0;
     this.hero.update(p, alpha, dt);
     // Whoever has nothing below their feet goes down faster and faster.
-    this.hero.group.position.y =
-      p.state === 'fall'
-        ? -FALL * lerp(p.pt, p.t, alpha) ** 2
-        : lerp(p.plift, p.lift, alpha) + this.float(world, dt) + this.hero.deck;
+    this.hero.group.position.y = p.sinks
+      ? -FALL * lerp(p.pt, p.t, alpha) ** 2
+      : lerp(p.plift, p.lift, alpha) + this.float(world, dt) + this.hero.deck;
     this.effects.heroTrail(this.hero);
     const x = lerp(p.px, p.x, alpha);
     const z = lerp(p.pz, p.z, alpha);

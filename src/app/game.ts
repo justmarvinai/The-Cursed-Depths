@@ -1420,7 +1420,10 @@ export class Game {
     else view.camera.tilt += (TILT - view.camera.tilt) * damp(1.6, dt);
     view.camera.zoom = this.showZoom;
     const speed = dt / FADE_TIME;
-    view.fade += Math.max(-speed, Math.min(speed, this.fadeTarget - view.fade));
+    // A room begins anew behind closed eyes.
+    const { restarts } = this.world.player;
+    const light = restarts !== null && restarts < FADE_TIME * 1.1 ? 0 : this.fadeTarget;
+    view.fade += Math.max(-speed, Math.min(speed, light - view.fade));
     const { player } = this.world;
     view.update(
       this.world,
@@ -1566,6 +1569,7 @@ export class Game {
     } else if (e.type === 'tell') useUi.getState().set({ talk: taleSpeech(e) });
     else if (e.type === 'talkEnd' || e.type === 'enterMine') useUi.getState().set({ talk: null });
     else if (e.type === 'swallowed') this.swallowed();
+    else if (e.type === 'heroReturns' && e.again) this.view.jump(e.x, e.z);
     else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
     else if (e.type === 'gameOver') {
       this.slow = { left: 0.9, scale: 0.28 };

@@ -227,7 +227,13 @@ export class Expedition {
       }
       const input = this.guide.think(world, STEP);
       if (p.health < p.maxHealth * 0.5 && p.potions > 0) input.potion = true;
+      const { attempts } = p;
       world.step(input);
+      // The room begins anew at its entrance.
+      if (p.attempts !== attempts) {
+        this.guide = this.plan();
+        [looked, left] = [null, null];
+      }
       if (walker.look()) return true;
       if (this.guide.stuck) {
         const key = JSON.stringify(step);

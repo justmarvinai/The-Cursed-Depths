@@ -13,8 +13,10 @@ const HERO = -1;
 type Kind = 'dart' | 'crusher' | 'blade' | 'spikes' | 'boulder';
 
 /** Traps of the ice are cold and those of the fire burn, but never so much that nobody gets on. */
-const touch = (look: number): Cause =>
-  look === 2 ? { element: 'frost', chill: 0.12 } : look === 3 ? { element: 'fire' } : {};
+const touch = (look: number): Cause => ({
+  trap: true,
+  ...(look === 2 ? { element: 'frost', chill: 0.12 } : look === 3 ? { element: 'fire' } : {}),
+});
 
 export abstract class Danger<K extends Kind> extends Part<K> {
   protected readonly victims = new Set<number>();

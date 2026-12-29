@@ -8,7 +8,7 @@ import { POWERS } from '../../content/powers.ts';
 import { VOID } from '../../content/tomb.ts';
 import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
 import { BOG, HOLD } from '../../content/wild.ts';
-import { LEAP, WATER } from '../../content/works/numbers.ts';
+import { LEAP, TRIAL, WATER } from '../../content/works/numbers.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import { chargeUp, force, growSlag, leaveAsh, openGround } from '../combat/firePowers.ts';
 import { Orbit } from '../combat/orbit.ts';
@@ -20,6 +20,7 @@ import type { Scorch } from '../core/events.ts';
 import type { PlayerInput } from '../core/input.ts';
 import { Kit } from '../items/kit.ts';
 import { type Build, deriveStats, reductionOf, type Stats } from '../items/stats.ts';
+import type { Failing } from '../works/trials.ts';
 import type { World } from '../world.ts';
 import { Blaze } from './blaze.ts';
 import { Blessing } from './blessing.ts';
@@ -57,6 +58,8 @@ export interface Cause {
   venom?: number;
   /** Who struck. Nobody for traps. */
   by?: Enemy;
+  /** Part of a room that wants to be crossed. */
+  trap?: true;
 }
 const PLAIN: Cause = {};
 /** Seconds between two notes about health that blows have given back. */
@@ -122,6 +125,10 @@ export class Player {
   private readonly hop = { x0: 0, z0: 0, x1: 0, z1: 0, time: 0, height: 0 };
   /** The other end of a ladder. */
   private readonly hole = { x: 0, z: 0 };
+  /** How often the hero has begun a room anew. */
+  attempts = 0;
+  /** Why the hero has to begin a room anew, while that is happening. */
+  fails: Failing | null = null;
   /** The last firm ground, for whoever falls into the void. */
   private readonly firm = { x: 0, z: 0 };
   /** Seconds of walking against the edge of the void. */
@@ -342,7 +349,7 @@ export class Player {
     if (this.fallen) return;
     if (this.falling) {
       this.t += dt;
-      if (this.t >= VOID.time) this.comeBack(world);
+      if (this.t >= TRIAL.time[this.fails ?? 'void']) this.comeBack(world);
       return;
     }
     // The fire in the flask reaches even through the ice.
@@ -416,6 +423,16 @@ export class Player {
 
   private get falling(): boolean {
     return this.state === 'fall';
+  }
+
+  /** Down into nothing. Whoever fails in a room of traps stays on the ground. */
+  get sinks(): boolean {
+    return this.state === 'fall' && this.fails !== 'trap' && this.fails !== 'riddle';
+  }
+
+  /** Seconds until the room begins anew, or null. */
+  get restarts(): number | null {
+    return this.state === 'fall' && this.fails ? TRIAL.time[this.fails] - this.t : null;
   }
 
   /** In the air, by a dash or by a jump. */
@@ -625,20 +642,45 @@ export class Player {
   /** There is nothing below the feet. */
   fall(world: World): void {
     if (this.state === 'dead' || this.state === 'fall') return;
+    this.stop();
+    if (world.works.trials.here) this.fails = 'void';
+    world.emit({ type: 'heroFalls', x: this.x, z: this.z });
+  }
+
+  /** This attempt is over: back to where the room begins. */
+  fail(world: World, why: Failing): void {
+    if (this.state === 'dead' || this.state === 'fall' || !world.works.trials.here) return;
+    this.stop();
+    this.fails = why;
+    world.emit({ type: 'trialFails', why, x: this.x, z: this.z });
+  }
+
+  private stop(): void {
     this.enter('fall');
     this.freeze = 0;
     this.knockX = this.knockZ = this.vx = this.vz = 0;
     this.hold.clear();
-    world.emit({ type: 'heroFalls', x: this.x, z: this.z });
+    this.orbit.clear();
   }
 
+  /** On firm ground again. In a room full of traps and riddles that is its entrance. */
   private comeBack(world: World): void {
     this.brink = 0;
-    const { x, z } = this.firm;
+    const why = this.fails;
+    const start = why && world.works.trials.again(world);
+    const [x, z] = start ?? [this.firm.x, this.firm.z];
+    this.fails = null;
+    if (start) this.attempts++;
     this.place(x, z);
     this.mercy = VOID.mercy;
-    this.wither(world, Math.round(this.maxHealth * VOID.cost));
-    world.emit({ type: 'heroReturns', x, z });
+    if (why === 'trap') {
+      this.blaze.clear();
+      this.venom.clear();
+      this.chill.clear();
+      this.health = Math.max(this.health, Math.round(this.maxHealth * TRIAL.wakes));
+    } else if (why !== 'riddle')
+      this.wither(world, Math.round(this.maxHealth * (start ? TRIAL.cost : VOID.cost)));
+    world.emit({ type: 'heroReturns', x, z, again: start !== null });
   }
 
   private enter(state: PlayerState): void {
@@ -1165,10 +1207,19 @@ export class Player {
     if (this.survives(world, amount)) world.emit({ type: 'gnaw', x: this.x, z: this.z, amount });
   }
 
+  /** In a room full of traps the last blow only ends this attempt. */
+  private forgiven(world: World, trap: boolean): boolean {
+    if (!world.works.trials.forgives(world, trap)) return false;
+    this.health = 1;
+    this.fail(world, 'trap');
+    return true;
+  }
+
   /** Takes health without a blow. False if that was the end. */
   private survives(world: World, dealt: number): boolean {
     this.health = dealt >= this.health && graceHolds(world, this) ? 1 : Math.max(0, this.health - dealt);
     if (this.health > 0) return true;
+    if (this.forgiven(world, false)) return true;
     const { x, z, facing } = this;
     this.enter('dead');
     this.freeze = 0.16;
@@ -1220,6 +1271,7 @@ export class Player {
     const dealt = Math.max(1, Math.round(load));
     const saved = !world.cheats.godMode && dealt >= this.health && graceHolds(world, this);
     if (!world.cheats.godMode) this.health = saved ? 1 : Math.max(0, this.health - dealt);
+    const over = this.health <= 0 && this.forgiven(world, cause.trap ?? false);
     const killed = this.health <= 0;
     this.wounds++;
     this.mercy = saved ? POWERS.grace.mercy : PLAYER.mercyTime;
@@ -1232,7 +1284,8 @@ export class Player {
       this.enter('dead');
       this.orbit.clear();
       this.freeze = 0.16;
-    } else if (heavy && !this.steadfast && !this.flies && this.state !== 'drink' && this.state !== 'ride') {
+    } else if (over) this.knockX = this.knockZ = 0;
+    else if (heavy && !this.steadfast && !this.flies && this.state !== 'drink' && this.state !== 'ride') {
       // Nobody waits a whole pause for a blow that never fell.
       const a = this.state === 'attack' ? this.attack : null;
       if (a?.weight === 'heavy' && this.t < a.windup)

@@ -1,5 +1,5 @@
 import type { Carve, Spot } from '../map.ts';
-import type { Basin, PartSpot, RideThing, SiegeSpot, Step, TaskSpot, WorksPlan } from './types.ts';
+import type { Basin, PartSpot, RideThing, SiegeSpot, Step, TaskSpot, TrialSpot, WorksPlan } from './types.ts';
 
 /** What one chamber gives to the machines of its level. */
 export type WorksBit = Partial<Omit<WorksPlan, 'skin'>>;
@@ -89,8 +89,17 @@ function siege(o: SiegeSpot, s: Shift): SiegeSpot {
   };
 }
 
+function trial({ area: [ax, az, bx, bz], ends }: TrialSpot, s: Shift): TrialSpot {
+  const [a, b] = [spot([ax, az], s), spot([bx, bz], s)];
+  return {
+    area: [Math.min(a[0], b[0]), a[1], Math.max(a[0], b[0]), b[1]],
+    ends: [spot(ends[0], s), spot(ends[1], s)],
+  };
+}
+
 function shifted(w: WorksBit, s: Shift): WorksBit {
   return {
+    ...(w.trials && { trials: w.trials.map((t) => trial(t, s)) }),
     ...(w.parts && { parts: w.parts.map((p) => part(p, s)) }),
     ...(w.basins && { basins: w.basins.map((b) => basin(b, s)) }),
     ...(w.tasks && { tasks: w.tasks.map((t): TaskSpot => thing(t, s)) }),
@@ -112,6 +121,7 @@ export function joinedWorks(all: readonly WorksBit[]): WorksBit {
   }
   const found = all.find((w) => w.siege)?.siege;
   return {
+    trials: all.flatMap((w) => w.trials ?? []),
     parts: all.flatMap((w) => w.parts ?? []),
     basins: all.flatMap((w) => w.basins ?? []),
     tasks,

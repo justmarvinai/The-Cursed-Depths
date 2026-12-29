@@ -18,6 +18,7 @@ import type { BlessingId, CritterKind, Voice, WishId } from '../../content/wonde
 import type { PartKind } from '../../content/works/types.ts';
 import type { SpearShape } from '../combat/spears.ts';
 import type { MarvelWhat } from '../realm/marvels.ts';
+import type { Failing } from '../works/trials.ts';
 
 /** What lies on the ground in heaps. */
 export type CoinKind = 'gold' | SparePart;
@@ -480,7 +481,10 @@ export type SimEvent =
   | { type: 'brink'; x: number; z: number; angle: number }
   /** The hero falls into the void, and is back on firm ground. */
   | { type: 'heroFalls'; x: number; z: number }
-  | { type: 'heroReturns'; x: number; z: number }
+  /** `again`: at the entrance of a room full of traps or riddles. */
+  | { type: 'heroReturns'; x: number; z: number; again: boolean }
+  /** A trap or a wrong answer ends this attempt. The room begins anew in a moment. */
+  | { type: 'trialFails'; why: Failing; x: number; z: number }
   /** Somebody else falls. `back`: they will climb out again. */
   | { type: 'plunge'; enemy: number; kind: EnemyKind; x: number; z: number; back: boolean }
   | {

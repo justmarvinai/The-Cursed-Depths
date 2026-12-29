@@ -277,6 +277,21 @@ export class HeroActor {
         i.phase = clamp(t / PLAYER.heavyStagger, 0, 1);
         i.fade = 0.04;
         break;
+      case 'fall':
+        // A trap was too much, or an answer was wrong. Everything becomes dark in a moment.
+        if (p.fails === 'trap') {
+          i.clip = 'dead';
+          i.phase = t / 1.1;
+          i.fade = 0.08;
+        } else if (p.fails === 'riddle') {
+          i.clip = 'stagger';
+          i.phase = clamp(t / 0.7, 0, 1);
+          i.fade = 0.06;
+        } else {
+          i.clip = null;
+          i.phase = 0;
+        }
+        break;
       case 'dead':
         i.clip = 'dead';
         i.phase = t / 1.1;

@@ -40,6 +40,7 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   shadow: { keys: ['attack'], stays: 11, urgent: true, read: true },
   dread: { keys: [], stays: 7, urgent: true, read: true },
   void: { keys: [], stays: 7, read: true },
+  again: { keys: [], stays: 7, urgent: true, read: true },
   echoes: { keys: [], stays: 8, urgent: true, read: true },
   night: { keys: [], stays: 9, urgent: true, read: true },
   hisLamp: { keys: [], stays: 9, urgent: true, read: true },
@@ -204,6 +205,9 @@ export class Lessons {
         break;
       case 'heroLeaps':
         if (!e.high) this.learn('jump');
+        break;
+      case 'heroReturns':
+        if (e.again) this.show('again');
         break;
       case 'water':
         if (e.what === 'in') this.show('swim');
