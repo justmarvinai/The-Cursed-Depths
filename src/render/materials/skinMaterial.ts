@@ -44,7 +44,7 @@ const PAINT = /* glsl */ `
     base=mix(base,uHair*.8+.003,brow*(.62+.38*step(.42,fine)));
     /* The rims of the eyes are dark. A female face has its shadow on the upper lid, and long lashes. */
     vec2 e=(q.xy-vec2(${f(EX)},${f(EY)}))*vec2(1.,1.35); float rim=front*smoothstep(.0215,.0165,length(e));
-    base*=1.-rim*mix(.35,mix(.12,.5,smoothstep(-.002,.004,e.y)),uFace.x);
+    base*=1.-rim*mix(.26,mix(.12,.5,smoothstep(-.002,.004,e.y)),uFace.x);
     float lid=p.y-${f(EY)}+pow(abs(q.x-${f(EX)}),2.)*16.; float lash=smoothstep(.0052,.0072,lid)*smoothstep(.0112,.0088,lid);
     float wing=smoothstep(.0016,.0006,abs(p.y-${f(EY)}-.0035-(q.x-${f(EX + 0.0155)})*.55))*smoothstep(${f(EX + 0.012)},${f(EX + 0.0145)},q.x)*smoothstep(${f(EX + 0.0225)},${f(EX + 0.018)},q.x);
     base*=1.-front*uFace.x*.88*max(lash*smoothstep(.0178,.0145,abs(q.x-${f(EX)})),wing);
@@ -84,7 +84,7 @@ const PAINT = /* glsl */ `
     /* The eye: white, and a coloured ring that looks ahead */
     vec2 e=q.xy-vec2(${f(EX - 0.0006)},${f(EY - 0.0006)}); float d=length(e);
     vec3 iris=uIris*(1.2+.9*sin(atan(e.y,e.x)*17.)*.25);
-    base=mix(vec3(.56,.53,.49),iris,smoothstep(${f(FACE.iris)},${f(FACE.iris - 0.0011)},d));
+    base=mix(vec3(.4,.37,.335),iris,smoothstep(${f(FACE.iris)},${f(FACE.iris - 0.0011)},d));
     base*=1.-smoothstep(.0021,.0004,abs(d-${f(FACE.iris)}))*.55;
     base=mix(base,vec3(.004),smoothstep(.0038,.0029,d));
     base*=mix(1.,.42,smoothstep(.0015,.0115,e.y+.0035));

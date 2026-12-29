@@ -36,13 +36,13 @@ const POSES: Readonly<Record<Exclude<Piece, 'weapon'> | 'hat' | 'face' | 'back' 
 
 /** Tones of the finished picture: the same curve as the game, a little light around bright metal, and a dark niche. */
 const DEVELOP = /* glsl */ `
-varying vec2 vUv; uniform sampler2D uMap; uniform float uNiche; uniform float uExposure;
+varying vec2 vUv; uniform sampler2D uMap; uniform float uNiche; uniform float uExposure; uniform vec2 uStep;
 vec3 aces(vec3 c){
   c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c*uExposure/.6;
   c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.432951)+.238081);
   return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);
 }
-vec4 blurred(float lod){ return textureLod(uMap,vUv,lod); }
+vec4 blurred(float lod){ return textureLod(uMap,vUv,lod+(uStep.x>0.?1.:0.)); }
 void main(){
   vec4 c=texture2D(uMap,vUv);
   vec3 glow=(blurred(3.)+blurred(4.)+blurred(5.)).rgb/3.;
@@ -52,13 +52,18 @@ void main(){
     vec2 q=(vUv-vec2(.5,.56))*vec2(1.5,1.05); float d=length(q);
     vec3 back=mix(vec3(.105,.066,.042),vec3(.008,.006,.007),smoothstep(.0,.78,d));
     back+=vec3(.05,.025,.09)*smoothstep(.7,.0,length((vUv-vec2(.95,.12))*vec2(1.1,1.)))*.6;
-    c.rgb+=back*(1.-a); a=1.;
-    c.rgb+=glow;
+    /* Four points for one: each gets its brightness first, or a single spark would win against its neighbours. */
+    vec3 sum=vec3(0.);
+    for(int i=0;i<4;i++){
+      vec4 s=textureLod(uMap,vUv+uStep*vec2(i%2==0?-.5:.5,i<2?-.5:.5),0.);
+      sum+=aces(max(s.rgb+back*(1.-s.a)+glow,0.));
+    }
+    c.rgb=sum/4.; a=1.;
   } else {
     a=clamp(a+dot(glow,vec3(.6)),0.,1.);
     c.rgb=(c.rgb+glow)/max(a,1e-4);
   }
-  vec3 o=aces(max(c.rgb,0.));
+  vec3 o=uNiche>.5?c.rgb:aces(max(c.rgb,0.));
   if(uNiche>.5){ vec2 v=vUv-.5; o*=1.-smoothstep(.12,.46,dot(v,v)*1.4)*.85; }
   o=mix(o*12.92,1.055*pow(max(o,vec3(1e-5)),vec3(1./2.4))-.055,step(vec3(.0031308),o));
   gl_FragColor=vec4(o,a);
@@ -123,6 +128,8 @@ export class Portraits {
   private yaw = -0.42;
   /** 0: from head to toe, 1: only the face. */
   close = 0;
+  /** Without a strong graphics card the hero in the niche is drawn once and not four times. */
+  fine = true;
   private near = 0;
   private swing = -1;
 
@@ -187,7 +194,12 @@ export class Portraits {
     this.quad = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms: { uMap: { value: null }, uNiche: { value: 0 }, uExposure: { value: 1.25 } },
+        uniforms: {
+          uMap: { value: null },
+          uNiche: { value: 0 },
+          uExposure: { value: 1.25 },
+          uStep: { value: new THREE.Vector2() },
+        },
         vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
         fragmentShader: DEVELOP,
         depthTest: false,
@@ -404,7 +416,10 @@ export class Portraits {
     );
     const w = Math.max(2, Math.round(canvas.clientWidth * ratio * fit));
     const h = Math.max(2, Math.round(canvas.clientHeight * ratio * fit));
-    large.setSize(w, h);
+    // Drawn larger than it is seen: hair, chain mail and the lines of a face are finer than one point of the screen.
+    const more = this.fine && ratio * fit < 1.5 ? 2 : 1;
+    large.setSize(w * more, h * more);
+    this.quad.material.uniforms.uStep.value.set(more === 2 ? 0.5 / w : 0, more === 2 ? 0.5 / h : 0);
     // Every time the bag is opened the interface brings a new canvas, which starts with a size of its own.
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;

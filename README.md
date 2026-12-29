@@ -2,7 +2,7 @@
 
 A dark top-down action RPG for the browser. Workers are vanishing in the old mine. You go in to find out why, and the entrance collapses behind you. Go down level by level, fight what lives there, and find what the nine miners left behind. Choose one of six classes, make your own hero, and let your gear grow with every stage. If you fall, the level begins anew, but whoever you have beaten stays beaten. At the very bottom, in the tomb where it all began, waits what the miners have woken.
 
-![The six classes, and one hero in the armour of each stage](docs/screenshots/heroes-0.12.jpg)
+![The six classes, and what Runa makes of their armour: from the mine down to the tombs](docs/screenshots/heroes-0.12.jpg)
 
 ![Firedamp that is about to blow up under a group of miners, a blood blossom that shoots thorns, thin ice that breaks under frozen miners, a blade of white-hot iron, the world behind a black mirror, and a hero who ducks in a mine cart](docs/screenshots/secrets-0.11.6.jpg)
 

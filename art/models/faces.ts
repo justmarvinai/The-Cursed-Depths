@@ -56,6 +56,8 @@ const { abs, exp, max, sin } = Math;
 /** Smooth: pores and stubble are painted by the shader. */
 const SKIN = vary(M.skin, { detail: 'none', rough: 0.55, wear: 0.05, crease: 0.5 });
 const [EX, EY, EZ] = FACE.eye;
+/** The lower lids grow out of the cheek. With a gap around them everybody seems to wear glasses. */
+const MELTS = 0.004;
 
 function head(name: string, l: Look): Sculpt {
   const s = new Sculptor();
@@ -157,11 +159,22 @@ function head(name: string, l: Look): Sculpt {
       );
   }
   flesh.add(ellipsoid([0, low + 0.0165, 0.074 + out], [l.chin + 0.007, 0.0165, 0.0155]), undefined, 0.018);
+  // The root of the nose comes out of the forehead without a seam
+  flesh.add(
+    capsule(
+      [0, 1.734, 0.0815 + l.brow * 0.003],
+      [bend, 1.697, 0.0905 + bridge * 0.006 + (l.nose - 1) * 0.008],
+      0.0085,
+      0.0072 - soft * 0.0008,
+    ),
+    undefined,
+    0.012,
+  );
   // What holds the mouth
   flesh.add(ellipsoid([0, 1.637, 0.066], [0.032, 0.02, 0.0235]), undefined, 0.02);
 
   // The hollows of the eyes, and the lids that lie on the balls
-  for (const k of SIDES) flesh.cut(ellipsoid([EX * k, EY + 0.001, EZ + 0.0125], [0.0198, 0.0118, 0.0118]));
+  for (const k of SIDES) flesh.cut(ellipsoid([EX * k, EY + 0.0028, EZ + 0.0125], [0.0188, 0.0094, 0.0118]));
   const lids = s.layer(SKIN, { bone: 'head', stiff: true });
   for (const k of SIDES) {
     const at: V3 = [EX * k, EY, EZ];
@@ -170,9 +183,9 @@ function head(name: string, l: Look): Sculpt {
     const tilt = -slant * 0.14 * k;
     const lid = (way: number, open: number, reach: number) =>
       place(intersect(halfSpace([0, -way, 0], -open), halfSpace([0, way, -0.55], reach)), at, [0, 0, tilt]);
+    flesh.add(subtract(intersect(ball, lid(-1, l.open * 0.7, 0.0165)), inner), undefined, MELTS);
     lids
       .add(subtract(intersect(ball, lid(1, l.open, 0.0165)), inner), undefined, 0)
-      .add(subtract(intersect(ball, lid(-1, l.open * 0.82, 0.0165)), inner), undefined, 0)
       // A soft fold over the upper lid. Below, only the years leave one.
       .add(
         place(
@@ -189,7 +202,7 @@ function head(name: string, l: Look): Sculpt {
         0.008,
       );
     if (age > 0)
-      lids.add(
+      flesh.add(
         place(
           capsule(
             [-0.012, -0.0088, 0.0072],

@@ -172,6 +172,8 @@ export class GameView {
   private place = '';
   private grown = 0;
 
+  private readonly fineHero: boolean;
+
   /** `icons` holds the painted pictures of all pieces. They outlive a change of the quality. */
   constructor(
     canvas: HTMLCanvasElement,
@@ -181,6 +183,7 @@ export class GameView {
   ) {
     this.icons = icons;
     this.stage = new Stage(canvas, library, quality);
+    this.fineHero = quality.fineHero;
   }
 
   /** Builds everything. The surroundings of the point come first. */
@@ -238,6 +241,7 @@ export class GameView {
     );
     stage.scene.add(this.effects.group);
     this.portraits = new Portraits(stage.renderer, library, detail, stage.scene.environment, this.icons);
+    this.portraits.fine = this.fineHero;
     this.people(map);
     this.warmUp(map, field);
   }
