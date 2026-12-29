@@ -3,7 +3,7 @@ import type { EnemyAttack } from '../../content/enemies.ts';
 import type { Element } from '../../content/hazards.ts';
 import { WARDEN_MOVES as MOVES, WARDEN, WARDEN_STRINGS } from '../../content/warden.ts';
 import { angleDelta, angleOf, dirX, dirZ } from '../../shared/math.ts';
-import { breaks, type HitSource, hazardHit } from '../combat/hitSource.ts';
+import { type HitSource, hazardHit } from '../combat/hitSource.ts';
 import type { HitBy } from '../core/events.ts';
 import type { BossFight } from '../realm/bossFight.ts';
 import type { World } from '../world.ts';
@@ -467,9 +467,9 @@ export class FrostWarden extends Boss<Special> {
     if (by === 'player' && this.blocks(angle)) {
       this.calm = 0;
       const { weight } = WARDEN.shield;
-      if (!breaks(source)) this.refused++;
+      if (!source.guardBreak && source.poise < weight) this.refused++;
       else if (this.steady > 0 || !source.guardBreak) {
-        // She has just been open and knows this blow now, or it was the last one of a combo:
+        // She has just been open and knows this blow now, or it was the last one of a slow string:
         // the shield flies aside, but she stands.
         const { aside, longest } = WARDEN.shield;
         this.aside = this.asideFor = Math.min(longest, aside * Math.max(1, source.poise / weight));

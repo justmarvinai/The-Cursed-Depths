@@ -417,7 +417,9 @@ export class Ride extends Part<'ride'> {
   private hurt(world: World, amount: number): void {
     const { player: p } = world;
     this.shaken = 0;
-    p.takeHit(world, amount * enemyDamageScale(world.layer, world.floor), this.facing + Math.PI, true);
+    p.takeHit(world, amount * enemyDamageScale(world.layer, world.floor), this.facing + Math.PI, true, {
+      trap: true,
+    });
   }
 
   /** Something large rolls behind. Every crash lets it come closer. */

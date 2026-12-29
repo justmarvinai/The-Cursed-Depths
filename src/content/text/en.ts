@@ -3,6 +3,7 @@ import type { Action, KeyPreset } from '../../save/settings.ts';
 import type { ChampionId } from '../champions.ts';
 import type { EliteModifier } from '../elites.ts';
 import type { EnemyKind } from '../enemies.ts';
+import { HERO_TEXT } from './hero.ts';
 import { ITEM_TEXT } from './items.ts';
 import { KEEPSAKES, MINERS } from './miners.ts';
 import { TASK_TEXT } from './works.ts';
@@ -11,6 +12,7 @@ import { TASK_TEXT } from './works.ts';
 export const TEXT = {
   title: 'The Cursed Depths',
   tagline: 'They dug too deep.',
+  hero: HERO_TEXT,
   item: ITEM_TEXT,
   loading: {
     models: 'Waking the mine',
@@ -32,7 +34,7 @@ export const TEXT = {
     replace: 'This ends the game you have saved.',
     begin: 'Enter the mine',
     normal: 'Wanderer',
-    normalHint: 'You wake at your last camp. The mine keeps a quarter of your gold.',
+    normalHint: 'You wake where the level begins. The mine keeps a quarter of your gold.',
     hard: 'One life',
     hardHint: 'Death is final. The saved game is gone with you.',
   },
@@ -114,6 +116,8 @@ export const TEXT = {
     6: 'Below the last grave there are no more names on the walls. The steps are older than whoever made them, and at the bottom somebody hums a song that you have known all your life.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
+  /** 1 is where everything begins, 15 the last chamber. */
+  difficulty: (n: number): string => `Difficulty ${n}`,
   level: (n: number): string => `Level ${n}`,
   /** The fire behind the door of a level. */
   threshold: (level: number): string => `Fire of level ${level}`,
@@ -214,28 +218,27 @@ export const TEXT = {
     hearth: { name: 'Blessing of the Hearth', what: 'Your wounds close, and keep closing for a while' },
   },
   forge: {
-    title: 'The Forge',
-    revealed: 'A wall has given way in the hall',
-    /** What Runa says, one line for every layer. */
+    title: 'Runa’s Forge',
+    /** What Runa says, one line for each stage. There is no forge in the first one. */
     friend: [
-      'Same chimney, other fire. Put your gems on the anvil. I have wanted to do this since I was six.',
-      'The roots have left the fire alone. Clever roots.',
+      'You came down alone? Me too. Now there are two of us.',
+      'I took the short way. Do not ask. Put the pattern on the anvil, and the gems next to it.',
       'Cold outside, warm in here. That is the whole secret of a smithy.',
-      'They cast bells down here. We will cast something louder.',
-      'Whoever was buried here had good taste in anvils.',
+      'They cast bells down here once. We will cast something louder.',
+      'Whoever was buried here had good taste in anvils. This is the last fire. Make it count.',
     ],
-    alone:
-      'The coals are still hot, and nobody is here. You will have to do it yourself. Runa, up in the first level, would need fewer gems.',
-    choose: 'What do you need?',
-    bonuses: (n: number): string => (n === 1 ? '1 bonus' : `${n} bonuses`),
-    level: (n: number): string => `Made for level ${n}`,
+    lends: 'No pickaxe? Take my old one. Gems do not come out of the rock by asking nicely.',
+    choose: 'What shall she remake?',
+    pattern: (stage: string): string => `Pattern: ${stage}`,
+    noPattern: 'As good as your pattern allows. The strong one at the end of this stage carries the next.',
+    finished: 'Nothing better can be made of it. Runa has tried.',
+    all: 'Everything you wear is made for this stage. Runa is proud, and she would never say so.',
     make: 'Forge it',
     works: 'The hammer falls',
-    equip: 'Put it on',
-    worn: 'In your hand',
-    again: 'Make another one',
     leave: 'Leave',
     poor: (n: number): string => (n === 1 ? '1 gem shard is missing' : `${n} gem shards are missing`),
+    keeps: 'It starts without steps, and is still better than the old one was with all of them.',
+    setHint: (n: number): string => `${n} of 5 pieces are made for it`,
   },
   /** Errands: the lines below the map, and short messages. */
   errand: {
@@ -256,7 +259,7 @@ export const TEXT = {
     thief: 'Thief!',
     stolenGold: (n: number): string => `Someone has taken ${n} gold. Catch them!`,
     stolenPotions: 'Someone has taken all your potions. Catch them!',
-    stolenItem: (name: string): string => `Someone has pulled off your ${name}. Catch them!`,
+    stolenScraps: (n: number): string => `Someone has taken ${n} of your scraps. Catch them!`,
     thiefLeft: (n: number): string => (n === 1 ? 'Once more, and he is yours' : `Hit him ${n} more times`),
     thiefCaught: 'Caught. Everything is back.',
   },
@@ -279,7 +282,7 @@ export const TEXT = {
     holds: (what: string): string => `He still has ${what}.`,
     gold: (n: number): string => `${n} of your gold`,
     potions: 'your potions',
-    item: (name: string): string => `your ${name}`,
+    scraps: (n: number): string => `${n} of your scraps`,
   },
   pick: { title: 'Runa’s Pickaxe', sub: 'You can dig gems out of the rock now' },
   noPick: 'Gems, deep in the rock. No blade gets them out. A pickaxe would.',
@@ -469,20 +472,14 @@ export const TEXT = {
   camp: {
     rested: 'You have rested. So have they.',
     upgrades: 'Work on your gear',
-    blade: 'Sharpen the blade',
-    bladeStep: (percent: number): string => `+${percent}% damage`,
-    armour: 'Patch the armour',
-    armourStep: (percent: number): string => `−${percent}% damage taken`,
-    none: 'Not yet',
-    done: 'Finished',
-    /** The fires of the next layer know more. */
-    deeper: 'More further down',
+    done: 'All steps done',
+    choose: 'Scraps and cores make every piece stronger. Choose one.',
+    finished: 'This pattern has nothing left to give. Runa can remake the piece in the next stage.',
     travel: 'Travel to another fire',
     door: 'At the door',
     doorOf: (level: number): string => `At the door of level ${level}`,
     alone: 'No other fire is burning yet.',
     here: 'You are here',
-    step: (step: number, most: number): string => `${step} of ${most}`,
     higher: 'One layer up',
     lower: 'One layer down',
     leave: 'Stand up',
@@ -684,7 +681,6 @@ export const TEXT = {
   plates: (left: number): string => (left > 0 ? 'Armour cracked' : 'Armour broken'),
   guardBroken: 'Guard broken',
   frozen: 'Frozen',
-  felled: 'Felled',
   noPotion: 'No potion',
   kills: (kills: number): string => (kills === 1 ? '1 slain' : `${kills} slain`),
   health: 'Health',
@@ -714,7 +710,7 @@ export const TEXT = {
     best: 'New record',
     again: 'Fight again',
     againHint: 'R',
-    wake: 'Wake at the fire',
+    wake: 'Begin the level again',
     lost: (gold: number): string =>
       gold === 0 ? 'Your pockets were empty.' : `The mine keeps ${gold} gold.`,
     final: 'Your one life ends here.',

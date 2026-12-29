@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 import type { Game } from '../app/game.ts';
-import { levelName } from '../app/story.ts';
+import { levelLine } from '../app/story.ts';
 import { TEXT } from '../content/text/en.ts';
 import { TASK_TEXT } from '../content/text/works.ts';
 import type { PartKind } from '../content/works/types.ts';
 import type { Realm } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
-import { lampOf, type MapMark, type MapPainter } from './mapPainter.ts';
+import type { MapMark, MapPainter } from './mapPainter.ts';
 import { Panel } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
 import { useUi } from './store.ts';
@@ -141,7 +141,7 @@ export function MapScreen({ game }: { game: Game }) {
       ctx.drawImage(painter.paper, 0, 0, canvas.width, canvas.height);
       ctx.drawImage(painter.view(realm, 'paper'), dx, dy, w, h);
       const size = canvas.width * 0.0095;
-      for (const m of painter.marks(game.world, lampOf(player))) {
+      for (const m of painter.marks(game.world)) {
         const [x, y] = painter.at(m.x, m.z);
         painter.sign(ctx, m.kind, dx + x * k, dy + y * k, size, 'paper');
       }
@@ -160,7 +160,7 @@ export function MapScreen({ game }: { game: Game }) {
       <Panel title={TEXT.layers[game.world.layer] ?? ''} className={css.map}>
         <div className={css.sheet}>
           <h3>
-            {[levelName(realm.layer, realm.level), TEXT.places[realm.place.id]].filter(Boolean).join(' · ')}
+            {[TEXT.places[realm.place.id], levelLine(realm.layer, realm.level)].filter(Boolean).join(' · ')}
           </h3>
           <canvas ref={ref} role="img" aria-label={TEXT.map.title} />
         </div>

@@ -468,12 +468,7 @@ export class Gloom {
       const go = Math.min(d, lerp(near, rim, d / WELL.radius) * grown * dt) / d;
       return [(w.x - x) * go, (w.z - z) * go];
     };
-    if (
-      p.state !== 'dead' &&
-      p.state !== 'dash' &&
-      p.state !== 'fall' &&
-      !p.stats.powers.has('rootwalkers-boots')
-    ) {
+    if (p.state !== 'dead' && p.state !== 'dash' && p.state !== 'fall' && !p.stats.powers.has('firm')) {
       const [dx, dz] = drag(p.x, p.z, WELL.hero);
       // It never pulls the hero over an edge. Blows do that.
       if (dx || dz) world.field.move(p, dx, dz, PLAYER.radius, false, true);

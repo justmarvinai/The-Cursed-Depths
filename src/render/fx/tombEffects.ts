@@ -223,6 +223,10 @@ export class TombEffects {
         fx.dust(e.x, 0.05, e.z, 10, 0.5, 1.4, 0.3, BONE, 0.5, 0.8);
         fx.motes(e.x, -0.6, e.z, 26, 0.6, 1.6, VOID_LIGHT, 1, 0.06);
         break;
+      case 'trialFails':
+        marks.add(MARK.ring, e.x, e.z, 1.6, 0.6, OWN, { power: 1.2 });
+        fx.motes(e.x, 0.5, e.z, 24, 0.5, 1.3, PALE, 1, 0.055);
+        break;
       case 'heroReturns':
         marks.add(MARK.ring, e.x, e.z, 2, 0.5, OWN, { power: 1.5 });
         fx.motes(e.x, 0.6, e.z, 30, 0.5, 1.6, PALE, 1, 0.06);

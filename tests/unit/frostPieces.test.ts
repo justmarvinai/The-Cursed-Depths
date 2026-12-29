@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { STATUS } from '../../src/content/hazards.ts';
-import type { UniqueId } from '../../src/content/items/types.ts';
-import { POWERS, uniqueOf } from '../../src/content/items/uniques.ts';
+import { POWERS, type PowerId } from '../../src/content/powers.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
-import { hitOf } from '../../src/sim/items/stats.ts';
 import { dummy, hits, press, run, wearing } from './helpers.ts';
 
-describe('unique pieces of the Frost Caverns', () => {
+describe('what gear from the Frost Caverns can do', () => {
   it("Warden's Vigil: a heavy thrust sends ice further than the spear reaches, once through everybody", () => {
-    const w = wearing('wardens-vigil');
+    const w = wearing('vigil');
     w.player.place(w.player.x, w.player.z - 4);
     const far = dummy(w, 0, 6);
     const beside = dummy(w, 3, 5);
@@ -20,12 +18,8 @@ describe('unique pieces of the Frost Caverns', () => {
     expect(far.status.chillTime).toBeGreaterThan(0);
   });
 
-  it('Blade of the Gale: weaker, but every third blow goes on as wind through everybody behind', () => {
-    const { base } = uniqueOf('blade-of-the-gale');
-    const piece = { id: 1, base, rarity: 'legendary' as const, level: 1, affixes: [] };
-    expect(hitOf({ ...piece, unique: 'blade-of-the-gale' })).toBeCloseTo(hitOf(piece) * POWERS.gale.edge);
-
-    const w = wearing('blade-of-the-gale');
+  it('Blade of the Gale: every third blow goes on as wind through everybody behind', () => {
+    const w = wearing('gale');
     w.player.place(w.player.x, w.player.z - 4);
     const row = [dummy(w, 0, 6), dummy(w, 0.9, 7.5), dummy(w, -0.8, 9)];
     const beside = dummy(w, 3, 7);
@@ -43,7 +37,7 @@ describe('unique pieces of the Frost Caverns', () => {
   });
 
   it('Blade of the Gale: rock and a raised shield stop the wind', () => {
-    const w = wearing('blade-of-the-gale');
+    const w = wearing('gale');
     const guard = w.spawn('guard', w.player.x, w.player.z + 3);
     guard.enter('approach');
     guard.facing = Math.PI;
@@ -55,9 +49,10 @@ describe('unique pieces of the Frost Caverns', () => {
     expect(w.blows.thrown).toHaveLength(0);
   });
 
-  it('Frost Amulet: blows slow enemies, for twice as long and sooner solid than other cold', () => {
-    const cold = (id: UniqueId | null): Enemy => {
-      const w = wearing(id);
+  it('Long Winter: blows slow enemies, for twice as long and sooner solid than other cold', () => {
+    const cold = (id: PowerId | null): Enemy => {
+      const w = wearing(id, 'knight');
+      w.player.stats.elements.frost = 0.1;
       const e = dummy(w, 0, 1.6);
       if (id) {
         run(w, 0.5, { attack: true });
@@ -67,13 +62,13 @@ describe('unique pieces of the Frost Caverns', () => {
       e.status.add(w, e, 'frost');
       return e;
     };
-    const [with_, without] = [cold('frost-amulet'), cold(null)];
+    const [with_, without] = [cold('winter'), cold(null)];
     expect(with_.status.chill).toBeGreaterThan(without.status.chill * 1.5);
-    expect(with_.status.chillTime).toBeCloseTo(without.status.chillTime * POWERS.amulet.lasts);
+    expect(with_.status.chillTime).toBeCloseTo(without.status.chillTime * POWERS.winter.lasts);
   });
 
   it('Winterheart: the cold cannot freeze the hero, and the heart freezes everybody who comes close', () => {
-    const w = wearing('winterheart');
+    const w = wearing('heart');
     for (let i = 0; i < 12; i++) w.player.chill.add(w, 0.3);
     expect(w.player.chill.frozen).toBe(0);
     const near = dummy(w, 0, 2.5);
@@ -86,28 +81,9 @@ describe('unique pieces of the Frost Caverns', () => {
     expect(run(w, 1).some((e) => e.type === 'heartbeat')).toBe(true);
   });
 
-  it("Lund's Cleats: ice is like any other ground, and cold legs are not slower", () => {
-    const slide = (id: UniqueId | null): number => {
-      const w = wearing(id);
-      w.cold.freeze(w, w.player.x, w.player.z, 30, 60);
-      run(w, 1, { moveX: 1 });
-      const from = w.player.x;
-      run(w, 1.2);
-      return w.player.x - from;
-    };
-    expect(slide('lunds-cleats')).toBeLessThan(slide(null) * 0.3);
-    const speed = (id: UniqueId | null): number => {
-      const w = wearing(id);
-      w.player.chill.value = 0.9;
-      run(w, 0.4, { moveX: 1 });
-      return Math.hypot(w.player.vx, w.player.vz) / w.player.stats.moveSpeed;
-    };
-    expect(speed('lunds-cleats')).toBeGreaterThan(speed(null) * 1.3);
-  });
-
   it('Pale Gloves: whoever dies cold bursts and hurts the next one, never the hero', () => {
     for (const cold of [true, false]) {
-      const w = wearing('pale-gloves');
+      const w = wearing('pale');
       const first = dummy(w, 0, 1.3);
       const second = dummy(w, 1.6, 1.8);
       first.health = 1;
@@ -123,7 +99,7 @@ describe('unique pieces of the Frost Caverns', () => {
 
   it("Halvar's Avalanche: hits harder when somebody cannot defend themselves", () => {
     const blow = (dazed: boolean): number => {
-      const w = wearing('halvars-avalanche');
+      const w = wearing('avalanche');
       const e = dummy(w, 0, 1.6);
       if (!dazed) e.enter('approach');
       press(w, { attack: true });
@@ -133,7 +109,7 @@ describe('unique pieces of the Frost Caverns', () => {
   });
 
   it('Ember Flask: a potion burns everybody around and gets the hero out of the ice', () => {
-    const w = wearing('ember-flask');
+    const w = wearing('ember');
     const e = dummy(w, 0, 2.5);
     w.player.potions = 2;
     w.player.health = 40;
@@ -149,15 +125,15 @@ describe('unique pieces of the Frost Caverns', () => {
   });
 
   it('Silkwalkers: webs do not hold, and a dash leaves frost on everybody it passes', () => {
-    const speed = (id: UniqueId | null): number => {
+    const speed = (id: PowerId | null): number => {
       const w = wearing(id);
       const { x, z } = w.player;
       w.cold.webs.push({ id: 1, x, z, fromX: x, fromZ: z, wait: 0, left: 9 });
       run(w, 0.12, { moveX: 1 });
       return Math.hypot(w.player.vx, w.player.vz) / w.player.stats.moveSpeed;
     };
-    expect(speed('silkwalkers')).toBeGreaterThan(speed(null) * 1.5);
-    const w = wearing('silkwalkers');
+    expect(speed('silk')).toBeGreaterThan(speed(null) * 1.5);
+    const w = wearing('silk');
     const e = dummy(w, 2, 0.9);
     const away = dummy(w, 2, 5);
     press(w, { dash: true, moveX: 1 });
@@ -167,7 +143,7 @@ describe('unique pieces of the Frost Caverns', () => {
   });
 
   it('Colossus Plate: ice takes half of one blow, and whoever struck gets cold', () => {
-    const w = wearing('colossus-plate');
+    const w = wearing('colossus');
     const e = dummy(w, 0, 3);
     const lost = (): number => {
       const before = w.player.health;

@@ -32,6 +32,7 @@ import {
   SafePath,
 } from './sources.ts';
 import { Stone } from './stone.ts';
+import { Trials } from './trials.ts';
 
 /** What the hero does with it when they press the key. The words for it are in the texts. */
 export type WorkUse = `work-${string}`;
@@ -130,6 +131,7 @@ export class Works {
   private readonly orders: readonly Order[];
   readonly tasks: readonly Task[];
   readonly siege: Siege | null;
+  readonly trials: Trials;
   /** The common clock of all traps. */
   clock = 0;
   private readonly byId = new Map<string, AnyPart>();
@@ -157,6 +159,7 @@ export class Works {
     this.orders = this.parts.filter((p) => p instanceof Order);
     this.tasks = (plan?.tasks ?? []).map((spot) => ({ spot, done: 0, best: 0, of: spot.of?.length ?? 1 }));
     this.siege = plan?.siege ? new Siege(plan.siege, seed, false) : null;
+    this.trials = new Trials(plan?.trials ?? []);
     field.supports.length = 0;
     for (const p of this.parts)
       if (p instanceof Bridge || p instanceof Mover || p instanceof Crumble || p instanceof Hatch)
@@ -257,6 +260,7 @@ export class Works {
     if (!this.plan) return;
     if (!this.started) this.settle(world);
     this.clock += dt;
+    this.trials.step(world);
     const { player: p } = world;
     for (const part of this.parts) {
       if (part.rests && Math.hypot(part.x - p.x, part.z - p.z) > WORK.active) continue;
@@ -392,10 +396,10 @@ export class Works {
     }
   }
 
-  /** The hero has fallen or rests: what was not finished begins anew. */
-  reset(world: World): void {
-    for (const p of this.parts) if (!this.is(p.spot.done)) p.reset(world);
-    this.siege?.reset(world);
+  /** The hero has fallen or rests: what was not finished begins anew, everywhere or only in one room. */
+  reset(world: World, within?: (x: number, z: number) => boolean): void {
+    for (const p of this.parts) if (!this.is(p.spot.done) && (!within || within(p.x, p.z))) p.reset(world);
+    if (!within) this.siege?.reset(world);
   }
 
   /** Does this word of a saved game belong to this level? */

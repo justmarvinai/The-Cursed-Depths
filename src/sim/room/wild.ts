@@ -1,6 +1,6 @@
 import { enemyDamageScale, enemyHealthScale, PLAYER } from '../../content/balance.ts';
-import { POWERS } from '../../content/items/uniques.ts';
 import type { GameMap } from '../../content/map.ts';
+import { POWERS } from '../../content/powers.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { BOG, DEWCUP, GLOB, MEND, POND, PUFF, SEED, SNAPPER, TAINT, VINES } from '../../content/wild.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ } from '../../shared/math.ts';

@@ -1,12 +1,12 @@
 import { PLAYER } from '../../content/balance.ts';
+import { stealFor } from '../../content/classes.ts';
 import { ELEMENTS, type Element, STATUS } from '../../content/hazards.ts';
-import { POWERS } from '../../content/items/uniques.ts';
 import { BASIN, MIRROR } from '../../content/marvels.ts';
+import { POWERS } from '../../content/powers.ts';
 import { CANDLE } from '../../content/tomb.ts';
-import { type AttackDef, EDGE } from '../../content/weapons.ts';
+import type { AttackDef } from '../../content/weapons.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
-import { atPoint, leaveMark } from './edge.ts';
 import { addEmber, fervour } from './firePowers.ts';
 import { lastWord, secondBlade } from './tombPowers.ts';
 import { rootDown } from './wildPowers.ts';
@@ -34,11 +34,9 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
   }
   // Halvar's blade falls on everybody who cannot defend themselves.
   const helpless = e.status.frozen > 0 || e.state === 'stagger';
-  const avalanche = helpless && stats.powers.has('halvars-avalanche') ? POWERS.avalanche.damage : 0;
-  const point = atPoint(p.weapon.id, e, p.x, p.z, a.reach);
+  const avalanche = helpless && stats.powers.has('avalanche') ? POWERS.avalanche.damage : 0;
   let base =
     stats.hit *
-    (point ? 1 + EDGE.spear.damage : 1) *
     a.damage *
     share *
     (1 + kind + bonus) *
@@ -50,7 +48,6 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     p.blessing.damage *
     (p.whiteHot > 0 ? 1 + BASIN.damage : 1) *
     (p.fromBeyond ? 1 + MIRROR.strike : 1) *
-    (1 + (e.elite ? stats.eliteDamage : 0)) *
     (1 + extra) *
     spread *
     (crit ? stats.critDamage : 1);
@@ -61,29 +58,28 @@ export function hitEnemy(world: World, e: Enemy, a: AttackDef, angle: number, sh
     world.emit({ type: 'shadowBurst', enemy: e.id, x: e.x, z: e.z });
   }
   const amount = world.cheats.oneHitKills ? 9999 : Math.max(1, Math.round(base));
-  const covered = (e.elite?.shield ?? 0) > 0;
   // White-hot iron cuts through everything that somebody holds in front of them.
   const source = p.whiteHot > 0 ? { ...a, guardBreak: true } : a;
+  const before = e.health;
   const landed = e.takeHit(world, amount, crit, source, angle, 'player', main);
   if (!landed) return false;
-  if (point && !covered)
-    world.emit({ type: 'edge', enemy: e.id, edge: 'point', x: e.x, z: e.z, first: true });
-  // Before the edge of the greatsword, which only takes those who are nearly dead.
-  if (heavy && stats.powers.has('last-word')) lastWord(world, p, e, a, angle);
-  if (!covered) leaveMark(world, e, a.weight !== 'light');
+  // Whoever hits many gets more than for one, but less for each of them.
+  p.met++;
+  p.drain(
+    Math.max(0, before - Math.max(0, e.health)) * stats.steal * (stealFor(p.met) - stealFor(p.met - 1)),
+  );
   // Quick weapons touch often, slow ones hard. Both chill and burn equally well.
   const weight = (stats.weapon.baseDamage * a.damage * share) / 10;
   for (const el of ELEMENTS)
     if (stats.elements[el] > 0) e.status.add(world, e, el, weight, stats.hit / stats.weapon.baseDamage);
   if (p.whiteHot > 0) e.status.add(world, e, 'fire', weight, stats.hit / stats.weapon.baseDamage);
-  if (stats.powers.has('ember-twins')) addEmber(world, p, e, a);
-  if (heavy && stats.powers.has('heart-and-root')) rootDown(world, e);
-  if (stats.powers.has('shadow-blade')) secondBlade(world, p, e, angle);
+  if (stats.powers.has('twins')) addEmber(world, p, e, a);
+  if (heavy && stats.powers.has('root')) rootDown(world, e);
+  if (stats.powers.has('shadowBlade')) secondBlade(world, p, e, angle);
+  if (heavy && stats.powers.has('lastWord')) lastWord(world, p, e, a, angle);
   if (crit) {
-    let heal = stats.critHeal;
-    if (stats.powers.has('ring-of-blood'))
-      heal += POWERS.blood.heal * (p.health < p.maxHealth * POWERS.blood.below ? 2 : 1);
-    if (heal > 0) p.heal(world, heal);
+    if (stats.powers.has('blood'))
+      p.drain(p.maxHealth * POWERS.blood.heal * (p.health < p.maxHealth * POWERS.blood.below ? 2 : 1));
   }
   return true;
 }

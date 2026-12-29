@@ -17,7 +17,7 @@ import { cross, side, sub, unit } from '../lib/body.ts';
 import type { Sculpt, Sculptor } from '../lib/sculpt.ts';
 
 /** Shapes that several pieces of the hero's armour share. */
-const { abs, atan2, hypot, max, min, sin, cos } = Math;
+const { abs, atan2, hypot, max, min, sin, cos, sqrt } = Math;
 
 export const SIDES = [1, -1] as const;
 export const tagOf = (k: number): 'L' | 'R' => (k > 0 ? 'L' : 'R');
@@ -124,33 +124,34 @@ const sweep = (k: number, x: number, y: number): number => (atan2(k * x, y) + 0.
 export function pauldron(k: number, size: number, plates: number, flare: number) {
   const tilt = 0.3 * k;
   const at: V3 = [k * 0.262, 1.452, 0];
-  const body = shape(
-    (x, y, z) => {
-      const step = (max(0, sweep(k, x, y)) * plates) % 1;
-      const r = 0.112 * size + 0.021 * step ** 1.5 * flare;
-      const ridge = max(0, 1 - abs(z) / 0.02) * 0.007;
-      return (hypot(x / 1.05, y / 0.98, z / 1.2) - r - ridge) * 0.72;
-    },
-    [0, 0, 0],
-    0.2 * size,
-  );
-  const area = shape(
-    (x, y, z) => max(abs(sweep(k, x, y) - 0.5) - 0.5, 0) * 0.2 - 0.0005 + max(0, abs(z) - 0.2),
-    [0, 0, 0],
-    0.3,
-  );
-  const zone = intersect(area, halfSpace([0, -1, 0], 0.035));
-  const rim = intersect(
+  // Every plate is a shape of its own. One formula for all of them would break off where they meet.
+  const lame = (i: number, x: number, y: number, z: number): { skin: number; end: number; along: number } => {
+    const along = sweep(k, x, y) * plates - i;
+    const step = max(0, min(1, along));
+    const ridge = max(0, 1 - abs(z) / 0.02) * 0.007;
+    const r = 0.112 * size + (0.021 * step ** 1.5 - (along < 0 ? 0.006 : 0)) * flare + ridge;
+    const skin = (hypot(x / 1.05, y / 0.98, z / 1.2) - r) * 0.72;
+    // It begins a little under the one above.
+    const end = (max(-0.16 * (i > 0 ? 1 : 0) - along, along - 1) * 0.24) / plates;
+    return { skin, end: max(end, 0.035 - y - 0.07, abs(z) - 0.2), along };
+  };
+  const layered = (thick: number, from: number, r: number): Shape =>
     shape(
-      (x, y, z) => max(body.d(x, y, z) - 0.011, (0.87 - ((max(0, sweep(k, x, y)) * plates) % 1)) * 0.07),
+      (x, y, z) => {
+        let d = 1;
+        for (let i = 0; i < plates; i++) {
+          const { skin, end, along } = lame(i, x, y, z);
+          const low = from > 0 ? ((from - along) * 0.24) / plates : -1;
+          d = min(d, max(abs(skin) - thick, end, low));
+        }
+        return d;
+      },
       [0, 0, 0],
-      0.22,
-    ),
-    intersect(shell(body, 0.011), zone),
-  );
+      r,
+    );
   return {
-    plate: place(intersect(shell(body, 0.0085), zone), at, [0, 0, -tilt]),
-    rim: place(rim, at, [0, 0, -tilt]),
+    plate: place(layered(0.0085, 0, 0.2 * size), at, [0, 0, -tilt]),
+    rim: place(layered(0.0115, 1 - 0.035 * plates, 0.22 * size), at, [0, 0, -tilt]),
   };
 }
 
@@ -213,3 +214,32 @@ export const frontPlate = (a: V3, b: V3, r1: number, r2: number, t: number, back
 
 export const slab = (at: V3, half: V3, turn: V3, round = 0.004): Shape =>
   place(box([0, 0, 0], half, round), at, turn);
+
+/** Fur: pointed locks that lie over each other like tiles, and hair in them. `deep` is how far they stand out. */
+export const furry =
+  (deep: number, fine = 1) =>
+  (x: number, y: number, z: number): number => {
+    const where = noise3(x * 19 * fine, y * 5, z * 19 * fine);
+    const v = y * 17 * fine + where * 2.6;
+    const up = v - Math.floor(v);
+    // Every row has its own locks.
+    const lock = abs(noise3(x * 31 * fine, Math.floor(v) * 7.3, z * 31 * fine));
+    const hair = 1 - abs(noise3(x * 62 * fine, y * 11, z * 62 * fine)) * 1.6;
+    return ((1 - up) * (0.35 + 0.65 * (1 - min(1, lock * 2))) * 0.72 + hair * 0.28) * deep;
+  };
+
+/**
+ * Overlapping scales: rows of rounded plates, each row half a plate further. `u` runs around, `v` upwards, both
+ * counted in plates.
+ */
+export const scales = (u: number, v: number, deep: number): number => {
+  const row = Math.floor(v);
+  const up = v - row;
+  const across = u + (row % 2 ? 0.5 : 0);
+  const x = across - Math.floor(across) - 0.5;
+  // The round lower edge of a plate lies on top of the row below.
+  const edge = 0.5 - sqrt(max(0, 0.27 - x * x));
+  const on = up > edge ? 1 - (up - edge) * 0.75 : 0.12 + up * 0.5;
+  const ridge = max(0, 1 - abs(x) / 0.12) * 0.12;
+  return -(on + ridge) * deep;
+};

@@ -1,13 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readyFor } from '../../src/app/readyHero.ts';
-import { BASES } from '../../src/content/items/bases.ts';
-import { Rng } from '../../src/shared/rng.ts';
-import { rollItem } from '../../src/sim/items/roll.ts';
 import { levelsOf, openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 import { deeper, type Leg, Traveller } from './journey.ts';
-import { Style, type StyleName, TASTES } from './styles.ts';
+import { Style, type StyleName } from './styles.ts';
 
 /** HEROES=<folder> keeps the heroes of two versions apart. */
 const FOLDER = process.env.HEROES ?? 'node_modules/.cache/cursed-heroes';
@@ -35,9 +32,9 @@ export function arrival(name: StyleName, seed: number, layer: number, level = 1)
 }
 
 /** Spends what was found, as everybody does at a fire. */
-export function rest(t: Traveller, world: World, style: Style, { goal }: Leg): void {
-  if (goal.startsWith('camp')) t.spend();
-  if (world.player.gold > 150) style.shop(world);
+export function rest(world: World, style: Style, { goal }: Leg): void {
+  if (world.player.gold > 60) style.shop(world);
+  if (goal.startsWith('camp')) style.work(world);
 }
 
 /**
@@ -62,7 +59,7 @@ export function heroAt(
   t.onStep = () => watch?.step(world);
   t.explore(
     ({ kind }) => kind === 'door' || kind === 'boss',
-    (leg) => rest(t, world, style, leg),
+    (leg) => rest(world, style, leg),
   );
   watch?.leave(world);
   const run = world.realm?.snapshot(world);
@@ -90,19 +87,10 @@ export interface Walk {
  */
 export function readyAt(name: StyleName, seed: number, layer: number): RunState {
   const world = newWorld(seed, layer, levelsOf(layer));
-  const { gear } = world.player;
-  const { weapon, family } = TASTES[name];
-  for (const base of BASES.values()) {
-    if (base.weapon !== weapon && !(base.slot === 'chest' && base.family === family)) continue;
-    const item = rollItem(new Rng(seed, 9), world.loot.nextId++, 1, 'chest', {
-      base: base.id,
-      slot: base.slot,
-      rarity: 'common',
-    });
-    gear.worn[base.slot === 'weapon' ? 'weapon' : 'chest'] = item;
-  }
+  const style = new Style(name);
+  style.look(world);
   readyFor(world, world.depth);
-  new Style(name).look(world);
+  style.look(world);
   const run = world.realm?.snapshot(world);
   if (!run) throw new Error('no realm');
   return run;
@@ -119,7 +107,7 @@ export function walk({ name, seed, skill, layer, to = levelsOf(layer), enter, af
     t.explore(
       ({ kind }) => kind === 'boss',
       (leg) => {
-        rest(t, world, style, leg);
+        rest(world, style, leg);
         after?.(leg, world, style);
       },
     );

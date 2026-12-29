@@ -1,21 +1,27 @@
 import type { Stuff } from '../../content/breakables.ts';
 import type { ChampionId } from '../../content/champions.ts';
+import type { CosmeticId, WearSlot } from '../../content/cosmetics.ts';
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
+import type { Piece } from '../../content/gear.ts';
 import type { Element } from '../../content/hazards.ts';
-import type { BaseId, Item, Rarity, Slot } from '../../content/items/types.ts';
 import type { VillagerId } from '../../content/map.ts';
 import type { BudKind, MarvelKind } from '../../content/marvels.ts';
+import type { PartKind as SparePart } from '../../content/parts.ts';
 import type { Attribute } from '../../content/progress.ts';
 import type { TaleList } from '../../content/quests/types.ts';
 import type { Shell } from '../../content/sleepers.ts';
 import type { EchoJob } from '../../content/unquietOne.ts';
 import type { Cue } from '../../content/village/finale.ts';
-import type { AttackWeight, EdgeId } from '../../content/weapons.ts';
+import type { AttackWeight } from '../../content/weapons.ts';
 import type { BlessingId, CritterKind, Voice, WishId } from '../../content/wonders.ts';
 import type { PartKind } from '../../content/works/types.ts';
 import type { SpearShape } from '../combat/spears.ts';
 import type { MarvelWhat } from '../realm/marvels.ts';
+import type { Failing } from '../works/trials.ts';
+
+/** What lies on the ground in heaps. */
+export type CoinKind = 'gold' | SparePart;
 
 /** Who caused damage: the player's weapon, a trap or explosion, or a lasting effect. */
 export type HitBy = 'player' | 'hazard' | 'status';
@@ -90,13 +96,20 @@ export type SimEvent =
   | { type: 'levelUp'; charLevel: number; x: number; z: number }
   /** Raised by one, or `null` when all points were taken back. */
   | { type: 'attribute'; attribute: Attribute | null }
-  | { type: 'lootFell'; loot: number; x: number; z: number; rarity: Rarity }
-  | { type: 'lootTaken'; loot: number; x: number; z: number; item: Item }
-  | { type: 'bagFull'; x: number; z: number }
-  | { type: 'equip'; slot: Slot; rarity: Rarity; off: boolean }
-  | { type: 'broken'; count: number; gold: number }
+  /** Blows have given back so much health. */
+  | { type: 'steal'; amount: number; x: number; z: number }
+  /** Scraps or cores in the pouch. */
+  | { type: 'parts'; kind: SparePart; amount: number; x: number; z: number }
+  /** A piece was worked on at a fire. */
+  | { type: 'worked'; piece: Piece; rank: number }
+  /** A boss had the pattern for the gear of the next stage. */
+  | { type: 'pattern'; tier: number; x: number; z: number }
+  | { type: 'dressed'; slot: WearSlot; id: CosmeticId | null }
+  /** Something without any use, for the first time. */
+  | { type: 'wearFound'; id: CosmeticId; x: number; z: number }
   | { type: 'trader'; x: number; z: number; first: boolean }
-  | { type: 'forge'; x: number; z: number }
+  /** `lends`: she gives the hero a pickaxe. */
+  | { type: 'forge'; x: number; z: number; lends: boolean }
   | { type: 'anvil'; x: number; z: number }
   | { type: 'shrine'; x: number; z: number; gift: BlessingId }
   | { type: 'blessing'; id: BlessingId; phase: 'begins' | 'ends'; x: number; z: number }
@@ -126,9 +139,8 @@ export type SimEvent =
   | { type: 'gong'; x: number; z: number; loud: boolean }
   | { type: 'chime'; x: number; z: number; voice: Voice; note: number; prop: number; loud: number }
   | { type: 'critter'; kind: CritterKind; x: number; z: number }
-  | { type: 'forged'; x: number; z: number; rarity: Rarity; base: BaseId }
-  | { type: 'bought'; price: number; rarity: Rarity | null }
-  | { type: 'sold'; price: number }
+  | { type: 'forged'; x: number; z: number; piece: Piece; tier: number }
+  | { type: 'bought'; price: number; what: 'potion' | 'scrap' | 'core' | 'wear' }
   // Enemies
   | {
       type: 'hit';
@@ -190,8 +202,6 @@ export type SimEvent =
   | { type: 'split'; x: number; z: number }
   | { type: 'status'; enemy: number; element: Element; x: number; z: number; frozen: boolean }
   | { type: 'shadowBurst'; enemy: number; x: number; z: number }
-  // What a class of weapon does besides damage. `first`: it was not there a moment ago.
-  | { type: 'edge'; enemy: number; edge: EdgeId; x: number; z: number; first: boolean }
   // Explosives and traps
   | {
       type: 'bombThrown';
@@ -349,7 +359,6 @@ export type SimEvent =
   /** Embers in a body go off together. */
   | { type: 'emberBurst'; x: number; z: number; radius: number; count: number }
   /** Gold has touched the ring. */
-  | { type: 'smelt'; x: number; z: number }
   /** The crust of slag is complete, or broken. */
   | { type: 'slag'; x: number; z: number; up: boolean }
   // Poison, roots and clear water
@@ -472,7 +481,10 @@ export type SimEvent =
   | { type: 'brink'; x: number; z: number; angle: number }
   /** The hero falls into the void, and is back on firm ground. */
   | { type: 'heroFalls'; x: number; z: number }
-  | { type: 'heroReturns'; x: number; z: number }
+  /** `again`: at the entrance of a room full of traps or riddles. */
+  | { type: 'heroReturns'; x: number; z: number; again: boolean }
+  /** A trap or a wrong answer ends this attempt. The room begins anew in a moment. */
+  | { type: 'trialFails'; why: Failing; x: number; z: number }
   /** Somebody else falls. `back`: they will climb out again. */
   | { type: 'plunge'; enemy: number; kind: EnemyKind; x: number; z: number; back: boolean }
   | {
@@ -604,7 +616,7 @@ export type SimEvent =
   | { type: 'rest'; camp: string; x: number; z: number }
   | { type: 'travel'; camp: string }
   | { type: 'chest'; chest: string; x: number; z: number; gold: number; rich: boolean }
-  | { type: 'coins'; x: number; z: number; amount: number }
+  | { type: 'coins'; kind: CoinKind; x: number; z: number; amount: number }
   | { type: 'gold'; x: number; z: number; amount: number }
   | { type: 'lever'; gate: string; x: number; z: number }
   | { type: 'gate'; gate: string; x: number; z: number; open: boolean }
@@ -701,7 +713,7 @@ export type SimEvent =
       z: number;
       left: number;
     }
-  | { type: 'stolen'; tale: string; x: number; z: number; gold: number; potions: number; item: Item | null }
+  | { type: 'stolen'; tale: string; x: number; z: number; gold: number; potions: number; scraps: number }
   /** An enemy that came because of an errand leaves with it. */
   | { type: 'mobGone'; x: number; z: number; size: number }
   // Gems

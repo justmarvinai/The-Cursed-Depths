@@ -177,7 +177,7 @@ Every layer belongs to one of the nine who died. Each took a golden seal and ran
 ## D35. The shadow bites only where a player can see why
 
 _Accepted, 2026-12-24. Feedback after 0.9: candles were "cool but a bit useless"._
-Darkness everywhere that costs health would only make people hurry. So it happens in halls that are marked on the map, the lantern gives 17 seconds, and enough candles free the hall for good. The candles are never more than one lantern apart. The wandering clouds still only take the sight.
+Darkness everywhere that costs health would only make people hurry. So it happens in halls that are marked on the map, the lantern gives 17 seconds (26 since 0.12), and enough candles free the hall for good. The candles are never more than one lantern apart. The wandering clouds still only take the sight.
 
 ## D36. Gold and experience follow one curve for ten layers
 
@@ -291,13 +291,13 @@ It is a wish of the owner, and the stages only grow into each other if nobody te
 
 ## D55. The heavy attack decides, not the fast click
 
-_Accepted, 2026-12-27._
+_Taken back by D60, 2026-12-29._
 Basic blows do less damage, stop nobody but the smallest, and slide off every shield. Only a heavy attack or the last blow of a combo opens a guard. In return each class of weapon has an effect of its own, and enemies strike a tenth softer (0.11.6).
 The friend asked for it. Before, holding the left button kept a whole group from ever striking, so the best answer to every fight was the same. Stagger had also been a kind of armour. With these rules, rare potions and harder levels together the automatic players first fell more than twice as often as before. That is why the damage of the enemies had to come down as well.
 
 ## D56. A potion is something to keep
 
-_Accepted, 2026-12-27._
+_Taken back by D60, 2026-12-29._
 A fire gives back one potion instead of three, enemies hardly ever drop one, and the trader has a single one (0.11.6).
 With three after every fire a potion was a second health bar. Now it is a decision. The belt still holds three, so whoever is careful arrives at a boss with a full one.
 
@@ -315,6 +315,60 @@ A hero who comments on everything is tiring after ten minutes. A synthesised voi
 
 ## D59. Whoever falls does not fight the whole way back again
 
-_Accepted, 2026-12-27._
+_Accepted, 2026-12-27. Goes further since D68._
 A group that is completely beaten stays beaten after a fall. If somebody chooses to rest at a fire, the big groups come back as before. Whoever left one enemy standing meets the whole group again, unless a strong one stands in the same room: there each beaten enemy counts, in the caves as in the levels with a task.
 Since 0.11.6 the weapons do less, fast blows stop nobody and potions are rare, so every fight takes longer. With all groups back after each fall, single spots became walls: one automatic player fell more than 30 times in one level, on the way to the same enemy each time. The other answer was to make the enemies weaker, but the owner had just asked for harder fights, not for easier ones.
+
+## D60. The old fights are back
+
+_Accepted, 2026-12-29._
+Damage, stagger, shields and potions are those of 0.11.5 again. The effects of the weapon classes from 0.11.6 are gone. What each stage has for itself (D57), the remarks and the harder traps stay.
+The owner played both and wrote that the original felt much better. A game of this kind has to be fun with the left mouse button first. Pressure now comes from more enemies, not from blows that do nothing.
+
+## D61. One line of difficulty through the whole game
+
+_Accepted, 2026-12-29._
+Stage n goes from difficulty n to n + 8, its boss is one more, the last chamber is 15 (`dangerOf`). Enemies are the measured growth of a hero times a factor for the difficulty. The same number also decides how large groups are and how many attack at once. The passage and the map show it.
+Before, each stage had numbers of its own, and some later levels were easier than earlier ones. With the growth of real heroes in the formula, better gear is always felt, and still every level is a step harder than the one before. A unit test compares the table with heroes of all classes, so it cannot drift away when gear changes.
+
+## D62. A class instead of loot
+
+_Accepted, 2026-12-29._
+Six classes, each with one weapon and one armour for the whole game. No bag, no rarities, no random bonuses, no accessories, no short sword. The powers of the old unique items became the powers that each stage of the gear brings.
+The owner wants a hack & slash without comparing numbers after every fight. It also makes balance possible: before, one lucky piece could be worth more than ten levels. What is lost is the surprise of a drop. Scraps, cores, patterns and costumes have to carry that joy now.
+
+## D63. Two ways to get stronger, at two places
+
+_Accepted, 2026-12-29._
+Scraps and cores from enemies make a piece better at every campfire. Gems from veins, and the pattern of a boss, turn it into one for the next stage at Runa's forge, which now stands in the first level of each stage. Gold buys parts, potions and costumes.
+Each material has one purpose, so nobody has to wonder what to save. The forge moved because a boss hall is a place to leave, and because new gear is most fun when there is a whole stage ahead to try it.
+
+## D64. Life steal gives less for each further enemy
+
+_Accepted, 2026-12-29._
+2 % for one enemy, 3.5 % for two, 4 % for three, 5 % at most. Assassin and Viking have more, because they stand closest to their enemies.
+The owner gave the first three numbers. The curve after that is flat on purpose: with a fixed share for each enemy hit, a greatsword in a crowd of twenty would be a fountain of health, and larger groups would make the game easier.
+
+## D65. Groups that live close together share their numbers
+
+_Accepted, 2026-12-29._
+All groups within 14 m of each other count as one, and together they have a limit (`HORDE.together`).
+With half as many enemies again, single caves with three groups became walls: 57 enemies at once in level 9 of the first stage, and automatic players fell more than 20 times there. The limit takes the peaks away without making the levels empty.
+
+## D66. A room of traps begins anew at its door
+
+_Accepted, 2026-12-29._
+Whoever falls, is killed by a trap or answers a riddle wrong stands at the entrance of that room again, and its machines begin anew. Whoever is beaten by enemies wakes at the beginning of the level. In the mode with one life a deadly trap stays deadly.
+The owner asked for it. A mistake in a jump is not the same as a lost fight, and walking back through a whole level for one is only time.
+
+## D67. The hero is somebody the player makes
+
+_Accepted, 2026-12-29._
+Body, build, face, skin, hair, beard, eyes and marks, chosen on one screen together with the class. This replaces the answer to Q9 (one fixed look).
+All bodies wear the same armour: one model for each piece, bent to the body by a smooth map of its resting pose. Separate models for every build would have been eight times the download.
+
+## D68. Whoever was beaten before a fall stays beaten
+
+_Accepted, 2026-12-29._
+A fall brings nobody back, not even one enemy out of a group. Only a rest at a fire does, and that is a choice.
+The hero now wakes at the beginning of the level and not at the last fire, and the groups are twice as large. With the rule of D59 one enemy left standing meant the whole crowd again, and single caves became walls: one automatic player fell 18 times in level 9 of the first stage, always at the same spot. Now each try gets a step further. The same is true for locked fights and waves, which go on with whoever was left, and a strong enemy keeps most of its wounds. The price of a fall is the way back and a quarter of the gold. The other answer was fewer enemies, but the owner had asked for many more.

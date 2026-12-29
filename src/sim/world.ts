@@ -1,11 +1,11 @@
-import { DROPS, enemyHealthScale, PLAYER } from '../content/balance.ts';
+import { DROPS, dangerOf, enemyHealthScale, PLAYER } from '../content/balance.ts';
 import { ELITE } from '../content/elites.ts';
 import type { EnemyKind } from '../content/enemies.ts';
 import { TICK_BOMB } from '../content/fire.ts';
 import { WARD } from '../content/frost.ts';
 import { BLAST, POTION } from '../content/hazards.ts';
-import { POWERS } from '../content/items/uniques.ts';
 import type { GameMap } from '../content/map.ts';
+import { POWERS } from '../content/powers.ts';
 import { XP } from '../content/progress.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { Rng } from '../shared/rng.ts';
@@ -23,8 +23,7 @@ import type { PlayerInput } from './core/input.ts';
 import { Enemy, type SpawnOptions } from './entities/enemy.ts';
 import { Player } from './entities/player.ts';
 import { hush, loosen, release } from './entities/shades.ts';
-import { dressForStart, gainXp } from './items/actions.ts';
-import { Loot } from './items/loot.ts';
+import { gainXp } from './items/actions.ts';
 import { Realm } from './realm/realm.ts';
 import { newRun, type RunState } from './realm/state.ts';
 import { Carts } from './room/carts.ts';
@@ -62,7 +61,6 @@ export class World {
   readonly shocks = new Shocks();
   readonly shots = new Shots();
   readonly spears = new SpearField();
-  readonly loot = new Loot();
   readonly director = new Director();
   readonly waves = new WaveDirector();
   readonly encounterRng: Rng;
@@ -126,7 +124,7 @@ export class World {
     this.lootRng = new Rng(seed, STREAM.loot);
     const [x, z] = map.start;
     this.player.place(x, z);
-    if (!run?.worn) dressForStart(this);
+    this.player.refresh();
     this.realm = map.realm
       ? new Realm(
           this,
@@ -168,8 +166,6 @@ export class World {
     this.works.outside = this.halls;
     this.enemies.length = 0;
     this.pickups.length = 0;
-    // Forgotten finds come along, as far as the bag has room.
-    for (const f of this.loot.list.splice(0)) this.player.gear.add(f.item);
     this.bombs.clear();
     this.blows.clear();
     this.shocks.clear();
@@ -233,7 +229,7 @@ export class World {
     if (e.def.kind === 'fuseRat' && !e.spent) this.bombs.leave(this, e.x, e.z);
     // Whoever burns has no ice left in them.
     if (e.bursts) this.cold.burst(this, e.x, e.z);
-    if (this.player.stats.powers.has('pale-gloves') && diesCold(e)) this.cold.snap(e.x, e.z);
+    if (this.player.stats.powers.has('pale') && diesCold(e)) this.cold.snap(e.x, e.z);
     if (e.def.role === 'support') this.unward(e);
     if (e.bond) loosen(this, e);
     if (e.def.kind === 'graveSinger') hush(this, e);
@@ -251,8 +247,6 @@ export class World {
     this.garden(e);
     this.allies.call(this, e);
     this.realm?.onKill(this, e);
-    const { stats } = this.player;
-    if (stats.killHeal > 0 && this.player.state !== 'dead') this.player.heal(this, stats.killHeal);
     // In practice rooms nobody grows and nothing is found: there only the fight counts.
     // What a boss leaves behind is decided by his fight.
     if (e.def.role === 'boss' || e.raised) return;
@@ -265,8 +259,8 @@ export class World {
     const p = this.player;
     const { powers } = p.stats;
     if (p.state === 'dead') return;
-    if (powers.has('mooncap-hood') && e.status.poison > 0) p.heal(this, p.maxHealth * POWERS.mooncap.heal);
-    if (!powers.has('gardeners-ring') || e.raised) return;
+    if (powers.has('mooncap') && e.status.poison > 0) p.heal(this, p.maxHealth * POWERS.mooncap.heal);
+    if (!powers.has('garden') || e.raised) return;
     p.harvest++;
     if (p.harvest < POWERS.garden.every && !e.elite) return;
     p.harvest = 0;
@@ -290,14 +284,6 @@ export class World {
         (1 + XP.perDepth * (e.floor - 1)) *
         (e.elite?.champion ? XP.champion : e.elite ? XP.elite : 1),
     );
-    this.loot.from(
-      this,
-      this.lootRng,
-      e.elite?.champion ? 'champion' : e.elite ? 'elite' : 'enemy',
-      e.x,
-      e.z,
-      e.floor,
-    );
   }
 
   /** Slippery ground: frozen lakes, and ice that somebody has just made. */
@@ -308,6 +294,11 @@ export class World {
   /** How much more than in the first room everybody here can take. Traps hit them this much harder. */
   get toughness(): number {
     return enemyHealthScale(this.layer, this.floor);
+  }
+
+  /** How hard this level is meant to be, from 1 to 15. */
+  get danger(): number {
+    return dangerOf(this.layer, this.floor);
   }
 
   /** How deep it is here, counted through all layers. */
@@ -392,7 +383,6 @@ export class World {
     this.spears.step(this, pace);
     this.allies.step(this, STEP);
     this.stepPickups();
-    this.loot.step(this, STEP);
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (e.state === 'dead' && e.t > e.corpseTime) this.enemies.splice(i, 1);

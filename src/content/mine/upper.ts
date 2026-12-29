@@ -61,7 +61,6 @@ const oldAdit: PlacePlan = {
       x: -20.6,
       z: 11.6,
       turn: 70,
-      gift: { slot: 'weapon', rarity: 'uncommon' },
     },
     { id: 'chest-adit-secret', x: 20.6, z: -13.3, turn: -25, rich: true },
   ],

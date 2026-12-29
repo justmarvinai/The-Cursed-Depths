@@ -1,160 +1,53 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Game } from '../app/game.ts';
-import { baseOf } from '../content/items/bases.ts';
-import { BAG } from '../content/items/loot.ts';
-import type { Item, WornSlot } from '../content/items/types.ts';
+import { CLASS } from '../content/classes.ts';
+import { COSMETIC, COSMETICS, type CosmeticId } from '../content/cosmetics.ts';
+import { ARMOUR, type Piece, RANKS, TIER_ELEMENT, TIERS } from '../content/gear.ts';
+import type { PowerId } from '../content/powers.ts';
 import { ATTRIBUTES, type Attribute, LEVEL } from '../content/progress.ts';
 import { TEXT } from '../content/text/en.ts';
-import {
-  breakDown,
-  canForget,
-  equip,
-  forget,
-  isBetter,
-  letFall,
-  raise,
-  scrapOf,
-  statsWith,
-  takeOff,
-} from '../sim/items/actions.ts';
-import { reductionOf, type Stats, strengthOf } from '../sim/items/stats.ts';
-import { Art } from './art.tsx';
+import { WEAPONS } from '../content/weapons.ts';
+import { become, canForget, dressUp, forget, raise } from '../sim/items/actions.ts';
+import { gravesGain, reductionOf, strengthOf } from '../sim/items/stats.ts';
+import { PieceCell, Purse, Steps, tierStyle } from './Gear.tsx';
+import { gearName, percent } from './gearText.ts';
 import css from './hero.module.css';
-import { Cell, type Hovered, Tooltip, useHover } from './Item.tsx';
-import { percent } from './itemText.ts';
 import { useMenuKeys } from './menuKeys.ts';
+import { Niche } from './Niche.tsx';
 import ornaments from './ornaments.module.css';
 import { useUi } from './store.ts';
 import ui from './ui.module.css';
-import world from './world.module.css';
 
-const LEFT: readonly (readonly [WornSlot, string])[] = [
-  ['helmet', 'plate-helmet'],
-  ['chest', 'plate-chest'],
-  ['gloves', 'plate-gloves'],
-  ['weapon', 'longsword'],
-];
-const RIGHT: readonly (readonly [WornSlot, string])[] = [
-  ['accessory1', 'amulet'],
-  ['accessory2', 'ring'],
-  ['trousers', 'plate-trousers'],
-  ['boots', 'leather-boots'],
-];
-
-type Watch = ReturnType<typeof useHover>[1];
-
-/** The hero on a stone. The mouse turns them around. */
-function Niche({ game }: { game: Game }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    game.niche = ref.current;
-    return () => {
-      game.niche = null;
-    };
-  }, [game]);
-  return (
-    <canvas
-      ref={ref}
-      className={css.niche}
-      title={TEXT.item.turn}
-      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-      onPointerMove={(e) => {
-        if (e.buttons & 1)
-          game.view.portraits.turn += (e.movementX / Math.max(1, e.currentTarget.clientWidth)) * 4.4;
-      }}
-    />
-  );
-}
-
-function WornPlace({
-  game,
-  slot,
-  ghost,
-  watch,
-}: {
-  game: Game;
-  slot: WornSlot;
-  ghost: string;
-  watch: Watch;
-}) {
-  const item = game.world.player.gear.worn[slot];
-  const { hints, worn } = TEXT.item;
-  return (
-    <Cell
-      game={game}
-      item={item}
-      ghost={ghost}
-      label={worn[slot]}
-      onHover={watch(item, { worn: slot, hints: slot === 'weapon' ? [] : [hints.off] })}
-      onPick={() => item && game.act((w) => takeOff(w, slot))}
-      onDropItem={(id) => game.act((w) => equip(w, id, slot))}
-    />
-  );
-}
-
-/** Nothing but gems goes in here, so they never take a place away from anything else. */
-function Pouch({ game }: { game: Game }) {
-  const { shards } = game.world.player;
-  const { pouch } = TEXT.item;
-  return (
-    <section className={css.pouch} aria-label={pouch.name}>
-      <Art name={shards > 0 ? 'pouch' : 'pouchEmpty'} />
-      <p>
-        <b>{TEXT.shards(shards)}</b>
-        <small>{pouch.hint}</small>
-      </p>
-    </section>
-  );
-}
-
-/** One line of the character sheet. While the mouse is on a piece, it shows what would change. */
-function Value({
-  name,
-  now,
-  next,
-  write,
-}: {
-  name: string;
-  now: number;
-  next?: number;
-  write: (v: number) => string;
-}) {
-  const [a, b] = [write(now), next === undefined ? '' : write(next)];
-  const changed = next !== undefined && a !== b;
-  const better = name === TEXT.item.sheet.dash ? (next ?? 0) < now : (next ?? 0) > now;
-  return (
-    <>
-      <dt>{name}</dt>
-      <dd>
-        {a}
-        {changed && <b className={better ? css.up : css.down}>{b}</b>}
-      </dd>
-    </>
-  );
-}
+const LEFT: readonly Piece[] = ['helmet', 'chest', 'gloves'];
+const RIGHT: readonly Piece[] = ['weapon', 'trousers', 'boots'];
 
 const whole = (v: number): string => String(Math.round(v));
 const more = (v: number): string => `${v >= 1 ? '+' : '−'}${percent(v - 1)}`;
 
-function Sheet({ game, preview }: { game: Game; preview: Stats | null }) {
+function Sheet({ game }: { game: Game }) {
   const { sheet } = TEXT.item;
   const { depth, player } = game.world;
-  const now = player.stats;
-  const row = (name: string, of: (s: Stats) => number, write: (v: number) => string): ReactNode => (
-    <Value key={name} name={name} now={of(now)} {...(preview && { next: of(preview) })} write={write} />
-  );
+  const { stats: s } = player;
+  const rows: readonly (readonly [string, string])[] = [
+    [sheet.hit, whole(s.hit)],
+    [sheet.perSecond, whole(strengthOf(s))],
+    [sheet.attackSpeed, more(s.attackSpeed)],
+    [sheet.critChance, percent(s.critChance)],
+    [sheet.steal, percent(s.steal)],
+    [sheet.health, whole(s.maxHealth)],
+    [sheet.armour, whole(s.armour)],
+    [sheet.reduction, percent(reductionOf(s, depth))],
+    [sheet.moveSpeed, more(s.moveSpeed)],
+    [sheet.dash, sheet.seconds(s.dashCooldown)],
+  ];
   return (
     <dl className={css.sheet}>
-      {row(sheet.hit, (s) => s.hit, whole)}
-      {row(sheet.perSecond, strengthOf, whole)}
-      {row(sheet.attackSpeed, (s) => s.attackSpeed, more)}
-      {row(sheet.critChance, (s) => s.critChance, percent)}
-      {row(sheet.critDamage, (s) => s.critDamage, more)}
-      {row(sheet.health, (s) => s.maxHealth, whole)}
-      {row(sheet.armour, (s) => s.armour, whole)}
-      {row(sheet.reduction, (s) => reductionOf(s, depth), percent)}
-      {row(sheet.moveSpeed, (s) => s.moveSpeed, more)}
-      {row(sheet.dash, (s) => s.dashCooldown, sheet.seconds)}
+      {rows.map(([name, value]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -187,18 +80,20 @@ function Attributes({ game }: { game: Game }) {
   );
 }
 
-function Character({ game, preview }: { game: Game; preview: Stats | null }) {
-  const { growth } = game.world.player;
-  const { item } = TEXT;
+function Character({ game }: { game: Game }) {
+  const { growth, kit } = game.world.player;
+  const { item, hero } = TEXT;
   const last = growth.charLevel >= LEVEL.most;
-  const free = canForget(game.world);
   return (
     <section className={css.character} aria-label={item.character}>
-      <h2>{item.charLevel(growth.charLevel)}</h2>
+      <h2>{hero.classes[kit.hero].name}</h2>
+      <p>
+        <b>{item.charLevel(growth.charLevel)}</b>
+        <small>{last ? '' : item.xp(growth.xp, growth.needed)}</small>
+      </p>
       <div className={css.xp}>
         <i style={{ transform: `scaleX(${last ? 1 : growth.xp / growth.needed})` }} />
       </div>
-      <small>{last ? '' : item.xp(growth.xp, growth.needed)}</small>
       <h3 className={growth.points > 0 ? css.waiting : ''}>
         {growth.points > 0 ? item.points(growth.points) : item.attributes}
       </h3>
@@ -206,167 +101,197 @@ function Character({ game, preview }: { game: Game; preview: Stats | null }) {
       <button
         type="button"
         className={css.link}
-        disabled={!free}
+        disabled={!canForget(game.world)}
         title={item.forgetHint}
         onClick={() => game.act(forget)}
       >
         {item.forget}
       </button>
-      <Sheet game={game} preview={preview} />
+      <Sheet game={game} />
     </section>
   );
 }
 
-/** All common pieces at once. The first click asks, the second one does it. */
-function BreakCommon({ game }: { game: Game }) {
-  const [sure, setSure] = useState(false);
-  const common = game.world.player.gear.bag.filter((i) => i.rarity === 'common');
-  const gold = common.reduce((n, i) => n + scrapOf(i), 0);
-  const { item } = TEXT;
-  const none = common.length === 0;
+/** One thing that the hero can do, or will be able to do. */
+function Power({ title, id, later }: { title: string; id: PowerId | null; later: string }) {
+  const { powers } = TEXT.hero;
   return (
-    <button
-      type="button"
-      className={ui.choice}
-      aria-pressed={sure && !none}
-      disabled={none}
-      onMouseLeave={() => setSure(false)}
-      onBlur={() => setSure(false)}
-      onClick={() => {
-        if (sure)
-          game.act((w) =>
-            breakDown(
-              w,
-              common.map((i) => i.id),
-            ),
-          );
-        setSure(!sure);
-      }}
-    >
-      {none ? item.nothingCommon : sure ? item.breakConfirm(common.length, gold) : item.breakCommon}
-    </button>
+    <li data-open={id !== null}>
+      <small>{title}</small>
+      <p>
+        {id ? <b>{powers[id].name}. </b> : null}
+        {id ? powers[id].effect : later}
+      </p>
+    </li>
   );
 }
 
-function Bag({ game, watch }: { game: Game; watch: Watch }) {
-  const { gear, gold } = game.world.player;
-  const { item: text } = TEXT;
-  const { hints } = text;
-  const pick = (item: Item, shift: boolean): void => {
-    game.act((w) => (shift ? breakDown(w, [item.id]) : equip(w, item.id)));
-  };
-  const hintsFor = (item: Item): string[] => {
-    const second = baseOf(item.base).slot === 'accessory' && gear.worn.accessory1 && gear.worn.accessory2;
-    return [hints.equip, ...(second ? [hints.second] : []), hints.break(scrapOf(item)), hints.ground];
+function Powers({ game }: { game: Game }) {
+  const { kit } = game.world.player;
+  const { trait, weaponPowers, setPowers } = CLASS[kit.hero];
+  const { gear } = TEXT.hero;
+  return (
+    <ul className={css.powers}>
+      <Power title={gear.trait} id={trait} later="" />
+      <Power title={gear.byWeapon} id={weaponPowers[kit.gear.weapon.tier - 2] ?? null} later={gear.later} />
+      <Power title={gear.bySet} id={setPowers[kit.setTier - 2] ?? null} later={gear.laterSet} />
+    </ul>
+  );
+}
+
+/** Everything about the piece that was clicked. */
+function About({ game, piece }: { game: Game; piece: Piece }) {
+  const { kit } = game.world.player;
+  const { hero } = TEXT;
+  const made = kit.gear[piece];
+  const weapon = CLASS[kit.hero].weapon;
+  const { orbits } = WEAPONS[weapon];
+  const element = TIER_ELEMENT[made.tier];
+  return (
+    <article className={css.about} style={tierStyle(made.tier)}>
+      <h3>{gearName(kit.hero, piece, made.tier)}</h3>
+      <p className={css.kind}>
+        <b>{hero.gear.stage[made.tier - 1]}</b>
+        <Steps rank={made.rank} />
+        <small>{hero.gear.rank(made.rank, RANKS)}</small>
+      </p>
+      {piece === 'weapon' ? (
+        <>
+          <p>
+            {TEXT.item.style[weapon]}
+            {element && ` ${hero.element[element]}.`}
+          </p>
+          {orbits && <p>{TEXT.item.orbits(orbits[made.tier - 1])}</p>}
+          {game.world.player.stats.powers.has('pick') && (
+            <p>{hero.graves(kit.graves, `+${((gravesGain(kit.graves) - 1) * 100).toFixed(1)}%`)}</p>
+          )}
+          <p className={css.story}>{hero.weapons[kit.hero][made.tier - 1].story}</p>
+        </>
+      ) : (
+        <p>
+          {made.tier < TIERS && kit.setTier < made.tier
+            ? TEXT.forge.setHint(setCount(game, made.tier))
+            : hero.gear.scrapHint}
+        </p>
+      )}
+    </article>
+  );
+}
+
+const setCount = (game: Game, tier: number): number =>
+  ARMOUR.filter((p) => game.world.player.kit.gear[p].tier >= tier).length;
+
+/** Things without any use. A click puts them on, another one takes them off. */
+function Costumes({ game }: { game: Game }) {
+  const { kit } = game.world.player;
+  const { gear, wears } = TEXT.hero;
+  const [over, look] = useState<CosmeticId | null>(null);
+  const toggle = (id: CosmeticId): void => {
+    const { slot } = COSMETIC[id];
+    game.act((w) => dressUp(w, slot, w.player.kit.wears[slot] === id ? null : id));
   };
   return (
-    <section className={css.bag} aria-label={text.bag}>
+    <section className={css.costumes} aria-label={gear.wears}>
       <h3>
-        {text.bag}
-        <small>
-          {gear.bag.length} / {BAG}
-        </small>
-        <span className={world.purse}>
-          <Art name="coin" />
-          {gold}
-        </span>
+        {gear.wears}
+        <label>
+          <input
+            type="checkbox"
+            checked={kit.look.helmet}
+            onChange={(e) =>
+              game.act((w) =>
+                become(w, w.player.kit.hero, { ...w.player.kit.look, helmet: e.target.checked }),
+              )
+            }
+          />
+          {gear.helmet}
+        </label>
       </h3>
-      <div className={css.cells}>
-        {Array.from({ length: BAG }, (_, i) => {
-          const item = gear.bag[i] ?? null;
+      <div>
+        {COSMETICS.map((id) => {
+          const icon = game.view.portraits.wearIcon(id);
+          const owned = kit.owned.has(id);
           return (
-            <Cell
-              key={item?.id ?? `empty${i}`}
-              game={game}
-              item={item}
-              label={text.empty}
-              marked={item !== null && isBetter(game.world, item)}
-              onHover={watch(item, item ? { hints: hintsFor(item) } : {})}
-              onPick={(e) => item && pick(item, e.shiftKey)}
-              onOther={() => {
-                if (item && baseOf(item.base).slot === 'accessory')
-                  game.act((w) => equip(w, item.id, 'accessory2'));
-              }}
-              onDropItem={(id) => game.act((w) => takeOffById(w.player.gear.worn, id, (s) => takeOff(w, s)))}
-            />
+            <button
+              key={id}
+              type="button"
+              disabled={!owned}
+              aria-label={owned ? wears[id].name : gear.noWears}
+              aria-pressed={kit.wears[COSMETIC[id].slot] === id}
+              onClick={() => toggle(id)}
+              onMouseEnter={() => look(id)}
+              onMouseLeave={() => look(null)}
+              onFocus={() => look(id)}
+              onBlur={() => look(null)}
+            >
+              {icon && <img src={icon} alt="" draggable={false} />}
+            </button>
           );
         })}
       </div>
-      <div className={css.tools}>
-        <button type="button" className={ui.choice} onClick={() => game.act((w) => w.player.gear.sort())}>
-          {text.sort}
-        </button>
-        <BreakCommon game={game} />
-      </div>
+      <p>
+        {over && kit.owned.has(over) ? (
+          <>
+            <b>{wears[over].name}.</b> {wears[over].story}
+          </>
+        ) : kit.owned.size > 0 ? (
+          gear.wearsHint
+        ) : (
+          gear.noWears
+        )}
+      </p>
     </section>
   );
 }
 
-/** A worn piece was dropped onto the bag. */
-function takeOffById(
-  worn: Readonly<Record<WornSlot, Item | null>>,
-  id: number,
-  off: (slot: WornSlot) => boolean,
-): boolean {
-  const slot = (Object.keys(worn) as WornSlot[]).find((s) => worn[s]?.id === id);
-  return slot !== undefined && off(slot);
-}
-
-/** What the sheet would say with the piece under the mouse. */
-function previewOf(game: Game, over: Hovered | null): Stats | null {
-  if (!over || over.worn) return null;
-  return statsWith(game.world, game.world.player.gear.placeFor(over.item), over.item);
-}
-
-/** Equipment, bag and character. The game stands still behind it. */
+/** Who the hero is, what they wear and what it can do. The game stands still behind it. */
 export function HeroScreen({ game }: { game: Game }) {
   // Actions change the world, not the store. This number says that it is time to look again.
-  const changes = useUi((s) => s.changes);
+  useUi((s) => s.changes);
   const key = useUi((s) => s.settings.keys.inventory);
   const ref = useMenuKeys<HTMLDivElement>(false);
-  const [over, watch, clear] = useHover();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: after a change the piece under the mouse is another one
-  useEffect(clear, [changes]);
+  const [piece, choose] = useState<Piece>('weapon');
+  const { gear } = game.world.player.kit;
+  const side = (pieces: readonly Piece[]): ReactNode => (
+    <div>
+      {pieces.map((p) => (
+        <PieceCell
+          key={p}
+          game={game}
+          piece={p}
+          made={gear[p]}
+          chosen={p === piece}
+          onPick={() => choose(p)}
+        />
+      ))}
+    </div>
+  );
   return (
-    // Pieces that are dragged out of the window fall to the ground.
-    // biome-ignore lint/a11y/noStaticElementInteractions: a place to drop things, not a control
-    <div
-      ref={ref}
-      className={`${ui.screen} ${ui.dusk}`}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault();
-        if (e.target === e.currentTarget)
-          game.act((w) => letFall(w, Number(e.dataTransfer.getData('text/plain'))));
-      }}
-    >
+    <div ref={ref} className={`${ui.screen} ${ui.dusk}`}>
       <section
         className={`${ornaments.panel} ${css.hero}`}
         data-whole
         role="dialog"
         aria-label={TEXT.item.inventory}
       >
-        <Character game={game} preview={previewOf(game, over)} />
+        <Character game={game} />
         <div className={css.worn}>
-          <div>
-            {LEFT.map(([slot, ghost]) => (
-              <WornPlace key={slot} game={game} slot={slot} ghost={ghost} watch={watch} />
-            ))}
+          {side(LEFT)}
+          <Niche game={game} className={css.niche} />
+          <div className={css.pouch}>
+            <Purse game={game} show={['gold', 'scraps', 'cores', 'gems']} />
           </div>
-          <Niche game={game} />
-          <Pouch game={game} />
-          <div>
-            {RIGHT.map(([slot, ghost]) => (
-              <WornPlace key={slot} game={game} slot={slot} ghost={ghost} watch={watch} />
-            ))}
-          </div>
+          {side(RIGHT)}
         </div>
-        <Bag game={game} watch={watch} />
+        <section className={css.right}>
+          <About game={game} piece={piece} />
+          <Powers game={game} />
+          <Costumes game={game} />
+        </section>
         <button type="button" className={`${ui.button} ${css.close}`} onClick={() => game.toggleHero()}>
           {TEXT.close} <kbd className={ornaments.key}>{TEXT.keyName(key)}</kbd>
         </button>
       </section>
-      <Tooltip game={game} over={over} />
     </div>
   );
 }

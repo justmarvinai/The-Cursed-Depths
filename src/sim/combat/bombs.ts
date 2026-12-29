@@ -1,7 +1,7 @@
 import { PLAYER } from '../../content/balance.ts';
 import { ELITE } from '../../content/elites.ts';
 import { BLAST, DYNAMITE } from '../../content/hazards.ts';
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ } from '../../shared/math.ts';
 import type { World } from '../world.ts';
 import { explode } from './blast.ts';

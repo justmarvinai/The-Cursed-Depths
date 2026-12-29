@@ -160,8 +160,8 @@ const BODY: Omit<EnemyDef, 'kind' | 'health' | 'damage' | 'radius' | 'attacks'> 
 export const FLAME_COLOSSUS: EnemyDef = {
   ...BODY,
   kind: 'flameColossus',
-  health: 2650,
-  damage: 5.5,
+  health: 1550,
+  damage: 5,
   radius: 2.1,
   attacks: Object.values(COLOSSUS_MOVES),
 };
@@ -233,7 +233,6 @@ export const COLOSSUS = {
   push: { reach: 9, speed: 9 },
   chill: 0.2,
   gold: 320,
-  prize: 'colossus-fists',
   /** Seconds between two uses of the same special move, for each phase. */
   again: {
     rain: [

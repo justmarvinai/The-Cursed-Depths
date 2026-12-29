@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { DASH } from '../../src/content/balance.ts';
 import { CHAMPIONS } from '../../src/content/champions.ts';
 import { CORRUPTED, ENEMIES, type EnemyKind, MIN_WARNING } from '../../src/content/enemies.ts';
-import { WORN_SLOTS } from '../../src/content/items/types.ts';
 import type { GameMap } from '../../src/content/map.ts';
 import {
   BOND,
@@ -26,7 +25,7 @@ import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
-import { press, run } from './helpers.ts';
+import { plain, press, run } from './helpers.ts';
 
 /** A hall with a hole in the north, and one trap of each kind in the south. */
 const map: GameMap = {
@@ -60,8 +59,7 @@ const field = new RoomField(map);
 function crypt(x = 0, z = 0): World {
   const w = new World(3, map, field);
   w.waves.enabled = false;
-  for (const slot of WORN_SLOTS) if (slot !== 'weapon') w.player.gear.worn[slot] = null;
-  w.player.refresh();
+  plain(w);
   w.player.place(x, z);
   w.player.health = w.player.maxHealth;
   return w;

@@ -57,6 +57,9 @@ export function Minimap({ game }: { game: Game }) {
   const level = useUi((s) => s.hud.level);
   const gold = useUi((s) => s.hud.gold);
   const shards = useUi((s) => s.hud.shards);
+  const scraps = useUi((s) => s.hud.scraps);
+  const cores = useUi((s) => s.hud.cores);
+  const { gear } = TEXT.hero;
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
@@ -87,6 +90,12 @@ export function Minimap({ game }: { game: Game }) {
       <span className={css.purse} role="img" aria-label={TEXT.gold(gold)}>
         <Art name="coin" />
         {gold}
+      </span>
+      <span className={css.purse} role="img" aria-label={`${gear.scraps(scraps)}, ${gear.cores(cores)}`}>
+        <Art name="scrap" />
+        {scraps}
+        <Art name="core" />
+        {cores}
       </span>
       {shards !== null && (
         <span className={css.purse} role="img" aria-label={TEXT.shards(shards)}>

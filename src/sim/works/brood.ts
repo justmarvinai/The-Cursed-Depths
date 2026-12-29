@@ -20,7 +20,7 @@ export class Brood extends Part<'brood'> {
     this.on = true;
     this.since = 0;
     const { kinds, budget, radius } = this.spot;
-    const crowd = HORDE.waves(world.depth);
+    const crowd = HORDE.waves(world.danger);
     const groups = planEncounter(world.encounterRng, { budget: budget * crowd, crowd, kinds, elite: false });
     let n = 0;
     for (const g of groups)

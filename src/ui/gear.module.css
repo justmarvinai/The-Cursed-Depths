@@ -1,0 +1,112 @@
+/* The six pieces of the hero: their places, their steps, and what they cost */
+
+.cell {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  cursor: pointer;
+  background: var(--frame) center / 100% 100% no-repeat;
+}
+.cell > img {
+  width: 74%;
+  height: 74%;
+  margin-top: -4%;
+  object-fit: contain;
+  transition: scale 0.12s;
+}
+.cell:is(:hover, :focus-visible) > img {
+  scale: 1.09;
+}
+.cell:is(:hover, :focus-visible) {
+  filter: brightness(1.24);
+}
+.cell::after {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 1.2rem 0.15rem var(--tier);
+  transition: opacity 0.12s;
+}
+.cell:is(:hover, :focus-visible)::after {
+  opacity: 0.4;
+}
+.cell[aria-pressed="true"]::after {
+  opacity: 0.85;
+}
+.cell > .steps {
+  position: absolute;
+  bottom: 13%;
+}
+/* A small arrow: there is enough for the next step */
+.better {
+  position: absolute;
+  right: 12%;
+  top: 12%;
+  width: 1.05rem;
+  height: 1.05rem;
+  background: #86e88f;
+  clip-path: polygon(50% 0, 100% 52%, 70% 52%, 70% 100%, 30% 100%, 30% 52%, 0 52%);
+  filter: drop-shadow(0 0 2px #04140a) drop-shadow(0 0 5px rgba(60, 220, 100, 0.8));
+}
+
+.steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+}
+.steps i {
+  width: 0.62rem;
+  height: 0.62rem;
+  rotate: 45deg;
+  background: #0d0807;
+  box-shadow: 0 0 0 1.5px #6b5e52;
+}
+.steps [data-on="true"] {
+  background: linear-gradient(135deg, #ffe0a0, #c98a35);
+  box-shadow:
+    0 0 0 1.5px #3a2412,
+    0 0 6px rgba(255, 180, 80, 0.5);
+}
+.steps [data-next="true"] {
+  background: #2f8a45;
+  box-shadow:
+    0 0 0 1.5px #86e88f,
+    0 0 7px rgba(90, 230, 120, 0.7);
+}
+
+.cost,
+.purse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  font: 700 1.25rem / 1 var(--text);
+}
+.cost > span,
+.purse > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #dfe4ea;
+}
+.cost img,
+.purse img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.cost [data-poor="true"] {
+  color: #e0705c;
+}
+.purse [data-kind="gold"] {
+  color: #f2cf92;
+}
+.purse [data-kind="cores"] {
+  color: #9be8dc;
+}
+.purse [data-kind="gems"] {
+  color: #ffb6d6;
+}

@@ -3,7 +3,6 @@ import type { Game } from '../app/game.ts';
 import { BOSS_PLANS } from '../content/bosses.ts';
 import { CHAMPION, type ChampionId } from '../content/champions.ts';
 import { POTION } from '../content/hazards.ts';
-import type { Rarity } from '../content/items/types.ts';
 import { readingTime } from '../content/quests/tales.ts';
 import { TEXT } from '../content/text/en.ts';
 import { AIR } from '../content/text/works.ts';
@@ -12,13 +11,11 @@ import type { BlessingId } from '../content/wonders.ts';
 import { Art } from './art.tsx';
 import type { ArtName } from './forge/drawings.ts';
 import css from './hud.module.css';
-import { rarityStyle } from './Item.tsx';
-import { nameOf } from './itemText.ts';
 import { Minimap } from './Minimap.tsx';
 import { Twig } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
 import { Lesson, RideKeys, Talk } from './Scene.tsx';
-import { type Banner, type Find, forget, type Toast, useUi } from './store.ts';
+import { type Banner, forget, type Toast, useUi } from './store.ts';
 import { WideMap } from './WideMap.tsx';
 import world from './world.module.css';
 
@@ -88,48 +85,6 @@ function useOnce(id: number, seconds: number): void {
       forget(id);
     };
   }, [id, seconds]);
-}
-
-/** Seconds that a picked up piece stays on the screen. Better ones a little longer. */
-const STAY: Readonly<Record<Rarity, number>> = {
-  common: 2.6,
-  uncommon: 3.2,
-  rare: 4.2,
-  epic: 5.5,
-  legendary: 7,
-};
-
-function FindCard({ game, find }: { game: Game; find: Find }) {
-  const { item, better } = find;
-  const stay = STAY[item.rarity];
-  useOnce(find.id, stay);
-  return (
-    <li
-      style={{ ...rarityStyle(item.rarity), animationDuration: `${stay}s` }}
-      className={item.rarity === 'legendary' ? css.legend : ''}
-    >
-      <span className={css.frame}>
-        <img src={game.view.portraits.icon(item)} alt="" />
-      </span>
-      <strong>{nameOf(item)}</strong>
-      <small>
-        {TEXT.item.rarity[item.rarity]}
-        {better && <b>{TEXT.item.better}</b>}
-      </small>
-    </li>
-  );
-}
-
-/** The last pieces that were picked up. */
-function Finds({ game }: { game: Game }) {
-  const finds = useUi((s) => s.finds);
-  return (
-    <ul className={css.finds} aria-live="polite">
-      {finds.map((f) => (
-        <FindCard key={f.id} game={game} find={f} />
-      ))}
-    </ul>
-  );
 }
 
 /** A move that needs a moment before it can be done again. Its ring fills until then. */
@@ -468,7 +423,6 @@ export function Hud({ game }: { game: Game }) {
       <Lesson />
       <Talk />
       <div className={css.right}>
-        <Finds game={game} />
         <Hints />
       </div>
     </div>

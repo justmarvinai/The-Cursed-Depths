@@ -523,6 +523,79 @@ function coins(): Sculpt {
   return done('coins', s, [-0.24, -0.02, -0.24], [0.24, 0.14, 0.24], 0.007, 1100);
 }
 
+/** What a beaten enemy leaves behind: rivets, a buckle and a bent plate. Good iron, somebody can use it. */
+function scrap(): Sculpt {
+  const s = new Sculptor();
+  // Bright and cold, or nobody sees it on the ground.
+  const steel = s.layer(
+    vary(M.steel, { color: hex('#8fa3b8'), edge: hex('#eef6ff'), metal: 0.3, rough: 0.42, glow: 0.35 }),
+  );
+  steel
+    .add(
+      place(box([0, 0, 0], [0.085, 0.009, 0.06], 0.006), [-0.03, 0.045, 0.01], [0.32, 0.5, 0.2]),
+      undefined,
+      0,
+    )
+    .add(
+      place(box([0, 0, 0], [0.05, 0.009, 0.045], 0.006), [0.06, 0.055, -0.035], [-0.5, -0.4, -0.35]),
+      undefined,
+      0,
+    );
+  steel.cut(place(cylinder([0, 0, 0], 0.012, 0.03, 0.002), [-0.075, 0.05, 0.03], [0.32, 0.5, 0.2]));
+  // A nut, a bolt, and a ring of mail
+  const nut = shape(
+    (x, y, z) => {
+      const a = atan2(z, x);
+      const six = hypot(x, z) * Math.cos(((((a / (PI / 3)) % 1) + 1.5) % 1) * (PI / 3) - PI / 6);
+      return max(six - 0.034, 0.017 - hypot(x, z), Math.abs(y) - 0.014) * 0.9;
+    },
+    [0, 0, 0],
+    0.045,
+  );
+  s.layer(vary(M.brass, { color: hex('#b8823a'), edge: hex('#ffd98a'), metal: 0.3, glow: 0.35 }))
+    .add(place(nut, [0.09, 0.02, 0.075], [0.25, 0.3, 0]), undefined, 0)
+    .add(place(torus([0, 0, 0], 0.036, 0.008), [-0.1, 0.022, -0.075], [0.3, 0, 0.2]), undefined, 0);
+  const bolt = s.layer(vary(M.steel, { glow: 0.3, metal: 0.35 }));
+  bolt
+    .add(capsule([-0.02, 0.018, 0.115], [0.05, 0.026, 0.1], 0.0095), undefined, 0)
+    .add(
+      place(cylinder([0, 0, 0], 0.021, 0.0085, 0.003), [-0.028, 0.018, 0.117], [0, 0.2, PI / 2]),
+      undefined,
+      0,
+    )
+    .add(capsule([0.13, 0.016, -0.02], [0.14, 0.017, -0.09], 0.008), undefined, 0);
+  return done('scrap', s, [-0.17, -0.02, -0.15], [0.17, 0.13, 0.16], 0.0062, 900);
+}
+
+/** The heart of a strong enemy: a stone of light held by three claws of steel. */
+function core(): Sculpt {
+  const s = new Sculptor();
+  const facets = shape(
+    (x, y, z) => {
+      const a = atan2(z, x);
+      const eight = hypot(x, z) * Math.cos(((((a / (PI / 4)) % 1) + 1.5) % 1) * (PI / 4) - PI / 8);
+      const v = y - 0.13;
+      return max(eight + Math.abs(v) * 0.62 - 0.062, Math.abs(v) - 0.075) * 0.8;
+    },
+    [0, 0.13, 0],
+    0.1,
+  );
+  s.layer(vary(M.crystal, { color: hex('#1fb8a2'), edge: hex('#a8fff0'), glow: 1.5, vary: 0.3 })).add(facets);
+  const claw = s.layer(vary(M.darkSteel, { edge: hex('#dfe8f0'), glow: 0.1 }));
+  claw
+    .add(torus([0, 0.045, 0], 0.048, 0.0105), undefined, 0)
+    .add(torus([0, 0.13, 0], 0.079, 0.0065), undefined, 0);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * PI * 2 + 0.4;
+    const at = (r: number, y: number): [number, number, number] => [Math.cos(a) * r, y, Math.sin(a) * r];
+    claw
+      .add(capsule(at(0.052, 0.02), at(0.086, 0.09), 0.0095, 0.0085), undefined, 0.006)
+      .add(capsule(at(0.086, 0.09), at(0.08, 0.17), 0.0085, 0.0065), undefined, 0.006)
+      .add(capsule(at(0.08, 0.17), at(0.04, 0.215), 0.0065, 0.003), undefined, 0.006);
+  }
+  return done('core', s, [-0.11, -0.01, -0.11], [0.11, 0.24, 0.11], 0.006, 900);
+}
+
 /** The lever turns around the x axis at y 0.42. */
 function leverBase(): Sculpt {
   const s = new Sculptor();
@@ -1070,6 +1143,8 @@ export const MODELS = {
   strongboxLid: rich.lid,
   treasure,
   coins,
+  scrap,
+  core,
   leverBase,
   leverArm,
   sealGem,

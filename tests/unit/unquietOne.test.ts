@@ -16,6 +16,7 @@ import type { BossFight } from '../../src/sim/realm/bossFight.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { plain } from './helpers.ts';
 
 const den = openLevel(3, STAGE.origin, 1);
 const { map, field } = den;
@@ -32,6 +33,7 @@ interface Chamber {
 
 function chamber(seed = 3): Chamber {
   const w = new World(seed, map, field, newRun(seed, false, den));
+  plain(w);
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   const [x0, z0, x1, z1] = fight.spot.hall;

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { loadRun } from '../../src/save/run.ts';
-import { FEW_PICTURES, open, player, playing, use } from './helpers.ts';
+import { FEW_PICTURES, newGame, open, player, playing, use } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
 
@@ -30,6 +30,10 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
   await page.keyboard.press('Enter');
   await expect.poll(() => track(page), { timeout: 15_000 }).toBe('title');
   await page.getByRole('button', { name: 'Wanderer' }).focus();
+  await page.keyboard.press('Enter');
+  // Whoever has no wishes goes down as the one who stands there.
+  await expect(page.getByRole('dialog', { name: 'Who goes down there?' })).toBeVisible();
+  await page.getByRole('button', { name: /^Go down/ }).focus();
   await page.keyboard.press('Enter');
 
   await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible({ timeout: 40_000 });
@@ -144,8 +148,7 @@ test('the Foreman: his bar, his music, the seal, and the records afterwards', as
 for (const rate of [44_100, 48_000, 96_000])
   test(`a new game starts and has music with a sound card of ${rate} Hz`, async ({ page }) => {
     const problems = await open(page, FEW_PICTURES, rate);
-    await page.getByRole('button', { name: 'New game' }).click();
-    await page.getByRole('button', { name: 'Wanderer' }).click();
+    await newGame(page, 'Wanderer');
     await expect(page.getByText('Skip')).toBeVisible({ timeout: 40_000 });
     await expect.poll(() => track(page), { timeout: 20_000 }).toBe('title');
     // Those of the Frost Caverns arrive a little later.
@@ -162,8 +165,7 @@ test('a new game starts even when the sound breaks', async ({ page }) => {
     };
   });
   await open(page, FEW_PICTURES);
-  await page.getByRole('button', { name: 'New game' }).click();
-  await page.getByRole('button', { name: 'One life' }).click();
+  await newGame(page, 'One life');
   await expect(page.getByText('Skip')).toBeVisible({ timeout: 40_000 });
 });
 

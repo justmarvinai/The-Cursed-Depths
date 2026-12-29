@@ -1,5 +1,5 @@
 import { HIT_STOP } from '../../content/balance.ts';
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import type { AttackDef } from '../../content/weapons.ts';
 import { angleOf, clamp } from '../../shared/math.ts';
 import type { Enemy } from '../entities/enemy.ts';

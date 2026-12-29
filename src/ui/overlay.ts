@@ -1,14 +1,11 @@
 import type { EnemyKind } from '../content/enemies.ts';
-import type { Item } from '../content/items/types.ts';
 import { TEXT } from '../content/text/en.ts';
 import type { GameView } from '../render/gameView.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import type { Enemy } from '../sim/entities/enemy.ts';
-import { isBetter } from '../sim/items/actions.ts';
 import type { Target } from '../sim/realm/realm.ts';
 import type { World } from '../sim/world.ts';
 import { keyWords } from './errandText.ts';
-import { nameOf } from './itemText.ts';
 import { MoveRings } from './moveRings.ts';
 import { promptHeight } from './promptHeight.ts';
 
@@ -85,15 +82,9 @@ const LABEL: Record<EnemyKind, { bar: number; number: number; width: number }> =
   rootNode: { bar: 1.8, number: 1.5, width: 3 },
 };
 
-interface TagSlot {
-  el: HTMLElement;
-  item: Item | null;
-  gear: number;
-}
 /** Names of things on the ground: how many, how far away, and how high above the floor. */
-const TAGS = 12;
-const TAG_REACH = 10.5;
-const TAG_HEIGHT = 1.05;
+/** Seconds that stolen life is added up, so that it is one number and not a rain of ones. */
+const SIP = 0.55;
 const ELITE_BAR = 9;
 /** The map and the goals do not move. Asking for their place every half second is enough. */
 const MEASURE_EVERY = 0.5;
@@ -120,7 +111,8 @@ export class Overlay {
   private target: Target | null = null;
   private readonly numbers: NumberSlot[] = [];
   private readonly bars: BarSlot[] = [];
-  private readonly tags: TagSlot[] = [];
+  private stolen = 0;
+  private sip = 0;
   private next = 0;
   private readonly root: HTMLElement;
   private readonly moves: MoveRings;
@@ -141,12 +133,6 @@ export class Overlay {
     this.prompt.append(this.promptKey, this.promptText);
     this.thought.className = 'thought';
     this.root.append(this.prompt, this.thought);
-    for (let i = 0; i < TAGS; i++) {
-      const el = document.createElement('div');
-      el.className = 'loot-tag';
-      this.root.append(el);
-      this.tags.push({ el, item: null, gear: -1 });
-    }
     for (let i = 0; i < 14; i++) {
       const el = document.createElement('div');
       const [name, lag, fill, shield] = ['span', 'i', 'b', 'u'].map((tag) => document.createElement(tag));
@@ -247,15 +233,25 @@ export class Overlay {
         if (this.numbersOn && e.amount >= 1)
           this.number(`+${Math.round(e.amount)}`, 'heal', e.x, 2.4, e.z, 1.15, 1.2);
         break;
+      case 'steal':
+        if (this.numbersOn) this.stolen += e.amount;
+        break;
+      case 'parts':
+        this.number(
+          TEXT.hero.gear.parts(e.amount, e.kind === 'core'),
+          e.kind,
+          e.x,
+          e.kind === 'core' ? 2.1 : 1.35,
+          e.z,
+          1.05,
+          1.1,
+        );
+        break;
       case 'block':
         words(TEXT.blocked, 'dull', e.x, e.z, 0.7);
         break;
       case 'guardBreak':
         words(TEXT.guardBroken, 'good', e.x, e.z);
-        break;
-      case 'edge':
-        // Above the number of the blow.
-        if (e.edge === 'fell') words(TEXT.felled, 'good', e.x, e.z, 1.1, 3.4);
         break;
       case 'status':
         if (e.frozen) words(TEXT.frozen, 'frost', e.x, e.z, 1, 3.4);
@@ -314,35 +310,14 @@ export class Overlay {
     this.prompt.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -100%)`;
   }
 
-  /** The names of everything that lies near the hero, in the colour of its rarity. */
-  private showTags(world: World, view: GameView): void {
-    const { player: p, loot } = world;
-    let n = 0;
-    const placed: { x: number; y: number }[] = [];
-    for (const it of loot.list) {
-      if (n >= TAGS) break;
-      if (Math.hypot(it.x - p.x, it.z - p.z) > TAG_REACH || it.t < 0.4) continue;
-      const tag = this.tags[n++];
-      if (tag.item !== it.item || tag.gear !== p.gear.version) {
-        tag.item = it.item;
-        tag.gear = p.gear.version;
-        tag.el.textContent = nameOf(it.item);
-        tag.el.className = `loot-tag ${it.item.rarity} ${isBetter(world, it.item) ? 'better' : ''}`;
-      }
-      const at = view.project(it.x, TAG_HEIGHT, it.z);
-      const x = at.x;
-      let { y } = at;
-      // Names never lie on top of each other.
-      for (const q of placed) if (Math.abs(q.x - x) < 170 && Math.abs(q.y - y) < 21) y = q.y - 21;
-      placed.push({ x, y });
-      tag.el.style.opacity = String(Math.min(1, (it.t - 0.4) * 5));
-      tag.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
-    }
-    for (let i = n; i < TAGS; i++)
-      if (this.tags[i].item) {
-        this.tags[i].item = null;
-        this.tags[i].el.style.opacity = '0';
-      }
+  /** What the blows have given back. */
+  private showSteal(world: World, dt: number): void {
+    this.sip = Math.max(0, this.sip - dt);
+    if (this.sip > 0 || this.stolen < 1) return;
+    const { x, z } = world.player;
+    this.number(`+${Math.round(this.stolen)}`, 'life', x, 2.2, z, 0.85, 0.8);
+    this.stolen = 0;
+    this.sip = SIP;
   }
 
   private measure(dt: number): void {
@@ -365,7 +340,7 @@ export class Overlay {
     this.measure(dt);
     this.moves.update(world, view, dt);
     this.showPrompt(world, view);
-    this.showTags(world, view);
+    this.showSteal(world, dt);
     this.showThought(world, view, dt);
     for (const n of this.numbers) {
       if (n.age >= n.life) continue;

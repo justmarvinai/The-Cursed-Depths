@@ -1,18 +1,21 @@
 import * as THREE from 'three';
 import { AudioEngine } from '../audio/audioEngine.ts';
+import { CLASSES, type HeroClass } from '../content/classes.ts';
+import { noWears } from '../content/cosmetics.ts';
+import { firstGear, PIECES } from '../content/gear.ts';
 import { POTION } from '../content/hazards.ts';
 import type { GameMap } from '../content/map.ts';
-import { LAYERS, type Upgrade } from '../content/realm.ts';
+import { LAYERS } from '../content/realm.ts';
 import { RAIL_HUB, ROOM_LIST, ROOMS } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
 import { ENDING_TEXT, VILLAGE_TEXT } from '../content/text/village.ts';
 import { FINALE } from '../content/village/finale.ts';
-import { WEAPON_CLASSES, type WeaponClass } from '../content/weapons.ts';
 import { finish } from '../content/world/compose.ts';
 import { InputReader } from '../input/input.ts';
 import { storage } from '../platform/storage.ts';
+import type { Attire } from '../render/characters/outfit.ts';
 import { GameView } from '../render/gameView.ts';
-import { ModelLibrary, TREASURES } from '../render/models/library.ts';
+import { LOOKS, ModelLibrary, TREASURES } from '../render/models/library.ts';
 import { QUALITY, type QualityLevel } from '../render/quality.ts';
 import type { WorldMesh } from '../render/scene/worldMesh.ts';
 import { TILT } from '../render/stage.ts';
@@ -21,7 +24,7 @@ import type { Settings } from '../save/settings.ts';
 import { damp } from '../shared/math.ts';
 import { idleInput } from '../sim/core/input.ts';
 import type { Enemy } from '../sim/entities/enemy.ts';
-import { isBetter, lendWeapon } from '../sim/items/actions.ts';
+import { become } from '../sim/items/actions.ts';
 import {
   type Depth,
   deepest,
@@ -50,7 +53,6 @@ import {
   type Saved,
   type Screen,
   type Summary,
-  showFind,
   useUi,
 } from '../ui/store.ts';
 import { Finale } from './finale.ts';
@@ -61,7 +63,8 @@ import { menuSounds } from './menuSounds.ts';
 import { Opening } from './opening.ts';
 import { Remarks } from './remarks.ts';
 import { Saver } from './saver.ts';
-import { campName, fame, levelName, speech, tell } from './story.ts';
+import { campName, fame, levelLine, speech, tell } from './story.ts';
+import { SOMEBODY, type Who } from './who.ts';
 
 const MAX_FRAME = 0.1;
 const FADE_TIME = 0.28;
@@ -124,7 +127,7 @@ export type Beginning = 'opening' | 'village' | 'mine';
 
 interface PracticeOptions {
   seed?: number;
-  weapon?: WeaponClass;
+  hero?: HeroClass;
 }
 
 /** The way to somewhere else: the picture fades, everything is swapped in the dark, the picture returns. */
@@ -159,8 +162,16 @@ export class Game {
   private canvas: HTMLCanvasElement;
   /** Where the equipment screen shows the hero, while it is open. */
   niche: HTMLCanvasElement | null = null;
+  /** Runa has just given her old pickaxe away. */
+  lent = false;
+  /** Who stands in the niche of the creator. */
+  private preview: (Attire & { version: number }) | null = null;
+  /** Counts down, because the version of real equipment counts up. -1 stands for nobody. */
+  private tries = -1;
+  /** A saved game on its way in, before there is a world for it. */
+  private coming: RunState | null = null;
   /** The weapon of the last practice. */
-  private trained: WeaponClass = 'longsword';
+  private trained: HeroClass = 'knight';
   /** The screen below the equipment. */
   private below: Screen = 'playing';
   private readonly library = new ModelLibrary();
@@ -253,7 +264,7 @@ export class Game {
     const sounds = this.audio.prepare(layer > 1);
     await this.library.need(1, (share) => ui.set({ progress: 0.02 + share * 0.33 }));
     // Whoever has been further down may carry things from there.
-    if (saved) await this.library.need(TREASURES);
+    if (saved) await Promise.all([this.library.need(TREASURES), this.library.need(LOOKS)]);
     const known = saved ? deepest(saved).layer : 1;
     for (let next = 2; next <= known; next++) await this.library.need(PLANS[next - 1].look);
     ui.set({ step: TEXT.loading.map, progress: 0.38 });
@@ -279,8 +290,11 @@ export class Game {
     requestAnimationFrame(this.frame);
     // Quietly, so neither a rare find nor the way down has to wait for the network later.
     const learn = (): void => this.view?.learn();
+    // Whoever starts a new game wants to choose a face at once.
     void this.library
-      .need(TREASURES)
+      .need(LOOKS)
+      .then(learn)
+      .then(() => this.library.need(TREASURES))
       .then(learn)
       .catch(() => undefined);
     for (const { look } of PLANS) void this.library.need(look).catch(() => undefined);
@@ -298,8 +312,8 @@ export class Game {
     view.update(this.world, 1, 0, x, gateZ);
     view.render(0);
     await view.stage.settled();
-    for (const base of WEAPON_CLASSES) {
-      view.portraits.icon({ base });
+    for (const hero of CLASSES) {
+      view.portraits.icon(hero, 'weapon', 1);
       await view.stage.settled();
     }
   }
@@ -337,6 +351,12 @@ export class Game {
     return layer < LAYERS ? { layer: layer + 1, level: 1 } : null;
   }
 
+  /** The deepest stage that something the hero wears was made for. Its models have to be here, too. */
+  private get tier(): number {
+    const gear = (this.coming ?? this.world.player.kit).gear;
+    return Math.max(...PIECES.map((p) => gear[p].tier));
+  }
+
   /** Prepares the next level while somebody still plays in this one, so its door leads there without a pause. */
   private lookAhead(): void {
     const { world } = this;
@@ -348,7 +368,7 @@ export class Game {
     const key = nameOf(where);
     if (this.asked !== key) {
       // Whoever has no connection right now hears about it at the door.
-      this.library.needFor(to.layer, to.level).catch(() => {});
+      this.library.needFor(to.layer, to.level, this.tier).catch(() => {});
       this.asked = key;
     }
     const { door } = realm;
@@ -366,7 +386,11 @@ export class Game {
       this.remember(key, step.value);
       return;
     }
-    if (this.ahead?.level === known.level || (door && !door.done) || !this.library.hasFor(to.layer, to.level))
+    if (
+      this.ahead?.level === known.level ||
+      (door && !door.done) ||
+      !this.library.hasFor(to.layer, to.level, this.tier)
+    )
       return;
     this.leaveAhead();
     const { map, field } = known.level;
@@ -400,7 +424,7 @@ export class Game {
     await new Promise((done) => setTimeout(done, 30));
     const { canvas, world } = this;
     // Whatever way led here: no map is built before its models are there.
-    await this.library.needFor(world.layer, this.mine.level);
+    await this.library.needFor(world.layer, this.mine.level, this.tier);
     canvas.addEventListener('webglcontextlost', () => {
       // Our own cleanup also ends in a lost context. Only the canvas on screen matters.
       if (canvas === this.canvas && this.view && !this.busy) void this.recover();
@@ -525,7 +549,7 @@ export class Game {
     const get = async (): Promise<void> => {
       if (where) {
         while (view.fade > 0.001) await new Promise((done) => setTimeout(done, 16));
-        await this.library.needFor(where.layer, where.level);
+        await this.library.needFor(where.layer, where.level, this.tier);
         this.choose(where);
       }
       const { mine } = this;
@@ -587,7 +611,6 @@ export class Game {
       summary: null,
       banner: null,
       toast: null,
-      finds: [],
       scene: null,
       descent: null,
       tidings: null,
@@ -604,7 +627,9 @@ export class Game {
     this.audio.unlock();
     useUi.getState().set({ screen: 'passage', settingsOpen: false });
     const at = (level: Level): Point => settled(run, level);
+    this.coming = run;
     this.arrive(run, at, () => {
+      this.coming = null;
       this.world = new World(run.seed, this.mine.map, this.mine.field, settled(run, this.mine));
       this.begin();
       arrival();
@@ -637,7 +662,7 @@ export class Game {
       if (deeper) {
         announce(TEXT.layers[to.layer] ?? '', 'place', place);
         narrate(TEXT.descent[to.layer] ?? '');
-      } else if (walks) announce(place, 'place', levelName(to.layer, to.level));
+      } else if (walks) announce(place, 'place', levelLine(to.layer, to.level));
       else announce(campName(run.camp), 'place', place);
       this.save();
     };
@@ -678,10 +703,11 @@ export class Game {
     seed = Math.floor(Math.random() * 1e9),
     where: Beginning = 'opening',
     { layer, level }: Depth = { layer: 1, level: 1 },
+    who: Who = SOMEBODY,
   ): void {
     this.saver.erase();
     useUi.getState().set({ records: this.ledger.started() });
-    const run = newRun(seed, hard, this.dig({ seed, layer, level }).level);
+    const run = { ...newRun(seed, hard, this.dig({ seed, layer, level }).level), ...who };
     if (where === 'mine') {
       this.startWorld(run, () => this.save());
       return;
@@ -705,12 +731,31 @@ export class Game {
       map,
       () => {
         this.world = new World(run.seed, map, field);
+        this.wear(run);
         this.begin();
         if (scene) this.startScene();
         else announce(TEXT.places[map.id] ?? '', 'place');
       },
       0,
     );
+  }
+
+  /** In the village there is no realm that knows who the hero is. */
+  private wear(run: RunState): void {
+    const { player } = this.world;
+    become(this.world, run.hero, run.look);
+    Object.assign(player.kit.gear, run.gear);
+    Object.assign(player.kit.wears, run.wears);
+    player.refresh();
+  }
+
+  /** Somebody in the creator, who does not exist yet. `close`: only the face. */
+  tryOn(who: Who | null, close: boolean): void {
+    const { portraits } = this.view;
+    const other = who?.hero !== this.preview?.hero;
+    this.preview = who && { ...who, gear: firstGear(), wears: noWears(), version: --this.tries };
+    portraits.close = close ? 1 : 0;
+    if (who && other) portraits.flourish();
   }
 
   /** Shows the beginning or the end without touching the saved game (developer menu). */
@@ -836,9 +881,7 @@ export class Game {
       map,
       () => {
         this.world = new World(1, map, field);
-        const { gear } = this.world.player;
-        Object.assign(gear.worn, this.ended?.run.worn);
-        this.world.player.refresh();
+        if (this.ended) this.wear(this.ended.run);
         this.begin();
         const scene = new Finale('village', [0, 0], over);
         this.show(scene);
@@ -890,9 +933,11 @@ export class Game {
     if (inside < 0.85) control.moveZ = -0.8;
   }
 
-  continueGame(): void {
-    const run = this.saver.load();
-    if (!run) return;
+  /** `who`: a game from before there were classes, and somebody has decided. */
+  continueGame(who?: Who): void {
+    const saved = this.saver.load();
+    if (!saved) return;
+    const run: RunState = who ? { ...saved, ...who, chosen: true } : saved;
     if (!run.entered) {
       this.enterVillage(run, false);
       return;
@@ -903,21 +948,20 @@ export class Game {
     });
   }
 
-  /** The player opens their eyes at the last fire. */
+  /** The player opens their eyes where the level begins. */
   wake(): void {
     const { world } = this;
     const { realm } = world;
     if (!realm || realm.hard) return;
-    const camp = realm.camps.find((c) => c.spot.id === realm.camp) ?? realm.camps[0];
     useUi.getState().set({ screen: 'passage' });
     this.arrive(
       null,
-      () => camp.spot,
+      () => ({ x: realm.start[0], z: realm.start[1] }),
       () => {
         realm.wakeUp(world);
         this.begin();
         this.remarks.woke();
-        announce(campName(realm.camp), 'place', TEXT.places[realm.place.id] ?? '');
+        announce(TEXT.places[realm.place.id] ?? '', 'place', levelLine(world.layer, realm.level));
         this.save();
       },
     );
@@ -933,12 +977,6 @@ export class Game {
     this.save();
     this.publish();
     useUi.getState().set({ screen: 'camp' });
-  }
-
-  buy(upgrade: Upgrade): void {
-    if (!this.world.realm?.buy(this.world, upgrade)) return;
-    this.react();
-    this.publish();
   }
 
   travel(camp: string): void {
@@ -1001,7 +1039,6 @@ export class Game {
   toggleHero(): boolean {
     const { screen, set } = useUi.getState();
     if (screen === 'hero') {
-      this.world.player.gear.seen();
       if (this.below === 'playing') this.resume();
       else set({ screen: this.below });
       return true;
@@ -1100,8 +1137,8 @@ export class Game {
   // ---- Practice
 
   /** Endless waves in small rooms. Trying again after a death takes well under a second. */
-  practice({ seed = Math.floor(Math.random() * 1e9), weapon = this.trained }: PracticeOptions = {}): void {
-    this.trained = weapon;
+  practice({ seed = Math.floor(Math.random() * 1e9), hero = this.trained }: PracticeOptions = {}): void {
+    this.trained = hero;
     this.audio.unlock();
     const here = this.world.realm || this.world.prologue ? null : this.world.map;
     const room = here ?? RAIL_HUB;
@@ -1109,7 +1146,7 @@ export class Game {
       const world = new World(seed, room, this.field(room));
       world.waves.route = ROOM_LIST.map((r) => r.id);
       world.waves.startAt(room.id);
-      lendWeapon(world, weapon);
+      become(world, hero, this.world.player.kit.look);
       this.world = world;
       this.begin();
     };
@@ -1254,6 +1291,12 @@ export class Game {
     const { map, field } = this.mine;
     const { x, z } = this.titleSpot();
     const run = newRun(1, false, this.mine);
+    const saved = this.saver.load();
+    // The hero of the last game waits behind the title.
+    if (saved) {
+      const { hero, look, gear, wears } = saved;
+      Object.assign(run, { hero, look, gear, wears });
+    }
     // Every fire burns, so the hero stands beside a warm one.
     const camps = this.mine.realm.camps.map((c) => c.id);
     return new World(1, map, field, { ...run, x, z, camps });
@@ -1291,8 +1334,9 @@ export class Game {
   private savedGame(): Saved | null {
     const run = this.saver.load();
     if (!run) return null;
-    if (!run.entered) return { place: TEXT.places.ashfold, time: run.time, hard: run.hard };
-    return { place: TEXT.places[homeOf(run)] ?? '', time: run.time, hard: run.hard };
+    const { time, hard, chosen, hero, look } = run;
+    const place = run.entered ? TEXT.places[homeOf(run)] : TEXT.places.ashfold;
+    return { place: place ?? '', time, hard, who: chosen ? null : { hero, look } };
   }
 
   fail(error: unknown): void {
@@ -1326,8 +1370,8 @@ export class Game {
   draw(dt: number): void {
     const { portraits } = this.view;
     const { screen } = useUi.getState();
-    if (this.niche && screen === 'hero') portraits.show(this.niche);
-    else if (screen !== 'playing') portraits.prepare();
+    if (this.niche && (screen === 'hero' || this.preview)) portraits.show(this.niche);
+    else if (screen !== 'playing') portraits.prepare(this.world.player.kit.hero);
     this.view.render(dt);
   }
 
@@ -1376,7 +1420,10 @@ export class Game {
     else view.camera.tilt += (TILT - view.camera.tilt) * damp(1.6, dt);
     view.camera.zoom = this.showZoom;
     const speed = dt / FADE_TIME;
-    view.fade += Math.max(-speed, Math.min(speed, this.fadeTarget - view.fade));
+    // A room begins anew behind closed eyes.
+    const { restarts } = this.world.player;
+    const light = restarts !== null && restarts < FADE_TIME * 1.1 ? 0 : this.fadeTarget;
+    view.fade += Math.max(-speed, Math.min(speed, light - view.fade));
     const { player } = this.world;
     view.update(
       this.world,
@@ -1386,6 +1433,7 @@ export class Game {
       calm ? player.z : this.aim.z,
     );
     if (screen === 'hero') view.portraits.update(player, dt);
+    else if (this.preview) view.portraits.update(player, dt, this.preview);
     this.audio.update(this.world, dt);
     if (playing)
       this.audio.follow(this.world, {
@@ -1444,7 +1492,6 @@ export class Game {
   private handle(e: ReturnType<World['drainEvents']>[number]): void {
     const { screen } = useUi.getState();
     if (screen !== 'hero' || !INDOORS.has(e.type)) this.view.handle(e, this.world);
-    if (e.type === 'equip' && e.slot === 'weapon' && screen === 'hero') this.view.portraits.flourish();
     this.audio.handle(e, this.world);
     // The first big blow comes slowly, so there is time to read how to escape it.
     if (this.lessons.handle(e, this.world)) this.slow = { left: 0.9, scale: 0.3 };
@@ -1458,6 +1505,7 @@ export class Game {
         this.openTrader();
         break;
       case 'forge':
+        this.lent = e.type === 'forge' && e.lends;
         this.openForge();
         break;
       case 'found':
@@ -1501,9 +1549,7 @@ export class Game {
     } else if (e.type === 'noPotion') {
       const { set, emptyPotion } = useUi.getState();
       set({ emptyPotion: emptyPotion + 1 });
-    } else if (e.type === 'lootTaken') showFind(e.item, isBetter(this.world, e.item));
-    else if (e.type === 'bagFull') hint(TEXT.item.bagFull);
-    else if (e.type === 'levelUp') {
+    } else if (e.type === 'levelUp') {
       const { points } = this.world.player.growth;
       const words = (): void => announce(TEXT.item.charLevel(e.charLevel), 'place', TEXT.item.levelUp);
       // A victory over a boss has the screen for itself first.
@@ -1523,6 +1569,7 @@ export class Game {
     } else if (e.type === 'tell') useUi.getState().set({ talk: taleSpeech(e) });
     else if (e.type === 'talkEnd' || e.type === 'enterMine') useUi.getState().set({ talk: null });
     else if (e.type === 'swallowed') this.swallowed();
+    else if (e.type === 'heroReturns' && e.again) this.view.jump(e.x, e.z);
     else if (e.type === 'dodge') this.slow = { left: 0.14, scale: 0.35 };
     else if (e.type === 'gameOver') {
       this.slow = { left: 0.9, scale: 0.28 };
@@ -1593,7 +1640,7 @@ export class Game {
       dread: Math.ceil(p.dread.left),
       lantern: gloom.halls.length + gloom.clouds.length > 0 ? Math.ceil(gloom.oil * 40) / 40 : null,
       candles: hall ? `${Math.min(hall.needs, burning(hall))} / ${hall.needs}` : '',
-      grace: p.stats.powers.has('lanternbearers-grace') ? p.grace : null,
+      grace: p.stats.powers.has('grace') ? p.grace : null,
       dash: ready(p.dashCooldown, p.stats.dashCooldown),
       heavy: ready(p.heavyCooldown, p.weapon.heavyCooldown),
       potions: p.potions,
@@ -1609,6 +1656,8 @@ export class Game {
       ride: world.player.state === 'ride' ? (world.works.ride?.spot.style ?? '') : '',
       errands: world.realm?.errands.open.map(errandLine).join('\n') ?? '',
       shards: p.pick || p.shards > 0 ? p.shards : null,
+      scraps: p.kit.scraps,
+      cores: p.kit.cores,
       gift: p.blessing.id,
       giftLeft: Math.ceil(p.blessing.share * 60) / 60,
       giftHolds: p.blessing.holds,

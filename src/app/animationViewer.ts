@@ -1,9 +1,9 @@
 import * as THREE from 'three';
+import { PLAIN_LOOK } from '../content/appearance.ts';
+import { CLASSES } from '../content/classes.ts';
+import { COSMETIC, COSMETICS } from '../content/cosmetics.ts';
 import { ELITE_MODIFIERS } from '../content/elites.ts';
 import { ENEMIES, type EnemyKind } from '../content/enemies.ts';
-import { baseOf } from '../content/items/bases.ts';
-import { type BaseId, type Item, RARITIES } from '../content/items/types.ts';
-import { UNIQUES } from '../content/items/uniques.ts';
 import { RAIL_HUB } from '../content/rooms.ts';
 import { createEnemyActor } from '../render/characters/enemyActors.ts';
 import { GravediggerActor } from '../render/characters/gravediggerActor.ts';
@@ -16,9 +16,11 @@ import { createSculptMaterial } from '../render/materials/sculptMaterial.ts';
 import { DETAIL_GLSL, TextureLab } from '../render/materials/textureLab.ts';
 import { ModelLibrary, TREASURES } from '../render/models/library.ts';
 import { groundHeight } from '../render/scene/ground.ts';
+import { cleanLook } from '../save/items.ts';
 import { CORPSE_TIME } from '../sim/entities/enemy.ts';
 import { RoomField } from '../sim/room/field.ts';
 import { World } from '../sim/world.ts';
+import { madeOf } from './readyHero.ts';
 
 /** Does a weapon strike with its face, or with its back? Its face looks along x, its length along y. */
 class Face {
@@ -51,7 +53,7 @@ const SHAPES: readonly UnquietShape[] = ['body', 'aloft', 'dark'];
 
 /**
  * Developer page for judging animation: `?anim=hero&clip=slash`.
- * Other weapons and armour: `&weapon=hammer&wear=plate&rarity=epic`.
+ * Other classes and stages: `&hero=viking&tier=3`.
  * Top row: the game camera. Bottom row: from the side. Time runs from left to right.
  */
 export async function startAnimationViewer(params: URLSearchParams): Promise<void> {
@@ -110,22 +112,23 @@ export async function startAnimationViewer(params: URLSearchParams): Promise<voi
   if (kind === 'hero') {
     const actor = new HeroActor(library, detail);
     scene.add(actor.group);
-    const rarity = RARITIES.find((r) => r === params.get('rarity')) ?? 'uncommon';
-    // `level=11` shows pieces from the ice.
-    const level = Number(params.get('level') ?? 1);
-    const piece = (base: string): Item => ({ id: 1, base: base as BaseId, rarity, level, affixes: [] });
-    const weapon = params.get('weapon');
-    if (weapon) player.gear.worn.weapon = piece(weapon);
-    const wear = params.get('wear');
-    for (const slot of ['helmet', 'chest', 'gloves', 'trousers', 'boots'] as const)
-      if (wear) player.gear.worn[slot] = wear === 'none' ? null : piece(`${wear}-${slot}`);
-    // `uniques=pale-gloves,colossus-plate` puts them on over everything else.
-    for (const u of UNIQUES.filter((q) => params.get('uniques')?.split(',').includes(q.id))) {
-      const { slot } = baseOf(u.base);
-      if (slot !== 'accessory')
-        player.gear.worn[slot] = { ...piece(u.base), rarity: 'legendary', unique: u.id };
-    }
-    player.refresh();
+    const { kit } = player;
+    kit.hero = CLASSES.find((c) => c === params.get('hero')) ?? kit.hero;
+    // `look=body:female,build:broad,face:2,hair:braids` for somebody else.
+    const wish = Object.fromEntries((params.get('look') ?? '').split(',').map((w) => w.split(':')));
+    kit.look = cleanLook({
+      ...PLAIN_LOOK,
+      ...wish,
+      face: Number(wish.face ?? 0),
+      skin: Number(wish.skin ?? 1),
+    });
+    if (wish.hairColour) kit.look = { ...kit.look, hairColour: Number(wish.hairColour) };
+    if (params.get('helmet') === '0') kit.look = { ...kit.look, helmet: false };
+    // `wears=henHat,keyBack` for costumes.
+    for (const id of COSMETICS.filter((c) => params.get('wears')?.split(',').includes(c)))
+      kit.wears[COSMETIC[id].slot] = id;
+    // `tier=3` shows what is made for the ice.
+    madeOf(world, Number(params.get('tier') ?? 1), Number(params.get('rank') ?? 2));
     const attack = [...player.weapon.combo, player.weapon.heavy].find((a) => a.id === clip);
     const walking = params.has('speed') && attack !== undefined;
     const moving = clip === 'run' || clip === 'dash' || walking;

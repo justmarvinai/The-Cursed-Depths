@@ -27,7 +27,6 @@ export const JUNGLE_ENEMIES: Record<JungleKind, EnemyDef> = {
     mass: 0.35,
     speed: 4.4,
     turnRate: 9,
-    flinches: true,
     poise: 4,
     commitAt: 1,
     staggerTime: 0.38,
@@ -56,8 +55,8 @@ export const JUNGLE_ENEMIES: Record<JungleKind, EnemyDef> = {
     kind: 'rootwalker',
     role: 'melee',
     health: 46,
-    damage: 12,
-    cost: 2.2,
+    damage: 10.5,
+    cost: 2.5,
     packSize: 1,
     most: 6,
     fromWave: NEVER,
@@ -74,7 +73,7 @@ export const JUNGLE_ENEMIES: Record<JungleKind, EnemyDef> = {
     staggerTime: 0.42,
     spawnTime: 1.1,
     waitDistance: 4.6,
-    cooldown: [0.6, 1.6],
+    cooldown: [0.8, 1.9],
     attacks: [
       {
         id: 'rootLash',

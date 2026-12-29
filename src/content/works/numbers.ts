@@ -60,6 +60,12 @@ export const BLADE = { player: 17, enemy: 55, half: 0.42, wide: 0.75, angle: 1.0
 export const THORNS = { warn: 0.45, up: 0.7, player: 15, enemy: 34 } as const;
 export const BOULDER = { warn: 1.0, speed: 8.5, radius: 1.05, player: 23, enemy: 110 } as const;
 
+/**
+ * A room full of traps or riddles. Whoever fails in it stands at its entrance again: seconds until then, the share of
+ * all health that a fall costs, and the share that somebody has at least after a trap has brought them down.
+ */
+export const TRIAL = { time: { void: 0.75, trap: 1.25, riddle: 0.75 }, cost: 0.06, wakes: 0.5 } as const;
+
 export const WATER = {
   /** From this depth on somebody swims, and from this one on they only wade. */
   swims: 1.05,
@@ -98,12 +104,10 @@ export const SIEGE = {
   intro: 1.6,
   between: 3.2,
   /** Seconds between two enemies of a wave. */
-  gap: 0.16,
-  most: 22,
-  /** Whoever falls goes on so many waves before the one that beat them. */
-  back: 1,
+  gap: 0.13,
+  most: 24,
   /** Drops a potion after every so many waves. */
-  potion: 4,
+  potion: 2,
   stream: 0.7,
   /** Seconds between two stones from the ceiling, in a wave that shakes it. */
   drops: [0.8, 1.5],

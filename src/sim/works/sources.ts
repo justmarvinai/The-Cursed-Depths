@@ -341,6 +341,7 @@ export class Order extends Part<'order'> {
     this.wrong = 0;
     this.count = 0;
     this.say(world, 'wrong');
+    world.player.fail(world, 'riddle');
   }
 
   override reset(): void {
@@ -392,6 +393,7 @@ export class SafePath extends Part<'path'> {
       if (!good) {
         this.on = true;
         this.since = 0;
+        p.fail(world, 'riddle');
       }
       const { cols, rows, w, d } = this.spot;
       const at = [((tile % cols) + 0.5) / cols, (Math.floor(tile / cols) + 0.5) / rows];

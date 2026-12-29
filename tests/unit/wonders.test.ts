@@ -6,7 +6,7 @@ import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Level } from '../../src/sim/realm/layers.ts';
 import { wishPrice } from '../../src/sim/realm/wonders.ts';
 import type { World } from '../../src/sim/world.ts';
-import { run } from './helpers.ts';
+import { plain, run } from './helpers.ts';
 import { cavesOf, enter, level, reach } from './levelChecks.ts';
 
 type Kind = WonderSpot['kind'];
@@ -101,7 +101,7 @@ describe('an altar', () => {
   });
 
   it('turns three blows into nothing, and the fourth one hurts', () => {
-    const { w } = stand('shrine');
+    const w = plain(stand('shrine').w);
     const { player: p } = w;
     p.blessing.take(w, 'stone');
     const before = p.health;

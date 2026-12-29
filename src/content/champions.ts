@@ -122,7 +122,8 @@ export const CHAMPIONS: Readonly<Record<ChampionId, ChampionDef>> = {
     health: 5.5,
     damage: 1.2,
   },
-  slagfist: { kind: 'lavaGolem', modifiers: ['vampiric', 'shielded'], size: 1.3, health: 4.6, damage: 1.1 },
+  // His shell and his shield are already two walls, so there is less behind them.
+  slagfist: { kind: 'lavaGolem', modifiers: ['vampiric', 'shielded'], size: 1.3, health: 1.9, damage: 1 },
   bristle: { kind: 'thornling', modifiers: ['commander', 'swift'], size: 2, health: 32, damage: 1.5 },
   mossback: { kind: 'rootwalker', modifiers: ['shielded', 'enraged'], size: 1.35, health: 10, damage: 1.25 },
   ladyNettle: {

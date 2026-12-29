@@ -14,6 +14,8 @@ export interface Quality {
   textures: number;
   particles: number;
   bloom: boolean;
+  /** The hero in the menus is drawn at twice the size and made smaller, against jagged edges. */
+  fineHero: boolean;
 }
 
 export const QUALITY: Record<QualityLevel, Quality> = {
@@ -28,6 +30,7 @@ export const QUALITY: Record<QualityLevel, Quality> = {
     textures: 512,
     particles: 0.4,
     bloom: true,
+    fineHero: false,
   },
   medium: {
     pixelRatio: 1,
@@ -40,6 +43,7 @@ export const QUALITY: Record<QualityLevel, Quality> = {
     textures: 1024,
     particles: 0.7,
     bloom: true,
+    fineHero: true,
   },
   high: {
     pixelRatio: 1.25,
@@ -52,6 +56,7 @@ export const QUALITY: Record<QualityLevel, Quality> = {
     textures: 1024,
     particles: 1,
     bloom: true,
+    fineHero: true,
   },
   ultra: {
     pixelRatio: 2,
@@ -64,5 +69,6 @@ export const QUALITY: Record<QualityLevel, Quality> = {
     textures: 2048,
     particles: 1.4,
     bloom: true,
+    fineHero: true,
   },
 };

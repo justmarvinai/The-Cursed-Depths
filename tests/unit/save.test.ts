@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Saver } from '../../src/app/saver.ts';
+import { PLAIN_LOOK } from '../../src/content/appearance.ts';
+import { firstGear, PIECES, RANKS, TIERS } from '../../src/content/gear.ts';
+import { POWERS } from '../../src/content/powers.ts';
 import { TALES } from '../../src/content/quests/tales.ts';
 import { STAGE } from '../../src/content/realm.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
 import { eraseRun, loadRun, saveRun } from '../../src/save/run.ts';
+import { become } from '../../src/sim/items/actions.ts';
 import { deepest, keepsakesOf, levelsOf, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { settled } from '../../src/sim/realm/realm.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
@@ -100,7 +104,7 @@ describe('the saver', () => {
     expect(box.size).toBe(1);
   });
 
-  it('continues at the last fire when the page is closed on the death screen', () => {
+  it('continues where the level begins when the page is closed on the death screen', () => {
     const world = start();
     const { realm, player } = world;
     if (!realm) throw new Error('no realm');
@@ -114,8 +118,7 @@ describe('the saver', () => {
     saver.fallen(world);
     const saved = loadRun(storage);
     if (!saved) throw new Error('nothing saved');
-    const camp = realm.camps[0].spot;
-    expect(Math.hypot(saved.x - camp.x, saved.z - camp.z)).toBeLessThan(3);
+    expect(Math.hypot(saved.x - map.start[0], saved.z - map.start[1])).toBeLessThan(3);
     expect(saved).toMatchObject({ gold: 75, deaths: 1, packs: {} });
     expect(new World(saved.seed, map, field, saved).player.health).toBe(player.maxHealth);
   });
@@ -142,7 +145,7 @@ describe('older and strange saves', () => {
   };
 
   it('a game from version 0.3 goes on, with levels for its fights and the first equipment', () => {
-    const { charLevel, xp, points, attributes, worn, bag, loot, dry, known, trader, ...old } = state(40);
+    const { charLevel, xp, points, attributes, hero, look, gear, trader, ...old } = state(40);
     store(1, { ...old, kills: 60 });
     const saved = loadRun(storage);
     if (!saved) throw new Error('nothing loaded');
@@ -150,7 +153,7 @@ describe('older and strange saves', () => {
     expect(saved.charLevel).toBeGreaterThan(2);
     expect(saved.points).toBe(saved.charLevel - 1);
     const world = enter(saved);
-    expect(world.player.gear.worn.weapon?.base).toBe('longsword');
+    expect(world.player.kit.gear).toEqual(firstGear());
     expect(world.player.growth.charLevel).toBe(saved.charLevel);
   });
 
@@ -219,7 +222,7 @@ describe('older and strange saves', () => {
     expect(loadRun(storage)).toMatchObject({ layer: 1, level: 1 });
   });
 
-  it('a game from version 0.10 goes on at the beginning of its level, and a forge stands behind the beaten boss', () => {
+  it('a game from version 0.10 goes on at the beginning of its level, and what the beaten boss knew is not lost', () => {
     const { shards, pick, quests, ores, shrines, smashed, carts, ...old } = state(420);
     const won = { tries: 3, won: true, time: 140, paid: true, taken: true };
     store(6, {
@@ -246,8 +249,8 @@ describe('older and strange saves', () => {
     run(world, 2);
     expect(world.realm?.goals.keepsake).not.toBe(false);
     expect(world.player.health).toBe(world.player.maxHealth);
-    // The Foreman fell before there was a smithy behind his hall.
-    expect(enter({ ...saved, layer: 1, level: 10 }).realm?.forge).toBeTruthy();
+    // The Foreman fell before anybody could learn from him.
+    expect(world.player.kit.pattern).toBe(2);
   });
 
   describe('a game from version 0.11.3', () => {
@@ -335,7 +338,8 @@ describe('older and strange saves', () => {
       });
       expect(Object.keys(saved.quests)).toEqual(['tobias']);
       expect(saved.gold).toBe(77 + 85);
-      expect(saved.bag.map((i) => i.id)).toEqual([...state(77).bag.map((i) => i.id), 900]);
+      // The piece itself has been melted down since.
+      expect(saved.scraps).toBeGreaterThan(0);
     });
   });
 
@@ -371,10 +375,6 @@ describe('older and strange saves', () => {
       carts: ['old-mine-9-cart0', 'old-mine-4-cart0'],
       fogs: { 'old-mine-4': 'AAAA', 'old-mine-9': 'BAAA' },
       smashed: { 'old-mine-4': 'AAAA', 'old-mine-9': 'AAAA' },
-      loot: [4, 9].map((level) => ({
-        ...{ item: { id: level, base: 'ring', rarity: 'rare', level: 4, affixes: [] } },
-        ...{ x: 5, z: 5, layer: 1, level },
-      })),
     };
 
     it('forgets what was found in the levels that were built anew, and nothing else', () => {
@@ -392,7 +392,6 @@ describe('older and strange saves', () => {
         smashed: { 'old-mine-9': 'AAAA' },
         ...{ layer: 1, level: 9, x: 40, z: 60, camp: 'fire-1.9', gold: 77 },
       });
-      expect(saved.loot.map((l) => l.level)).toEqual([9]);
     });
 
     it('begins such a level at its first fire', () => {
@@ -413,27 +412,78 @@ describe('older and strange saves', () => {
     expect(loadRun(storage)).toMatchObject({ gold: 12, entered: true, finished: false, bosses: {} });
   });
 
-  it('impossible equipment is thrown away or cut', () => {
-    store(2, {
-      ...state(1),
-      charLevel: 9999,
-      worn: {
-        weapon: {
-          id: 1,
-          base: 'longsword',
-          rarity: 'rare',
-          level: 900,
-          affixes: [{ stat: 'damage', value: 99 }],
-        },
-        helmet: { id: 2, base: 'ring', rarity: 'rare', level: 1, affixes: [] },
-      },
-      bag: [{ id: 3, base: 'laser', rarity: 'rare', level: 1, affixes: [] }, 'nonsense', null],
+  it('impossible gear is thrown away or cut', () => {
+    store(11, {
+      ...{ ...state(1), charLevel: 9999, hero: 'wizard', scraps: -4, cores: 1e9, pattern: 77 },
+      gear: { weapon: { tier: 9, rank: 80 }, chest: 'gold', boots: { tier: 2, rank: 1.7 } },
+      look: { body: 'dragon', face: 900, skin: -3, hair: 7 },
+      owned: ['henHat', 'crown', 'henHat', 'potHat'],
+      wears: { hat: 'henHat', face: 'redNose', back: 'henHat' },
+      trader: { visit: 2, stock: { potions: 99, scraps: 'all' }, wears: ['fishHat', 'crown'] },
     });
     const saved = loadRun(storage);
-    expect(saved?.charLevel).toBe(50);
-    expect(saved?.bag).toEqual([]);
-    expect(saved?.worn?.helmet).toBeNull();
-    expect(saved?.worn?.weapon?.level).toBe(60);
-    expect(saved?.worn?.weapon?.affixes[0].value).toBeLessThan(0.3);
+    expect(saved).toMatchObject({ charLevel: 50, hero: 'knight', scraps: 0, cores: 9999, pattern: TIERS });
+    expect(saved?.gear).toEqual({
+      ...firstGear(),
+      weapon: { tier: TIERS, rank: RANKS },
+      boots: { tier: 2, rank: 1 },
+    });
+    expect(saved?.look).toMatchObject({ body: PLAIN_LOOK.body, skin: 0, hair: PLAIN_LOOK.hair });
+    expect(saved?.owned).toEqual(['henHat', 'potHat']);
+    expect(saved?.wears).toEqual({ hat: 'henHat', face: null, back: null });
+    expect(saved?.trader).toMatchObject({ visit: 2, stock: { scraps: 0, cores: 0 }, wears: ['fishHat'] });
+  });
+
+  describe('a game from version 0.11.6', () => {
+    const piece = (base: string, rarity: string, more: object = {}): object => ({
+      ...{ id: 7, base, rarity, level: 12, affixes: [] },
+      ...more,
+    });
+    const old = (changes: object): RunState => {
+      const { hero, look, chosen, gear, scraps, cores, pattern, graves, owned, wears, trader, ...rest } =
+        state(310);
+      store(10, { ...rest, trader: null, dry: 3, known: [], loot: [], ...changes });
+      const saved = loadRun(storage);
+      if (!saved) throw new Error('nothing loaded');
+      return saved;
+    };
+
+    it('belongs to the weapon in the hand, with gear for its stage and parts for everything that was carried', () => {
+      const saved = old({
+        ...{ layer: 3, level: 7, charLevel: 21, points: 3 },
+        worn: { weapon: piece('daggers', 'epic'), helmet: piece('plate-helmet', 'rare'), chest: null },
+        bag: [piece('ring', 'common'), piece('spear', 'legendary', { unique: 'last-word' })],
+      });
+      expect(saved).toMatchObject({ hero: 'assassin', chosen: false, layer: 3, level: 7, charLevel: 21 });
+      expect(saved).toMatchObject({ points: 3, gold: 310, pattern: 3, scraps: 6 + 5 + 2 + 8, cores: 1 + 2 });
+      for (const p of PIECES) expect(saved.gear[p]).toEqual({ tier: 3, rank: 2 });
+      const world = enter(saved);
+      run(world, 1);
+      expect(world.player.weapon.id).toBe('daggers');
+      expect(world.player.health).toBe(world.player.maxHealth);
+      // They are asked who they are, and may still belong to another class.
+      become(world, 'viking', { ...PLAIN_LOOK, body: 'female' });
+      expect(world.realm?.snapshot(world)).toMatchObject({ hero: 'viking', look: { body: 'female' } });
+    });
+
+    it.each([
+      ['shortsword', 'knight'],
+      ['longsword', 'knight'],
+      ['greatsword', 'barbarian'],
+      ['twinhammers', 'viking'],
+      ['spear', 'lancer'],
+      ['hammer', 'templar'],
+    ])('a hero with a %s is a %s', (base, hero) => {
+      expect(old({ worn: { weapon: piece(base, 'rare') }, bag: [] }).hero).toBe(hero);
+    });
+
+    it('keeps the graves that a pick has seen, and does not make anybody rich', () => {
+      const bag = Array.from({ length: 48 }, () => piece('ring', 'legendary'));
+      const saved = old({ worn: { weapon: piece('greatsword', 'legendary', { packs: 40 }) }, bag });
+      // Only so many of them count since 0.12.
+      expect(saved.graves).toBe(POWERS.pick.most);
+      expect(saved.scraps).toBeLessThanOrEqual(120);
+      expect(saved.cores).toBeLessThanOrEqual(12);
+    });
   });
 });

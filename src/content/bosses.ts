@@ -3,7 +3,6 @@ import { COLOSSUS } from './colossus.ts';
 import type { BossKind, EnemyKind } from './enemyTypes.ts';
 import { BOSS } from './foreman.ts';
 import { DIGGER } from './gravedigger.ts';
-import type { UniqueId } from './items/types.ts';
 import { UNQUIET } from './unquietOne.ts';
 import { WARDEN } from './warden.ts';
 
@@ -40,9 +39,8 @@ export interface BossPlan {
   push: { reach: number; speed: number };
   /** Frost builds up this much slower than on others. */
   chill: number;
+  /** Nothing after the last one. There is something better: the end. */
   gold: number;
-  /** Everybody who wins gets this. After the last one there is something better: the end. */
-  prize: UniqueId | null;
 }
 
 export const BOSS_PLANS: Readonly<Record<BossKind, BossPlan>> = {

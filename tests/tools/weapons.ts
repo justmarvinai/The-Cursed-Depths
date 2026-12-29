@@ -1,18 +1,19 @@
 import { Bot } from '../../src/app/bot.ts';
-import { baseOf } from '../../src/content/items/bases.ts';
+import { PLAIN_LOOK } from '../../src/content/appearance.ts';
+import { CLASSES } from '../../src/content/classes.ts';
 import { RAIL_HUB } from '../../src/content/rooms.ts';
-import { WEAPON_CLASSES } from '../../src/content/weapons.ts';
+import { become } from '../../src/sim/items/actions.ts';
 import { strengthOf } from '../../src/sim/items/stats.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
 
 /**
- * Compares the six weapon classes: the same hero, the same waves, only the weapon differs.
+ * Compares the six classes at the beginning of the game, in the same waves.
  * node tests/tools/weapons.ts [runs]
  */
 const runs = Number(process.argv[2] ?? 6);
 const field = new RoomField(RAIL_HUB);
-for (const id of WEAPON_CLASSES) {
+for (const id of CLASSES) {
   let line = id.padEnd(11);
   for (const skill of [0.3, 0.7, 0.95]) {
     let waves = 0;
@@ -20,8 +21,7 @@ for (const id of WEAPON_CLASSES) {
     let time = 0;
     for (let seed = 1; seed <= runs; seed++) {
       const w = new World(seed, RAIL_HUB, field);
-      w.player.gear.worn.weapon = { id: 99, base: baseOf(id).id, rarity: 'common', level: 1, affixes: [] };
-      w.player.refresh();
+      become(w, id, PLAIN_LOOK);
       const bot = new Bot(skill, seed);
       bot.heavies = 0.15;
       while (w.player.state !== 'dead' && w.time < 900) {

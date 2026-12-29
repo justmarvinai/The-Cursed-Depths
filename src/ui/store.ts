@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { LessonId } from '../app/lessons.ts';
-import type { Item } from '../content/items/types.ts';
+import type { Who } from '../app/who.ts';
 import type { BlessingId } from '../content/wonders.ts';
 import type { RideStyle } from '../content/works/types.ts';
 import { storage } from '../platform/storage.ts';
@@ -90,6 +90,8 @@ export interface Hud {
   errands: string;
   /** Gems in the pouch, or null before anybody can dig for them. */
   shards: number | null;
+  scraps: number;
+  cores: number;
   /** What an altar has given, the share of its time that is left, and blows that still do nothing. */
   gift: BlessingId | null;
   giftLeft: number;
@@ -107,19 +109,14 @@ export interface Hud {
   bossOpen: boolean;
 }
 
-/** A piece that was just picked up. */
-export interface Find {
-  id: number;
-  item: Item;
-  better: boolean;
-}
-
 /** The saved game, as the title shows it. */
 export interface Saved {
   /** Name of the place where it goes on. */
   place: string;
   time: number;
   hard: boolean;
+  /** A game from before there were classes: somebody has to say who the hero is. */
+  who: Who | null;
 }
 
 /** One line that somebody says. `key` changes with every line. */
@@ -180,8 +177,6 @@ interface UiState {
   found: { id: string; layer: number; count: number; all: number } | null;
   /** Counts up when a menu has changed something in the world: bought, put on, learned. */
   changes: number;
-  /** The last pieces that were picked up, the newest at the end. */
-  finds: readonly Find[];
   summary: Summary | null;
   /** At the end of the story: the names move past. */
   roll: boolean;
@@ -224,6 +219,8 @@ export const useUi = create<UiState>()((set, get) => ({
     ride: '',
     errands: '',
     shards: null,
+    scraps: 0,
+    cores: 0,
     gift: null,
     giftLeft: 0,
     giftHolds: 0,
@@ -245,7 +242,6 @@ export const useUi = create<UiState>()((set, get) => ({
   lesson: null,
   found: null,
   changes: 0,
-  finds: [],
   summary: null,
   roll: false,
   settings: loadSettings(storage),
@@ -271,20 +267,13 @@ export const announce = (text: string, kind: BannerKind, sub = ''): void =>
 /** Tells something about a new stage while the first steps are taken. */
 export const narrate = (text: string): void => useUi.getState().set({ tidings: { id: ++messages, text } });
 
-/** Shows a piece at the edge of the screen for a moment. */
-export const showFind = (item: Item, better: boolean): void => {
-  const { finds, set } = useUi.getState();
-  set({ finds: [...finds.slice(-3), { id: ++messages, item, better }] });
-};
-
 /** A short hint at the bottom of the screen. */
 export const hint = (text: string): void => useUi.getState().set({ toast: { id: ++messages, text } });
 
 /** Everything that was on the screen once is gone for good. Nothing comes back after a menu was closed. */
 export const forget = (id: number): void => {
-  const { banner, toast, tidings, finds, set } = useUi.getState();
+  const { banner, toast, tidings, set } = useUi.getState();
   if (banner?.id === id) set({ banner: null });
   if (toast?.id === id) set({ toast: null });
   if (tidings?.id === id) set({ tidings: null });
-  if (finds.some((f) => f.id === id)) set({ finds: finds.filter((f) => f.id !== id) });
 };

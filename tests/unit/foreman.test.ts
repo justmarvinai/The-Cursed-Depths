@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../src/content/balance.ts';
 import { ENEMIES, type EnemyAttack, MIN_WARNING } from '../../src/content/enemies.ts';
 import { BOSS, MOVES } from '../../src/content/foreman.ts';
+import { firstGear } from '../../src/content/gear.ts';
 import { CART, DYNAMITE } from '../../src/content/hazards.ts';
-import { slotOf, WORN_SLOTS } from '../../src/content/items/types.ts';
-import { Rng } from '../../src/shared/rng.ts';
+import { SPILL } from '../../src/content/parts.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput } from '../../src/sim/core/input.ts';
 import { Foreman } from '../../src/sim/entities/foreman.ts';
-import { rollItem } from '../../src/sim/items/roll.ts';
 import type { BossFight } from '../../src/sim/realm/bossFight.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { plain } from './helpers.ts';
 
 const den = openLevel(3, 1, 10);
 const { map, field } = den;
@@ -30,6 +30,8 @@ interface Hall {
 
 function hall(seed = 3, run: Partial<RunState> = {}): Hall {
   const w = new World(seed, map, field, { ...newRun(seed, false, den), ...run });
+  // Nobody holds a blow of his away, unless a test is about that.
+  if (!run.gear) plain(w);
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   w.cheats.godMode = true;
@@ -104,18 +106,10 @@ describe('the Cursed Foreman', () => {
 
   it('never takes more than a third of the health with one blow', () => {
     // Somebody who has walked here through the whole mine, with what lies around there.
-    const rng = new Rng(4, 9);
-    const worn = Object.fromEntries(
-      WORN_SLOTS.map((slot, i) => [
-        slot,
-        rollItem(rng, 900 + i, 9, 'enemy', { slot: slotOf(slot), rarity: 'rare' }),
-      ]),
-    ) as RunState['worn'];
     const { w, steps, begin } = hall(3, {
       charLevel: 10,
       attributes: { strength: 5, vitality: 4, agility: 0, dexterity: 0, resistance: 0 },
-      upgrades: { blade: 5, armour: 5 },
-      worn,
+      gear: firstGear(1, 4),
     });
     const b = begin();
     w.cheats.godMode = false;
@@ -358,7 +352,7 @@ describe('the Cursed Foreman', () => {
     expect(lost()).toBeCloseTo(normal * BOSS.open, 0);
   });
 
-  it('leaves three pieces, gold and the grave seal, which opens the way down', () => {
+  it('leaves scraps, cores, gold, the pattern for the next stage and the grave seal, which opens the way down', () => {
     const { w, fight, steps, begin } = hall();
     const b = begin();
     const gate = w.realm?.gates.find((g) => g.spot.boss === 'foreman');
@@ -367,12 +361,16 @@ describe('the Cursed Foreman', () => {
     b.takeHit(w, 1e6, true, { ...HIT }, 0);
     const seen = steps(0.2);
     expect(seen).toContainEqual(expect.objectContaining({ type: 'boss', event: 'won' }));
-    expect(w.loot.list).toHaveLength(0);
+    expect(w.player.kit.pattern).toBe(1);
     // His treasure falls together with him. The player stands aside.
-    steps(BOSS.spoils);
-    expect(w.loot.list).toHaveLength(3);
-    for (const l of w.loot.list) expect(['rare', 'epic', 'legendary']).toContain(l.item.rarity);
-    expect(w.loot.list.some((l) => l.item.unique === 'foremans-maul')).toBe(true);
+    const fallen = steps(BOSS.spoils);
+    expect(fallen).toContainEqual(expect.objectContaining({ type: 'pattern', tier: 2 }));
+    expect(w.player.kit.pattern).toBe(2);
+    const parts = (kind: string): number =>
+      fallen.reduce((n, e) => n + (e.type === 'coins' && e.kind === kind ? e.amount : 0), 0);
+    expect(parts('scrap')).toBeGreaterThanOrEqual(SPILL.boss.scraps[0]);
+    expect(parts('core')).toBe(SPILL.boss.cores);
+    expect(parts('gold')).toBeGreaterThan(50);
     steps(BOSS.outro + 0.5);
     expect(field.distance(X, Z + 9.9)).toBeGreaterThan(0.5);
     expect(fight.sealLies).toBe(true);
@@ -382,7 +380,6 @@ describe('the Cursed Foreman', () => {
       expect.objectContaining({ type: 'sealed', boss: 'foreman' }),
     );
     w.player.place(fight.seal.x + 1, fight.seal.z);
-    w.loot.list.length = 0;
     expect(types(steps(0.4, { interact: true }))).toContain('graveSeal');
     expect(fight.record.taken).toBe(true);
     w.player.place(X, Z - 7.7);

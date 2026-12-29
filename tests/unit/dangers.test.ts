@@ -14,10 +14,9 @@ import type { SpawnOptions } from '../../src/sim/entities/enemy.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { groupCost, planEncounter } from '../../src/sim/run/encounter.ts';
 import { World } from '../../src/sim/world.ts';
-import { emptyWorld, field, press, run } from './helpers.ts';
+import { emptyWorld, field, plain, press, run } from './helpers.ts';
 
 const slash = LONGSWORD.combo[0];
-const last = LONGSWORD.combo[2];
 const { heavy } = LONGSWORD;
 
 /** Awake, facing the player, and it leaves the first move to us. */
@@ -30,6 +29,7 @@ const stand = (w: World, kind: EnemyKind, dz: number, dx = 0, options?: SpawnOpt
 
 const trapRoom = (traps: RoomTraps): World => {
   const w = new World(3, { ...RAIL_HUB, traps }, field);
+  plain(w);
   w.waves.enabled = false;
   w.player.place(0, 1);
   return w;
@@ -164,13 +164,10 @@ describe('elites', () => {
     }
   });
 
-  it('shielded: only a strong blow breaks the shield, and it comes back', () => {
+  it('shielded: the shield takes damage first and comes back', () => {
     const w = emptyWorld();
     const e = stand(w, 'miner', 4, 0, { elite: 'shielded' });
-    for (let i = 0; i < 9; i++) expect(e.takeHit(w, 999, false, slash, 0)).toBe(false);
-    expect(e.elite?.shield).toBeGreaterThan(0);
-    e.takeHit(w, 999, false, last, 0);
-    expect(e.elite?.shield).toBe(0);
+    e.takeHit(w, 999, false, slash, 0);
     expect(e.health).toBe(e.maxHealth);
     e.takeHit(w, 5, false, slash, 0);
     expect(e.health).toBe(e.maxHealth - 5);

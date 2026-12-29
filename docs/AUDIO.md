@@ -16,7 +16,7 @@ All sound is synthesised by our own code with the Web Audio API **[Q14]**. Nothi
 
 **The open world:** sounds get quieter with distance and are silent after 21 m. Only gates and special fights are heard everywhere. Camps crackle, so they can be found by ear.
 
-**Loot:** every rarity has its own sound when a piece falls. The better it is, the longer and brighter, so a legendary piece can be heard with closed eyes. Each weapon class has its own swing. Putting on metal sounds different from leather.
+**What the hero finds:** scraps click, a core rings like glass, and the pattern of a boss has the longest and brightest sound of all. Work at a fire is two short blows on metal that ring brighter with every step, work at the forge is a whole small scene. Each class has its own swing.
 
 **The Foreman** has a voice for each of his thirteen attacks. His steps shake the ground, and before the fight his hammer can be heard from outside the hall.
 

@@ -1,6 +1,6 @@
 # Roadmap to 1.0
 
-**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level: everything from the playtest of 0.10) is finished, together with the wishes from its playtests. The updates 0.11.1 to 0.11.5 are merged, 0.11.6 waits for your test. The next one starts after your approval.**
+**Status: milestones 1 to 9.1 are done. Milestone 9.2 (more life in every level) is merged with all its updates up to 0.11.6. Version 0.12.0 (classes, a hero of your own, gear that grows, hordes, one line of difficulty) waits for your test. The next one starts after your approval.**
 
 Each milestone ends with a playable version, a pull request and a stop. The next one begins only after the owner merges it or writes "Milestone approved". How testing works: [docs/TESTING.md](docs/TESTING.md).
 
@@ -16,12 +16,13 @@ Each milestone ends with a playable version, a pull request and a stop. The next
 |     8 | Enchanted Jungle    | 0.8     | The jungle complete (the second layer since 0.11.5) | done          |
 |     9 | Origin of the Curse | 0.9     | Layer 5, final boss, ending                         | done          |
 |   9.1 | Ten Levels Deep     | 0.10    | Ten levels in every layer, new boss of the tombs    | done          |
-|   9.2 | Living Depths       | 0.11    | Sidequests, gems and a forge, things that break     | ready to test |
-|   9.3 | Layer 6             | 0.12    | Ten levels, a boss, the sixth miner                 | planned       |
-|   9.4 | Layer 7             | 0.13    | Ten levels, a boss, the seventh miner               | planned       |
-|   9.5 | Layer 8             | 0.14    | Ten levels, a boss, the eighth miner                | planned       |
-|   9.6 | Layer 9             | 0.15    | Ten levels, a boss, the ninth miner                 | planned       |
-|   9.7 | The Last Layer      | 0.16    | Layer 10: the way to the grave, the ending          | planned       |
+|   9.2 | Living Depths       | 0.11    | Sidequests, gems and a forge, things that break     | done          |
+|  9.25 | Six Heroes          | 0.12    | Classes, character creator, gear that grows, hordes | ready to test |
+|   9.3 | Layer 6             | 0.13    | Ten levels, a boss, the sixth miner                 | planned       |
+|   9.4 | Layer 7             | 0.14    | Ten levels, a boss, the seventh miner               | planned       |
+|   9.5 | Layer 8             | 0.15    | Ten levels, a boss, the eighth miner                | planned       |
+|   9.6 | Layer 9             | 0.16    | Ten levels, a boss, the ninth miner                 | planned       |
+|   9.7 | The Last Layer      | 0.17    | Layer 10: the way to the grave, the ending          | planned       |
 |    10 | Release             | 1.0     | Balance, polish, performance, launch                | planned       |
 | later | Windows version     | -       | Electron. Not part of this plan                     | after 1.0     |
 
@@ -220,13 +221,38 @@ Four wishes: the version number on every screen, a Flame Colossus who also reach
 - Is turning in the mine cart and on the raft smooth on your machine now?
 - Does every level have a map?
 
-## Milestones 9.3 to 9.6: four more layers (0.12 to 0.15)
+## Version 0.12.0: Six Heroes
+
+Everything from the playtest of 0.11.6. It is large enough for a number of its own, so the next layers move one number further.
+
+- The fights of 0.11.5 are back
+- One line of difficulty: 1 to 9 in the first stage, 2 to 10 in the second, and so on, with many more and tougher enemies
+- Six classes, each with one weapon and one armour. No short sword, no random loot
+- A character creator: body, build, face, skin, hair, beard, eyes, marks
+- Gear grows with scraps and cores at every campfire, and with gems and the pattern of a boss at Runa's forge, now in the first level of each stage
+- The trader sells parts, potions and silly costumes
+- Life steal that gives less for each further enemy
+- Whoever fails in a room of traps or riddles begins that room again. Whoever dies begins the level again
+
+**Please test:**
+
+- The fights: do they feel like before again?
+- Every class for at least three levels. Which one is the most fun, which one is too weak or too strong?
+- The difficulty: does each level feel a little harder than the one before? Where is a wall, where is it boring?
+- The hordes: fun, or too many? Does the game stay fluent in the biggest fights on your machine?
+- Do you feel the life steal without becoming careless?
+- Scraps, cores, gems: do you always know what they are for? Can you afford about one step in each level?
+- The new gear of each stage: is it worth the way to the forge? Does it look like its stage?
+- The creator: which face, hair or build looks wrong?
+- An old saved game: does it go on, and is the class right?
+
+## Milestones 9.3 to 9.6: four more layers (0.13 to 0.16)
 
 **Goal for each:** a new world with its own way of fighting, like frost, lava and jungle before.
 
 - Ten levels: nine handmade places with random caves around them, and a boss with arena, music and reward
 - One thing that exists only there, like the firedamp of the mine
-- Six enemies, three to four traps, champions, eight uniques, the look of the layer for all armour
+- Six enemies, three to four traps, champions, a weapon for each class and the look of the layer for all armour
 - One of the nine miners, whose life is told by nine keepsakes
 - Seven sidequests with their people, and what breaks, sings and lives there
 
@@ -239,7 +265,7 @@ Nothing is decided yet. The Abandoned Temple and the Shadow World come from the 
 |     8 | The Sunken City      | Water that rises and falls, currents, bells under water                  | the youngest woman, who drew the maps |
 |     9 | The Shadow World     | The village once more, upside down and without light. Everything listens | the lamplighter, the father of Lene   |
 
-## Milestone 9.7: The Last Layer (0.16)
+## Milestone 9.7: The Last Layer (0.17)
 
 **Goal:** the curse is sealed where it began.
 

@@ -74,6 +74,9 @@ test('death shows the summary, and one key starts again quickly', async ({ page 
     const world = window.__cd?.game.world;
     if (!world) return;
     world.player.health = 1;
+    // The armour of the Knight would hold off the first bite.
+    world.player.kit.hero = 'viking';
+    world.player.refresh();
     world.spawn('rat', world.player.x + 2, world.player.z);
   });
   await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeVisible({ timeout: 45_000 });
@@ -133,6 +136,8 @@ test('falling right after the last wave ends the run in the same room', async ({
       world.enemies.length = 0;
       if (world.waves.phase !== 'travel') return;
       clearInterval(timer);
+      world.player.kit.hero = 'viking';
+      world.player.refresh();
       world.player.health = 1;
       world.bombs.drop(world, world.player.x, world.player.z);
     }, 50);

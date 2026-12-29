@@ -1,9 +1,7 @@
-import { POWERS } from '../content/items/uniques.ts';
 import type { GameMap, Realm as RealmData } from '../content/map.ts';
 import { FOG } from '../content/realm.ts';
 import type { PartKind } from '../content/works/types.ts';
 import { fbm, noise3 } from '../shared/noise.ts';
-import type { Player } from '../sim/entities/player.ts';
 import type { Realm } from '../sim/realm/realm.ts';
 import { FIELD_CELL, type RoomField } from '../sim/room/field.ts';
 import type { World } from '../sim/world.ts';
@@ -54,10 +52,6 @@ export interface Sign {
 /** Ink on paper, light on dark for the corner, and clear lines for the map that lies over the game. */
 type Look = 'paper' | 'dark' | 'glass';
 const LOOKS: readonly Look[] = ['paper', 'dark', 'glass'];
-
-/** The lamp of the world with everything it reveals, or null. */
-export const lampOf = (player: Player): Player | null =>
-  player.stats.powers.has('miners-last-lamp') ? player : null;
 
 const canvas = (w: number, h: number): HTMLCanvasElement =>
   Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -453,31 +447,23 @@ export class MapPainter {
     return this.known[look];
   }
 
-  /**
-   * Everything worth marking that the player has seen. `lamp` is a point from where hidden things nearby
-   * show up as well: the gift of the Miner's Last Lamp.
-   */
-  marks(world: World, lamp: { x: number; z: number } | null): Sign[] {
+  /** Everything worth marking that the player has seen. */
+  marks(world: World): Sign[] {
     const { realm, gloom, player } = world;
     if (!realm) return [];
     const out: Sign[] = [];
-    const put = (kind: MapMark, x: number, z: number, hidden = false, wanted = false): void => {
-      const near = hidden && lamp !== null && Math.hypot(x - lamp.x, z - lamp.z) < POWERS.lamp.reach;
-      if (near || (wanted && realm.wanting) || realm.fog.at(x, z)) out.push({ kind, x, z });
+    const put = (kind: MapMark, x: number, z: number, wanted = false): void => {
+      if ((wanted && realm.wanting) || realm.fog.at(x, z)) out.push({ kind, x, z });
     };
     for (const g of realm.gates) if (!g.done) put('gate', g.spot.x, g.spot.z);
-    for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z, true);
+    for (const c of realm.cracks) if (!c.done) put('crack', c.spot.x, c.spot.z);
     for (const c of realm.chests)
-      if (!c.done && !world.field.isBuried(c.spot.hollow ?? '')) put('chest', c.spot.x, c.spot.z, true);
-    // Only the lamp of the world knows them.
-    for (const h of realm.hollows)
-      if (!h.found && lamp && Math.hypot(h.spot.x - lamp.x, h.spot.z - lamp.z) < POWERS.lamp.reach)
-        out.push({ kind: 'crack', x: h.spot.x, z: h.spot.z });
-    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true, true);
+      if (!c.done && !world.field.isBuried(c.spot.hollow ?? '')) put('chest', c.spot.x, c.spot.z);
+    for (const k of realm.keepsakes) if (!k.done) put('keepsake', k.spot.x, k.spot.z, true);
     for (const b of realm.bosses)
       if (b.phase !== 'won')
         put('boss', (b.spot.hall[0] + b.spot.hall[2]) / 2, (b.spot.hall[1] + b.spot.hall[3]) / 2);
-    for (const p of realm.packs) if (p.strong) put('strong', p.spot.x, p.spot.z, false, true);
+    for (const p of realm.packs) if (p.strong) put('strong', p.spot.x, p.spot.z, true);
     // Whoever stands in the shadow sees where its candles are.
     const around = gloom.hallAt(player.x, player.z);
     for (const c of gloom.candles)
@@ -493,7 +479,7 @@ export class MapPainter {
       else put(kind, x, z);
     });
     this.machines(world, put);
-    for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z, true);
+    for (const v of realm.veins.list) if (v.left > 0) put('ore', v.spot.x, v.spot.z);
     for (const { spot, used, most } of realm.wonders.list)
       if (spot.kind !== 'gong' && used < most) put(spot.kind, spot.x, spot.z);
     for (const { spot, spent } of realm.marvels.list)
@@ -527,7 +513,7 @@ export class MapPainter {
       if (kind && !on && (wanted || !small)) put(kind, x, z, false, wanted);
     }
     const { siege } = works;
-    if (siege?.phase === 'wait') put('horn', siege.spot.x, siege.spot.z, false, true);
+    if (siege?.phase === 'wait') put('horn', siege.spot.x, siege.spot.z, true);
   }
 
   /** One sign. `size` is half of its height in pixels. */

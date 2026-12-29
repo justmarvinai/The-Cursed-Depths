@@ -1,4 +1,4 @@
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import { angleOf, dirX, dirZ, turnTowards } from '../../shared/math.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
@@ -38,7 +38,7 @@ export class Allies {
   /** A fallen enemy lets go of somebody. */
   call(world: World, e: Enemy): void {
     const p = world.player;
-    if (this.striking || p.state === 'dead' || !p.stats.powers.has('gravebound-gauntlets')) return;
+    if (this.striking || p.state === 'dead' || !p.stats.powers.has('gravebound')) return;
     if (e.raised || e.def.role === 'boss') return;
     const { most, lasts } = POWERS.gravebound;
     if (this.list.length >= most) {

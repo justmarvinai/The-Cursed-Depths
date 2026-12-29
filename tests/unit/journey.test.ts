@@ -8,7 +8,7 @@ describe('the whole way', () => {
   it('leads through the first levels of the mine, door by door', { timeout: 90_000 }, () => {
     const seen: string[] = [];
     const world = walk({
-      ...{ name: 'sword', seed: 1, skill: 0.85, layer: 1, to: 3 },
+      ...{ name: 'knight', seed: 1, skill: 0.85, layer: 1, to: 3 },
       leave: (w) => void seen.push(`${w.realm?.level} ${w.realm?.goals.ready}`),
     });
     expect(seen).toEqual(['1 true', '2 true', '3 true']);
@@ -21,7 +21,7 @@ describe('the whole way', () => {
     const world = newWorld(1, 1, 10);
     readyFor(world, 10);
     // He is meant to be learned, so he may take a few tries.
-    new Traveller(world, 0.85, 1, new Style('sword')).explore();
+    new Traveller(world, 0.85, 1, new Style('knight')).explore();
     const { realm } = world;
     expect(realm?.bosses[0].record).toMatchObject({ won: true, taken: true });
     expect(realm?.deaths).toBeLessThan(8);

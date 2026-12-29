@@ -17,11 +17,11 @@ export const LAVA = {
 } as const;
 
 /** Fire on the clothes of the hero. A dash puts it out. */
-export const BLAZE = { lasts: 2.2, perSecond: 2.4, tick: 0.5 } as const;
+export const BLAZE = { lasts: 2.2, perSecond: 2.1, tick: 0.5 } as const;
 
 /** Ground that burns for a while. */
 export const FIRE = {
-  player: 3.4,
+  player: 2.9,
   every: 0.5,
   /** Seconds in which it grows and dies down. Until it has grown it does not hurt. */
   grows: 0.18,

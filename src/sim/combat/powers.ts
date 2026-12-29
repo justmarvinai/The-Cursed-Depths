@@ -1,6 +1,6 @@
 import { WEB } from '../../content/frost.ts';
 import { STATUS } from '../../content/hazards.ts';
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import type { AttackDef } from '../../content/weapons.ts';
 import { dirX, dirZ } from '../../shared/math.ts';
 import type { Enemy } from '../entities/enemy.ts';
@@ -12,13 +12,13 @@ import type { World } from '../world.ts';
 /** Heartbeat of the Winterheart, and ice that grows on the Colossus Plate. */
 export function stepPowers(world: World, p: Player, dt: number): void {
   const { powers } = p.stats;
-  if (powers.has('winterheart')) {
+  if (powers.has('heart')) {
     p.heartIn = Math.max(0, p.heartIn - dt);
     if (p.heartIn <= 0 && nearest(world, p) < POWERS.heart.wakes) beat(world, p);
   }
   if (p.plateIn > 0) {
     p.plateIn = Math.max(0, p.plateIn - dt);
-    if (p.plateIn === 0 && powers.has('colossus-plate')) world.emit({ type: 'plateGrows', x: p.x, z: p.z });
+    if (p.plateIn === 0 && powers.has('colossus')) world.emit({ type: 'plateGrows', x: p.x, z: p.z });
   }
 }
 
@@ -79,7 +79,7 @@ export const diesCold = (e: Enemy): boolean => e.status.chillTime > 0 || e.statu
 
 /** Ground that holds the legs: 1 is free, less is slower. */
 export const footing = (world: World, p: Player): number => {
-  if (p.stats.powers.has('silkwalkers')) return 1;
+  if (p.stats.powers.has('silk')) return 1;
   const mire = world.hazards.inMire(p.x, p.z) ? STATUS.mire.slow : 1;
   return Math.min(mire, world.cold.webbed(p.x, p.z) ? WEB.slow : 1);
 };

@@ -69,7 +69,7 @@ function longsword(): Sculpt {
 const wound = (x: number, y: number, z: number): number => Math.sin(y * 210 + Math.atan2(z, x)) * 0.0016;
 
 /** A flat blade with a diamond cross-section. `width` gives half the width at every height. */
-const blade = (
+export const blade = (
   from: number,
   tip: number,
   width: (t: number) => number,
@@ -90,33 +90,7 @@ const blade = (
     [0, (from + tip) / 2, 0],
     (tip - from) / 2 + 0.12,
   );
-const pointed = (t: number, from: number): number => 1 - smoothstep(from, 1, t) * 0.97;
-
-/** Short and broad, for quick work in narrow tunnels. */
-function shortsword(): Sculpt {
-  const s = new Sculptor();
-  s.layer(vary(M.blade, { grain: 'y' })).add(
-    blade(0.1, 0.8, (t) => (0.044 + Math.sin(t * 3.1) * 0.012) * pointed(t, 0.72), 0.013, undefined, 0.6),
-  );
-  s.layer(M.brass)
-    .add(box([0, 0.088, 0], [0.052, 0.021, 0.027], 0.009))
-    .add(capsule([-0.105, 0.082, 0], [0.105, 0.082, 0], 0.0165), undefined, 0.015)
-    .add(sphere([0.112, 0.082, 0], 0.02), undefined, 0.01)
-    .add(sphere([-0.112, 0.082, 0], 0.02), undefined, 0.01)
-    .add(ellipsoid([0, -0.15, 0], [0.034, 0.024, 0.027]))
-    .add(torus([0, -0.122, 0], 0.017, 0.007));
-  s.layer(M.leather, { relief: wound, reliefMax: 0.002 }).add(
-    capsule([0, -0.115, 0], [0, 0.065, 0], 0.0195, 0.0185),
-  );
-  return {
-    name: 'shortsword',
-    layers: s.layers,
-    min: [-0.16, -0.19, -0.05],
-    max: [0.16, 0.83, 0.05],
-    cell: 0.0042,
-    vertices: 3800,
-  };
-}
+export const pointed = (t: number, from: number): number => 1 - smoothstep(from, 1, t) * 0.97;
 
 /** Two metres of steel. */
 function greatsword(): Sculpt {
@@ -435,7 +409,6 @@ function pickaxe(): Sculpt {
 }
 
 export const MODELS = {
-  shortsword,
   longsword,
   greatsword,
   daggers: dagger,

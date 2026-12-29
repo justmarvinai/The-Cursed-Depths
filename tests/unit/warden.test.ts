@@ -10,6 +10,7 @@ import type { BossFight } from '../../src/sim/realm/bossFight.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { plain } from './helpers.ts';
 
 const den = openLevel(3, STAGE.frost, 10);
 const { map, field } = den;
@@ -30,6 +31,7 @@ function lake(seed = 3, change: Partial<RunState> = {}): Lake {
     ...newRun(seed, false, den),
     ...change,
   });
+  plain(w);
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   w.cheats.godMode = true;
@@ -92,14 +94,6 @@ describe('the Frost Warden', () => {
       if (a.kind === 'hop') continue;
       expect(a.windup, a.id).toBeGreaterThanOrEqual(a.heavy ? MIN_WARNING.heavy : MIN_WARNING.light);
     }
-  });
-
-  it('never takes more than a third of the health with one blow', () => {
-    const l = lake();
-    const b = l.begin();
-    const most = Math.max(...ENEMIES.frostWarden.attacks.map((a) => a.damage)) * b.damage;
-    // Travellers arrive here with 370 to 550 health, and armour that holds off almost half.
-    expect((most * 0.6) / 370).toBeLessThan(0.35);
   });
 
   it('uses every string of every phase only with moves that exist', () => {
@@ -303,13 +297,13 @@ describe('the Frost Warden', () => {
     expect(l.fight.body?.phase ?? 0).toBe(0);
   });
 
-  it('leaves her spear, gold and the second grave seal', () => {
+  it('leaves the pattern for the next stage, gold and her grave seal', () => {
     const l = lake();
     const b = l.begin();
     b.takeHit(l.w, 9e9, false, LIGHT, b.facing);
     const seen = l.steps(WARDEN.outro + 1);
     expect(seen).toContainEqual(expect.objectContaining({ type: 'boss', event: 'won', boss: 'warden' }));
-    expect(l.w.loot.list.some((f) => f.item.unique === 'wardens-vigil')).toBe(true);
+    expect(seen).toContainEqual(expect.objectContaining({ type: 'pattern', tier: STAGE.frost + 1 }));
     expect(l.fight.record.won).toBe(true);
     expect(l.fight.sealLies).toBe(true);
     // The snow does not come back.

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { TEXT } from '../../src/content/text/en.ts';
 
 /** Small and simple, because the test machine draws without a graphics card. */
 const FAST = JSON.stringify({ version: 1, data: { quality: 'low', master: 0.5 } });
@@ -49,6 +50,16 @@ export const playing = (page: Page) =>
     .poll(() => page.evaluate(() => window.__cd?.ui.getState().screen), { timeout: 40_000 })
     .toBe('playing');
 
+/** A new game through the menu: how it is played, and somebody who looks as the creator suggests. */
+export async function newGame(page: Page, way: 'Wanderer' | 'One life'): Promise<void> {
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: way }).click();
+  await page
+    .getByRole('dialog', { name: TEXT.hero.creator.title })
+    .getByRole('button', { name: /^Go down/ })
+    .click();
+}
+
 /** A new game at the first camp. The village before it has a test of its own. */
 export async function mine(page: Page, hard = false): Promise<void> {
   await page.evaluate((h) => window.__cd?.begin(h), hard);
@@ -58,7 +69,7 @@ export async function mine(page: Page, hard = false): Promise<void> {
 /** Waves in a small room, chosen in the title menu. */
 export async function practice(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Practice' }).click();
-  await page.getByRole('button', { name: 'Longsword' }).click();
+  await page.getByRole('button', { name: 'Knight' }).click();
   await playing(page);
 }
 

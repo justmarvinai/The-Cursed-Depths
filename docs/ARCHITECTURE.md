@@ -10,7 +10,7 @@ How the game is built and why. The rules agents must follow while coding are in 
 | Build           | Vite 8                                    | Fast dev server, small static output, works for Vercel and Electron alike |
 | 3D              | three.js 0.187, `WebGLRenderer` (WebGL 2) | Mature, predictable, runs everywhere                                      |
 | Post-processing | `postprocessing` 6.39, `n8ao` 2.1         | Bloom, ambient occlusion, colour grading in few passes                    |
-| Interface       | React 19, Zustand 5, CSS Modules          | Inventory, tooltips and menus are real UI work                            |
+| Interface       | React 19, Zustand 5, CSS Modules          | The hero, the forge and menus are real UI work                            |
 | Physics         | Own 2D collision on the ground plane      | All gameplay is flat. No physics engine to download or fight with         |
 | Audio           | Web Audio API, own synthesis              | All sounds are generated, nothing to download                             |
 | Tests           | Vitest 5, Playwright 1.63                 | Logic tests, plus real browser checks and screenshots                     |
@@ -35,9 +35,9 @@ src/
     quests/     sidequests: ten kinds of tales, the thief, thanks
     works/      machines, riddles, rides, waves, storm, rising lava: everything in the levels with a task
     village/    the night before the mine: talks, boards, collapse
-    items/      rolling pieces, bag and equipment, the numbers of the hero, loot on the ground
+    items/      class, looks and gear of the hero, their numbers, scraps, cores and patterns on the ground
     run/        encounter budget, practice waves
-  content/    Data only: enemies, bosses, items, balance, texts
+  content/    Data only: enemies, bosses, classes, gear, looks, balance, texts
     mine/       the Old Mine: ten places, written by hand. caverns, chambers, jungle and origin: the others
     levels/     digs one level from a number: cells, caves, tunnels, guests, traps, enemies, chests
     courses/    the levels with a task of their own, one file for each stage, and their rooms
@@ -45,13 +45,13 @@ src/
     rooms/      the six practice rooms, which are also parts of the mine
   render/     Shows the simulation. Reads it, never changes it.
     scene/      building the world in squares, camera, lights, camps, chests and gates
-    characters/ skeletons, animation, equipment on the body
+    characters/ skeletons, animation, bodies and builds, gear on the body
     fx/         particles, trails, decals, screen effects
     materials/  shaders and procedural textures
     village/    Ashfold: ground, houses, people, the opening scene
   audio/      sound recipes, which event makes which sound, surroundings, mixer
     music/      instruments, scores, player, conductor
-  ui/         React: HUD, inventory, menus, dialogs
+  ui/         React: HUD, creator, hero, fire, forge, trader, menus, dialogs
     forge/      draws all ornaments of the interface as vector pictures
   input/      keyboard and mouse to actions, rebinding
   platform/   storage, fullscreen, quit. Browser now, Electron later.
@@ -149,7 +149,7 @@ Each enemy is a small state machine: spawn, approach, position, wind-up, attack,
 - `content/breakables.ts` says what a prop is made of and what it can take. `sim/realm/breakables.ts` owns the state, `RoomField.setGone` takes the obstacle out of the distance map (only the few cells around it are worked out anew), `propField.ts` hides the instance, and `debris.ts` throws the pieces from one shared pool.
 - `Realm.strike` is the only door for blows against things. It asks everybody in turn: cracked walls, hidden rooms, sleepers, veins, thieves and tunes, gongs, crystals, then whatever breaks.
 - `veins.ts`, `wonders.ts` (altars, wells, gongs), `chimes.ts`, `critters.ts` and `forge.ts` are small and independent. Their places come from `content/levels/ores.ts`, `wonders.ts` and `smithy.ts`, always after everything else and with their own random streams, so an old saved game keeps its level.
-- The smithy behind a boss exists from the start like a hidden room. `BossFight` opens it.
+- The smithy stands in the open in the first level of every stage from the second one on. It is placed like a fire, with its own random stream, and nobody lives near it.
 - Plants bend in the vertex shader. `sculptMaterial.ts` gets the feet of the hero and the nearest enemies in one uniform, the same for all plants.
 
 ### The boss
@@ -173,13 +173,22 @@ The village is a small map of its own with the same field, light pool and materi
 
 `app/lessons.ts` watches the world and shows one lesson at the moment it is needed. What was learned is stored once for all games. `app/ledger.ts` adds up kills, time and deaths for the records page. Games with cheats do not count. The whole playing time is measured in `Game.frame` with the real clock, in every screen except title, pause and loading.
 
-### Items and the numbers of the hero
+### Who the hero is, and the gear
 
-- A piece is small and plain: base, rarity, level, bonuses, maybe a unique effect. `items/roll.ts` makes it from its own random stream.
-- `items/stats.ts` adds up everything that is worn plus attributes, camp upgrades and keepsakes into one `Stats` object. Combat only reads that object.
-- `items/actions.ts` has everything a player can do with pieces: put on, take off, break down, buy, sell, spend points. The interface calls these rules through `game.act`, never changes anything itself, and the tests use the same functions.
-- Uniques: numbers in `content/items/uniques.ts` (`POWERS`), effects where they happen in `sim`.
-- `render/characters/outfit.ts` dresses the hero: all parts share one skeleton. `render/portraits.ts` is a small second scene for the hero in the equipment screen and for the pictures of the pieces.
+- Everything about a hero is one small object, `Kit` (`sim/items/kit.ts`): class, looks, six pieces with `tier` and `rank`, scraps, cores, patterns and costumes. It is written into the saved game as it is.
+- `items/stats.ts` adds up class, gear, attributes and keepsakes into one `Stats` object. Combat only reads that object.
+- `items/actions.ts` and `items/parts.ts` have everything a player can do: work on a piece at a fire, forge, buy, wear, spend points. The interface calls these rules through `game.act`, never changes anything itself, and the tests use the same functions.
+- **Powers:** numbers in `content/powers.ts`, which class gets which in `content/classes.ts`, effects where they happen in `sim`.
+- **One armour for all bodies.** `render/characters/bodyShape.ts` bends every vertex of a model by a smooth map from the usual body to the chosen one, in the resting pose, when the model is loaded. Skeleton and weights stay the same. So a new piece has to be made once, and a new build needs no models at all.
+- `render/characters/outfit.ts` dresses the hero: body, hair, beard, armour of the class, trims of the stage and costumes. All parts share one skeleton. `render/portraits.ts` is a small second scene for the creator, the hero screen and the pictures of pieces and costumes.
+
+### Difficulty
+
+`dangerOf` in `content/balance.ts` is the only place that knows how hard a level is. `world.danger` goes to health and damage of the enemies, the size of groups and waves and the number of those who attack at once. Nothing else may look at the layer to find out how hard something should be.
+
+### Rooms that begin anew
+
+`sim/works/trials.ts`. Every room of a level with a task knows its entrance. Whoever falls, is killed by a trap or answers a riddle wrong comes back there after a short darkness, and all machines, plates and stones of that room are set back. `player.attempts` counts it, so guides and bots notice. Beaten enemies stay beaten, open gates behind the hero stay open.
 
 ### Finding a way
 
@@ -229,17 +238,19 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 
 **Measured in 0.11.6** in the same way: the Old Mine 0.67 to 1.69 on average and 1.75 at most, the Enchanted Jungle 0.76 to 1.55 on average and 1.71 at most, the Frost Caverns 0.81 to 1.49 on average and 1.55 at most, the Lava Chambers 0.85 to 1.51 on average and 1.62 at most, the Forgotten Tombs 0.65 to 1.49 on average and 1.53 at most. The highest was level 1.9 with 42 enemies awake and 347 draw calls; 6 of 150 places were above the budget of 1.6. The most draw calls anywhere were 347.
 
-| Measure            | Budget                                                      |
-| ------------------ | ----------------------------------------------------------- |
-| Frame rate         | 60 fps, never below 50 in the busiest boss moment           |
-| Simulation         | 2 ms per frame                                              |
-| Draw calls         | 300 including shadows                                       |
-| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)      |
-| Lights             | fixed pool: 12 point lights, 3 with shadows                 |
-| First download     | under 10 MB (9.96 in 0.11.6), later layers load during play |
-| Full game download | under 35 MB (was 30 before the machines of 0.11.5)          |
-| Fast travel        | under 2 s                                                   |
-| Memory             | under 900 MB, stable after hours                            |
+**Measured in 0.12.0** in the same way, with the hordes: the Old Mine 0.85 to 1.80 on average and 1.86 at most, the Enchanted Jungle 0.75 to 1.67 on average and 1.74 at most, the Frost Caverns 0.90 to 1.60 on average and 1.63 at most, the Lava Chambers 0.90 to 1.58 on average and 1.68 at most, the Forgotten Tombs 0.68 to 1.74 on average and 1.79 at most. The highest was level 1.8 with 38 enemies awake and 375 draw calls; 14 of 150 places were above the budget of 1.6. The most draw calls anywhere were 375.
+
+| Measure            | Budget                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frame rate         | 60 fps, never below 50 in the busiest boss moment                                                                                           |
+| Simulation         | 2 ms per frame                                                                                                                              |
+| Draw calls         | 300 including shadows                                                                                                                       |
+| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)                                                                                      |
+| Lights             | fixed pool: 12 point lights, 3 with shadows                                                                                                 |
+| First download     | under 10 MB until the title (9.1 in 0.12.0). Faces, hair and armour for the creator (3.7) follow behind the title, later layers during play |
+| Full game download | under 35 MB (33.8 in 0.12.0; the limit was 30 before the machines of 0.11.5)                                                                |
+| Fast travel        | under 2 s                                                                                                                                   |
+| Memory             | under 900 MB, stable after hours                                                                                                            |
 
 Rules that keep it there:
 
@@ -257,8 +268,8 @@ Rules that keep it there:
 - Four separate records: game, records, lessons, settings. A broken game can never destroy the others.
 - The game (`save/run.ts`) is written to two alternating slots with a checksum. If the newest is damaged, the previous one loads.
 - `app/saver.ts` saves every 20 seconds, soon after important things, and when the page is hidden or closed. A death is written before the death screen appears.
-- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. Version 7 knows tales, the pickaxe, shards, veins and altars. Broken things and hidden rooms are lists of names. Version 8 adds the carts that are broken. Version 9 moved the jungle up. Version 10 (0.11.6) forgets what was opened, dug and beaten in the 16 levels that were built anew (`REBUILT`), and nothing else. 246 real games of 0.11.5 were loaded and continued as a test. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
-- Size: 2 to 3 KB for the world, about 7 KB with a full bag. The explored ground is stored as bits.
+- Every save has a version, and each format change ships with a migration and a test. Version 6 came with the levels: a game from 0.9 keeps the hero, all fires and finds above, and begins its layer anew. Version 7 knows tales, the pickaxe, shards, veins and altars. Broken things and hidden rooms are lists of names. Version 8 adds the carts that are broken. Version 9 moved the jungle up. Version 10 (0.11.6) forgets what was opened, dug and beaten in the 16 levels that were built anew (`REBUILT`), and nothing else. 246 real games of 0.11.5 were loaded and continued as a test. Version 11 (0.12) turns every old hero into one of the six classes: the weapon in the hand decides which, short swords become knights. Old pieces become gear of the same stage with as many steps as they had, bags become scraps, cores and gold, and the next start of the game asks once who that hero is. 408 real games of 0.11.6 were loaded and continued as a test. When the layers 6 to 9 are built, the last layer moves from 6 to 10, and that needs the next step.
+- Size: 2 to 3 KB for the world, less than 1 KB for the hero. The explored ground is stored as bits.
 - The browser is asked to keep the data permanently. Clearing browser data still deletes it, so settings offer export and import as a file.
 
 **Saves belong to one web address.** A Vercel preview address and the production address have separate saves. Save tests should use the same address each time, not the one-off address of a single deployment.

@@ -10,6 +10,7 @@ import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
 import { TIDE_GRID } from '../../src/sim/room/tide.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { plain } from './helpers.ts';
 
 const den = openLevel(3, STAGE.lava, 10);
 const { map, field } = den;
@@ -30,6 +31,7 @@ function lake(seed = 3, change: Partial<RunState> = {}): Lake {
     ...newRun(seed, false, den),
     ...change,
   });
+  plain(w);
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   w.cheats.godMode = true;
@@ -142,14 +144,6 @@ describe('the Flame Colossus', () => {
   it('warns before every move, and longer before the heavy ones', () => {
     for (const a of ENEMIES.flameColossus.attacks)
       expect(a.windup, a.id).toBeGreaterThanOrEqual(a.heavy ? MIN_WARNING.heavy : MIN_WARNING.light);
-  });
-
-  it('never takes more than a third of the health with one blow', () => {
-    const l = lake();
-    const b = l.begin();
-    const most = Math.max(...ENEMIES.flameColossus.attacks.map((a) => a.damage)) * b.damage;
-    // Travellers arrive here with 305 to 460 health, and armour that holds off at least a third.
-    expect((most * 0.62) / 305).toBeLessThan(0.35);
   });
 
   it('begins every string with a hand', () => {

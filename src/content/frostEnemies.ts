@@ -26,7 +26,6 @@ export const FROST_ENEMIES: Record<FrostKind, EnemyDef> = {
     mass: 0.45,
     speed: 4.4,
     turnRate: 9,
-    flinches: true,
     poise: 1,
     commitAt: 1,
     staggerTime: 0.34,

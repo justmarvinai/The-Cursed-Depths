@@ -19,7 +19,7 @@ export class Hold {
     const p = world.player;
     if (this.active || this.immune > 0 || p.state === 'dead' || p.state === 'dash' || p.invulnerable > 0)
       return false;
-    if (world.cheats.godMode || p.stats.powers.has('rootwalkers-boots')) return false;
+    if (world.cheats.godMode || p.stats.powers.has('firm')) return false;
     this.strength = this.full = strength;
     this.left = HOLD.lasts;
     p.vx = p.vz = 0;

@@ -1,3 +1,4 @@
+import { dangerOf } from '../content/balance.ts';
 import type { VillagerId } from '../content/map.ts';
 import { taleOf } from '../content/quests/tales.ts';
 import { SEAL_COUNT } from '../content/realm.ts';
@@ -8,7 +9,6 @@ import { doorFireOf, middleFireOf } from '../content/world/doorFire.ts';
 import type { SimEvent } from '../sim/core/events.ts';
 import { depthOfCamp, homeOf, keepsakesOf, levelsOf } from '../sim/realm/layers.ts';
 import type { World } from '../sim/world.ts';
-import { nameOf } from '../ui/itemText.ts';
 import { announce, hint, useUi } from '../ui/store.ts';
 import { machine } from './machines.ts';
 
@@ -69,6 +69,10 @@ export function firesOf(layer: number, fires: readonly string[]): LevelFires[] {
 export const levelName = (layer: number, level: number): string =>
   levelsOf(layer) > 1 ? TEXT.level(level) : '';
 
+/** "Level 3 · Difficulty 4". */
+export const levelLine = (layer: number, level: number): string =>
+  [levelName(layer, level), TEXT.difficulty(dangerOf(layer, level))].filter(Boolean).join(' · ');
+
 function errand(e: Extract<SimEvent, { type: 'quest' }>): Consequence {
   if (e.phase === 'begins') hint(TEXT.errand.begins);
   if (e.phase === 'hunted') hint(TEXT.errand.hunted);
@@ -115,15 +119,16 @@ export function tell(e: SimEvent, world: World): Consequence {
       return 'forge';
     case 'forged':
       return 'save';
-    case 'hollow':
-      // Nobody has found this room. It has been opened for them.
-      if (e.phase !== 'opens' || !realm.forge) return null;
-      announce(TEXT.forge.title, 'cleared', TEXT.forge.revealed);
+    case 'pattern':
+      hint(TEXT.hero.gear.patternFound(e.tier));
       return 'save';
-    case 'lootTaken':
+    case 'wearFound':
+      announce(TEXT.hero.wears[e.id].name, 'cleared', TEXT.hero.gear.wearFound);
+      return 'save';
     case 'levelUp':
     case 'bought':
-    case 'sold':
+    case 'worked':
+    case 'dressed':
       return 'save';
     case 'travel':
       announce(campName(e.camp), 'place', TEXT.places[realm.place.id] ?? '');
@@ -246,8 +251,8 @@ export function tell(e: SimEvent, world: World): Consequence {
       announce(
         TEXT.errand.thief,
         'danger',
-        e.item
-          ? TEXT.errand.stolenItem(nameOf(e.item))
+        e.scraps > 0
+          ? TEXT.errand.stolenScraps(e.scraps)
           : e.gold > 0
             ? TEXT.errand.stolenGold(e.gold)
             : TEXT.errand.stolenPotions,

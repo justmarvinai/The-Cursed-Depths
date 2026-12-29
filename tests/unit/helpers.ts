@@ -1,13 +1,14 @@
 export { Bot } from '../../src/app/bot.ts';
 
-import { type UniqueId, WORN_SLOTS } from '../../src/content/items/types.ts';
-import { uniqueOf } from '../../src/content/items/uniques.ts';
+import { PLAYER } from '../../src/content/balance.ts';
+import { CLASS, CLASSES, type HeroClass } from '../../src/content/classes.ts';
+import type { PowerId } from '../../src/content/powers.ts';
 import { RAIL_HUB } from '../../src/content/rooms.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { idleInput, type PlayerInput } from '../../src/sim/core/input.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
-import { equip } from '../../src/sim/items/actions.ts';
+import { Player } from '../../src/sim/entities/player.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
 
@@ -29,10 +30,31 @@ export function emptyWorld(seed = 1): World {
   w.waves.enabled = false;
   w.player.x = w.player.px = 0;
   w.player.z = w.player.pz = 1;
-  // Only the sword, so the numbers in the tests are easy to follow.
-  for (const slot of WORN_SLOTS) if (slot !== 'weapon') w.player.gear.worn[slot] = null;
-  w.player.refresh();
+  return plain(w);
+}
+
+/**
+ * A hero without armour, without what their class can do and without any gift of their own, so the numbers in the
+ * tests are easy to follow. `powers`: only these.
+ */
+export function plain(w: World, hero: HeroClass = 'knight', ...powers: PowerId[]): World {
+  const p = w.player;
+  p.kit.hero = hero;
+  p.refresh = () => {
+    Player.prototype.refresh.call(p);
+    const none = { armour: 0, guard: 0, moveSpeed: 1, steal: 0, maxHealth: PLAYER.maxHealth };
+    p.stats = { ...p.stats, ...none, powers: new Set(powers) };
+    if (p.state !== 'dead') p.health = Math.min(p.health, p.maxHealth);
+  };
+  p.refresh();
+  p.health = p.maxHealth;
   return w;
+}
+
+/** The end of the hero, whatever they can do against it. */
+export function slay(w: World): void {
+  w.player.stats = { ...w.player.stats, powers: new Set() };
+  w.player.takeHit(w, 9999, 0, true);
 }
 
 /** Runs the world for some seconds and returns everything that happened. */
@@ -47,14 +69,15 @@ export function press(w: World, input: Partial<PlayerInput>): void {
   w.step({ ...idleInput(), aimX: w.player.x, aimZ: w.player.z + 5, ...input });
 }
 
-/** Puts a unique piece on, without its random bonuses. Without an id the hero wears only simple things. */
-export const wearing = (id: UniqueId | null): World => {
-  const w = emptyWorld();
-  w.player.stats.critChance = 0;
-  if (!id) return w;
-  const { base } = uniqueOf(id);
-  w.player.gear.add({ id: 901, base, rarity: 'legendary', level: 1, affixes: [], unique: id });
-  equip(w, 901);
+/** The first class that can learn this. */
+export const whoHas = (power: PowerId): HeroClass =>
+  CLASSES.find((c) => CLASS[c].trait === power || CLASS[c].weaponPowers.includes(power)) ??
+  CLASSES.find((c) => CLASS[c].setPowers.includes(power)) ??
+  'knight';
+
+/** A hero who can do this one thing. Without a power they can only fight. */
+export const wearing = (power: PowerId | null, hero = power ? whoHas(power) : 'knight'): World => {
+  const w = plain(emptyWorld(), hero, ...(power ? [power] : []));
   w.player.stats.critChance = 0;
   w.drainEvents();
   return w;

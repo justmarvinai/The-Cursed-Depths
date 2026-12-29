@@ -158,7 +158,7 @@ export function prowlers(
     ...clearings(map, realm),
     ...realm.packs.map((p) => [p.x, p.z, 2] as const),
     // The way there may be long and the wall between them thin.
-    ...[...realm.camps, ...realm.traders].map((c) => [c.x, c.z, aside] as const),
+    ...[...realm.camps, ...realm.traders, ...realm.forges].map((c) => [c.x, c.z, aside] as const),
     [...map.start, aside],
   ];
   const search = { map, realm, field, taken, reach, most };

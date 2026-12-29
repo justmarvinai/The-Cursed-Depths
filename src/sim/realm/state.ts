@@ -1,9 +1,11 @@
+import { type Appearance, PLAIN_LOOK } from '../../content/appearance.ts';
 import type { ChampionId } from '../../content/champions.ts';
-import type { Item } from '../../content/items/types.ts';
+import type { HeroClass } from '../../content/classes.ts';
+import { type CosmeticId, noWears, type Wears } from '../../content/cosmetics.ts';
+import { firstGear, type Gear } from '../../content/gear.ts';
 import type { GameMap, Realm } from '../../content/map.ts';
 import type { QuestRecord } from '../../content/quests/types.ts';
-import type { Upgrade } from '../../content/realm.ts';
-import { type Attributes, noAttributes, type Worn } from '../items/stats.ts';
+import { type Attributes, noAttributes } from '../items/stats.ts';
 import type { BossRecord } from './bossFight.ts';
 import type { TraderState } from './trader.ts';
 
@@ -19,7 +21,7 @@ export interface RunState {
   layer: number;
   /** 1 to 10. The last one belongs to the boss. */
   level: number;
-  /** Where the player stands, and the camp where they wake up. */
+  /** Where the player stands, and the last camp where they have rested. */
   x: number;
   z: number;
   camp: string;
@@ -28,7 +30,6 @@ export interface RunState {
   /** The flame of the Lanternbearer's Grace has not been used since the last fire. */
   grace: boolean;
   gold: number;
-  upgrades: Record<Upgrade, number>;
   time: number;
   kills: number;
   deaths: number;
@@ -67,14 +68,20 @@ export interface RunState {
   xp: number;
   points: number;
   attributes: Attributes;
-  /** Nothing worn at all means: the hero has just arrived and gets the first simple things. */
-  worn: Worn | null;
-  bag: Item[];
-  /** What lies on the ground somewhere. */
-  loot: { item: Item; x: number; z: number; layer: number; level: number }[];
-  /** Pieces since the last rare one, and kinds that were found. */
-  dry: number;
-  known: string[];
+  /** Who goes down there. A game that is older than the classes has not chosen yet. */
+  hero: HeroClass;
+  look: Appearance;
+  chosen: boolean;
+  gear: Gear;
+  scraps: number;
+  cores: number;
+  /** The deepest stage for which the smith has a pattern. */
+  pattern: number;
+  /** Groups that the Gravedigger's Pick has counted. */
+  graves: number;
+  /** Things without any use, and which of them are worn. */
+  owned: CosmeticId[];
+  wears: Wears;
   trader: TraderState | null;
   /** What happened in each errand, by the id of its tale. */
   quests: Record<string, QuestRecord>;
@@ -115,7 +122,6 @@ export const newRun = (
   potions: 0,
   grace: true,
   gold: 0,
-  upgrades: { blade: 0, armour: 0 },
   time: 0,
   kills: 0,
   deaths: 0,
@@ -142,11 +148,16 @@ export const newRun = (
   xp: 0,
   points: 0,
   attributes: noAttributes(),
-  worn: null,
-  bag: [],
-  loot: [],
-  dry: 0,
-  known: [],
+  hero: 'knight',
+  look: PLAIN_LOOK,
+  chosen: true,
+  gear: firstGear(),
+  scraps: 0,
+  cores: 0,
+  pattern: 1,
+  graves: 0,
+  owned: [],
+  wears: noWears(),
   trader: null,
   quests: {},
   pick: false,

@@ -54,8 +54,10 @@ export class Orbit {
     // Attack speed makes them faster, never longer.
     const step = touch.orbit.turns * p.pace * TAU * dt;
     const half = Math.floor(this.turned / Math.PI);
-    if (this.turned === 0 || Math.floor((this.turned + step) / Math.PI) > half)
+    if (this.turned === 0 || Math.floor((this.turned + step) / Math.PI) > half) {
+      p.met = 0;
       world.emit({ type: 'whirl', x: p.x, z: p.z, half: this.turned === 0 ? 0 : half + 1 });
+    }
     // Everybody can be touched once by each copy in every turn.
     for (const [id, at] of this.touched)
       if (this.turned - at >= Math.PI * 0.95) {

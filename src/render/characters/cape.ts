@@ -30,7 +30,7 @@ export interface CapeWater {
 /** In the water: how much speed is left after one step, how hard it lifts cloth, how hard it pulls it back, and its waves. */
 const WATER = { drag: 0.93, lift: 46, most: 7, back: 5.5, wave: 1.9 } as const;
 
-/** The hero's torn red cape: points joined by threads, pulled by gravity, wind and movement. */
+/** The hero's torn cape. The material dyes it. It is made of points joined by threads, pulled by gravity, wind and movement. */
 export class Cape {
   readonly mesh: THREE.Mesh;
   private readonly now: Float32Array;
@@ -82,6 +82,9 @@ export class Cape {
     this.mesh = new THREE.Mesh(this.geometry(), material);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
+    // All shadows share one material, and which shader it takes depends on what was drawn right before. With one of
+    // its own the cape has the right one from the start, whatever somebody wears.
+    this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial();
   }
 
   private geometry(): THREE.BufferGeometry {
@@ -100,7 +103,7 @@ export class Cape {
         const edge = v > 0.955 || u < 0.035 || u > 0.965;
         const dirt = clamp((v - 0.6) * 1.6 + noise3(u * 6, v * 6, 1) * 0.5, 0, 1) * 0.55;
         const shade = 1 - dirt * 0.6;
-        const rgb = edge ? [172, 118, 52] : [176 * shade, 60 * shade + dirt * 34, 62 * shade + dirt * 20];
+        const rgb = edge ? [172, 118, 52] : [176 * shade + dirt * 20, 173 * shade + dirt * 14, 168 * shade];
         color.set([rgb[0], rgb[1], rgb[2], 235], o * 4);
         surface.set([235, edge ? 60 : 0, 0, 1], o * 4);
         if (i < FINE_X - 1 && j < FINE_Y - 1)

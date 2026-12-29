@@ -1,10 +1,9 @@
-import { DROPS, PLAYER } from '../../content/balance.ts';
+import { PLAYER } from '../../content/balance.ts';
 import { BLOW } from '../../content/breakables.ts';
 import { CHAMPION, type ChampionId } from '../../content/champions.ts';
 import { FORGE } from '../../content/forge.ts';
+import { PIECES } from '../../content/gear.ts';
 import { POTION } from '../../content/hazards.ts';
-import { EQUIPMENT, TRADER } from '../../content/items/loot.ts';
-import type { BaseId } from '../../content/items/types.ts';
 import type {
   CampSpot,
   ChestSpot,
@@ -16,7 +15,9 @@ import type {
   KeepsakeSpot,
   Place,
   Realm as RealmData,
+  Spot,
 } from '../../content/map.ts';
+import { HEAP, HEAVY_COST, type PartSource, SPILL, TRADER } from '../../content/parts.ts';
 import { XP } from '../../content/progress.ts';
 import {
   CAMP,
@@ -30,19 +31,17 @@ import {
   KEEPSAKE,
   LEVER,
   PACK,
-  STEPS,
-  UPGRADES,
-  type Upgrade,
 } from '../../content/realm.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { CRITTERS } from '../../content/wonders.ts';
 import { doorFireOf } from '../../content/world/doorFire.ts';
 import { angleDelta, angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
-import { touchGold } from '../combat/firePowers.ts';
+import type { CoinKind } from '../core/events.ts';
 import type { PlayerInput } from '../core/input.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import { gainXp } from '../items/actions.ts';
+import { addParts } from '../items/parts.ts';
 import { Errands } from '../quests/errands.ts';
 import type { QuestUse, Within } from '../quests/quest.ts';
 import type { RoomField } from '../room/field.ts';
@@ -58,7 +57,7 @@ import { Entrance } from './entrance.ts';
 import { Fog } from './fog.ts';
 import { Hollow } from './hollow.ts';
 import { Marvels } from './marvels.ts';
-import { hash, Pack } from './packs.ts';
+import { hash, Pack, shareOf } from './packs.ts';
 import { addShell, Sleeper } from './sleepers.ts';
 import type { RunState, Threshold } from './state.ts';
 import { Trader } from './trader.ts';
@@ -75,6 +74,7 @@ export interface Thing<T> {
 
 export interface Coin {
   id: number;
+  kind: CoinKind;
   x: number;
   z: number;
   amount: number;
@@ -232,7 +232,6 @@ export class Realm {
   readonly marvels: Marvels;
   readonly chimes: Chimes;
   readonly critters: Critters;
-  readonly upgrades: Record<Upgrade, number>;
   readonly trader: Trader | null;
   readonly visited: Set<string>;
   /** Champions that will never come back. */
@@ -256,6 +255,8 @@ export class Realm {
   private safeX: number;
   private safeZ: number;
   readonly seed: number;
+  /** The first steps in this level. */
+  readonly start: Spot;
   /** The game as it was loaded. What happened in other layers is only kept, never read. */
   private readonly before: RunState;
   private readonly mapId: string;
@@ -274,13 +275,13 @@ export class Realm {
     this.before = run;
     this.mapId = map.id;
     this.seed = run.seed;
+    this.start = map.start;
     this.hard = run.hard;
     this.camps = mark(data.camps, run.camps);
     this.chests = mark(data.chests, run.chests);
     this.gates = mark(data.gates, run.gates);
     this.cracks = mark(data.cracks, run.cracks);
     this.keepsakes = mark(data.keepsakes, run.keepsakes);
-    this.upgrades = { ...run.upgrades };
     this.visited = new Set(run.places);
     this.beaten = new Set(run.champions);
     this.guards = new Set(run.guards);
@@ -302,11 +303,7 @@ export class Realm {
     for (const g of this.gates) field.setClosed(g.spot.id, !g.done);
     for (const c of this.cracks) field.setClosed(c.spot.id, !c.done);
     if (this.door) field.setClosed(this.door.spot.id, !this.door.done);
-    // The smithy of a boss who fell long ago stands open, also in a game that is older than the smithies.
-    const open = data.bosses.some((b) => run.bosses[b.id]?.won);
-    this.hollows = data.hollows.map(
-      (h) => new Hollow(h, run.hollows.includes(h.id) || (open && h.kind === 'forge')),
-    );
+    this.hollows = data.hollows.map((h) => new Hollow(h, run.hollows.includes(h.id)));
     this.wonders = new Wonders(data.wonders, run.shrines);
     this.marvels = new Marvels(data.marvels);
     this.chimes = new Chimes(map);
@@ -323,11 +320,13 @@ export class Realm {
       (p) =>
         new Pack(
           p,
+          world.layer,
           this.placeAt(p.x, p.z).depth,
           run.seed,
           run.night,
           p.champion !== undefined && run.champions.includes(p.champion),
           run.guards.includes(p.id),
+          shareOf(p, data.packs),
         ),
     );
     for (const p of this.packs) {
@@ -361,39 +360,34 @@ export class Realm {
     if (run.trader) this.trader?.load(world, run.trader);
     this.trader?.arrive(world, run.night);
     player.health = run.health > 0 ? Math.min(run.health, player.maxHealth) : player.maxHealth;
-    player.potions = run.health > 0 ? run.potions : Math.max(run.potions, POTION.camp);
+    player.potions = run.health > 0 ? run.potions : POTION.most;
     player.grace = run.grace || run.health <= 0;
     world.time = run.time;
     world.kills = run.kills;
   }
 
-  /** Hands the saved equipment and experience back to the player. */
-  private dress({ player, loot }: World, run: RunState): void {
-    const { gear, growth } = player;
+  /** Hands everything that was saved about the hero back to the player. */
+  private dress({ player }: World, run: RunState): void {
+    const { kit, growth } = player;
     growth.charLevel = run.charLevel;
     growth.xp = run.xp;
     growth.points = run.points;
     Object.assign(growth.attributes, run.attributes);
-    if (!run.worn) return;
-    Object.assign(gear.worn, run.worn);
-    gear.bag.push(...run.bag);
-    loot.dry = run.dry;
-    for (const k of run.known) loot.known.add(k as BaseId);
-    let highest = gear.highest;
-    for (const f of run.loot) {
-      highest = Math.max(highest, f.item.id);
-      if (f.layer === run.layer && f.level === run.level)
-        loot.list.push({ item: f.item, x: f.x, z: f.z, t: LONG_AGO });
-    }
-    for (const g of run.trader?.goods ?? []) highest = Math.max(highest, g.item.id);
-    loot.nextId = highest + 1;
+    kit.hero = run.hero;
+    kit.look = run.look;
+    for (const p of PIECES) kit.gear[p] = { ...run.gear[p] };
+    kit.scraps = run.scraps;
+    kit.cores = run.cores;
+    kit.pattern = run.pattern;
+    kit.graves = run.graves;
+    for (const id of run.owned) kit.owned.add(id);
+    Object.assign(kit.wears, run.wears);
+    kit.version++;
   }
 
   /** Puts what was found and bought into effect. */
   private strengthen({ player }: World): void {
     player.keepsakes = this.found.length;
-    player.blade = this.upgrades.blade;
-    player.plating = this.upgrades.armour;
     player.refresh();
   }
 
@@ -416,6 +410,7 @@ export class Realm {
   /** The state to save. Fights are never saved: the player continues at the last quiet place. */
   snapshot(world: World): RunState {
     const { player } = world;
+    const { kit } = player;
     const { before } = this;
     const smashed = this.brittle.save();
     const packs: RunState['packs'] = {};
@@ -432,7 +427,6 @@ export class Realm {
       potions: player.potions,
       grace: player.grace,
       gold: player.gold,
-      upgrades: { ...this.upgrades },
       time: Math.round(world.time),
       kills: world.kills,
       deaths: this.deaths,
@@ -475,20 +469,16 @@ export class Realm {
       xp: player.growth.xp,
       points: player.growth.points,
       attributes: { ...player.growth.attributes },
-      worn: { ...player.gear.worn },
-      bag: [...player.gear.bag],
-      loot: [
-        ...before.loot.filter((f) => f.layer !== world.layer || f.level !== this.level),
-        ...world.loot.list.map(({ item, x, z }) => ({
-          item,
-          x: Math.round(x * 100) / 100,
-          z: Math.round(z * 100) / 100,
-          layer: world.layer,
-          level: this.level,
-        })),
-      ],
-      dry: world.loot.dry,
-      known: [...world.loot.known],
+      hero: kit.hero,
+      look: kit.look,
+      chosen: before.chosen,
+      gear: Object.fromEntries(PIECES.map((p) => [p, { ...kit.gear[p] }])) as RunState['gear'],
+      scraps: kit.scraps,
+      cores: kit.cores,
+      pattern: kit.pattern,
+      graves: kit.graves,
+      owned: [...kit.owned],
+      wears: { ...kit.wears },
       trader: this.trader?.save() ?? null,
       quests: this.errands.save(),
       pick: player.pick,
@@ -501,24 +491,18 @@ export class Realm {
   }
 
   /**
-   * The state to save after a death: at the last fire, poorer, and everything else is alive again.
+   * The state to save after a death: at the beginning of the level and poorer. Whoever was beaten stays beaten.
    * Closing the game on the death screen changes nothing.
    */
   afterlife(world: World): RunState {
-    const camp = this.camps.find((c) => c.spot.id === this.camp) ?? this.camps[0];
-    const at = this.standAt(camp.spot, world);
+    const [x, z] = this.start;
     const { gold } = world.player;
     return {
       ...this.snapshot(world),
-      x: at.x,
-      z: at.z,
+      ...{ x, z },
       health: 0,
       gold: gold - lostGold(gold),
       deaths: this.deaths + 1,
-      night: this.night + 1,
-      packs: Object.fromEntries(
-        this.packs.filter((p) => p.stays || p.beaten).map((p) => [p.spot.id, p.survivors]),
-      ),
     };
   }
 
@@ -529,6 +513,8 @@ export class Realm {
   /** Nobody follows the player to a burning fire, or to the trader's lamp. */
   peaceful(x: number, z: number): boolean {
     for (const c of this.camps) if (c.done && Math.hypot(c.spot.x - x, c.spot.z - z) < CAMP.safe) return true;
+    const { forge } = this;
+    if (forge && Math.hypot(forge.x - x, forge.z - z) < FORGE.safe) return true;
     const t = this.trader?.spot;
     if (t && Math.hypot(t.x - x, t.z - z) < TRADER.safe) return true;
     return false;
@@ -559,8 +545,6 @@ export class Realm {
     for (const a of this.ambushes) a.step(world, dt);
     for (const b of this.bosses) b.step(world, dt);
     for (const h of this.hollows) h.step(world, dt);
-    if (this.bosses.some((b) => b.phase === 'won' && b.seal.t > FORGE.reveals))
-      for (const h of this.hollows) if (h.sealed) h.reveal(world);
     this.hammer(world, dt);
     this.errands.step(world, dt);
     this.veins.step(dt);
@@ -802,7 +786,7 @@ export class Realm {
     this.guards.add(pack.spot.id);
     const { foes, beaten } = this.goals;
     world.emit({ type: 'foe', pack: pack.spot.id, x: e.x, z: e.z, left: foes - beaten });
-    if (world.lootRng.chance(DROPS.keeper)) world.dropPotion(e.x, e.z + 0.8);
+    world.dropPotion(e.x, e.z + 0.8);
   }
 
   /** Nobody is here any more. Only for the pictures at the end of the story. */
@@ -837,18 +821,16 @@ export class Realm {
     world.emit({ type: 'rest', camp: id, x, z });
   }
 
-  /** The anvil, once the wall in front of it has fallen. */
+  /** Runa's anvil. Only the first level of a stage has one. */
   get forge(): ForgeSpot | null {
-    const anvil = this.data.forges[0];
-    const room = anvil && this.hollows.find((h) => h.spot.id === anvil.hollow);
-    return anvil && room?.phase === 'open' ? anvil : null;
+    return this.data.forges[0] ?? null;
   }
 
   /** Whoever comes near hears that somebody is at work. */
   private hammer(world: World, dt: number): void {
     const anvil = this.forge;
     const { player: p } = world;
-    if (!anvil || !p.pick || Math.hypot(anvil.x - p.x, anvil.z - p.z) > FORGE.heard) return;
+    if (!anvil || Math.hypot(anvil.x - p.x, anvil.z - p.z) > FORGE.heard) return;
     this.blow += dt;
     if (this.blow < FORGE.beat) return;
     this.blow = 0;
@@ -863,7 +845,10 @@ export class Realm {
     }
     const p = world.player;
     p.facing = p.pfacing = angleOf(x - p.x, z - p.z);
-    world.emit({ type: 'forge', x, z });
+    // Whoever has never helped her still needs gems. She has an old one to spare.
+    const lends = !p.pick;
+    p.pick = true;
+    world.emit({ type: 'forge', x, z, lends });
   }
 
   private atTrader(world: World, x: number, z: number): void {
@@ -878,13 +863,16 @@ export class Realm {
     world.emit({ type: 'trader', x, z, first });
   }
 
-  /** Whole again, but so is everything else that lives down here. Whoever fell only meets those they had not beaten. */
+  /**
+   * Whole again, but so is everything else that lives down here. Whoever fell only meets those they had not beaten,
+   * and no night has passed.
+   */
   private rest(world: World, fell = false): void {
     const p = world.player;
     p.health = p.maxHealth;
     p.grace = true;
-    p.potions = Math.max(p.potions, POTION.camp);
-    this.night++;
+    p.potions = Math.max(p.potions, POTION.most);
+    if (!fell) this.night++;
     this.errands.leave(world);
     world.dismiss(() => true);
     for (const pack of this.packs) pack.gather(this.seed, this.night, fell);
@@ -953,11 +941,10 @@ export class Realm {
     };
   }
 
-  /** The player opens their eyes at the last fire. */
+  /** The player opens their eyes at the beginning of the level. */
   wakeUp(world: World): void {
     const p = world.player;
-    const camp = this.camps.find((c) => c.spot.id === this.camp) ?? this.camps[0];
-    const at = this.standAt(camp.spot, world);
+    const [x, z] = this.start;
     this.deaths++;
     p.gold -= lostGold(p.gold);
     this.coins.length = 0;
@@ -968,7 +955,7 @@ export class Realm {
     world.allies.clear();
     this.abandon(world);
     p.revive();
-    p.place(at.x, at.z);
+    p.place(x, z);
     this.rest(world, true);
     this.look(world);
   }
@@ -982,25 +969,10 @@ export class Realm {
     world.works.reset(world);
   }
 
-  price(upgrade: Upgrade): number | null {
-    const step = this.upgrades[upgrade];
-    return step < STEPS * this.layer ? (UPGRADES[upgrade].price[step] ?? null) : null;
-  }
-
-  buy(world: World, upgrade: Upgrade): boolean {
-    const price = this.price(upgrade);
-    if (price === null || world.player.gold < price) return false;
-    world.player.gold -= price;
-    this.upgrades[upgrade]++;
-    this.strengthen(world);
-    world.emit({ type: 'upgrade', upgrade, step: this.upgrades[upgrade] });
-    return true;
-  }
-
   private openChest(world: World, id: string): void {
     const chest = this.chests.find((c) => c.spot.id === id);
     if (!chest || chest.done) return;
-    const { x, z, rich, ambush, gift } = chest.spot;
+    const { x, z, rich, ambush } = chest.spot;
     if (ambush && this.ambushes.some((a) => a.spot.id === ambush && a.phase !== 'won')) {
       world.emit({ type: 'locked', x, z });
       return;
@@ -1011,13 +983,12 @@ export class Realm {
     const rng = new Rng(hash(`${this.seed}/${id}`), 13);
     const [lo, hi] = rich ? GOLD.rich : GOLD.chest;
     const depth = this.placeAt(x, z).depth;
-    const gold = Math.round(rng.range(lo, hi) * this.riches(depth) * world.player.stats.goldFound);
+    const gold = Math.round(rng.range(lo, hi) * this.riches(depth));
     world.emit({ type: 'chest', chest: id, x, z, gold, rich: rich ?? false });
     world.player.gold += gold;
-    touchGold(world, world.player);
     world.emit({ type: 'gold', x, z, amount: gold });
-    if (rng.chance(rich ? CHEST.richPotion : CHEST.potion)) world.dropPotion(x + 0.9, z + 0.9);
-    world.loot.from(world, rng, rich ? 'rich' : 'chest', x, z, this.placeAt(x, z).depth, gift);
+    if (rich || rng.chance(CHEST.potion)) world.dropPotion(x + 0.9, z + 0.9);
+    this.spill(world, rng, rich ? 'rich' : 'chest', x, z);
   }
 
   private takeKeepsake(world: World, id: string): void {
@@ -1151,16 +1122,22 @@ export class Realm {
     if (champion) this.beat(world, champion, e);
     this.wonders.fallen(world, e.x, e.z);
     const rng = world.lootRng;
+    if (!e.raised)
+      this.spill(
+        world,
+        rng,
+        champion ? 'champion' : e.elite ? 'elite' : e.def.cost >= HEAVY_COST ? 'heavy' : 'enemy',
+        e.x,
+        e.z,
+      );
     if (!e.elite && !rng.chance(GOLD.chance)) return;
     const amount =
       e.def.gold *
       rng.range(0.7, 1.4) *
       this.riches(e.floor) *
       (champion ? GOLD.champion : e.elite ? GOLD.elite : 1) *
-      world.player.stats.goldFound *
       world.player.blessing.gold;
-    this.coins.push({ id: this.nextCoin++, x: e.x, z: e.z, amount: Math.max(1, Math.round(amount)), t: 0 });
-    world.emit({ type: 'coins', x: e.x, z: e.z, amount: Math.round(amount) });
+    this.heap(world, 'gold', e.x, e.z, Math.max(1, Math.round(amount)));
   }
 
   private beat(world: World, champion: ChampionId, e: Enemy): void {
@@ -1169,30 +1146,47 @@ export class Realm {
     world.slowDown(CHAMPION.slow);
     const { foes, beaten } = this.goals;
     world.emit({ type: 'champion', champion, x: e.x, z: e.z, left: foes - beaten });
-    if (world.lootRng.chance(DROPS.champion)) world.dropPotion(e.x, e.z + 0.8);
+    world.dropPotion(e.x, e.z + 0.8);
   }
 
   /** A little gold on the ground. */
   scatter(world: World, x: number, z: number, gold: number): void {
     const { depth } = this.placeAt(x, z);
-    const amount = Math.max(1, Math.round(gold * this.riches(depth) * world.player.stats.goldFound));
-    this.coins.push({ id: this.nextCoin++, x, z, amount, t: 0 });
-    world.emit({ type: 'coins', x, z, amount });
+    this.heap(world, 'gold', x, z, Math.max(1, Math.round(gold * this.riches(depth))));
   }
 
-  /** What somebody gets who does what the door asks for: gold for each step, and good equipment for the last one. */
+  /** Something lies on the ground and flies to whoever comes close. */
+  private heap(world: World, kind: CoinKind, x: number, z: number, amount: number, wait = 0): void {
+    this.coins.push({ id: this.nextCoin++, kind, x, z, amount, t: -wait });
+    world.emit({ type: 'coins', kind, x, z, amount });
+  }
+
+  /** Scraps and cores, around the one who had them. */
+  spill(world: World, rng: Rng, source: PartSource, x: number, z: number): void {
+    const { chance, scraps, cores, luck } = SPILL[source];
+    if (!rng.chance(chance)) return;
+    let left = rng.int(scraps[0], scraps[1]);
+    const whole = cores + (rng.chance(luck) ? 1 : 0);
+    const heaps: [CoinKind, number][] = [];
+    for (; left > 0; left -= HEAP) heaps.push(['scrap', Math.min(HEAP, left)]);
+    for (let i = 0; i < whole; i++) heaps.push(['core', 1]);
+    const turn = rng.range(0, Math.PI * 2);
+    heaps.forEach(([kind, amount], i) => {
+      const far = heaps.length === 1 ? 0.35 : 0.8 + (i % 2) * 0.5;
+      const at = { x: x + Math.sin(turn + i * 2.4) * far, z: z + Math.cos(turn + i * 2.4) * far };
+      world.field.resolve(at, 0.35, false, true);
+      this.heap(world, kind, at.x, at.z, amount, i * 0.03);
+    });
+  }
+
+  /** What somebody gets who does what the door asks for: gold for each step, and parts for the last one. */
   reward(world: World, share: number, ready: boolean): void {
     const { x, z } = world.player;
     const { depth } = this.placeAt(x, z);
     this.shower(world, x, z, GOLD.trial * share * this.riches(depth), Math.ceil(share * 8));
     if (!ready) return;
-    const rng = world.lootRng;
-    for (let i = 0; i < EQUIPMENT.trial.count; i++) {
-      const item = world.loot.roll(world, rng, 'trial', depth, i === 0 ? { slot: 'weapon' } : {});
-      const a = rng.range(0, Math.PI * 2);
-      world.loot.drop(world, item, x + Math.sin(a) * 1.1, z + Math.cos(a) * 1.1);
-    }
-    if (world.lootRng.chance(DROPS.task)) world.dropPotion(x, z);
+    this.spill(world, world.lootRng, 'trial', x, z);
+    world.dropPotion(x, z);
   }
 
   /** So much gold that it falls in several heaps. */
@@ -1201,9 +1195,7 @@ export class Realm {
       const a = (i / heaps) * Math.PI * 2;
       const at = { x: x + Math.sin(a) * 2.3, z: z + Math.cos(a) * 2.3 };
       world.field.resolve(at, 0.4, false, true);
-      const amount = Math.round((gold / heaps) * world.player.stats.goldFound);
-      this.coins.push({ id: this.nextCoin++, x: at.x, z: at.z, amount, t: -0.3 });
-      world.emit({ type: 'coins', x: at.x, z: at.z, amount });
+      this.heap(world, 'gold', at.x, at.z, Math.round(gold / heaps), 0.3);
     }
   }
 
@@ -1223,9 +1215,10 @@ export class Realm {
       if (d > GOLD.pull) continue;
       if (d < 0.5) {
         this.coins.splice(i, 1);
-        p.gold += c.amount;
-        touchGold(world, p);
-        world.emit({ type: 'gold', x: c.x, z: c.z, amount: c.amount });
+        if (c.kind === 'gold') {
+          p.gold += c.amount;
+          world.emit({ type: 'gold', x: c.x, z: c.z, amount: c.amount });
+        } else addParts(world, c.kind, c.amount, c.x, c.z);
         continue;
       }
       const step = Math.min(d, (4 + (GOLD.pull - d) * 5) * dt);

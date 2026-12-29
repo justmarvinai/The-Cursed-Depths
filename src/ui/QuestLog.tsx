@@ -11,7 +11,6 @@ import type { Entry } from '../sim/quests/errands.ts';
 import { homeOf } from '../sim/realm/layers.ts';
 import { Art } from './art.tsx';
 import type { ArtName } from './forge/drawings.ts';
-import { nameOf } from './itemText.ts';
 import { useMenuKeys } from './menuKeys.ts';
 import { Panel } from './Ornaments.tsx';
 import shared from './ornaments.module.css';
@@ -50,7 +49,7 @@ function taskOf({ tale, ready, got, taken }: Entry): string {
   const all = kind === 'search' ? SEARCH.count : kind === 'parts' ? PARTS.count : 0;
   if (all > 0) return `${task} · ${TEXT.errand.count(got, all)}`;
   if (!taken) return task;
-  const what = taken.item ? log.item(nameOf(taken.item)) : taken.gold ? log.gold(taken.gold) : log.potions;
+  const what = taken.scraps ? log.scraps(taken.scraps) : taken.gold ? log.gold(taken.gold) : log.potions;
   return `${task}. ${log.holds(what)}`;
 }
 

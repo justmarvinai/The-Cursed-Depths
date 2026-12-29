@@ -10,6 +10,7 @@ import type { BossFight } from '../../src/sim/realm/bossFight.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { STEP, World } from '../../src/sim/world.ts';
+import { plain } from './helpers.ts';
 
 const den = openLevel(3, STAGE.jungle, 10);
 const { map, field } = den;
@@ -26,7 +27,7 @@ interface Clearing {
 }
 
 function clearing(seed = 3): Clearing {
-  const w = new World(seed, map, field, newRun(seed, false, den));
+  const w = plain(new World(seed, map, field, newRun(seed, false, den)));
   const fight = w.realm?.bosses[0];
   if (!fight) throw new Error('no boss');
   w.cheats.godMode = true;

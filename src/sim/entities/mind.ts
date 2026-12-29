@@ -1,4 +1,4 @@
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import { PACK } from '../../content/realm.ts';
 import { BUSH } from '../../content/wild.ts';
 import { angleDelta, angleOf, damp, turnTowards } from '../../shared/math.ts';

@@ -1,68 +1,78 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { FEW_PICTURES, mine, open, playing, use } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
 
-test('find a piece, put it on, break one down, raise an attribute, and keep everything after closing', async ({
-  page,
-}) => {
+const hero = (page: Page) =>
+  page.evaluate(() => {
+    const p = window.__cd?.game.world.player;
+    if (!p) throw new Error('no test access');
+    const { kit, growth, gold } = p;
+    return {
+      ...{ hero: kit.hero, body: kit.look.body, weapon: kit.gear.weapon, chest: kit.gear.chest },
+      ...{ scraps: kit.scraps, cores: kit.cores, owned: [...kit.owned], gold },
+      vitality: growth.attributes.vitality,
+    };
+  });
+
+test('somebody of their own: class, body and face, chosen before the first step', async ({ page }) => {
+  const problems = await open(page, FEW_PICTURES);
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Wanderer' }).click();
+  const creator = page.getByRole('dialog', { name: 'Who goes down there?' });
+  await expect(creator).toBeVisible();
+  // Everything fits into the smallest window.
+  const box = await creator.boundingBox();
+  expect(box?.width).toBeLessThanOrEqual(640);
+  expect(box?.height).toBeLessThanOrEqual(360);
+  await creator.getByRole('button', { name: /^Viking/ }).click();
+  await creator.getByRole('group', { name: 'Body' }).getByRole('button', { name: 'Female' }).click();
+  await creator.getByRole('button', { name: 'Hair: the next one' }).click();
+  await creator.getByRole('button', { name: /^Go down/ }).click();
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible({ timeout: 40_000 });
+  expect(await hero(page)).toMatchObject({ hero: 'viking', body: 'female' });
+  expect(problems).toEqual([]);
+});
+
+test('work on the gear at a fire, spend a point, and keep everything after closing', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);
   await mine(page);
-
-  // The developer menu lays exact pieces in front of the hero.
-  const drop = async (piece: string, rarity: string): Promise<void> => {
-    await page.getByLabel('Piece', { exact: true }).selectOption({ label: piece });
-    await page.getByLabel('Rarity').selectOption(rarity);
-    await page.getByRole('button', { name: 'Drop', exact: true }).click();
-  };
+  // The developer menu brings scraps, cores and a level.
+  await page.evaluate(async () => {
+    const cd = window.__cd;
+    const camp = cd?.game.world.realm?.camps[0].spot;
+    if (!cd || !camp) throw new Error('no fire');
+    const { kit } = cd.game.world.player;
+    kit.scraps = 40;
+    kit.cores = 1;
+    await cd.go(camp.x, camp.z + 1.6);
+  });
   await page.keyboard.press('F1');
-  await drop('Greatsword', 'rare');
-  await drop('Leather Cap', 'common');
   await page.getByRole('button', { name: '+1 level' }).click();
   await page.keyboard.press('F1');
-  await page.evaluate(() => {
-    const world = window.__cd?.game.world;
-    if (!world) throw new Error('no test access');
-    // Walking there is tested elsewhere.
-    for (const f of world.loot.list) {
-      f.x = world.player.x;
-      f.z = world.player.z;
-    }
-  });
-  const bag = () => page.evaluate(() => window.__cd?.game.world.player.gear.bag.length);
-  await expect.poll(bag, { timeout: 20_000 }).toBe(2);
-  await expect(page.getByText('Greatsword').first()).toBeVisible();
+  await use(page, 'Entrance Camp');
+  const bench = page.getByRole('region', { name: 'Work on your gear' });
+  const sword = bench.getByRole('button', { name: /sword/i });
+  await sword.click();
+  await expect.poll(async () => (await hero(page)).weapon).toEqual({ tier: 1, rank: 1 });
+  await sword.click();
+  await expect.poll(async () => (await hero(page)).weapon).toEqual({ tier: 1, rank: 2 });
+  // Not enough scraps for a third step, and the screen says how many are missing.
+  const { scraps } = await hero(page);
+  expect(scraps).toBeLessThan(40);
+  await expect(bench.getByText(/more scraps?/)).toBeVisible();
 
+  // From the fire into the pack, where a point waits.
   await page.keyboard.press('KeyE');
   const sheet = page.getByRole('dialog', { name: 'Equipment' });
   await expect(sheet).toBeVisible();
-  const sword = sheet.getByRole('button', { name: /Greatsword/ });
-  await sword.hover();
-  await expect(page.getByRole('tooltip')).toContainText('If you wear this');
-  await sword.click();
-  const hero = () =>
-    page.evaluate(() => {
-      const p = window.__cd?.game.world.player;
-      return {
-        weapon: p?.weapon.id,
-        strength: p?.growth.attributes.strength,
-        gold: p?.gold,
-        bag: p?.gear.bag.length,
-      };
-    });
-  // The old sword goes into the bag.
-  await expect.poll(hero).toMatchObject({ weapon: 'greatsword', bag: 2, gold: 0 });
-  await sheet.getByRole('button', { name: /Strength/ }).click();
-  await expect.poll(hero).toMatchObject({ strength: 1 });
-  await sheet.getByRole('button', { name: 'Break down common pieces' }).click();
-  await sheet.getByRole('button', { name: /^Break down 2 for/ }).click();
-  await expect.poll(hero).toMatchObject({ bag: 0 });
-  const rich = (await hero()).gold ?? 0;
-  expect(rich).toBeGreaterThan(0);
+  await sheet.getByRole('button', { name: /Vitality/ }).click();
+  await expect.poll(async () => (await hero(page)).vitality).toBe(1);
   await page.keyboard.press('KeyE');
+  await page.keyboard.press('Escape');
   await playing(page);
 
-  // Every time the bag is opened the hero stands in it again, in a picture of the right size.
+  // Every time the pack is opened the hero stands in it again, in a picture of the right size.
   for (let i = 0; i < 2; i++) {
     await page.keyboard.press('KeyE');
     await expect(sheet).toBeVisible();
@@ -83,11 +93,11 @@ test('find a piece, put it on, break one down, raise an attribute, and keep ever
   await page.reload({ waitUntil: 'commit' });
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: 100_000 });
   await playing(page);
-  expect(await hero()).toEqual({ weapon: 'greatsword', strength: 1, gold: rich, bag: 0 });
+  expect(await hero(page)).toMatchObject({ weapon: { tier: 1, rank: 2 }, vitality: 1, scraps });
   expect(problems).toEqual([]);
 });
 
-test('the trader sells and buys, and says goodbye', async ({ page }) => {
+test('the trader sells parts and silly things, and somebody wears one of them', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);
   await page.evaluate(() => window.__cd?.begin(false, 7, 1, 2));
   await playing(page);
@@ -99,20 +109,16 @@ test('the trader sells and buys, and says goodbye', async ({ page }) => {
     await cd.go(spot.x, spot.z + 2);
   });
   await use(page, 'The Trader');
-  const purse = () =>
-    page.evaluate(() => {
-      const p = window.__cd?.game.world.player;
-      return { gold: p?.gold ?? 0, bag: p?.gear.bag.length };
-    });
+  const before = await hero(page);
   const panel = page.getByRole('dialog', { name: 'The Trader' });
-  await panel.locator('button[data-rarity]:not([data-rarity=none])').first().click();
-  await expect.poll(purse).toMatchObject({ bag: 1 });
-  const { gold } = await purse();
+  await panel.getByRole('button', { name: /scraps/i }).click();
+  await expect.poll(async () => (await hero(page)).scraps).toBeGreaterThan(before.scraps);
+  const { gold } = await hero(page);
   expect(gold).toBeLessThan(5000);
-  // What was bought lies in the bag now, after the four goods that are left.
-  await panel.locator('button[data-rarity]:not([data-rarity=none])').last().click();
-  await expect.poll(purse).toMatchObject({ bag: 0 });
-  expect((await purse()).gold).toBeGreaterThan(gold);
+  const wear = await page.evaluate(() => window.__cd?.game.world.realm?.trader?.wears[0]);
+  await panel.locator('[data-wears] button').first().click();
+  await expect.poll(async () => (await hero(page)).owned).toContain(wear);
+  expect((await hero(page)).gold).toBeLessThan(gold);
   await page.keyboard.press('KeyF');
   await playing(page);
   expect(problems).toEqual([]);

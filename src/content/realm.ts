@@ -34,45 +34,49 @@ export const SEAL_COUNT = LAYERS - 1;
 
 /** How crowded the depths are. */
 export const HORDE = {
-  /** All groups of the map are this much bigger. Grows with the depth. */
-  crowd: (depth: number): number => 1.95 + 0.045 * depth,
+  /** All groups of the map are this much bigger. Grows with the danger of a level. */
+  crowd: (danger: number): number => 3.05 + 0.03 * danger,
   /** Special fights grow less: there nobody can walk away. */
-  waves: (depth: number): number => 1.42 + 0.025 * depth,
+  waves: (danger: number): number => 2.1 + 0.07 * danger,
+  /** Groups that live so many metres apart fight as one. Together they never cost more than this. */
+  together: { within: 14, most: 15.5 },
   /** Kinds that cost this much never become more in a crowd. A wall of shields is no fun, however large the hall. */
   heavy: 3.5,
   /** Only so many stand around. The others lie in the ground below. */
-  standing: 11,
+  standing: 12,
   /** Reinforcements come when this share of those who stood around is left. */
   refill: 0.5,
   /** How many climb out at once, seconds until the next, and the most that fight at a time. */
-  group: 5,
-  gap: 2,
-  most: 18,
+  group: 7,
+  gap: 1.7,
+  most: 26,
   /** Metres around the player where they come up. */
   near: 4.2,
   far: 7.5,
+  /** Share of the wounds that a strong one still has when the hero is back after a fall. */
+  wounds: 0.7,
 } as const;
 
 /** Gold that enemies carry. Depth adds a share. */
 export const GOLD = {
   /** Chance that an enemy carries any. */
-  chance: 0.17,
+  chance: 0.11,
   elite: 5,
   champion: 18,
   perDepth: 0.12,
   /** What everything is worth in each layer. */
-  layer: [0.45, 1, 1.5, 2, 2.5, 3],
+  layer: [0.6, 0.8, 1, 1.2, 1.4, 1.6],
   /** Coins on the ground fly to the player from this close. */
   pull: 2.6,
   chest: [22, 34],
   rich: [70, 95],
   /** For the whole task of a special level, a share with every step. Fewer enemies live there to take it from. */
-  trial: 320,
+  trial: 240,
   /** Share that is lost with every death. */
   lost: 0.25,
 } as const;
 
-export const CHEST = { reach: 1.7, open: 0.7, potion: 0.07, richPotion: 0.3 } as const;
+export const CHEST = { reach: 1.7, open: 0.7, potion: 0.35 } as const;
 export const CAMP = { reach: 2.3, safe: 9 } as const;
 export const LEVER = { reach: 1.6, time: 0.6 } as const;
 export const EXIT_REACH = 3;
@@ -89,30 +93,9 @@ export const AMBUSH = {
   /** Time to understand what is happening before the first enemy appears. */
   intro: 1.1,
   between: 1.2,
-  gap: 0.25,
-  most: 13,
+  gap: 0.2,
+  most: 20,
 } as const;
-
-export const STEPS = 5;
-/** Costs of a step: 40 gold for the first step, 300 for the fifth, 2240 for number 25. */
-const stepPrice = (step: number): number => Math.round((40 * step ** 1.25) / 10) * 10;
-/** What gold buys at a camp: what each step gives in each layer, and the prices. Every layer adds five steps. */
-const GAINS = {
-  blade: [0.06, 0.06, 0.06, 0.06, 0.06, 0.06],
-  armour: [0.05, 0.025, 0.02, 0.015, 0.012, 0.01],
-} as const;
-const upgrade = (step: readonly number[]) => ({
-  step,
-  price: Array.from({ length: step.length * STEPS }, (_, i) => stepPrice(i + 1)),
-});
-export const UPGRADES = { blade: upgrade(GAINS.blade), armour: upgrade(GAINS.armour) };
-export type Upgrade = keyof typeof UPGRADES;
-/** What so many steps give together. */
-export const upgradeGain = (upgrade: Upgrade, steps: number): number =>
-  UPGRADES[upgrade].step.reduce<number>(
-    (sum, gain, i) => sum + gain * Math.max(0, Math.min(STEPS, steps - i * STEPS)),
-    0,
-  );
 
 /** Explored ground is remembered in squares of this size. */
 export const FOG = { cell: 3, reach: 13 } as const;

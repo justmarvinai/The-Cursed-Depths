@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { campName, firesOf } from '../../src/app/story.ts';
+import { DANGER } from '../../src/content/balance.ts';
+import { COSMETIC } from '../../src/content/cosmetics.ts';
 import { ENEMIES } from '../../src/content/enemies.ts';
 import { POTION } from '../../src/content/hazards.ts';
-import { baseOf } from '../../src/content/items/bases.ts';
-import { TRADER } from '../../src/content/items/loot.ts';
 import { LEVELS } from '../../src/content/levels/numbers.ts';
+import { SPILL, TRADER } from '../../src/content/parts.ts';
 import { AMBUSH, GOLD, HORDE, KEEPSAKE, LAYERS, PACK, STAGE } from '../../src/content/realm.ts';
 import { TEXT } from '../../src/content/text/en.ts';
 import { LONGSWORD } from '../../src/content/weapons.ts';
 import { KEEPSAKE_MODEL } from '../../src/render/scene/keepsakeModels.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
-import { equip, gainXp, raise } from '../../src/sim/items/actions.ts';
+import { become, gainXp, raise, workOn } from '../../src/sim/items/actions.ts';
+import { addWear } from '../../src/sim/items/parts.ts';
 import { barId } from '../../src/sim/realm/ambush.ts';
 import { keepsakesOf, type Level, levelsOf, openLevel, PLANS } from '../../src/sim/realm/layers.ts';
 import { newRun, type RunState } from '../../src/sim/realm/state.ts';
+import { Trader } from '../../src/sim/realm/trader.ts';
 import { World } from '../../src/sim/world.ts';
-import { press, run } from './helpers.ts';
+import { press, run, slay } from './helpers.ts';
 import { checkLevels, doors, level } from './levelChecks.ts';
 
 const first = level(1, 1, 5);
@@ -321,6 +324,28 @@ describe('enemies of the open world', () => {
     expect(again?.members.map((m) => m.kind)).toEqual(kinds);
   });
 
+  it('who are strong keep a part of their wounds after a fall, but not after a rest', () => {
+    const w = open();
+    const group = w.realm?.packs.find((p) => p.strong && p.guard);
+    if (!group) throw new Error('nobody strong');
+    w.cheats.godMode = true;
+    const meet = (): { health: number; maxHealth: number } => {
+      goTo(w, group.spot.x, group.spot.z + group.spot.radius);
+      const body = group.members.find((m) => m.guard)?.body;
+      if (!body) throw new Error('nobody there');
+      return body;
+    };
+    const body = meet();
+    expect(body.health).toBe(body.maxHealth);
+    body.health = body.maxHealth * 0.4;
+    w.realm?.wakeUp(w);
+    const share = (b: { health: number; maxHealth: number }): number => b.health / b.maxHealth;
+    expect(share(meet())).toBeCloseTo(1 - 0.6 * HORDE.wounds, 1);
+    goTo(w, data.camps[0].x, data.camps[0].z + 1.7);
+    press(w, { interact: true });
+    expect(share(meet())).toBe(1);
+  });
+
   it('in small groups stay beaten after a rest and after a death, until the hero leaves the level', () => {
     const w = open();
     const { realm } = w;
@@ -329,8 +354,13 @@ describe('enemies of the open world', () => {
     corner.restore([]);
     half.restore([0]);
     // After a death the state is written first, and the hero wakes up later.
-    expect(realm.afterlife(w).packs).toEqual({ [corner.spot.id]: [] });
+    expect(realm.afterlife(w).packs).toEqual({ [corner.spot.id]: [], [half.spot.id]: [0] });
     realm.wakeUp(w);
+    expect(corner.survivors).toHaveLength(0);
+    expect(half.survivors).toEqual([0]);
+    // A rest only brings those back who were not all beaten.
+    goTo(w, data.camps[0].x, data.camps[0].z + 1.7);
+    press(w, { interact: true });
     expect(corner.survivors).toHaveLength(0);
     expect(half.survivors.length).toBe(half.members.length);
     const saved = realm.snapshot(w);
@@ -339,19 +369,21 @@ describe('enemies of the open world', () => {
     expect(realm.elsewhere(w, level(1, 2, 5)).packs).toEqual({});
   });
 
-  it('in big groups stay beaten after a fall, also in a saved game, but come back after a rest', () => {
+  it('in big groups stay beaten one by one after a fall, also in a saved game, but come back after a rest', () => {
     const w = open();
     const { realm } = w;
     const group = realm?.packs.find((p) => !p.spot.small && !p.spot.beside && !p.strong);
     if (!realm || !group) throw new Error('no big group');
     const find = (r: typeof realm | null) => r?.packs.find((p) => p.spot.id === group.spot.id);
-    group.restore([]);
+    group.restore([1]);
+    const kinds = group.members.map((m) => m.kind);
     // The page may close on the screen of a death.
-    expect(realm.afterlife(w).packs).toEqual({ [group.spot.id]: [] });
+    expect(realm.afterlife(w).packs).toEqual({ [group.spot.id]: [1] });
     realm.wakeUp(w);
-    expect(group.survivors).toEqual([]);
+    expect(group.survivors).toEqual([1]);
     const again = open(first, realm.snapshot(w));
-    expect(find(again.realm)?.survivors).toEqual([]);
+    expect(find(again.realm)?.survivors).toEqual([1]);
+    expect(find(again.realm)?.members.map((m) => m.kind)).toEqual(kinds);
     goTo(again, data.camps[0].x, data.camps[0].z + 1.7);
     press(again, { interact: true });
     expect(find(again.realm)?.survivors.length).toBeGreaterThan(1);
@@ -362,7 +394,7 @@ describe('enemies of the open world', () => {
     const weak = w.spawn('miner', 40, 22, { floor: 1 });
     const strong = w.spawn('miner', 40, 22, { floor: 9 });
     expect(strong.maxHealth).toBeGreaterThan(weak.maxHealth * 1.2);
-    expect(weak.maxHealth).toBe(ENEMIES.miner.health);
+    expect(weak.maxHealth).toBe(Math.round(ENEMIES.miner.health * DANGER.health(1)));
   });
 });
 
@@ -380,7 +412,7 @@ describe('camps', () => {
     events.push(...w.drainEvents());
     expect(types(events)).toEqual(expect.arrayContaining(['camp', 'rest']));
     expect(w.player.health).toBe(w.player.maxHealth);
-    expect(w.player.potions).toBe(POTION.camp);
+    expect(w.player.potions).toBe(POTION.most);
     expect(w.realm?.camp).toBe(camp.id);
     expect(w.realm?.night).toBe(1);
   });
@@ -413,10 +445,12 @@ describe('camps', () => {
     expect(w.realm?.camp).toBe('fire-1.1-door');
     expect(w.realm?.fires).toContain('fire-1.1-door');
     goTo(w, 90, 66);
-    w.player.takeHit(w, 9999, 0, true);
+    slay(w);
     run(w, 1);
     w.realm?.wakeUp(w);
-    expect(Math.hypot(w.player.x - fire.x, w.player.z - fire.z)).toBeLessThan(3);
+    // It is the last rest, but whoever falls begins the level again.
+    expect(Math.hypot(w.player.x - map.start[0], w.player.z - map.start[1])).toBeLessThan(3);
+    expect(w.realm?.fires).toContain('fire-1.1-door');
   });
 
   it('are listed level by level: the first one, the camp, and the one at the door', () => {
@@ -430,10 +464,10 @@ describe('camps', () => {
     expect(campName('fire-1.3-door')).toBe(TEXT.doorFire);
   });
 
-  it('are where the player wakes after death: poorer, but with everything found', () => {
+  it('are not where the player wakes after death: that is the beginning of the level, poorer, but with everything found', () => {
     const w = open(first, { gold: 100, chests: ['chest-adit-south'], cracks: ['crack-adit'] });
     goTo(w, 90, 66);
-    w.player.takeHit(w, 9999, 0, true);
+    slay(w);
     run(w, 1);
     expect(w.player.state).toBe('dead');
     w.realm?.wakeUp(w);
@@ -441,7 +475,7 @@ describe('camps', () => {
     expect(w.player.state).toBe('free');
     expect(w.player.health).toBe(w.player.maxHealth);
     expect(w.player.gold).toBe(100 - 100 * GOLD.lost);
-    expect(Math.hypot(w.player.x - data.camps[0].x, w.player.z - data.camps[0].z)).toBeLessThan(3);
+    expect(Math.hypot(w.player.x - map.start[0], w.player.z - map.start[1])).toBeLessThan(3);
     const s = w.realm?.snapshot(w);
     expect(s?.chests).toEqual(['chest-adit-south']);
     expect(s?.cracks).toEqual(['crack-adit']);
@@ -449,15 +483,14 @@ describe('camps', () => {
     expect(field.isClosed('crack-adit')).toBe(false);
   });
 
-  it('sell a sharper blade and thicker armour', () => {
-    const w = open(first, { gold: 45 });
+  it('are the place where gear is made better, and that stays', () => {
+    const w = open(first, { scraps: 40 });
     const { hit } = w.player.stats;
-    expect(w.realm?.buy(w, 'blade')).toBe(true);
-    expect(w.realm?.buy(w, 'blade')).toBe(false);
-    expect(w.player.gold).toBe(5);
+    expect(workOn(w, 'weapon')).toBe(true);
     expect(w.player.stats.hit).toBeGreaterThan(hit);
     const again = open(first, w.realm?.snapshot(w));
     expect(again.player.stats.hit).toBe(w.player.stats.hit);
+    expect(again.player.kit.scraps).toBe(w.player.kit.scraps);
   });
 });
 
@@ -508,8 +541,7 @@ describe('things to find', () => {
 
   it('loose stones break under the whirl of the twin hammers as well', () => {
     const w = open();
-    w.player.gear.worn.weapon = { id: 900, base: 'twinhammers', rarity: 'rare', level: 1, affixes: [] };
-    w.player.refresh();
+    become(w, 'viking', w.player.kit.look);
     const crack = data.cracks[0];
     const a = (crack.turn * Math.PI) / 180;
     goTo(w, crack.x - Math.sin(a) * 1.7, crack.z - Math.cos(a) * 1.7);
@@ -574,22 +606,38 @@ describe('locked fights', () => {
     expect(again.realm?.ambushes[0].phase).toBe('won');
   });
 
-  it('start over after a death', () => {
+  it('open after a death, and go on with whoever was left', () => {
     const w = open(store);
+    const comers = (): number => w.enemies.filter((e) => !e.home && e.state !== 'dead').length;
     goTo(w, spot.x, spot.z);
-    run(w, AMBUSH.intro + 1);
-    w.player.takeHit(w, 9999, 0, true);
+    w.cheats.godMode = true;
+    run(w, AMBUSH.intro + 6);
+    const all = comers();
+    expect(all).toBeGreaterThan(4);
+    // Only two of them are left when the hero falls.
+    let left = all;
+    for (const e of w.enemies)
+      if (!e.home && e.state !== 'dead' && left > 2) {
+        e.state = 'dead';
+        left--;
+      }
+    w.cheats.godMode = false;
+    slay(w);
     run(w, 0.5);
     w.realm?.wakeUp(w);
     expect(store.field.isClosed(barId(spot.id, 0))).toBe(false);
     expect(w.realm?.ambushes[0].phase).toBe('wait');
     expect(w.enemies).toHaveLength(0);
+    w.cheats.godMode = true;
+    goTo(w, spot.x, spot.z);
+    run(w, AMBUSH.intro + 6);
+    expect(comers()).toBe(2);
   });
 });
 
 describe('saving', () => {
   it('keeps everything through text and back', () => {
-    const w = open(first, { gold: 12, upgrades: { blade: 2, armour: 1 }, keepsakes: ['keep-lamp'] });
+    const w = open(first, { gold: 12, scraps: 31, cores: 2, keepsakes: ['keep-lamp'] });
     goTo(w, map.start[0] + 2, map.start[1] + 9);
     run(w, 1);
     const s = w.realm?.snapshot(w);
@@ -622,93 +670,84 @@ describe('the trader', () => {
     const { trader } = w.realm ?? {};
     if (!trader) throw new Error('no trader');
     expect(hub.field.isClosed(trader.spot.id)).toBe(true);
-    const goods = trader.goods.map((g) => g.item.id);
+    const goods = [...trader.wears];
+    expect(new Set(goods).size).toBe(TRADER.wears);
     trader.arrive(w, 1);
-    expect(trader.goods.map((g) => g.item.id)).toEqual(goods);
+    expect(trader.wears).toEqual(goods);
     trader.arrive(w, TRADER.stays);
-    expect(trader.goods.map((g) => g.item.id)).not.toEqual(goods);
+    expect(trader.wears).not.toEqual(goods);
   });
 
-  it('brings a newer weapon of the kind that the hero carries', () => {
+  it('sells scraps, cores and potions for gold, until nothing is left on the cart', () => {
     const w = open(hub);
     const { trader } = w.realm ?? {};
-    const hand = w.player.gear.worn.weapon;
-    if (!trader || !hand) throw new Error('no trader, or bare hands');
-    for (let visit = 1; visit < 8; visit++) {
-      trader.arrive(w, TRADER.stays * visit);
-      expect(trader.goods[0].item.base).toBe(hand.base);
-    }
-    w.player.gear.worn.weapon = { ...hand, base: 'hammer' };
-    trader.arrive(w, TRADER.stays * 9);
-    expect(trader.goods[0].item.base).toBe('hammer');
-  });
-
-  it('sells for gold, takes things back, and pays less than he asks', () => {
-    const w = open(hub);
-    const { trader } = w.realm ?? {};
+    const { player: p } = w;
     if (!trader) throw new Error('no trader');
-    expect(trader.goods).toHaveLength(TRADER.goods);
-    const { item, price } = trader.goods[0];
-    expect(trader.buy(w, item.id)).toBe(false);
-    w.player.gold = price + TRADER.potion;
-    expect(trader.buy(w, item.id)).toBe(true);
-    expect(w.player.gear.find(item.id)).toBeTruthy();
-    w.player.potions = 0;
-    expect(trader.buyPotion(w)).toBe(true);
-    expect(w.player.gold).toBe(0);
-    expect(trader.sell(w, item.id)).toBe(true);
-    expect(w.player.gold).toBeLessThan(price / 3);
-    expect(trader.goods.at(-1)?.item.id).toBe(item.id);
+    expect(trader.buy(w, 'scraps')).toBe(false);
+    p.gold = 5000;
+    p.potions = 0;
+    for (const ware of ['scraps', 'cores', 'potions'] as const) {
+      const [gold, { stock }] = [p.gold, TRADER[ware]];
+      for (let i = 0; i < stock; i++) expect(trader.buy(w, ware)).toBe(true);
+      expect(trader.buy(w, ware)).toBe(false);
+      expect(p.gold).toBe(gold - Trader.price(w, ware) * stock);
+    }
+    expect(p.kit.scraps).toBe(TRADER.scraps.stock * TRADER.scraps.bundle);
+    expect(p.kit.cores).toBe(TRADER.cores.stock);
+    expect(p.potions).toBe(TRADER.potions.stock);
+    // Some nights later the cart is full again.
+    trader.arrive(w, TRADER.stays);
+    expect(trader.buy(w, 'scraps')).toBe(true);
+  });
+
+  it('sells every costume once', () => {
+    const w = open(hub);
+    const { trader } = w.realm ?? {};
+    const { player: p } = w;
+    if (!trader) throw new Error('no trader');
+    const [id] = trader.wears;
+    expect(trader.buyWear(w, id)).toBe(false);
+    p.gold = COSMETIC[id].price * 2;
+    expect(trader.buyWear(w, id)).toBe(true);
+    expect(p.kit.wears[COSMETIC[id].slot]).toBe(id);
+    expect(trader.buyWear(w, id)).toBe(false);
+    expect(p.gold).toBe(COSMETIC[id].price);
   });
 });
 
 describe('finds', () => {
-  it('the first chest always holds a weapon', () => {
+  it('every chest holds scraps, and what lies on the ground flies to the hero', () => {
     for (let seed = 1; seed < 6; seed++) {
       const w = open(first, {}, seed);
       const chest = data.chests.find((c) => c.id === 'chest-adit-south');
       if (!chest) throw new Error('no chest');
       goTo(w, chest.x + 1, chest.z);
       press(w, { interact: true });
-      expect(w.loot.list.some((f) => baseOf(f.item.base).slot === 'weapon')).toBe(true);
-      const [it] = w.loot.list;
-      goTo(w, it.x, it.z);
-      run(w, 1);
-      expect(w.player.gear.bag.length).toBeGreaterThan(0);
+      const heaps = (w.realm?.coins ?? []).filter((c) => c.kind === 'scrap');
+      const scraps = heaps.reduce((n, c) => n + c.amount, 0);
+      expect(scraps).toBeGreaterThanOrEqual(SPILL.chest.scraps[0]);
+      const events = run(w, 3);
+      expect(w.player.kit.scraps).toBe(scraps);
+      expect(events.some((e) => e.type === 'parts' && e.kind === 'scrap')).toBe(true);
     }
   });
 
-  it('a full bag leaves things on the ground, and they are still there after loading', () => {
-    const w = open();
-    while (w.player.gear.add({ id: w.loot.nextId++, base: 'ring', rarity: 'common', level: 1, affixes: [] }));
-    const { x, z } = w.player;
-    const item = w.loot.roll(w, w.lootRng, 'rich');
-    w.loot.drop(w, item, x, z);
-    const events = run(w, 1.5);
-    expect(events.some((e) => e.type === 'bagFull')).toBe(true);
-    const again = open(first, w.realm?.snapshot(w));
-    expect(again.loot.list.map((f) => f.item.id)).toEqual([item.id]);
-    expect(again.loot.nextId).toBeGreaterThan(item.id);
-  });
-
-  it('levels, equipment and the trader’s goods survive saving', () => {
+  it('levels, gear, costumes and the trader’s goods survive saving', () => {
     const w = open(level(1, 2));
     gainXp(w, 300);
     raise(w, 'agility');
-    w.player.gear.add({
-      id: 77,
-      base: 'spear',
-      rarity: 'epic',
-      level: 6,
-      affixes: [{ stat: 'damage', value: 0.1 }],
-    });
-    equip(w, 77);
+    become(w, 'lancer', { ...w.player.kit.look, body: 'female', face: 2 });
+    w.player.kit.gear.chest = { tier: 1, rank: 3 };
+    w.player.refresh();
+    addWear(w, 'henHat', 0, 0);
     const saved = w.realm?.snapshot(w);
     const again = open(level(1, 2), structuredClone(saved));
     expect(again.player.growth.charLevel).toBe(w.player.growth.charLevel);
     expect(again.player.weapon.id).toBe('spear');
-    expect(again.player.stats.moveSpeed).toBe(w.player.stats.moveSpeed);
-    expect(again.realm?.trader?.goods).toEqual(w.realm?.trader?.goods);
+    expect(again.player.kit.look).toEqual(w.player.kit.look);
+    expect(again.player.kit.wears.hat).toBe('henHat');
+    expect(again.player.stats).toEqual(w.player.stats);
+    expect(again.realm?.trader?.save()).toEqual(w.realm?.trader?.save());
     expect(again.realm?.snapshot(again)).toEqual(saved);
   });
 });

@@ -1,4 +1,4 @@
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import type { AttackDef } from '../../content/weapons.ts';
 import { angleDelta, angleOf, dirX, dirZ } from '../../shared/math.ts';
 import type { World } from '../world.ts';

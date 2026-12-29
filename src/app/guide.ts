@@ -26,6 +26,8 @@ const TICK = STRIDE / (PLAYER.runSpeed * 0.96);
 const SPARE = { room: 0.05, time: 0.05 } as const;
 /** Seconds by which a jump may begin at another moment than it was planned. */
 const JITTER = 0.09;
+/** Slabs that touch each other are no gap. Between them the ground is just as firm as the game asks for. */
+const EDGE = LEAP.edge - 0.02;
 
 /** Where a step leads to, if it leads anywhere. */
 export const goalOf = (s: Step): Spot | null =>
@@ -41,6 +43,8 @@ export class Guide {
   /** So many steps of the plan are behind somebody. */
   reached = 0;
   private since = 0;
+  /** Corners of the longest way in this step. Whoever has come back from the dead may have a long walk. */
+  private longest = 0;
   /** Used something: how often so far. */
   private pressed = 0;
   /** Where to stand at which moment, for a way through traps. */
@@ -108,6 +112,7 @@ export class Guide {
       this.trail.length = 0;
     }
     this.since = 0;
+    this.longest = 0;
     this.pressed = 0;
     this.timed = null;
     this.path = null;
@@ -130,6 +135,7 @@ export class Guide {
   /** Somebody else has moved the hero, or time has passed: everything on the way has to be looked at again. */
   resume(): void {
     this.since = 0;
+    this.longest = 0;
     this.timed = null;
     this.path = null;
     this.leaping = false;
@@ -177,7 +183,8 @@ export class Guide {
     const step = this.todo[0];
     if (!step || p.state === 'dead') return input;
     this.since += dt;
-    this.stuck = this.since > 40 + (this.path?.length ?? 0) * 0.15 ? step : null;
+    this.longest = Math.max(this.longest, this.path?.length ?? 0);
+    this.stuck = this.since > 40 + this.longest * 0.15 ? step : null;
     if (this.act(w, step, input)) this.finish();
     return input;
   }
@@ -370,11 +377,11 @@ export class Guide {
     const d = Math.hypot(dx, dz);
     // Up to the edge first
     let edge = 0;
-    while (edge < d && field.peril(p.x + (dx / d) * edge, p.z + (dz / d) * edge) < -LEAP.edge) edge += 0.1;
+    while (edge < d && field.peril(p.x + (dx / d) * edge, p.z + (dz / d) * edge) < -EDGE) edge += 0.1;
     if (edge >= d) return this.walk(w, to, input, 0.45);
     this.leaping = false;
     // Blown back further than anybody can jump: the rock in between comes first.
-    const safe = (k: number): boolean => field.peril(p.x + (dx / d) * k, p.z + (dz / d) * k) < -LEAP.edge;
+    const safe = (k: number): boolean => field.peril(p.x + (dx / d) * k, p.z + (dz / d) * k) < -EDGE;
     let over = edge + 0.1;
     while (over < edge + LEAP.distance && !safe(over)) over += 0.1;
     if (over >= edge + LEAP.distance && !this.trail.includes(to)) {

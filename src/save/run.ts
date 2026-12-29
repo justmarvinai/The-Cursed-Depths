@@ -1,18 +1,19 @@
 import { CHAMPIONS, type ChampionId } from '../content/champions.ts';
-import { BAG } from '../content/items/loot.ts';
-import { LAYERS, STAGE, UPGRADES } from '../content/realm.ts';
+import { LAYERS, STAGE } from '../content/realm.ts';
 import type { SaveStorage } from '../platform/storage.ts';
 import { Growth } from '../sim/entities/growth.ts';
 import { widen } from '../sim/realm/fog.ts';
 import { depthOfCamp, keepsakesOf, levelsOf, PLANS } from '../sim/realm/layers.ts';
 import type { RunState } from '../sim/realm/state.ts';
-import { cleanBelongings } from './items.ts';
+import { cleanBelongings, melt } from './items.ts';
 import { cleanQuests } from './quests.ts';
 
 /** Two places take turns. If the browser dies while writing one, the other still holds the game. */
 const SLOTS = ['run-a', 'run-b'] as const;
 /** A new format needs a new number and a step in `MIGRATIONS`. */
-export const RUN_VERSION = 10;
+export const RUN_VERSION = 11;
+/** So many pieces the bag of the old days could hold. */
+const BAG = 24;
 
 type Raw = Record<string, unknown>;
 /** Until 0.11.3 the jungle was the fourth layer. Where each old number is now. */
@@ -206,6 +207,8 @@ const MIGRATIONS: Readonly<Record<number, (data: Raw) => void>> = {
     data.packs = {};
     data.trader = null;
   },
+  // 0.12 took away the bag: every class has one weapon and one armour, and works on them.
+  10: melt,
 };
 
 interface Envelope {
@@ -257,7 +260,6 @@ function bosses(raw: unknown): RunState['bosses'] {
 /** Never trusts what was stored: every value is checked. */
 function clean(raw: Raw): RunState | null {
   if (typeof raw.camp !== 'string' || typeof raw.seed !== 'number' || typeof raw.x !== 'number') return null;
-  const bought = (typeof raw.upgrades === 'object' && raw.upgrades !== null ? raw.upgrades : {}) as Raw;
   const packs: RunState['packs'] = {};
   if (typeof raw.packs === 'object' && raw.packs !== null)
     for (const [id, list] of Object.entries(raw.packs as Raw))
@@ -275,10 +277,6 @@ function clean(raw: Raw): RunState | null {
     potions: num(raw.potions, 0, 0, 99),
     grace: raw.grace === true,
     gold: Math.floor(num(raw.gold, 0)),
-    upgrades: {
-      blade: Math.floor(num(bought.blade, 0, 0, UPGRADES.blade.price.length)),
-      armour: Math.floor(num(bought.armour, 0, 0, UPGRADES.armour.price.length)),
-    },
     time: num(raw.time, 0),
     kills: num(raw.kills, 0),
     deaths: num(raw.deaths, 0),

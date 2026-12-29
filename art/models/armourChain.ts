@@ -312,8 +312,6 @@ export const MODELS = {
   'chain-helmet': helmet,
   'chain-chest': chest,
   'chain-gloves': () => gloves(false),
-  'gloves-of-rage': () => gloves(true),
   'chain-trousers': () => trousers(false),
-  'powdermans-trousers': () => trousers(true),
   'chain-boots': boots,
 };

@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { ENEMIES, type EnemyKind } from '../../src/content/enemies.ts';
 import { BLAZE, BLINK, GEYSER, JET, KINDLE, LAVA, RAISE, SLAB, TICK_BOMB } from '../../src/content/fire.ts';
-import { WORN_SLOTS } from '../../src/content/items/types.ts';
 import type { GameMap } from '../../src/content/map.ts';
 import { hazardHit, TICK } from '../../src/sim/combat/hitSource.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
-import { press, run } from './helpers.ts';
+import { plain, press, run } from './helpers.ts';
 
 /** A river from north to south through the middle, with a bridge in the south. A lake in the north-west. */
 const map: GameMap = {
@@ -33,8 +32,7 @@ const field = new RoomField(map);
 function river(x = -5, z = 0): World {
   const w = new World(3, map, field);
   w.waves.enabled = false;
-  for (const slot of WORN_SLOTS) if (slot !== 'weapon') w.player.gear.worn[slot] = null;
-  w.player.refresh();
+  plain(w);
   w.player.place(x, z);
   // Whoever only watches must not die on the way.
   w.player.health = w.player.maxHealth;

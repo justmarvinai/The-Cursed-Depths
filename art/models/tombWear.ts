@@ -13,41 +13,17 @@ import {
   shape,
   shell,
   sphere,
-  torus,
 } from '../../src/shared/sdf.ts';
-import { add, cross, fist, mix, mul, sub, unit } from '../lib/body.ts';
-import { blend, hex, type Rgb } from '../lib/color.ts';
+import { add, cross, mix, mul, sub, unit } from '../lib/body.ts';
+import { blend, hex } from '../lib/color.ts';
 import { M, material, vary } from '../lib/materials.ts';
 import { type Layer, type Sculpt, Sculptor } from '../lib/sculpt.ts';
-import {
-  band,
-  beltRing,
-  joints,
-  leatherGrain,
-  legWeights,
-  onOval,
-  SIDES,
-  skirt,
-  torso,
-  worn,
-} from '../parts/armour.ts';
+import { band, beltRing, joints, onOval, SIDES, worn } from '../parts/armour.ts';
 import { cord, curve } from '../parts/jungle.ts';
 import { flame } from '../parts/lava.ts';
-import {
-  DARK_SHROUD,
-  OLD_BONE,
-  ONYX,
-  SHROUD,
-  skull,
-  TARNISH,
-  thornCross,
-  VIOLET,
-  VOID_BLACK,
-  wraps,
-} from '../parts/tomb.ts';
+import { DARK_SHROUD, OLD_BONE, SHROUD, skull, TARNISH, VIOLET, VOID_BLACK, wraps } from '../parts/tomb.ts';
 
-/** What the dead have worn: trims for every ordinary piece of the Forgotten Tombs, and two unique ones. */
-const { abs, atan2, cos, hypot, max, PI, sin } = Math;
+const { abs, cos, hypot, max, PI, sin } = Math;
 
 export const WAX = vary(M.bone, {
   color: [0.72, 0.62, 0.44],
@@ -409,241 +385,10 @@ function bootsTrim(): Sculpt {
 
 // ---- Unique pieces
 
-/** A mantle that has walked alone for a long time. Where somebody should be there is only a cold light. */
-function mantle(): Sculpt {
-  const s = new Sculptor();
-  const cloth = material(
-    (x: number, y: number, z: number): Rgb => {
-      const t = clamp(fbm(x * 7, y * 3, z * 7, 3) * 1.3 + 0.45, 0, 1);
-      const body = blend(hex('#0e0b16'), hex('#2f2742'), t);
-      // Its edges are already somewhere else.
-      return blend(
-        body,
-        hex('#7a4fd0'),
-        smoothstep(0.86, 0.68, y + noise3(x * 14, y * 14, z * 14) * 0.09) * 0.75,
-      );
-    },
-    { rough: 0.92, detail: 'cloth', edge: hex('#8a79b0'), wear: 0.55, crease: 0.8, vary: 0.25, glow: 0.015 },
-  );
-  const folds = (x: number, y: number, z: number): number =>
-    sin(atan2(x, z) * 13 + sin(y * 6) * 0.8) * 0.0055 * smoothstep(1.42, 1.0, y) +
-    leatherGrain(x, y, z) * 0.6;
-  const coat = s.layer(cloth, { relief: folds, reliefMax: 0.009 });
-  for (const t of torso(0.024)) coat.add(t.shape, t.bone, t.k);
-  // It is open in front. There is nobody inside.
-  const gap = shape(
-    (x, y, z) => max(abs(x) - 0.018 - smoothstep(1.0, 1.42, y) * 0.056, -z) * 0.8,
-    [0, 1.2, 0.16],
-    0.42,
-  );
-  coat.cut(intersect(gap, box([0, 1.24, 0.2], [0.1, 0.22, 0.09], 0.01)));
-  s.layer(VOID_BLACK, { bone: 'chest', stiff: true }).add(
-    ellipsoid([0, 1.33, 0.006], [0.19, 0.15, 0.142]),
-    undefined,
-    0,
-  );
-  s.layer(VOID_BLACK, { bone: 'spine', stiff: true }).add(
-    ellipsoid([0, 1.15, 0.006], [0.16, 0.14, 0.13]),
-    undefined,
-    0,
-  );
-  // Ribs of light where a body should be
-  const light = s.layer(vary(VIOLET, { glow: 0.95 }), { bone: 'chest', stiff: true });
-  for (let i = 0; i < 4; i++) {
-    const y = 1.4 - i * 0.05;
-    const w = 0.058 - i * 0.009;
-    cord(
-      light,
-      [
-        [-w, y + 0.012, 0.128],
-        [-w * 0.4, y, 0.151],
-        [0, y - 0.006, 0.156],
-        [w * 0.4, y, 0.151],
-        [w, y + 0.012, 0.128],
-      ],
-      0.0058,
-      0.0058,
-      0.003,
-    );
-  }
-  light.add(sphere([0, 1.335, 0.146], 0.017), undefined, 0);
-  // The skirt hangs in long points
-  const hem = s.layer(cloth, { weights: legWeights(0.8), relief: folds, reliefMax: 0.009 });
-  hem.add(skirt(0.74, 1.1), undefined, 0);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * PI * 2 + 0.35;
-    if (cos(a) > 0.94) continue;
-    hem.add(
-      strip(onOval(a, 0.96, 0.206, 0.176), a, 0.34 + ((i * 5) % 4) * 0.035, 0.064, i * 1.9, 0.26),
-      undefined,
-      0,
-    );
-  }
-  // A cape on both shoulders with a high collar, held by silver
-  for (const k of SIDES) {
-    const { tag, arm } = joints(k);
-    // Three layers of cloth, pleated from the neck outwards, each with a torn edge
-    const pleats = (x: number, y: number, z: number): number =>
-      (0.5 - 0.5 * cos(atan2(z, (x - 0.13 * k) * k) * 17 + sin(y * 30) * 0.4)) * -0.0095 +
-      leatherGrain(x, y, z) * 0.5;
-    const o = { ...hard(`arm${tag}`), relief: pleats, reliefMax: 0.012 };
-    const cape = s.layer(cloth, o);
-    for (let i = 0; i < 3; i++) {
-      const grow = i * 0.0125;
-      const low = arm[1] + 0.05 - i * 0.045;
-      cape.add(
-        intersect(
-          shell(
-            ellipsoid(add(arm, [0.012 * k + i * 0.004 * k, -0.02, 0]), [
-              0.112 + grow,
-              0.112 + grow * 0.4,
-              0.122 + grow,
-            ]),
-            0.0065,
-          ),
-          shape(
-            (x, y, z) => (low + sin(atan2(z, (x - 0.2 * k) * k) * 11 + i * 2) * 0.007 - y) * 0.8,
-            arm,
-            0.4,
-          ),
-        ),
-        undefined,
-        0,
-      );
-    }
-    // The sign of the seals, in cold light
-    s.layer(vary(VIOLET, { glow: 0.75 }), hard(`arm${tag}`)).add(
-      place(thornCross(0.036, 0.0052), add(arm, [0.05 * k, 0.098, 0.012]), [-1.35, 0.2 * k, -0.4 * k]),
-      undefined,
-      0,
-    );
-    for (let i = 0; i < 5; i++) {
-      const a = (0.28 + i * 0.62) * k;
-      cape.add(
-        strip(
-          [arm[0] + 0.02 * k + sin(a) * 0.134, arm[1] - 0.022, cos(a) * 0.143],
-          a,
-          0.17 + ((i * 3) % 4) * 0.028,
-          0.058,
-          i * 2.7 + k,
-          0.16,
-        ),
-        undefined,
-        0,
-      );
-    }
-    s.layer(TARNISH, { ...hard('chest'), ...grain })
-      .add(
-        place(torus([0, 0, 0], 0.021, 0.0062), [0.098 * k, 1.452, 0.135], [1.3, 0.35 * k, 0]),
-        undefined,
-        0,
-      )
-      .add(capsule([0.105 * k, 1.45, 0.14], [0.02 * k, 1.424, 0.17], 0.0052, 0.0052), undefined, 0);
-  }
-  s.layer(TARNISH, { ...hard('chest'), ...grain }).add(sphere([0, 1.42, 0.174], 0.0105), undefined, 0);
-  const collar = s.layer(cloth, { ...hard('chest') });
-  collar.add(
-    shape(
-      (x, y, z) => {
-        const t = clamp((y - 1.47) / 0.15, 0, 1);
-        const a = atan2(x, z + 0.012);
-        const r = 0.118 + t * 0.062;
-        const top = 1.62 - smoothstep(1.9, 0.7, abs(a)) * 0.11 + sin(a * 9) * 0.006;
-        return max(abs(hypot(x, (z + 0.012) / 0.95) - r) - 0.0072, 1.44 - y, y - top, 0.48 - abs(a)) * 0.7;
-      },
-      [0, 1.54, -0.01],
-      0.24,
-    ),
-    undefined,
-    0,
-  );
-  s.layer(TARNISH, { ...hard('spine'), ...grain })
-    .add(beltRing(1.055, 0.196, 0.162, 0.015, 0.0085, 0.002), undefined, 0)
-    .add(place(torus([0, 0, 0], 0.026, 0.007), [0, 1.055, 0.172], [PI / 2, 0, 0]), undefined, 0);
-  return worn('hollow-mantle', s, [-0.48, 0.56, -0.34], [0.48, 1.65, 0.34], 9800);
-}
-
-/** Black iron. Hands of bone hold on to it and do not let go. */
-function gauntlets(): Sculpt {
-  const s = new Sculptor();
-  for (const k of SIDES) {
-    const { tag, elbow, hand, down } = joints(k);
-    const arm = hard(`elbow${tag}`);
-    const palm = hard(`hand${tag}`);
-    const iron = s.layer(ONYX, { ...arm, ...grain });
-    iron.add(capsule(mix(elbow, hand, 0.12), mix(elbow, hand, 0.9), 0.079, 0.068), undefined, 0);
-    for (const [t, r] of [
-      [0.1, 0.094],
-      [0.88, 0.08],
-    ])
-      s.layer(TARNISH, { ...arm, ...grain }).add(band(elbow, hand, t, r, 0.0155, 0.0095), undefined, 0);
-    const glove = s.layer(vary(ONYX, { rough: 0.4 }), { ...palm, ...grain });
-    for (const f of fist(hand, down, [0, 0.28, 1], 1.24, [k, 0, 0])) glove.add(f, undefined, 0.006);
-    // Fingers of the dead around the whole forearm: from below, and one hand from behind
-    const bone = s.layer(OLD_BONE, { ...arm, ...grain });
-    const d = unit(sub(hand, elbow));
-    const u = unit(cross(d, [0, 0, 1]));
-    const v = cross(d, u);
-    const at = (t: number, a: number, r: number): V3 =>
-      add(mix(elbow, hand, t), add(mul(u, cos(a) * r), mul(v, sin(a) * r)));
-    for (const [t0, from, way] of [
-      [0.24, 2.7, 1],
-      [0.62, -0.5, -1],
-    ] as const) {
-      // Back of the hand, then four fingers and a thumb that grip
-      const wrist = at(t0 + 0.12, from - 0.2 * way, 0.112);
-      longBone(bone, at(t0 + 0.13, from - 0.75 * way, 0.15), wrist, 0.0105, d);
-      for (let i = 0; i < 4; i++) {
-        const t = t0 + i * 0.072;
-        const a = (j: number): number => from + way * (0.35 + j * 0.62);
-        const p = [
-          wrist,
-          at(t, a(0), 0.099),
-          at(t + 0.004, a(1), 0.099),
-          at(t + 0.01, a(2), 0.094),
-          at(t + 0.02, a(2.75), 0.087),
-        ];
-        for (let j = 1; j < p.length; j++)
-          bone
-            .add(capsule(p[j - 1], p[j], 0.0088 - j * 0.0006, 0.008 - j * 0.0009), undefined, 0.002)
-            .add(sphere(p[j], 0.0105 - j * 0.001), undefined, 0.002);
-      }
-      const thumb = [wrist, at(t0 + 0.02, from - way * 0.55, 0.103), at(t0 - 0.03, from - way * 1.15, 0.098)];
-      for (let j = 1; j < 3; j++)
-        bone
-          .add(capsule(thumb[j - 1], thumb[j], 0.0095, 0.0068), undefined, 0.002)
-          .add(sphere(thumb[j], 0.0098), undefined, 0.002);
-    }
-    // The bones of a hand on top of the glove
-    const back = s.layer(OLD_BONE, { ...palm, ...grain });
-    for (let i = 0; i < 4; i++) {
-      const g = 0.053 - i * 0.034;
-      const p = add(add(hand, mul(down, 0.02)), [0.056 * k, 0.012 + g * 0.2, g * 0.75]);
-      const q = add(add(hand, mul(down, 0.09)), [0.05 * k, g * 0.28, g * 1.04]);
-      back
-        .add(capsule(p, q, 0.0075, 0.007), undefined, 0.002)
-        .add(sphere(q, 0.0135), undefined, 0.003)
-        .add(capsule(q, add(q, add(mul(down, 0.034), [-0.022 * k, 0, 0])), 0.0085, 0.006), undefined, 0.003);
-    }
-    // What holds them together
-    const light = s.layer(vary(VIOLET, { glow: 0.8 }), arm);
-    for (let i = 0; i < 3; i++)
-      light.add(ellipsoid(at(0.3 + i * 0.2, PI * 0.5 * -k, 0.076), [0.0125, 0.0125, 0.0125]), undefined, 0);
-    s.layer(vary(VIOLET, { glow: 0.9 }), palm).add(
-      ellipsoid(add(add(hand, mul(down, 0.055)), [0.05 * k, 0, 0]), [0.012, 0.0165, 0.0165]),
-      undefined,
-      0,
-    );
-  }
-  return worn('gravebound-gauntlets', s, [-0.78, 0.78, -0.22], [0.78, 1.38, 0.24], 9000, 0.0058);
-}
-
 export const MODELS = {
   'tombTrim-helmet': helmetTrim,
   'tombTrim-chest': chestTrim,
   'tombTrim-gloves': glovesTrim,
   'tombTrim-trousers': trousersTrim,
   'tombTrim-boots': bootsTrim,
-  'hollow-mantle': mantle,
-  'gravebound-gauntlets': gauntlets,
 };

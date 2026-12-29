@@ -5,7 +5,7 @@ import { addBarriers } from '../../src/sim/realm/realm.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
-import { run } from './helpers.ts';
+import { plain, run } from './helpers.ts';
 
 export const box = (x: number, z: number, w: number, d: number): Carve => ({ kind: 'box', x, z, w, d });
 
@@ -64,12 +64,13 @@ export function hall({ parts = [], tasks, siege, basins, ...more }: Hall): World
     works: [...(list ?? [])],
   });
   w.waves.enabled = false;
+  plain(w);
   tough(w, 1000);
   return w;
 }
 
 export const tough = (w: World, health: number): void => {
-  w.player.stats.maxHealth = health;
+  w.player.stats = { ...w.player.stats, maxHealth: health };
   w.player.health = health;
 };
 /** Puts the hero somewhere, and tells what that has started. */

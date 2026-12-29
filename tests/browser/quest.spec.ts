@@ -1,6 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { FORGE } from '../../src/content/forge.ts';
+import { FORGE_COST } from '../../src/content/gear.ts';
 import { ORE } from '../../src/content/ores.ts';
+import { TEXT } from '../../src/content/text/en.ts';
 import type { PickaxeQuest } from '../../src/sim/quests/finds.ts';
+import { gearName } from '../../src/ui/gearText.ts';
 import { FEW_PICTURES, mine, open, playing } from './helpers.ts';
 
 test.use({ viewport: { width: 640, height: 360 } });
@@ -58,39 +62,46 @@ const errand = (page: Page) =>
     };
   });
 
-/** Beats the Foreman and stands in front of the forge that this uncovers. */
+/** Beats the Foreman for his pattern, and stands in front of the forge at the beginning of the jungle. */
 const smithy = (page: Page, shards: number) =>
   page.evaluate(async (gems) => {
     const cd = window.__cd;
     if (!cd) throw new Error('no test access');
     await cd.begin(false, 7, 1, 10);
     const { world } = cd.game;
-    const { realm, player: p } = world;
-    const [spot] = realm?.data.forges ?? [];
-    const [den] = realm?.bosses ?? [];
-    if (!realm || !spot) throw new Error('no forge');
+    const [den] = world.realm?.bosses ?? [];
+    if (!den) throw new Error('no boss');
     world.cheats.godMode = true;
-    p.shards = gems;
-    const wall = realm.hollows.find((h) => h.sealed);
-    const before = wall?.found;
+    const before = world.player.kit.pattern;
     await cd.go(den.spot.x, den.spot.z + 5);
     cd.bot(1, { fight: false });
     if (den.body) den.body.health = 30;
     cd.bot(240, { until: () => den.phase === 'won' });
-    cd.bot(8, { fight: false });
+    // He leaves it lying there. Everything flies to whoever comes close.
+    cd.bot(12, { fight: false, until: () => world.player.kit.pattern > before });
+    const { pattern } = world.player.kit;
+    await cd.begin(false, 7, 2, 1);
+    const next = cd.game.world;
+    next.cheats.godMode = true;
+    next.player.kit.pattern = pattern;
+    next.player.shards = gems;
+    const [spot] = next.realm?.data.forges ?? [];
+    if (!spot) throw new Error('no forge');
     await cd.go(spot.x + 0.6, spot.z + 1.6);
     cd.play(0.5, { fight: false });
     cd.use();
-    return { before, after: wall?.found, screen: cd.ui.getState().screen };
+    return { before, pattern, screen: cd.ui.getState().screen };
   }, shards);
 
 const hands = (page: Page) =>
   page.evaluate(() => {
     const p = window.__cd?.game.world.player;
-    return { weapon: p?.gear.worn.weapon?.base, rarity: p?.gear.worn.weapon?.rarity, shards: p?.shards };
+    return { weapon: p?.kit.gear.weapon, helmet: p?.kit.gear.helmet, shards: p?.shards };
   });
 
-test('the pickaxe of Runa brings gems, and the forge behind the Foreman takes them', async ({ page }) => {
+test('the pickaxe of Runa brings gems, and her forge in the jungle takes them for the pattern of the Foreman', async ({
+  page,
+}) => {
   test.setTimeout(360_000);
   const problems = await open(page, '?manual');
   const found = await errand(page);
@@ -113,20 +124,23 @@ test('the pickaxe of Runa brings gems, and the forge behind the Foreman takes th
   await playing(page);
   // They have a pouch of their own.
   await page.evaluate(() => window.__cd?.ui.getState().set({ screen: 'hero' }));
-  await expect(page.getByText(`Gem shards: ${found.shards}`)).toBeVisible();
+  await expect(page.getByRole('img', { name: `Gem shards: ${found.shards}` })).toBeVisible();
 
-  expect(await smithy(page, 120)).toEqual({ before: false, after: true, screen: 'forge' });
-  await expect(page.getByRole('heading', { name: 'The Forge' })).toBeVisible();
-  await page.getByRole('button', { name: 'Greenbronze Hammer' }).click();
-  await page.getByRole('button', { name: 'Epic' }).click();
-  await page.getByRole('button', { name: 'Forge it' }).click();
-  await page.getByRole('button', { name: 'Put it on' }).click();
-  await expect(page.getByRole('button', { name: 'In your hand' })).toBeDisabled();
-  const now = await hands(page);
-  expect(now).toEqual({ weapon: 'hammer', rarity: 'epic', shards: 20 });
-  // The rest is not enough for another one.
-  await page.getByRole('button', { name: 'Make another one' }).click();
-  await expect(page.getByRole('button', { name: /gem shards? (is|are) missing/ })).toBeDisabled();
+  const gems = FORGE_COST.weapon + FORGE_COST.helmet - 1;
+  expect(await smithy(page, gems)).toEqual({ before: 1, pattern: 2, screen: 'forge' });
+  const forge = page.getByRole('dialog', { name: TEXT.forge.title });
+  await expect(forge).toBeVisible();
+  await forge.getByRole('button', { name: TEXT.forge.make, exact: true }).click();
+  await expect
+    .poll(() => hands(page))
+    .toMatchObject({
+      weapon: { tier: 2, rank: 0 },
+      shards: gems - FORGE_COST.weapon,
+    });
+  // One gem too few for the helmet.
+  await page.waitForTimeout(FORGE.works * 1000 + 200);
+  await forge.getByRole('button', { name: gearName('knight', 'helmet', 1) }).click();
+  await expect(forge.getByRole('button', { name: TEXT.forge.poor(1) })).toBeDisabled();
   expect(problems).toEqual([]);
 });
 
@@ -160,7 +174,7 @@ test('old messages stay away after a menu, and the settings know how long somebo
     page.evaluate(() => {
       const cd = window.__cd;
       const { x = 0, z = 0 } = cd?.game.world.player ?? {};
-      cd?.game.world.emit({ type: 'stolen', x, z, tale: 'magpie1', gold: 12, potions: 0, item: null });
+      cd?.game.world.emit({ type: 'stolen', x, z, tale: 'magpie1', gold: 12, potions: 0, scraps: 3 });
     }),
   );
   await closes('KeyJ');

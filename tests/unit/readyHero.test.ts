@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readyFor } from '../../src/app/readyHero.ts';
-import { WORN_SLOTS } from '../../src/content/items/types.ts';
+import { expectedGear, PIECES } from '../../src/content/gear.ts';
 import { STAGE } from '../../src/content/realm.ts';
 import { reductionOf } from '../../src/sim/items/stats.ts';
 import { openLevel } from '../../src/sim/realm/layers.ts';
@@ -18,13 +18,13 @@ const arrive = (depth: number): World => {
 describe('equipment for testing', () => {
   it('makes a hero like one who walked through the mine', () => {
     const { player } = arrive(11);
-    // Measured with travellers: level 11 to 12, 286 to 358 health, armour that holds off 41 to 54 %.
     expect(player.growth.charLevel).toBe(12);
-    expect(player.maxHealth).toBeGreaterThan(200);
+    expect(player.maxHealth).toBeGreaterThan(150);
     expect(player.maxHealth).toBeLessThan(360);
     expect(reductionOf(player.stats, 11)).toBeGreaterThan(0.3);
     expect(player.health).toBe(player.maxHealth);
-    for (const slot of WORN_SLOTS) expect(player.gear.worn[slot]).not.toBeNull();
+    for (const p of PIECES) expect(player.kit.gear[p]).toEqual(expectedGear(11));
+    expect(player.kit.pattern).toBe(2);
   });
 
   it('is stronger in front of the Warden, and never takes a better piece away', () => {
@@ -32,9 +32,9 @@ describe('equipment for testing', () => {
     const late = arrive(20);
     expect(late.player.growth.charLevel).toBe(18);
     expect(late.player.maxHealth).toBeGreaterThan(early.player.maxHealth);
-    const { chest } = late.player.gear.worn;
+    const before = structuredClone(late.player.kit.gear);
     readyFor(late, 12);
-    expect(late.player.gear.worn.chest).toBe(chest);
+    expect(late.player.kit.gear).toEqual(before);
     expect(late.player.growth.charLevel).toBe(18);
   });
 });

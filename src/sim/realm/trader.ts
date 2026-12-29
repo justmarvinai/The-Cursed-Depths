@@ -1,23 +1,18 @@
-import { ODDS, RESALE, TRADER } from '../../content/items/loot.ts';
-import type { Item } from '../../content/items/types.ts';
+import { COSMETIC, type CosmeticId, ON_SALE } from '../../content/cosmetics.ts';
 import type { TraderSpot } from '../../content/map.ts';
+import { TRADER } from '../../content/parts.ts';
 import { Rng } from '../../shared/rng.ts';
-import { priceOf, rollItem } from '../items/roll.ts';
+import { addParts, addWear } from '../items/parts.ts';
 import type { World } from '../world.ts';
 import { hash } from './packs.ts';
 
-export interface Ware {
-  item: Item;
-  price: number;
-  /** The one that everybody looks at. */
-  special?: true;
-}
+export type Ware = 'potions' | 'scraps' | 'cores';
 export interface TraderState {
   /** Counts how often he has moved on. */
   visit: number;
   met: boolean;
-  goods: Ware[];
-  potions: number;
+  stock: Record<Ware, number>;
+  wears: CosmeticId[];
 }
 
 /** A hooded trader with a cart. After some rests he has other goods, and stands somewhere else if there is room. */
@@ -27,8 +22,9 @@ export class Trader {
   visit = -1;
   /** Seen at the present place, so the map shows him. */
   met = false;
-  goods: Ware[] = [];
-  potions = 0;
+  stock: Record<Ware, number> = { potions: 0, scraps: 0, cores: 0 };
+  /** Things without any use. */
+  wears: CosmeticId[] = [];
   private readonly seed: number;
 
   constructor(spots: readonly TraderSpot[], seed: number) {
@@ -58,33 +54,19 @@ export class Trader {
     this.spot = this.place(visit);
     this.settle(world);
     this.met = false;
-    this.potions = TRADER.potions;
+    this.stock = {
+      potions: TRADER.potions.stock,
+      scraps: TRADER.scraps.stock,
+      cores: TRADER.cores.stock,
+    };
     const rng = new Rng(hash(`${this.seed}/trader/${visit}`), 17);
-    const depth = Math.max(1, ...world.realmDepths());
-    const level = (world.layer - 1) * 10 + depth;
-    this.goods = [];
-    const slots = ['weapon', 'accessory', undefined, undefined, undefined, undefined] as const;
-    for (let i = 0; i < TRADER.goods; i++) {
-      // The last ware is the special one that everybody looks at.
-      const special = i === TRADER.goods - 1;
-      const odds = ODDS.trader;
-      const rarity = special
-        ? rng.chance(odds.legendary / (odds.legendary + odds.epic))
-          ? 'legendary'
-          : 'epic'
-        : undefined;
-      const slot = slots[i];
-      // Whoever has come a little further finds a weapon of the kind they carry. Nobody has to give up
-      // a favourite because the depths never gave a newer one.
-      const base = i === 0 && (visit > 0 || level > 2) ? world.player.gear.worn.weapon?.base : undefined;
-      const item = rollItem(rng, world.loot.nextId++, level + (special ? 1 : 0), 'trader', {
-        ...(slot && { slot }),
-        ...(base && { base }),
-        ...(rarity && { rarity }),
-      });
-      delete item.fresh;
-      this.goods.push({ item, price: priceOf(item), ...(special && { special }) });
-    }
+    const { owned } = world.player.kit;
+    const all = [...ON_SALE];
+    rng.shuffle(all);
+    this.wears = [...all.filter((id) => !owned.has(id)), ...all.filter((id) => owned.has(id))].slice(
+      0,
+      TRADER.wears,
+    );
   }
 
   load(world: World, state: TraderState): void {
@@ -92,52 +74,46 @@ export class Trader {
     this.spot = this.place(state.visit);
     this.settle(world);
     this.met = state.met;
-    this.goods = state.goods.map((g) => ({ ...g }));
-    this.potions = state.potions;
+    this.stock = { ...state.stock };
+    this.wears = [...state.wears];
   }
 
   save(): TraderState {
-    return {
-      visit: this.visit,
-      met: this.met,
-      goods: this.goods.map((g) => ({ ...g })),
-      potions: this.potions,
-    };
+    return { visit: this.visit, met: this.met, stock: { ...this.stock }, wears: [...this.wears] };
   }
 
-  buy(world: World, id: number): boolean {
+  /** Parts cost more where more gold lies around. */
+  static price(world: World, ware: Ware): number {
+    const { price } = TRADER[ware];
+    return ware === 'potions'
+      ? price + Math.round((world.layer - 1) * 7.5)
+      : Math.round(price * (1 + TRADER.dearer * (world.layer - 1)));
+  }
+
+  buy(world: World, ware: Ware): boolean {
     const p = world.player;
-    const at = this.goods.findIndex((g) => g.item.id === id);
-    const ware = this.goods[at];
-    if (!ware || p.gold < ware.price || !p.gear.add(ware.item)) return false;
-    p.gold -= ware.price;
-    this.goods.splice(at, 1);
-    world.emit({ type: 'bought', price: ware.price, rarity: ware.item.rarity });
+    const price = Trader.price(world, ware);
+    if (this.stock[ware] <= 0 || p.gold < price) return false;
+    if (ware === 'potions') {
+      if (!p.addPotion()) return false;
+    } else if (ware === 'scraps') addParts(world, 'scrap', TRADER.scraps.bundle, p.x, p.z);
+    else addParts(world, 'core', 1, p.x, p.z);
+    p.gold -= price;
+    this.stock[ware]--;
+    world.emit({
+      type: 'bought',
+      price,
+      what: ware === 'potions' ? 'potion' : ware === 'scraps' ? 'scrap' : 'core',
+    });
     return true;
   }
 
-  buyPotion(world: World): boolean {
+  buyWear(world: World, id: CosmeticId): boolean {
     const p = world.player;
-    if (this.potions <= 0 || p.gold < TRADER.potion || !p.addPotion()) return false;
-    p.gold -= TRADER.potion;
-    this.potions--;
-    world.emit({ type: 'bought', price: TRADER.potion, rarity: null });
-    return true;
-  }
-
-  static worth(item: Item): number {
-    return Math.max(1, Math.round(priceOf(item) * RESALE.trader));
-  }
-
-  /** Sold pieces stay on the cart for the same price, in case it was a mistake. */
-  sell(world: World, id: number): boolean {
-    const item = world.player.gear.take(id);
-    if (!item) return false;
-    const price = Trader.worth(item);
-    world.player.gold += price;
-    delete item.fresh;
-    this.goods.push({ item, price });
-    world.emit({ type: 'sold', price });
-    return true;
+    const { price } = COSMETIC[id];
+    if (!this.wears.includes(id) || p.kit.owned.has(id) || p.gold < price) return false;
+    p.gold -= price;
+    world.emit({ type: 'bought', price, what: 'wear' });
+    return addWear(world, id, p.x, p.z);
   }
 }

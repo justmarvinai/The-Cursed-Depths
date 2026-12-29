@@ -82,6 +82,9 @@ export class Throat {
       case 'heroFalls':
         say('heroFalls', 2);
         break;
+      case 'trialFails':
+        say(e.why === 'trap' ? 'heroFalls' : 'heroHurt', 2);
+        break;
       case 'water':
         if (e.what === 'up') say('heroGasps', 2, { delay: 0.1 });
         if (e.what === 'in') say('heroShivers', 1, { delay: 0.35 });

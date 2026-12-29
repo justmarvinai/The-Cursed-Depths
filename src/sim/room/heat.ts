@@ -1,7 +1,7 @@
 import { enemyDamageScale, enemyHealthScale, PLAYER } from '../../content/balance.ts';
 import { FIRE, GEYSER, JET, LAVA, LUMP, RAISE, SLAB } from '../../content/fire.ts';
-import { POWERS } from '../../content/items/uniques.ts';
 import type { GameMap } from '../../content/map.ts';
+import { POWERS } from '../../content/powers.ts';
 import { angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { hazardHit, TICK } from '../combat/hitSource.ts';
 import type { Enemy } from '../entities/enemy.ts';
@@ -272,7 +272,7 @@ export class Heat {
     if (this.fireIn > 0 || p.state === 'dead' || p.state === 'dash') return;
     if (!this.burning(p.x, p.z, PLAYER.radius * 0.3)) return;
     this.fireIn = FIRE.every;
-    if (p.stats.powers.has('salamander-hide')) {
+    if (p.stats.powers.has('hide')) {
       p.heal(world, p.maxHealth * POWERS.hide.heal);
       return;
     }

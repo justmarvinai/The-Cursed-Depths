@@ -1,5 +1,5 @@
 import type { Game } from '../app/game.ts';
-import { lampOf, type MapMark } from './mapPainter.ts';
+import type { MapMark } from './mapPainter.ts';
 
 /** What a shut door may have asked for. */
 const ASKED: ReadonlySet<MapMark> = new Set([
@@ -47,7 +47,7 @@ export function drawLive(ctx: CanvasRenderingContext2D, game: Game, map: LiveMap
     ctx.fill();
   }
   const { ready } = realm.goals;
-  for (const m of painter.marks(world, lampOf(p))) {
+  for (const m of painter.marks(world)) {
     const far = out(m.x, m.z);
     // The door that waits shows its direction on the rim. So does everything that a shut door has asked for.
     const pinned = m.pinned || (m.kind === 'door' && ready) || (realm.wanting && ASKED.has(m.kind));

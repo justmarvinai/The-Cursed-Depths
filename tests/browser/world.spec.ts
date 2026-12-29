@@ -72,11 +72,16 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
   await page.evaluate(() => {
     const p = window.__cd?.game.world.player;
     if (p) p.gold = 60;
+    if (p) p.kit.scraps = 12;
   });
   await go(page, ...camps);
   await use(page, 'Entrance Camp');
-  await page.getByRole('button', { name: 'Sharpen the blade' }).click();
-  await expect.poll(() => gold(page)).toBe(20);
+  const blade = () => page.evaluate(() => window.__cd?.game.world.player.kit.gear.weapon.rank);
+  await page
+    .getByRole('region', { name: 'Work on your gear' })
+    .getByRole('button', { name: /sword/i })
+    .click();
+  await expect.poll(blade).toBe(1);
   await page.keyboard.press('Escape');
   await playing(page);
 
@@ -88,12 +93,13 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
     const world = window.__cd?.game.world;
     return {
       gold: world?.player.gold,
-      blade: world?.realm?.upgrades.blade,
+      blade: world?.player.kit.gear.weapon.rank,
+      scraps: world?.player.kit.scraps,
       chest: world?.realm?.chests.filter((c) => c.done).length,
       x: world?.player.x,
     };
   });
-  expect(after).toMatchObject({ gold: 20, blade: 1, chest: 1 });
+  expect(after).toMatchObject({ gold: 60, blade: 1, scraps: 0, chest: 1 });
   expect(Math.abs((after.x ?? 0) - camps[0])).toBeLessThan(1);
   expect(problems).toEqual([]);
 });
@@ -177,6 +183,12 @@ test('a game that has waited behind the Ancient Root since 0.8 goes on in the la
   }, slots);
   const problems = await open(page, FEW_PICTURES);
   await page.getByRole('button', { name: 'Continue' }).click();
+  // There were no classes in 0.8, so somebody has to say who they are. The key works wherever the mouse has clicked.
+  await expect(
+    page.getByRole('heading', { name: 'The Depths have changed. Who are you now?' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /^Viking/ }).click();
+  await page.keyboard.press('Enter');
   await playing(page);
   const at = await page.evaluate(() => {
     const { world } = window.__cd?.game ?? {};
@@ -184,13 +196,21 @@ test('a game that has waited behind the Ancient Root since 0.8 goes on in the la
     return {
       ...{ layer: world?.layer, level: realm?.level, finished: realm?.finished, camp: realm?.camp },
       healthy: player?.health === player?.maxHealth,
+      hero: player?.kit.hero,
     };
   });
-  expect(at).toEqual({ layer: 5, level: 1, finished: false, camp: 'camp-door', healthy: true });
+  expect(at).toEqual({
+    layer: 5,
+    level: 1,
+    finished: false,
+    camp: 'camp-door',
+    healthy: true,
+    hero: 'viking',
+  });
   expect(problems).toEqual([]);
 });
 
-test('death: a wanderer wakes at the last fire, one life is really over', async ({ page }) => {
+test('death: a wanderer begins the level again, one life is really over', async ({ page }) => {
   const problems = await open(page, FEW_PICTURES);
   const fall = async () => {
     // Away from the fire, but not among enemies.
@@ -202,9 +222,13 @@ test('death: a wanderer wakes at the last fire, one life is really over', async 
     await page.evaluate(() => {
       const world = window.__cd?.game.world;
       if (!world) return;
-      world.player.gold = 100;
-      world.player.health = 1;
-      world.bombs.drop(world, world.player.x, world.player.z);
+      const { player } = world;
+      player.gold = 100;
+      // The armour of the Knight holds off the first one.
+      for (let i = 0; i < 2; i++) {
+        player.mercy = 0;
+        player.takeHit(world, 9999, 0, true);
+      }
     });
     await expect(page.getByRole('heading', { name: 'You have fallen' })).toBeVisible({ timeout: 45_000 });
   };
@@ -217,11 +241,8 @@ test('death: a wanderer wakes at the last fire, one life is really over', async 
   expect(await gold(page)).toBe(75);
   const at = await player(page);
   expect(at.health).toBe(at.most);
-  const camp = await page.evaluate(() => {
-    const { x = 0, z = 0 } = window.__cd?.game.world.realm?.data.camps[0] ?? {};
-    return { x, z };
-  });
-  expect(Math.hypot(at.x - camp.x, at.z - camp.z)).toBeLessThan(3);
+  const [x = 0, z = 0] = await page.evaluate(() => window.__cd?.game.world.realm?.start ?? []);
+  expect(Math.hypot(at.x - x, at.z - z)).toBeLessThan(3);
 
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Leave the mine' }).click();

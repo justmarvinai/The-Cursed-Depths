@@ -28,14 +28,13 @@ This image comes from a throwaway test before development. It shows the directio
 
 These colours have a fixed meaning and are not used for decoration near fights.
 
-| Colour                                   | Meaning                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------- |
-| Red to orange ground marker              | Danger, leave this area                                             |
-| Purple glow                              | Curse, enemy power                                                  |
-| White flash                              | Hit landed                                                          |
-| Warm gold                                | Loot, reward, interactable                                          |
-| Green                                    | Healing (poison is yellow-green with bubbles, so shape differs too) |
-| White, green, blue, purple, orange beams | Item rarity                                                         |
+| Colour                      | Meaning                                                             |
+| --------------------------- | ------------------------------------------------------------------- |
+| Red to orange ground marker | Danger, leave this area                                             |
+| Purple glow                 | Curse, enemy power                                                  |
+| White flash                 | Hit landed                                                          |
+| Warm gold                   | Loot, reward, interactable                                          |
+| Green                       | Healing (poison is yellow-green with bubbles, so shape differs too) |
 
 Danger markers always combine colour with shape and motion, for colour-blind players:
 
@@ -137,7 +136,7 @@ Each of them has to be understood without a word, before anything happens.
 5. **Compress** and write one file per model.
 6. **Review:** an automatic turntable image from the front, side, back and game camera.
 
-Vertex budgets: hero 13,000 plus 2,000 to 8,000 for each piece of equipment (hidden parts of the body are not drawn), enemies 6,000 to 10,000, bosses 25,000, props 300 to 3,000, the trader with cart and mole 48,000 because there is only one.
+Vertex budgets: hero 13,000 plus 2,000 to 8,000 for each piece of gear (hidden parts of the body are not drawn), enemies 6,000 to 10,000, bosses 25,000, props 300 to 3,000, the trader with cart and mole 48,000 because there is only one.
 
 ### Animation
 
@@ -147,15 +146,29 @@ Vertex budgets: hero 13,000 plus 2,000 to 8,000 for each piece of equipment (hid
 - Capes, chains, tails and hair move with simple springs. In deep water the cape floats: it is slower, spreads out and stays at the surface.
 - Every enemy has at least: idle, move, each attack, stagger, spawn, death.
 
-### Equipment on the body
+### Heroes **[feedback after 0.11.6]**
 
-Three armour families (leather, chain, plate) are sculpted for each of the five body slots. That is 15 parts, all on the same skeleton, so every mix fits. Each family gets a new look in each layer. In the Frost Caverns (pieces from level 11 on) five extra parts of fur and ice lie on top of all three families (`art/models/frostWear.ts`), and the material itself freezes over: rime in the hollows, colder metal. The names change as well, for example Sealskin, Rimed or Icebound. In the Lava Chambers (from level 21 on) the material is burnt black, and five other parts lie on top: volcanic glass, scaled iron and basalt with fire behind the gaps (`art/models/lavaWear.ts`). Those pieces are called Salamander, Soot-Black, Basalt or Cinderforged. In the Enchanted Jungle (from level 31 on) everything is grown over: moss and green metal, with bark, thorns, leaves and small glowing mushrooms on top (`art/models/jungleWear.ts`). Those pieces are called Greenbronze, Barkhide, Vinewoven, Heartwood or Overgrown. In the Origin of the Curse (from level 41 on) metal and leather turn pale like old bone, and burial cloth, candle wax, stone and small bones lie on top (`art/models/tombWear.ts`). Unique items have their own parts. The hero's red cloth is always visible, so the player never loses sight of the character: a helmet pushes the hood back, but the cape stays.
+- **Bodies:** one male and one female body, sculpted with the same skeleton, and four builds made from each by bending (`bodyShape.ts`). Six faces for each, ten hairstyles, six beards. Hair is a sculpted shape with strands cut into it, not single hairs. Skins, hair colours and eyes are only colours of the material.
+- **Everybody has to be readable from above.** Shoulders, weapon and the red cape make the outline, not the face. The face matters in the creator, at talks and on the hero screen.
+- **Decent and practical.** Women wear the same armour as men, with the same coverage.
 
-Each weapon class has its own stance and its own attack clips (`heroStyles.ts`). The pictures of the pieces in the bag are taken from the same models while the game runs (`portraits.ts`), so they always match.
+### Gear on the body
 
-### Loot
+Each class has five pieces of its own (`art/models/armour*.ts`), all on the same skeleton: leather, plate, furs, scales, mail, vows. That is 30 parts. A stage changes them in three ways:
 
-A piece lies on the ground as it is, with a ring, a beam and its name. Common pieces have no beam. The beam grows from uncommon to legendary, and the shape of the frame in the bag changes as well: plain, cut corners, small gems, thorns, golden thorns. So rarity never depends on colour alone.
+1. **Material.** Greener and mossy, frozen over with rime in the hollows, burnt black, pale like old bone.
+2. **Trims.** Extra parts lie on top: bark, leaves and small glowing mushrooms, fur and ice, glass and basalt with fire behind the gaps, bone, wax and burial cloth (`jungleWear.ts`, `frostWear.ts`, `lavaWear.ts`, `tombWear.ts`).
+3. **The weapon** is a new model every time, six for each stage.
+
+Steps at a fire make the metal brighter and add a fine golden edge, so work can be seen. The hero's red cloth is always visible, so the player never loses sight of the character: a helmet pushes the hood back, but the cape stays.
+
+Each weapon class has its own stance and its own attack clips (`heroStyles.ts`). The pictures of pieces are taken from the same models while the game runs (`portraits.ts`), so they always match.
+
+**Costumes** lie over the armour: hats, things on the back, and small companions. They may be silly, but they are made as carefully as everything else, and none of them is larger than a helmet with horns.
+
+### What lies on the ground
+
+Scraps are small heaps of bent metal, cores small stars of cold blue light, gems glitter in their colours. All of them fly to the hero from close by, so nobody has to press a key. A pattern, a new piece from the forge and a costume come with a golden ring and a beam, because every reward is gold. Only the sparks in it have the colour of the stage.
 
 ## Surfaces
 
@@ -186,11 +199,11 @@ Dark, calm and warm **(D18)**. The interface must never look louder than the wor
 
 All ornaments come from the forge in `src/ui/forge`. It builds small low-poly solids (rods, thorns, horns, rims, gems, skulls), lights them and writes vector pictures. `drawings.ts` lists them all. Styles use them as `var(--art-name)`, components as `<Art name="..." />`. Frames are cut into nine parts (`border-image`), so they fit any size.
 
-| Part                       | Used for                             |
-| -------------------------- | ------------------------------------ |
-| Panel, crest, line         | Pause, settings, camp, map, stories  |
-| Bar                        | Health, loading, elites, bosses      |
-| Flask, coin, key, map sign | HUD, camp, merchant                  |
-| Slots                      | A frame for each rarity, empty slots |
-| Map ring                   | Minimap                              |
-| Pointer                    | The golden mouse pointer             |
+| Part                       | Used for                            |
+| -------------------------- | ----------------------------------- |
+| Panel, crest, line         | Pause, settings, camp, map, stories |
+| Bar                        | Health, loading, elites, bosses     |
+| Flask, coin, key, map sign | HUD, camp, merchant                 |
+| Slots                      | A frame for each of the six pieces  |
+| Map ring                   | Minimap                             |
+| Pointer                    | The golden mouse pointer            |

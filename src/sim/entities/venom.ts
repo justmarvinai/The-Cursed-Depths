@@ -16,8 +16,8 @@ export class Venom {
   /** `dose` is before layer scaling. */
   add(world: World, dose: number): void {
     const p = world.player;
-    if (dose <= 0 || p.state === 'dead' || world.cheats.godMode || p.stats.powers.has('mooncap-hood')) return;
-    const share = reductionOf(p.stats, world.depth, p.health / p.maxHealth, 'poison');
+    if (dose <= 0 || p.state === 'dead' || world.cheats.godMode || p.stats.powers.has('mooncap')) return;
+    const share = reductionOf(p.stats, world.depth, 'poison');
     const more = dose * enemyDamageScale(world.layer, world.floor) * (1 - share);
     if (this.pending <= 0) {
       this.tick = VENOM.tick;

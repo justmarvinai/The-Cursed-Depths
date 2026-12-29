@@ -227,7 +227,13 @@ export class Expedition {
       }
       const input = this.guide.think(world, STEP);
       if (p.health < p.maxHealth * 0.5 && p.potions > 0) input.potion = true;
+      const { attempts } = p;
       world.step(input);
+      // The room begins anew at its entrance.
+      if (p.attempts !== attempts) {
+        this.guide = this.plan();
+        [looked, left] = [null, null];
+      }
       if (walker.look()) return true;
       if (this.guide.stuck) {
         const key = JSON.stringify(step);
@@ -235,6 +241,9 @@ export class Expedition {
         this.trouble.set(key, times);
         if (times > 3) this.fail('stuck');
         this.guide = this.plan();
+        // Out of a pocket in the rock leads the wide way, not the shortest.
+        const at = this.guide.next && goalOf(this.guide.next);
+        if (at && walker.reach()(at) && walker.back(at)) this.guide.resume();
         looked = null;
       }
     }

@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { ENEMIES, type EnemyKind } from '../../src/content/enemies.ts';
 import { CHILL, NOVA, PLATES, VENT, WARD } from '../../src/content/frost.ts';
-import { WORN_SLOTS } from '../../src/content/items/types.ts';
 import type { GameMap } from '../../src/content/map.ts';
 import { hazardHit, TICK } from '../../src/sim/combat/hitSource.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import { RoomField } from '../../src/sim/room/field.ts';
 import { World } from '../../src/sim/world.ts';
-import { press, run } from './helpers.ts';
+import { plain, press, run } from './helpers.ts';
 
 /** Left half stone, right half ice. A crate in the lower part. */
 const map: GameMap = {
@@ -31,8 +30,7 @@ const [STONE, LAKE] = [-8, 8];
 function lake(x = STONE, z = 0): World {
   const w = new World(3, map, field);
   w.waves.enabled = false;
-  for (const slot of WORN_SLOTS) if (slot !== 'weapon') w.player.gear.worn[slot] = null;
-  w.player.refresh();
+  plain(w);
   w.player.place(x, z);
   return w;
 }
