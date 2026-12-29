@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import { clamp } from '../../shared/math.ts';
 import type { HeroActor } from '../characters/heroActor.ts';
 import { createSkinned } from '../characters/skinnedModel.ts';

@@ -1,6 +1,5 @@
 import { PLAYER } from '../../content/balance.ts';
-import type { Item } from '../../content/items/types.ts';
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import type { AttackDef } from '../../content/weapons.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ } from '../../shared/math.ts';
 import type { Enemy } from '../entities/enemy.ts';
@@ -80,7 +79,7 @@ export interface Shadow {
 /** Every fifth blow stays in the air for a moment. */
 export function countStroke(world: World, p: Player, a: AttackDef): void {
   const { every, wait } = POWERS.echo;
-  if (!p.stats.powers.has('echo-ring') || ++p.strokes < every) return;
+  if (!p.stats.powers.has('echo') || ++p.strokes < every) return;
   p.strokes = 0;
   const { x, z, facing } = p;
   p.shadow = { a, x, z, facing, left: wait };
@@ -124,7 +123,7 @@ export function stepShadow(world: World, p: Player, dt: number): void {
 
 /** The blow that would have been the last one. Returns true if a small flame has taken it. */
 export function graceHolds(world: World, p: Player): boolean {
-  if (!p.grace || !p.stats.powers.has('lanternbearers-grace')) return false;
+  if (!p.grace || !p.stats.powers.has('grace')) return false;
   const { radius, dazed, slow } = POWERS.grace;
   p.grace = false;
   world.emit({ type: 'grace', x: p.x, z: p.z, radius });
@@ -135,19 +134,11 @@ export function graceHolds(world: World, p: Player): boolean {
   return true;
 }
 
-export const isPick = (item: Item | null): item is Item => item?.unique === 'gravediggers-pick';
-
-/** The pick remembers every group that has been put to rest while somebody carried it. */
+/** The pick remembers every group that has been put to rest with it. */
 export function countGraves(world: World): void {
   const p = world.player;
-  const { weapon } = p.gear.worn;
-  let any = false;
-  for (const item of [weapon, ...p.gear.bag])
-    if (isPick(item)) {
-      item.packs = Math.min(POWERS.pick.most, (item.packs ?? 0) + 1);
-      any ||= item === weapon;
-    }
-  if (!any || !weapon) return;
+  if (!p.stats.powers.has('pick') || p.kit.graves >= POWERS.pick.most) return;
+  p.kit.graves++;
   p.refresh();
-  world.emit({ type: 'pickGrows', x: p.x, z: p.z, packs: weapon.packs ?? 0 });
+  world.emit({ type: 'pickGrows', x: p.x, z: p.z, packs: p.kit.graves });
 }

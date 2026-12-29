@@ -1,7 +1,7 @@
 import { enemyDamageScale, enemyHealthScale, PLAYER } from '../../content/balance.ts';
 import { NOVA, VENT, WEB } from '../../content/frost.ts';
-import { POWERS } from '../../content/items/uniques.ts';
 import type { GameMap } from '../../content/map.ts';
+import { POWERS } from '../../content/powers.ts';
 import { angleOf, dirX, dirZ } from '../../shared/math.ts';
 import { hazardHit } from '../combat/hitSource.ts';
 import type { World } from '../world.ts';

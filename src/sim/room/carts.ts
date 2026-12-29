@@ -290,7 +290,7 @@ export class Carts {
     realm.scatter(world, x, z, rng.range(gold[0], gold[1]));
     if (rng.next() < gems) addShards(world, 1, x, z);
     const luck = rng.next();
-    if (luck < piece) world.loot.from(world, rng, 'crate', x, z, realm.placeAt(x, z).depth, {});
+    if (luck < piece) realm.spill(world, rng, 'crate', x, z);
     else if (luck < piece + potion) world.dropPotion(x, z);
   }
 }

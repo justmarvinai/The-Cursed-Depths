@@ -49,6 +49,36 @@ export function shards(): string {
   return p.svg(1.2);
 }
 
+const PLATE: Stuff = { color: [150, 156, 166], dark: 0.34, under: 0.4, gloss: 0.4 };
+const RUST: Stuff = { color: [172, 112, 70], dark: 0.3, under: 0.4, gloss: 0.2 };
+
+/** A bent piece of iron, a nut and a nail. */
+export function scrap(): string {
+  const p = new Piece(-20, -20, 40, 40);
+  const bent: V2[] = [
+    [-16, 3],
+    [-9, -13],
+    [2, -9],
+    [15, -15],
+    [17, -5],
+    [4, 2],
+    [-6, -1],
+    [-9, 10],
+  ];
+  plate(p, bent, 2.4, PLATE);
+  plate(p, ngon(6, 8, 9, 6), 2.6, RUST);
+  p.path('M6 4.4A3.6 3.6 0 1 1 5.9 4.4Z', '#120c0a');
+  return p.svg(1.2);
+}
+
+/** A round heart of iron with a light in it that does not go out. */
+export function core(): string {
+  const p = new Piece(-20, -20, 40, 40);
+  plate(p, ngon(0, 0, 17, 8), 3.4, PLATE);
+  gem(p, 0, 0, 9.5, TEAL, 11);
+  return p.svg(1.2);
+}
+
 const LEATHER: Stuff = { color: [134, 88, 54], dark: 0.3, under: 0.45, gloss: 0.12 };
 
 /** The leather pouch at the belt. When there is something in it, the gems look out at the top. */

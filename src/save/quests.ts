@@ -1,6 +1,5 @@
 import { TALES } from '../content/quests/tales.ts';
 import type { QuestRecord } from '../content/quests/types.ts';
-import { cleanItem } from './items.ts';
 
 const PHASES = ['new', 'open', 'done'] as const;
 const count = (v: unknown, most: number): number =>
@@ -14,10 +13,9 @@ export function cleanQuests(raw: unknown): Record<string, QuestRecord> {
   for (const { id } of TALES) {
     const r = all[id];
     if (typeof r !== 'object' || r === null) continue;
-    const { phase, got, gold, potions, item } = r as Record<string, unknown>;
+    const { phase, got, gold, potions, scraps } = r as Record<string, unknown>;
     const known = PHASES.find((p) => p === phase);
     if (!known) continue;
-    const piece = cleanItem(item);
     out[id] = {
       phase: known,
       got: Array.isArray(got)
@@ -26,7 +24,7 @@ export function cleanQuests(raw: unknown): Record<string, QuestRecord> {
       ...(r !== null && (r as Record<string, unknown>).ready === true && { ready: true as const }),
       ...(count(gold, 1e9) > 0 && { gold: count(gold, 1e9) }),
       ...(count(potions, 99) > 0 && { potions: count(potions, 99) }),
-      ...(piece && { item: piece }),
+      ...(count(scraps, 9999) > 0 && { scraps: count(scraps, 9999) }),
     };
   }
   return out;

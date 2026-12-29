@@ -233,7 +233,6 @@ export const COLOSSUS = {
   push: { reach: 9, speed: 9 },
   chill: 0.2,
   gold: 320,
-  prize: 'colossus-fists',
   /** Seconds between two uses of the same special move, for each phase. */
   again: {
     rain: [

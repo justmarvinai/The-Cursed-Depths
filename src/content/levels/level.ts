@@ -36,7 +36,7 @@ function guestOf(place: PlacePlan, prefix: string, rng: Rng, plan: LayerPlan, le
       ...(i === 0 && LEVEL.strong(level) > 3 && { guard: true }),
     };
   });
-  const chests = (place.chests ?? []).map(({ ambush, gift, rich, ...c }): ChestSpot => {
+  const chests = (place.chests ?? []).map(({ ambush, rich, ...c }): ChestSpot => {
     const hidden = (place.cracks ?? []).some((k) => Math.hypot(k.x - c.x, k.z - c.z) < 9);
     return { ...c, id: `${prefix}-${c.id}`, ...(rich && hidden && { rich }) };
   });

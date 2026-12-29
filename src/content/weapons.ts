@@ -1,5 +1,3 @@
-import type { Rarity } from './items/types.ts';
-
 const DEG = Math.PI / 180;
 
 export type AttackWeight = 'light' | 'finisher' | 'heavy';
@@ -36,10 +34,8 @@ export interface AttackDef {
   orbit?: { turns: number };
 }
 
-export type WeaponClass =
-  'shortsword' | 'longsword' | 'greatsword' | 'daggers' | 'hammer' | 'twinhammers' | 'spear';
+export type WeaponClass = 'longsword' | 'greatsword' | 'daggers' | 'hammer' | 'twinhammers' | 'spear';
 export const WEAPON_CLASSES: readonly WeaponClass[] = [
-  'shortsword',
   'longsword',
   'greatsword',
   'daggers',
@@ -60,8 +56,8 @@ export interface WeaponDef {
   heavy: AttackDef;
   /** Seconds after a heavy attack until the next one. Attack speed does not change it. */
   heavyCooldown: number;
-  /** Seconds that the copies stay. The better the piece, the longer. The pause begins when they are gone. */
-  orbits?: Readonly<Record<Rarity, number>>;
+  /** Seconds that the copies stay, for each pattern. The pause begins when they are gone. */
+  orbits?: readonly number[];
 }
 
 export const LONGSWORD: WeaponDef = {
@@ -177,68 +173,6 @@ const strong = (id: string, more: Partial<AttackDef>): AttackDef =>
     guardBreak: true,
     ...more,
   });
-
-/** Quick and close. The heavy attack is a leap that ends behind the enemy's guard. */
-export const SHORTSWORD: WeaponDef = {
-  id: 'shortsword',
-  baseDamage: 8,
-  heavyCooldown: 2.6,
-  comboReset: 0.6,
-  combo: [
-    light('short1', {
-      windup: 0.07,
-      active: 0.07,
-      recovery: 0.13,
-      sweepFrom: -55 * DEG,
-      sweepTo: 50 * DEG,
-      reach: 2.1,
-      walk: 0.88,
-    }),
-    light('short2', {
-      windup: 0.07,
-      active: 0.07,
-      recovery: 0.13,
-      sweepFrom: 52 * DEG,
-      sweepTo: -50 * DEG,
-      reach: 2.1,
-      walk: 0.88,
-    }),
-    light('short3', {
-      windup: 0.08,
-      active: 0.07,
-      recovery: 0.14,
-      damage: 1.1,
-      sweepFrom: -22 * DEG,
-      sweepTo: 22 * DEG,
-      reach: 2.25,
-      lunge: 0.8,
-      walk: 0.88,
-    }),
-    last('short4', {
-      windup: 0.12,
-      active: 0.08,
-      recovery: 0.25,
-      damage: 1.7,
-      sweepFrom: 75 * DEG,
-      sweepTo: -75 * DEG,
-      reach: 2.2,
-      lunge: 0.7,
-      walk: 0.78,
-    }),
-  ],
-  heavy: strong('shortHeavy', {
-    windup: 0.22,
-    active: 0.16,
-    recovery: 0.3,
-    damage: 2.6,
-    sweepFrom: -28 * DEG,
-    sweepTo: 28 * DEG,
-    reach: 2.1,
-    lunge: 2.7,
-    walk: 0.5,
-    knockback: 7,
-  }),
-};
 
 /** Slow, but one swing meets everyone. Hard to interrupt with it, easy to be caught by. */
 export const GREATSWORD: WeaponDef = {
@@ -432,7 +366,7 @@ export const TWIN_HAMMERS: WeaponDef = {
   id: 'twinhammers',
   baseDamage: 14,
   heavyCooldown: 6,
-  orbits: { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 },
+  orbits: [1.5, 2.3, 3.1, 4, 5],
   comboReset: 0.75,
   combo: [
     light('twin1', {
@@ -561,7 +495,6 @@ export const SPEAR: WeaponDef = {
 };
 
 export const WEAPONS: Readonly<Record<WeaponClass, WeaponDef>> = {
-  shortsword: SHORTSWORD,
   longsword: LONGSWORD,
   greatsword: GREATSWORD,
   daggers: DAGGERS,

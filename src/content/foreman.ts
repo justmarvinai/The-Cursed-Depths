@@ -338,8 +338,6 @@ export const BOSS = {
   /** Frost builds up this much slower than on others. */
   chill: 0.4,
   gold: 220,
-  /** Everybody who beats him gets this. */
-  prize: 'foremans-maul',
 } as const;
 
 /** Half size of the wooden pillars. */

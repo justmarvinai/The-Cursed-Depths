@@ -1,4 +1,4 @@
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import type { AttackDef } from '../../content/weapons.ts';
 import { angleOf, clamp, dirX, dirZ } from '../../shared/math.ts';
 import type { Enemy } from '../entities/enemy.ts';
@@ -6,7 +6,7 @@ import type { Player } from '../entities/player.ts';
 import type { World } from '../world.ts';
 import { TICK } from './hitSource.ts';
 
-/** What the unique pieces of the Lava Chambers do. The numbers are in `POWERS`. */
+/** What the gear of the Lava Chambers can do. The numbers are in `POWERS`. */
 
 /** The heavy attack opens the ground: a line of lava runs away from the hero. */
 export function openGround(world: World, p: Player): void {
@@ -28,18 +28,11 @@ export function leaveAsh(world: World, p: Player, way: number): number {
   return 0;
 }
 
-/** More damage from equipment that depends on the moment. */
+/** Whoever is close to death fights harder. */
 export function fervour(p: Player): number {
   const { powers } = p.stats;
-  const crown = powers.has('crown-of-cinders') ? POWERS.crown.most * (1 - p.health / p.maxHealth) : 0;
-  return (1 + crown) * (p.smelt > 0 ? 1 + POWERS.smelter.damage : 1);
-}
-
-/** The ring grows hot when gold touches it. */
-export function touchGold(world: World, p: Player): void {
-  if (!p.stats.powers.has('smelters-ring')) return;
-  if (p.smelt <= 0) world.emit({ type: 'smelt', x: p.x, z: p.z });
-  p.smelt = POWERS.smelter.lasts;
+  const crown = powers.has('crown') ? POWERS.crown.most * (1 - p.health / p.maxHealth) : 0;
+  return 1 + crown;
 }
 
 /** Embers stick to whoever is hit by the twins. The last blow of the combo sets all of them off. */
@@ -73,7 +66,7 @@ export function addEmber(world: World, p: Player, e: Enemy, a: AttackDef): void 
 
 /** Whoever stands still grows a crust. Walking breaks it. */
 export function growSlag(world: World, p: Player, dt: number): void {
-  if (!p.stats.powers.has('slag-greaves')) {
+  if (!p.stats.powers.has('slag')) {
     p.slag = 0;
     return;
   }
@@ -89,7 +82,7 @@ export function growSlag(world: World, p: Player, dt: number): void {
 export function chargeUp(world: World, p: Player, held: boolean, dt: number): boolean {
   const { attack: a } = p;
   const { time, keeps, from } = POWERS.furnace;
-  if (!held || a?.weight !== 'heavy' || !p.stats.powers.has('furnace-blade')) return false;
+  if (!held || a?.weight !== 'heavy' || !p.stats.powers.has('furnace')) return false;
   if (p.t < a.windup * from || p.t >= a.windup || p.charge >= 1 + keeps / time) return false;
   const before = Math.floor(Math.min(1, p.charge) * 3);
   p.charge += dt / time;

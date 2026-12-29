@@ -58,6 +58,7 @@ export const THIEF = {
   radius: 0.45,
   /** What he likes best. */
   gold: { share: 0.4, least: 25 },
+  scraps: { share: 0.5, least: 6 },
 } as const;
 
 export const LEAD = {

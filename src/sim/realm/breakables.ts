@@ -1,11 +1,12 @@
 import { enemyHealthScale } from '../../content/balance.ts';
-import { BLOW, BREAKABLES, type Breakable, HIDDEN_WEAPON, SPOILS, TOPPLE } from '../../content/breakables.ts';
+import { BLOW, BREAKABLES, type Breakable, SPOILS, TOPPLE } from '../../content/breakables.ts';
 import type { GameMap } from '../../content/map.ts';
 import { PROP_COLLIDERS, type PropPlacement } from '../../content/rooms/types.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { angleDelta, angleOf, clamp, dirX, dirZ } from '../../shared/math.ts';
 import { Rng } from '../../shared/rng.ts';
 import { hazardHit } from '../combat/hitSource.ts';
+import { addSurprise } from '../items/parts.ts';
 import type { World } from '../world.ts';
 import { pack, unpack } from './fog.ts';
 import { hash } from './packs.ts';
@@ -165,18 +166,13 @@ export class Breakables {
     const { x, z } = b.place;
     let luck = rng.next();
     if (luck < treasure) {
-      const legendary = rng.chance(HIDDEN_WEAPON.legendary);
-      const rarity = legendary ? 'legendary' : 'epic';
-      world.loot.from(world, rng, 'chest', x, z, realm.placeAt(x, z).depth + HIDDEN_WEAPON.ahead, {
-        slot: 'weapon',
-        rarity,
-      });
       world.emit({ type: 'treasure', x, z });
+      addSurprise(world, rng, x, z);
       return;
     }
     luck -= treasure;
     if (luck < potion) world.dropPotion(x, z);
-    else if (luck < potion + piece) world.loot.from(world, rng, 'crate', x, z, realm.placeAt(x, z).depth, {});
+    else if (luck < potion + piece) realm.spill(world, rng, 'crate', x, z);
     else if (luck < potion + piece + gold) realm.scatter(world, x, z, rng.range(amount[0], amount[1]));
   }
 

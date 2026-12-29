@@ -10,7 +10,7 @@ export function addShards(world: World, amount: number, x: number, z: number): v
   world.emit({ type: 'shards', amount, x, z });
 }
 
-/** Gold, experience, gems and something to wear for whoever has helped. */
+/** Gold, experience, gems and parts for whoever has helped. */
 export function reward(world: World, { kind }: Tale, x: number, z: number): void {
   const { realm, layer, floor } = world;
   if (!realm) return;
@@ -18,5 +18,5 @@ export function reward(world: World, { kind }: Tale, x: number, z: number): void
   gainXp(world, xp * XP.layer[layer - 1] * (1 + XP.perDepth * (floor - 1)));
   if (gold > 0) realm.scatter(world, x, z + 0.6, gold);
   if (shards > 0) addShards(world, shards, x, z);
-  if (loot) world.loot.from(world, world.lootRng, loot, x, z, floor);
+  if (loot) realm.spill(world, world.lootRng, loot, x, z);
 }

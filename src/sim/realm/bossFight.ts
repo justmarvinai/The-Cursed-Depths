@@ -14,8 +14,7 @@ import { Gravedigger } from '../entities/gravedigger.ts';
 import { UnquietOne } from '../entities/unquietOne.ts';
 import { FrostWarden } from '../entities/warden.ts';
 import { gainXp } from '../items/actions.ts';
-import { Loot } from '../items/loot.ts';
-import { makeUnique } from '../items/roll.ts';
+import { addPattern } from '../items/parts.ts';
 import type { RoomField } from '../room/field.ts';
 import type { World } from '../world.ts';
 import { hash } from './packs.ts';
@@ -111,10 +110,15 @@ export class BossFight {
       return;
     }
     this.phase = 'won';
-    if (!this.plan.prize) this.enlighten(world);
+    if (this.last) this.enlighten(world);
     const [x0, z0, x1, z1] = spot.hall;
     const [x, z] = spot.trophy ?? [(x0 + x1) / 2, (z0 + z1) / 2];
     if (!record.taken || !record.paid) Object.assign(this.seal, { x, z, t: 99 });
+  }
+
+  /** Behind this one there is nothing but the end. */
+  private get last(): boolean {
+    return this.plan.gold <= 0;
   }
 
   get active(): boolean {
@@ -212,7 +216,7 @@ export class BossFight {
       case 'won':
         if (this.timer <= 0 && this.timer + dt > 0) this.lock(world, false);
         if (!record.paid && this.seal.t >= this.plan.spoils) this.pay(world);
-        if (!this.plan.prize && this.timer <= 0) world.realm?.finish(world);
+        if (this.last && this.timer <= 0) world.realm?.finish(world);
     }
   }
 
@@ -289,7 +293,7 @@ export class BossFight {
     world.dismiss((e) => body.parts.includes(e));
     this.quench(world, true);
     // The last one guards nothing. All seals are where they belong.
-    if (!this.plan.prize) {
+    if (this.last) {
       record.paid = record.taken = true;
       this.enlighten(world);
     }
@@ -302,15 +306,15 @@ export class BossFight {
     gainXp(world, XP.boss);
   }
 
-  /** Equipment, a potion and gold. Also when the game was closed while he fell. */
+  /** The pattern for the next stage, parts, a potion and gold. Also when the game was closed while he fell. */
   private pay(world: World): void {
-    const { spot, record, depth, seal: at } = this;
+    const { spot, record, seal: at } = this;
     record.paid = true;
-    if (!this.plan.prize) return;
+    // The very last one leaves nothing behind but silence.
+    if (this.last) return;
     const rng = new Rng(hash(`${this.seed}/${spot.id}`), 14);
-    const prize = makeUnique(rng, world.loot.nextId++, this.plan.prize, Loot.levelAt(world, depth));
-    world.loot.drop(world, prize, at.x, at.z + 1.2);
-    world.loot.from(world, rng, 'boss', at.x, at.z, depth);
+    addPattern(world, world.layer + 1, at.x, at.z);
+    world.realm?.spill(world, rng, 'boss', at.x, at.z);
     world.dropPotion(at.x - 1.4, at.z + 0.8);
     world.realm?.shower(world, at.x, at.z, this.plan.gold);
   }

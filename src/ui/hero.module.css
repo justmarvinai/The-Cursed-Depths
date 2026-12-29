@@ -1,7 +1,7 @@
 /* Equipment, bag and character on one sheet */
 .hero {
   display: grid;
-  grid-template-columns: 22rem 37rem 31rem;
+  grid-template-columns: 22rem 36rem 33rem;
   gap: 0 2.6rem;
   padding: 2.2rem 2.8rem 1.8rem;
 }
@@ -12,8 +12,21 @@
   flex-direction: column;
 }
 .character h2 {
-  margin: 0 0 0.5rem;
-  font-size: 3.4rem;
+  margin: 0;
+  font-size: 3.2rem;
+}
+.character > p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 0.4rem;
+}
+.character > p b {
+  font-size: 1.3em;
+  color: #fff3df;
+}
+.character small {
+  color: var(--bone-dim);
 }
 .xp {
   position: relative;
@@ -28,12 +41,7 @@
   background: linear-gradient(#ffe0a0, #c98a35);
   transition: transform 0.3s;
 }
-.character > small {
-  margin-top: 0.3rem;
-  color: var(--bone-dim);
-}
-.character h3,
-.bag h3 {
+.character h3 {
   font: 700 1.35rem / 1.2 var(--caps);
   color: var(--gold);
 }
@@ -107,10 +115,13 @@
 }
 .sheet {
   display: grid;
-  grid-template-columns: 1fr auto;
-  margin-top: auto;
+  margin: auto 0 0;
   padding-top: 0.8rem;
   line-height: 1.42;
+}
+.sheet div {
+  display: flex;
+  justify-content: space-between;
 }
 .sheet dt {
   color: var(--bone-dim);
@@ -120,27 +131,17 @@
   font-weight: 700;
   color: #fff3df;
 }
-.sheet dd b {
-  margin-left: 0.6rem;
-}
-.sheet .up {
-  color: #86e88f;
-}
-.sheet .down {
-  color: #ff7a66;
-}
-
 /* ---- What is worn */
 .worn {
   position: relative;
 }
-.worn > div {
+.worn > div:not(.pouch) {
   position: absolute;
   top: 0.8rem;
   bottom: 0.8rem;
   display: grid;
   align-content: space-between;
-  width: 7.6rem;
+  width: 8.4rem;
 }
 .worn > div:first-child {
   left: 0.8rem;
@@ -162,73 +163,131 @@
   cursor: grabbing;
 }
 
-/* The gem pouch lies at the feet of the hero */
+/* What the hero carries lies at their feet */
 .pouch {
   position: absolute;
-  inset: auto 9.4rem 1rem;
-  display: grid;
-  grid-template-columns: 5.4rem 1fr;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.4rem 0.8rem 0.4rem 0.4rem;
-  background: rgba(12, 8, 7, 0.72);
+  z-index: 1;
+  inset: auto 0 1.2rem;
+  display: flex;
+  justify-content: center;
+}
+.pouch > span {
+  padding: 0.6rem 1.2rem;
+  background: rgba(12, 8, 7, 0.78);
   box-shadow: 0 0 0 1px #4a4039;
 }
-.pouch > :first-child {
-  width: 5.4rem;
-  height: 5.4rem;
-}
-.pouch p {
-  margin: 0;
-  line-height: 1.2;
-}
-.pouch b {
-  display: block;
-  color: #ffb6d6;
-}
-.pouch small {
-  color: var(--bone-dim);
-}
 
-/* ---- Bag */
-.bag {
+/* ---- What the pieces can do */
+.right {
   display: flex;
   flex-direction: column;
+  gap: 0.9rem;
 }
-.bag h3 {
+.right p {
+  margin: 0;
+  line-height: 1.3;
+}
+.right h3 {
+  margin: 0;
+  font: 700 1.35rem / 1.2 var(--caps);
+  color: var(--gold);
+}
+.about {
+  min-height: 12.4rem;
+  padding: 0.9rem 1.2rem 1rem;
+  border: 2px solid #0a0706;
+  outline: 1px solid color-mix(in srgb, var(--tier) 55%, #2b2320);
+  background:
+    linear-gradient(color-mix(in srgb, var(--tier) 20%, transparent), transparent 5rem),
+    linear-gradient(#1d1714, #110d0b);
+}
+.about h3 {
+  font-size: 1.7rem;
+  color: var(--tier);
+}
+.about .kind {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.8rem;
-  margin-bottom: 0.5rem;
-}
-.bag h3 small {
-  font: 500 1.1rem / 1 var(--text);
+  margin: 0.2rem 0 0.6rem;
   color: var(--bone-dim);
 }
-.bag h3 span {
-  margin-left: auto;
-  align-self: center;
+.about .story {
+  margin-top: 0.5rem;
+  font-style: italic;
+  color: #c9b08a;
 }
-.cells {
+.powers {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.15rem;
-  margin: 0 -0.3rem;
-}
-.tools {
-  display: flex;
   gap: 0.6rem;
-  margin-top: 0.7rem;
+  padding: 0;
+  list-style: none;
 }
-.tools button {
-  padding: 0.55rem 1.2rem 0.65rem;
-  font-size: 1.08em;
+.powers small {
+  color: var(--bone-dim);
 }
-.tools button:first-child {
-  flex: none;
+.powers p b {
+  color: #ffe2ae;
 }
-.tools button:last-child {
-  flex: 1;
+.powers [data-open="false"] p {
+  color: #8d8172;
+}
+.costumes {
+  margin-top: auto;
+}
+.costumes h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.costumes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font: 500 1.1rem / 1 var(--text);
+  color: var(--bone);
+}
+.costumes > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+}
+.costumes button {
+  all: unset;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  cursor: pointer;
+  background: rgba(12, 8, 7, 0.7);
+  box-shadow: 0 0 0 1px #4a4039;
+}
+.costumes button:disabled {
+  cursor: default;
+}
+.costumes button img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+}
+.costumes button:disabled img {
+  filter: brightness(0) invert(0.62) sepia(0.4);
+  opacity: 0.13;
+}
+.costumes button:is(:hover, :focus-visible):not(:disabled) {
+  box-shadow: 0 0 0 1px #d9a55a;
+}
+.costumes button[aria-pressed="true"] {
+  background: rgba(120, 72, 24, 0.5);
+  box-shadow: 0 0 0 2px #ffcf7d;
+}
+.costumes > p {
+  min-height: 2.6em;
+  color: var(--bone-dim);
+}
+.costumes > p b {
+  color: #ffe2ae;
 }
 .close {
   grid-column: 1 / -1;

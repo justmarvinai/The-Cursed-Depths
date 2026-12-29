@@ -279,7 +279,7 @@ function chest(): Sculpt {
     s.layer(M.steel, { bone: `arm${tag}`, stiff: true }).add(big.plate, undefined, 0);
     s.layer(M.gold, { bone: `arm${tag}`, stiff: true }).add(big.rim, undefined, 0);
   }
-  return worn('plate-chest', s, [-0.5, 0.94, -0.28], [0.5, 1.71, 0.28], 8000);
+  return worn('plate-chest', s, [-0.5, 0.94, -0.28], [0.5, 1.71, 0.28], 11000, 0.0052);
 }
 
 /** Elbow plates, arm guards and gauntlets with moving fingers. */

@@ -260,7 +260,6 @@ export const DIGGER = {
   push: { reach: 10, speed: 15 },
   chill: 0.25,
   gold: 420,
-  prize: 'last-word',
   /** Seconds between two uses of the same special move, for each phase. */
   again: {
     leap: [

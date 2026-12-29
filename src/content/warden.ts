@@ -296,7 +296,6 @@ export const WARDEN = {
   push: { reach: 10, speed: 15 },
   chill: 0.25,
   gold: 260,
-  prize: 'wardens-vigil',
   /** Seconds between two uses of the same special move, for each phase. */
   again: {
     lance: [

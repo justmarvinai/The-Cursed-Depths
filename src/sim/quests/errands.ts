@@ -48,7 +48,7 @@ export interface Entry {
   layer: number;
   level: number;
   /** What a thief still has. */
-  taken: Pick<QuestRecord, 'gold' | 'potions' | 'item'> | null;
+  taken: Pick<QuestRecord, 'gold' | 'potions' | 'scraps'> | null;
 }
 
 /** All sidequests of a level, and what the hero knows about those in other levels. */
@@ -170,7 +170,8 @@ export class Errands {
       out.push({
         ...{ tale, layer, level: this.where(tale, r) },
         ...{ done: r.phase === 'done', ready: r.ready === true, got: r.got.length },
-        taken: r.gold || r.potions || r.item ? { gold: r.gold, potions: r.potions, item: r.item } : null,
+        taken:
+          r.gold || r.potions || r.scraps ? { gold: r.gold, potions: r.potions, scraps: r.scraps } : null,
       });
     }
     return out.sort((a, b) => a.layer - b.layer || a.level - b.level || (a.tale < b.tale ? -1 : 1));

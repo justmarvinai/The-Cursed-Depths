@@ -220,7 +220,7 @@ export class Lessons {
       case 'tossLands':
         if (e.seed) this.show('seeds');
         break;
-      case 'lootTaken':
+      case 'levelUp':
         this.show('inventory');
         break;
       case 'windup':

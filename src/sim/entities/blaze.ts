@@ -9,7 +9,7 @@ export class Blaze {
 
   ignite(world: World): void {
     const p = world.player;
-    if (p.state === 'dead' || world.cheats.godMode || p.stats.powers.has('salamander-hide')) return;
+    if (p.state === 'dead' || world.cheats.godMode || p.stats.powers.has('hide')) return;
     if (this.left <= 0) {
       this.tick = BLAZE.tick;
       world.emit({ type: 'heroBurns', x: p.x, z: p.z });

@@ -123,7 +123,7 @@ export class TombPowerEffects {
   }
 
   update(world: World, hero: HeroActor, alpha: number, dt: number): void {
-    this.shadow.update(hero, world.player.stats.powers.has('echo-ring'), dt);
+    this.shadow.update(hero, world.player.stats.powers.has('echo'), dt);
     this.miners.update(world, alpha, dt);
     for (const at of this.miners.at)
       if (at.y > 0 && Math.random() < dt * 9)

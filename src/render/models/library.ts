@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { UNIQUES } from '../../content/items/uniques.ts';
+import { COSMETICS } from '../../content/cosmetics.ts';
 import { STAGE } from '../../content/realm.ts';
+import { ARMS } from '../../content/wardrobe.ts';
 import { decodeModel } from '../../shared/modelFormat.ts';
 import { markShadowRange } from './shadowRange.ts';
 
@@ -14,12 +15,14 @@ export interface LoadedModel {
   bones: string[];
 }
 
-/** The unique pieces of the first layer. Nobody owns one in the first minutes, except the Foreman. */
+/** People and things that nobody meets in the first minutes, and what can be bought but is of no use. */
 export const TREASURES = 0;
 /** The layer whose people come from everywhere. */
 const LAST = 5;
 /** Levers, traps, bridges and all the other machines. The very first level has none. */
 export const WORKS = 6;
+/** Faces, hair, and the armour of everybody but the knight, who stands behind the title. The creator needs them. */
+export const LOOKS = 7;
 
 /** Things that belong to the tales of a deeper layer. */
 const LATER: Readonly<Record<number, readonly string[]>> = {
@@ -36,7 +39,7 @@ const LATER: Readonly<Record<number, readonly string[]>> = {
   [WORKS]: ['deepShaft'],
 };
 
-/** Which group holds the special pieces of a layer: the groups follow the looks, not the order of the stages. */
+/** Which group holds the things of a stage: the groups follow the looks, not the order of the stages. */
 const GROUP: Readonly<Record<number, number>> = {
   [STAGE.mine]: TREASURES,
   [STAGE.jungle]: 4,
@@ -45,13 +48,22 @@ const GROUP: Readonly<Record<number, number>> = {
   [STAGE.tombs]: LAST,
 };
 
+/** Runa makes the weapons of a stage out of what lies around there. The first ones everybody has at once. */
+const ARM_GROUP = new Map(
+  Object.values(ARMS).flatMap((names) =>
+    names.flatMap((name, i): [string, number][] => (i === 0 ? [] : [[name, GROUP[i + 1]]])),
+  ),
+);
+
 /** The first download holds only what the first minutes need. The rest follows while somebody plays. */
 const groupOf = (name: string): number => {
-  if (name === 'foremans-maul') return 1;
+  if ((COSMETICS as readonly string[]).includes(name)) return TREASURES;
   for (const [group, names] of Object.entries(LATER)) if (names.includes(name)) return Number(group);
   if (/^(work|ride)/.test(name)) return WORKS;
-  const layer = UNIQUES.find((u) => u.id === name)?.layer;
-  if (layer) return GROUP[layer];
+  if (/^(head|hair|beard|leather|chain|fur|scale|vow)-/.test(name) || /^hero(Bare|Arms)$/.test(name))
+    return LOOKS;
+  const arm = ARM_GROUP.get(name);
+  if (arm !== undefined) return arm;
   return /^frost/.test(name)
     ? 2
     : /^lava/.test(name)
@@ -63,10 +75,11 @@ const groupOf = (name: string): number => {
           : 1;
 };
 
-function groupsFor(layer: number, level: number): number[] {
-  if (layer === STAGE.mine && level === 1) return [1];
-  const last = Math.min(STAGE.tombs, level > 7 ? layer + 1 : layer);
-  return [1, WORKS, ...Array.from({ length: last }, (_, i) => GROUP[i + 1])];
+function groupsFor(layer: number, level: number, tier: number): number[] {
+  if (layer === STAGE.mine && level === 1 && tier === 1) return [1, LOOKS];
+  // Whoever climbs up again still wears what they have found further down.
+  const last = Math.min(STAGE.tombs, Math.max(tier, level > 7 ? layer + 1 : layer));
+  return [1, LOOKS, WORKS, ...Array.from({ length: last }, (_, i) => GROUP[i + 1])];
 }
 
 /** Loads the baked models once and hands out their geometry. */
@@ -84,15 +97,15 @@ export class ModelLibrary {
 
   /**
    * Everything that one level can show: the looks of all stages down to this one, and of the next one where
-   * both grow into each other. The very first level is content with the first download.
+   * both grow into each other. The very first level only needs the hero besides the first download.
    */
-  needFor(layer: number, level: number): Promise<void> {
-    return this.all(groupsFor(layer, level));
+  needFor(layer: number, level: number, tier: number): Promise<void> {
+    return this.all(groupsFor(layer, level, tier));
   }
 
   /** Is all of that here already? */
-  hasFor(layer: number, level: number): boolean {
-    return groupsFor(layer, level).every((g) => this.here.has(g));
+  hasFor(layer: number, level: number, tier: number): boolean {
+    return groupsFor(layer, level, tier).every((g) => this.here.has(g));
   }
 
   private async all(layers: readonly number[]): Promise<void> {
@@ -138,6 +151,11 @@ export class ModelLibrary {
 
   has(name: string): boolean {
     return this.models.has(name);
+  }
+
+  /** All models that are here and are called like this. */
+  names(like: RegExp): string[] {
+    return [...this.models.keys()].filter((n) => like.test(n));
   }
 }
 

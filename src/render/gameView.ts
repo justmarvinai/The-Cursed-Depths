@@ -38,7 +38,6 @@ import { BossView } from './scene/bossView.ts';
 import { groundHeight } from './scene/ground.ts';
 import { HeatView } from './scene/heatView.ts';
 import { PLAIN_MOOD } from './scene/lights.ts';
-import { LootView } from './scene/lootView.ts';
 import { MarvelView } from './scene/marvelView.ts';
 import { QuestView } from './scene/questView.ts';
 import { RealmView } from './scene/realmView.ts';
@@ -126,7 +125,6 @@ export class GameView {
   traps!: TrapView;
   heat!: HeatView;
   realm!: RealmView;
-  loot!: LootView;
   trader!: TraderView;
   quests!: QuestView;
   smith!: SmithView;
@@ -195,7 +193,6 @@ export class GameView {
     this.traps = new TrapView(library, detail);
     this.heat = new HeatView(library, detail);
     this.realm = new RealmView(library, stage.look.sculpt, stage.lights);
-    this.loot = new LootView(library, detail);
     this.trader = new TraderView(library, detail, stage.lights);
     this.quests = new QuestView(library, stage.look.sculpt, detail, stage.lights);
     this.wonders = new WonderView(library, stage.look.sculpt, stage.lights);
@@ -211,7 +208,6 @@ export class GameView {
       this.traps.group,
       this.heat.group,
       this.realm.group,
-      this.loot.group,
       this.trader.group,
       this.quests.group,
       this.smith.group,
@@ -313,7 +309,8 @@ export class GameView {
 
   /** More models have arrived: the hero and the pictures of the bag may use them from now on. */
   learn(): void {
-    this.hero.wardrobe.learn();
+    // What nobody has drawn yet has to be prepared at the next door.
+    if (this.hero.learn()) this.warm.clear();
     this.portraits?.learn();
   }
 
@@ -426,7 +423,7 @@ export class GameView {
         this.carts.break(this.stage.world, event.cart, event.x, event.z, event.angle);
     }
     if (event.type === 'trader') this.trader.greet();
-    else if (event.type === 'bought' || event.type === 'sold') this.trader.deal();
+    else if (event.type === 'bought') this.trader.deal();
     this.quests.handle(event);
     this.smith.handle(event);
     this.wonders.handle(event);
@@ -641,7 +638,6 @@ export class GameView {
     }
     this.village.update(world, dt, this.camera.focus);
     this.effects.beams.begin(dt);
-    this.loot.update(world, this.effects.beams, this.stage.time.value);
     this.boss.update(world, this.effects.beams, dt);
     this.giant.steps = steps;
     this.effects.boss.update(world, steps, dt);

@@ -63,3 +63,10 @@ export const CAPS = {
 
 /** Share of a blow that armour holds off. The deeper, the more of it is needed. */
 export const armourShare = (armour: number, depth: number): number => armour / (armour + 60 + 14 * depth);
+
+/** Levels of a hero at the end of each layer, measured with travellers. */
+const LEVELS = [1, 11, 18, 23.5, 28.5, 33, 37] as const;
+export function expectedLevel(depth: number): number {
+  const i = Math.max(0, Math.min(LEVELS.length - 2, Math.floor(depth / 10)));
+  return LEVELS[i] + (LEVELS[i + 1] - LEVELS[i]) * Math.max(0, Math.min(1, depth / 10 - i));
+}

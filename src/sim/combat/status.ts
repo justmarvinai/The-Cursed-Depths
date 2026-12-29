@@ -1,6 +1,6 @@
 import { planOf } from '../../content/bosses.ts';
 import { type Element, STATUS } from '../../content/hazards.ts';
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import type { Enemy } from '../entities/enemy.ts';
 import type { World } from '../world.ts';
 import { TICK } from './hitSource.ts';
@@ -39,15 +39,15 @@ export class StatusSet {
   add(world: World, e: Enemy, element: Element, weight = 1, power = 1): void {
     if (e.state === 'dead') return;
     let frozen = false;
-    const amulet = world.player.stats.powers.has('frost-amulet');
+    const amulet = world.player.stats.powers.has('winter');
     switch (element) {
       case 'frost':
-        this.chillTime = STATUS.frost.lasts * (amulet ? POWERS.amulet.lasts : 1);
+        this.chillTime = STATUS.frost.lasts * (amulet ? POWERS.winter.lasts : 1);
         if (this.immune > 0 || this.frozen > 0) break;
         this.chill +=
           STATUS.frost.perHit *
           Math.min(2.5, weight) *
-          (amulet ? POWERS.amulet.chill : 1) *
+          (amulet ? POWERS.winter.chill : 1) *
           (e.def.role === 'boss' ? planOf(e.def.kind).chill : 1) *
           bodyOf(e).chill;
         if (this.chill >= 1) {

@@ -3,6 +3,7 @@ import { hollowAt } from '../../content/hollows.ts';
 import { CHEST, DOOR, LEVER } from '../../content/realm.ts';
 import { HIDINGS, SLEEPER } from '../../content/sleepers.ts';
 import { clamp, smoothstep } from '../../shared/math.ts';
+import type { CoinKind } from '../../sim/core/events.ts';
 import type { Realm } from '../../sim/realm/realm.ts';
 import type { Sleeper } from '../../sim/realm/sleepers.ts';
 import type { World } from '../../sim/world.ts';
@@ -60,7 +61,8 @@ export class RealmView {
   private memories: THREE.Mesh[] = [];
   private hearts: (THREE.Mesh | null)[] = [];
   private bars: Door[][] = [];
-  private readonly coins: THREE.InstancedMesh;
+  /** Gold, scraps and cores on the ground. */
+  private readonly heaps: Readonly<Record<CoinKind, THREE.InstancedMesh>>;
   private readonly matrix = new THREE.Matrix4();
   private readonly turn = new THREE.Quaternion();
   private readonly at = new THREE.Vector3();
@@ -72,17 +74,18 @@ export class RealmView {
     this.library = library;
     this.material = material;
     this.lights = lights;
-    this.coins = new THREE.InstancedMesh(library.get('coins').geometry, material, MOST_COINS);
-    this.coins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.coins.instanceColor = new THREE.InstancedBufferAttribute(
-      new Float32Array(MOST_COINS * 3).fill(1),
-      3,
-    );
-    this.coins.frustumCulled = false;
-    this.coins.castShadow = this.coins.receiveShadow = true;
-    castSimpleShadow(this.coins);
-    this.coins.count = 0;
-    this.group.add(this.parts, this.coins);
+    const heap = (model: string): THREE.InstancedMesh => {
+      const mesh = new THREE.InstancedMesh(library.get(model).geometry, material, MOST_COINS);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MOST_COINS * 3).fill(1), 3);
+      mesh.frustumCulled = false;
+      mesh.castShadow = mesh.receiveShadow = true;
+      castSimpleShadow(mesh);
+      mesh.count = 0;
+      return mesh;
+    };
+    this.heaps = { gold: heap('coins'), scrap: heap('scrap'), core: heap('core') };
+    this.group.add(this.parts, ...Object.values(this.heaps));
     this.group.name = 'realm';
   }
 
@@ -279,20 +282,23 @@ export class RealmView {
   }
 
   private showCoins(realm: Realm): void {
-    const n = Math.min(MOST_COINS, realm.coins.length);
-    for (let i = 0; i < n; i++) {
-      const c = realm.coins[i];
-      const jump = Math.max(0, Math.sin(Math.min(1, c.t / 0.42) * Math.PI)) * 0.7;
-      const s = 0.85 + Math.min(0.6, c.amount / 40);
-      this.at.set(c.x, groundHeight(c.x, c.z) + jump, c.z);
+    for (const mesh of Object.values(this.heaps)) mesh.count = 0;
+    for (const c of realm.coins) {
+      const mesh = this.heaps[c.kind];
+      if (mesh.count >= MOST_COINS) continue;
+      const jump = Math.max(0, Math.sin(clamp(c.t / 0.42, 0, 1) * Math.PI)) * 0.7;
+      const core = c.kind === 'core';
+      // A core is worth a detour, so it floats and turns.
+      const up = core ? 0.24 + Math.sin(this.time * 2.6 + c.id) * 0.05 : 0;
+      const s = core ? 1.15 : 0.85 + Math.min(0.6, c.amount / (c.kind === 'gold' ? 40 : 12));
+      this.at.set(c.x, groundHeight(c.x, c.z) + jump + up, c.z);
       this.matrix.compose(
         this.at,
-        this.turn.setFromAxisAngle(this.up, c.id * 2.4 + jump * 4),
+        this.turn.setFromAxisAngle(this.up, c.id * 2.4 + jump * 4 + (core ? this.time * 1.3 : 0)),
         this.size.setScalar(s),
       );
-      this.coins.setMatrixAt(i, this.matrix);
+      mesh.setMatrixAt(mesh.count++, this.matrix);
     }
-    this.coins.count = n;
-    if (n > 0) this.coins.instanceMatrix.needsUpdate = true;
+    for (const mesh of Object.values(this.heaps)) if (mesh.count > 0) mesh.instanceMatrix.needsUpdate = true;
   }
 }

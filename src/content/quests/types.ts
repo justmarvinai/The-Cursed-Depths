@@ -1,4 +1,3 @@
-import type { Item } from '../items/types.ts';
 import type { Marked, Spot } from '../map.ts';
 
 /** What a sidequest asks for. Each kind plays differently. */
@@ -44,5 +43,5 @@ export interface QuestRecord {
   /** What a thief has taken. */
   gold?: number;
   potions?: number;
-  item?: Item;
+  scraps?: number;
 }

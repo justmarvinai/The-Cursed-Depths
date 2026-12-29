@@ -3,7 +3,6 @@ import { noise3 } from '../../src/shared/noise.ts';
 import {
   box,
   capsule,
-  cylinder,
   ellipsoid,
   extrude,
   halfSpace,
@@ -17,12 +16,11 @@ import {
 import { add, boot, fist, limb, mix } from '../lib/body.ts';
 import { hex } from '../lib/color.ts';
 import { M, vary } from '../lib/materials.ts';
-import { type Sculpt, Sculptor } from '../lib/sculpt.ts';
+import { type Layer, type Sculpt, Sculptor } from '../lib/sculpt.ts';
 import {
   around,
   band,
   buckle,
-  faceOpening,
   frontPlate,
   joints,
   leatherGrain,
@@ -34,54 +32,99 @@ import {
   worn,
 } from '../parts/armour.ts';
 
-const { abs, atan2, hypot, max, sin } = Math;
+const { abs, atan2, hypot, max, min, sin } = Math;
 
 const HIDE = vary(M.leather, { color: hex('#6b4527'), edge: hex('#b0824f') });
 const FUR = vary(M.rags, { color: hex('#4c443d'), edge: hex('#a89a86'), wear: 0.55, crease: 0.9, vary: 0.7 });
 
-/** A miner's cap with ear flaps, and brass goggles pushed up on the forehead. */
+/** A hood that hides everything but the eyes, and a scarf over the mouth. */
 function helmet(): Sculpt {
   const s = new Sculptor();
-  const cap = ellipsoid([0, 1.728, 0.008], [0.134, 0.152, 0.152]);
-  const seam = (x: number, y: number, z: number): number =>
-    leatherGrain(x, y, z) - max(0, 1 - abs(abs(x) - 0.052) / 0.004) * 0.004;
-  s.layer(HIDE, { bone: 'head', stiff: true, relief: seam, reliefMax: 0.006 })
-    .add(shell(cap, 0.0095), undefined, 0)
-    .cut(faceOpening)
+  const cloth = vary(M.darkCloth, { color: hex('#2d2433'), edge: hex('#7f6f92'), wear: 0.4 });
+  const up: Partial<Layer> = {
+    weights: (_x, y, z) => {
+      const t = smoothstep(1.52, 1.66, y - z * 0.1);
+      return [
+        ['head', t],
+        ['chest', 1 - t],
+      ];
+    },
+  };
+  const hood = s.layer(cloth, {
+    ...up,
+    relief: (x, y, z) => sin(atan2(x, z + 0.05) * 7 + y * 16) * 0.0045 + noise3(x * 9, y * 7, z * 9) * 0.008,
+    reliefMax: 0.012,
+  });
+  hood
+    .add(shell(ellipsoid([0, 1.722, 0.006], [0.132, 0.152, 0.158]), 0.011), undefined, 0)
+    // The point falls back.
+    .add(shell(capsule([0, 1.79, -0.05], [0, 1.755, -0.185], 0.082, 0.018), 0.011), undefined, 0.06)
+    .add(shell(capsule([0, 1.62, -0.012], [0, 1.545, -0.012], 0.116, 0.142), 0.0105), undefined, 0.03)
     .cut(
       shape(
-        (x, y, z) => y - (z > 0.02 ? 1.6 : 1.575) - abs(x) * 0.1 + max(0, z - 0.09) * 3,
-        [0, 1.4, 0],
-        0.3,
+        (x, y, z) => {
+          // A long opening, pointed above and below
+          const v = (y - 1.672) / 0.13;
+          const w = 0.083 * (1 - min(1, abs(v)) ** 2.4);
+          return max((abs(x) - w) * 0.8, 0.035 - z);
+        },
+        [0, 1.68, 0.14],
+        0.2,
       ),
-    );
-  // Dark strips over the seams, and a rolled brim
-  s.layer(M.darkLeather, { bone: 'head', stiff: true })
+    )
+    .cut(ellipsoid([0, 1.715, 0.0], [0.109, 0.128, 0.128]));
+  // The seam of the opening, and leather over the forehead
+  s.layer(vary(M.leather, { color: hex('#4a2f1f'), edge: hex('#a87850') }), {
+    ...up,
+    relief: leatherGrain,
+    reliefMax: 0.003,
+  }).add(
+    intersect(
+      shell(ellipsoid([0, 1.722, 0.006], [0.136, 0.156, 0.162]), 0.0085),
+      shape(
+        (x, y, z) => {
+          const v = (y - 1.672) / 0.13;
+          const w = 0.09 * (1 - min(1, abs(v)) ** 2.4);
+          return max(abs(abs(x) - w) * 0.8 - 0.0085, 0.03 - z, 1.565 - y);
+        },
+        [0, 1.68, 0.12],
+        0.2,
+      ),
+    ),
+    undefined,
+    0,
+  );
+  // The scarf lies over the nose and goes down to the throat.
+  s.layer(vary(M.darkCloth, { color: hex('#3b2a44'), edge: hex('#9a85ad'), wear: 0.35 }), {
+    ...up,
+    relief: (x, y, z) =>
+      sin(y * 175 + abs(x) * 60 + noise3(x * 14, y * 14, z * 14) * 2.4) * 0.0024 +
+      noise3(x * 30, y * 30, z * 30) * 0.001,
+    reliefMax: 0.004,
+  })
     .add(
       intersect(
-        shell(cap, 0.0145),
-        intersect(box([0, 1.85, 0], [0.012, 0.2, 0.3]), halfSpace([0, -1, 0.25], -1.74)),
+        shape(
+          (x, y, z) => {
+            const nose = max(0, 1 - hypot(x / 0.03, (y - 1.672) / 0.05)) * 0.026;
+            const chin = smoothstep(1.64, 1.58, y) * 0.012;
+            return (hypot(x / 0.087, (z - 0.004) / (0.101 + nose - chin * 0.4)) - 1) * 0.088;
+          },
+          [0, 1.62, 0.03],
+          0.16,
+        ),
+        shape((x, y, z) => max(y - 1.682 - abs(x) * 0.1 + max(0, -z) * 0.2, 1.53 - y), [0, 1.61, 0], 0.2),
       ),
       undefined,
       0,
     )
-    .add(intersect(shell(cap, 0.017), shell(faceOpening, 0.009)), undefined, 0)
-    .add(intersect(shell(cap, 0.017), box([0, 1.785, 0], [0.3, 0.014, 0.3], 0.003)), undefined, 0);
-  const brass = s.layer(M.brass, { bone: 'head', stiff: true });
-  const glass = s.layer(vary(M.black, { color: hex('#2f6670'), rough: 0.08, glow: 0.06 }), {
-    bone: 'head',
-    stiff: true,
-  });
-  for (const k of SIDES) {
-    const at: [number, number, number] = [0.049 * k, 1.802, 0.136];
-    const turn: [number, number, number] = [1.22, 0, -0.3 * k];
-    brass.add(place(shell(cylinder([0, 0, 0], 0.036, 0.018, 0.004), 0.004), at, turn), undefined, 0);
-    brass.add(place(torus([0, 0.019, 0], 0.036, 0.0072), at, turn), undefined, 0);
-    glass.add(place(ellipsoid([0, 0.004, 0], [0.034, 0.014, 0.034]), at, turn), undefined, 0);
-    brass.add(sphere([0.137 * k, 1.785, 0.02], 0.013), undefined, 0);
-  }
-  brass.add(slab([0, 1.806, 0.156], [0.012, 0.006, 0.006], [0.3, 0, 0]), undefined, 0);
-  return worn('leather-helmet', s, [-0.18, 1.54, -0.18], [0.18, 1.91, 0.22], 3000);
+    .cut(ellipsoid([0, 1.7, -0.02], [0.074, 0.1, 0.09]));
+  // Two small blades hold it together behind the ear.
+  const pin = s.layer(M.steel, { bone: 'head', stiff: true });
+  pin
+    .add(capsule([-0.128, 1.7, 0.045], [-0.119, 1.655, 0.074], 0.0052, 0.0012), undefined, 0)
+    .add(sphere([-0.129, 1.707, 0.041], 0.0082), undefined, 0.002);
+  return worn('leather-helmet', s, [-0.18, 1.48, -0.24], [0.18, 1.91, 0.2], 5200, 0.006);
 }
 
 /** A stitched jerkin with lacing in front, crossed belts and a fur collar. */

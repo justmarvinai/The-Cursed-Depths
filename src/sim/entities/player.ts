@@ -2,9 +2,9 @@ import { DASH, enemyDamageScale, HIT_STOP, PLAYER, WEDGED } from '../../content/
 import { LAVA } from '../../content/fire.ts';
 import { CHILL, ICE } from '../../content/frost.ts';
 import { type Element, POTION, PUSH } from '../../content/hazards.ts';
-import { POWERS } from '../../content/items/uniques.ts';
 import { MIRROR } from '../../content/marvels.ts';
 import { ORE } from '../../content/ores.ts';
+import { POWERS } from '../../content/powers.ts';
 import { VOID } from '../../content/tomb.ts';
 import type { AttackDef, WeaponDef } from '../../content/weapons.ts';
 import { BOG, HOLD } from '../../content/wild.ts';
@@ -18,8 +18,8 @@ import { blink, countStroke, graceHolds, type Shadow, stepShadow } from '../comb
 import { burstSpores, fade, prick, thunder } from '../combat/wildPowers.ts';
 import type { Scorch } from '../core/events.ts';
 import type { PlayerInput } from '../core/input.ts';
-import { Gear } from '../items/gear.ts';
-import { deriveStats, reductionOf, type Stats } from '../items/stats.ts';
+import { Kit } from '../items/kit.ts';
+import { type Build, deriveStats, reductionOf, type Stats } from '../items/stats.ts';
 import type { World } from '../world.ts';
 import { Blaze } from './blaze.ts';
 import { Blessing } from './blessing.ts';
@@ -59,6 +59,8 @@ export interface Cause {
   by?: Enemy;
 }
 const PLAIN: Cause = {};
+/** Seconds between two notes about health that blows have given back. */
+const STEAL_TELLS = 0.9;
 
 export class Player {
   x = 0;
@@ -70,11 +72,10 @@ export class Player {
   pfacing = Math.PI;
   vx = 0;
   vz = 0;
-  readonly gear = new Gear();
+  /** Class, body, weapon and armour, and what makes them better. */
+  readonly kit = new Kit();
   readonly growth = new Growth();
-  /** Steps bought at camps, and keepsakes found. */
-  blade = 0;
-  plating = 0;
+  /** Keepsakes found. */
   keepsakes = 0;
   /** Everything above summed up. `refresh` keeps it right. */
   stats: Stats = this.derive();
@@ -148,8 +149,6 @@ export class Player {
   /** Seconds until the Winterheart beats again, and until the ice on the plate is back. */
   heartIn = 0;
   plateIn = 0;
-  /** Seconds in which gold makes every blow harder, share of the crust of slag, and heat in the blade. */
-  smelt = 0;
   /** Seconds in which the blade glows white, in which the hero walks behind the black mirror, and the blow from there. */
   whiteHot = 0;
   beyond = 0;
@@ -166,8 +165,13 @@ export class Player {
   shadow: Shadow | null = null;
   /** The small flame still burns that takes one deadly blow. */
   grace = true;
+  /** Share of the crust of slag, and heat in the blade. */
   slag = 0;
   charge = 0;
+  /** Enemies that the present blow has met, health that blows have given back, and seconds until somebody hears of it. */
+  met = 0;
+  private drained = 0;
+  private drainIn = 0;
   private readonly brushed = new Set<number>();
   /** Metres since the last flame behind a dash. */
   private ash = 0;
@@ -205,14 +209,13 @@ export class Player {
     return this.stats.attackSpeed + this.rage;
   }
 
+  get build(): Build {
+    const { hero, gear, graves } = this.kit;
+    return { hero, gear, graves, attributes: this.growth.attributes, keepsakes: this.keepsakes };
+  }
+
   private derive(): Stats {
-    return deriveStats({
-      worn: this.gear.worn,
-      attributes: this.growth.attributes,
-      blade: this.blade,
-      armour: this.plating,
-      keepsakes: this.keepsakes,
-    });
+    return deriveStats(this.build);
   }
 
   /** Call after every change of equipment, attributes or upgrades. The share of health stays the same. */
@@ -251,7 +254,7 @@ export class Player {
     this.health = this.maxHealth;
     this.freeze = this.mercy = this.invulnerable = this.dashCooldown = this.heavyCooldown = 0;
     this.rage = this.gust = this.guardianIn = this.heartIn = this.plateIn = 0;
-    this.smelt = this.slag = this.charge = 0;
+    this.slag = this.charge = 0;
     this.whiteHot = this.beyond = 0;
     this.fromBeyond = false;
     this.hidden = this.quiet = this.sporesIn = this.strokes = 0;
@@ -323,8 +326,8 @@ export class Player {
     this.guardianIn = Math.max(0, this.guardianIn - dt);
     this.rageTime -= dt;
     if (this.rageTime <= 0) this.rage = 0;
-    this.smelt = Math.max(0, this.smelt - dt);
     this.sporesIn = Math.max(0, this.sporesIn - dt);
+    this.tellDrain(world, dt);
     stepShadow(world, this, dt);
     fade(world, this, dt);
     growSlag(world, this, dt);
@@ -721,21 +724,17 @@ export class Player {
   }
 
   private get warms(): boolean {
-    return this.stats.powers.has('ember-flask');
+    return this.stats.powers.has('ember');
   }
 
   /** Stands like a tree. */
   private get steadfast(): boolean {
-    return this.stats.powers.has('rootwalkers-boots');
+    return this.stats.powers.has('firm');
   }
 
   /** Does the ground slide away under these boots? */
   slides(world: World): boolean {
-    return (
-      world.onIce(this.x, this.z) &&
-      !this.stats.powers.has('lunds-cleats') &&
-      !world.works.grips(this.x, this.z)
-    );
+    return world.onIce(this.x, this.z) && !world.works.grips(this.x, this.z);
   }
 
   /** Heals while drinking, so a dash that ends it keeps what was already drunk. */
@@ -747,7 +746,7 @@ export class Player {
   }
 
   private sip(world: World, dt: number): boolean {
-    const all = this.maxHealth * Math.min(1, POTION.heal * this.stats.potion);
+    const all = this.maxHealth * POTION.heal;
     const sip = (all * Math.min(dt, POTION.time - this.drunk)) / POTION.time;
     this.drunk += dt;
     this.health = Math.min(this.maxHealth, this.health + Math.max(0, sip));
@@ -809,7 +808,7 @@ export class Player {
     const drag = wet > WATER.swims ? WATER.swim : wet > WATER.wades ? WATER.wade : 1;
     this.feel(world, input.moveX * speedScale, input.moveZ * speedScale, dt);
     const ice = this.slides(world);
-    const cold = this.stats.powers.has('lunds-cleats') ? 1 : this.chill.pace;
+    const cold = this.chill.pace;
     const light = this.beyond > 0 ? 1 + MIRROR.pace : 1;
     const full = PLAYER.runSpeed * this.stats.moveSpeed * this.blessing.pace * light * cold;
     const speed = (full * speedScale * drag * footing(world, this)) / Math.max(1, len);
@@ -855,6 +854,7 @@ export class Player {
     this.bufferedHeavy = 0;
     this.comboTimer = 0;
     this.alreadyHit.clear();
+    this.met = 0;
     this.lungeLeft = attack.lunge;
     this.gustNow = this.gust > 0;
     this.charge = 0;
@@ -938,9 +938,9 @@ export class Player {
       // Slow weapons cut deeper. Whatever they hit, the roots are always in the way.
       this.hold.cut(world, Math.max(0.6, (this.weapon.baseDamage * (a.orbit ? 1 : a.damage)) / 10));
       if (a.throws) world.blows.throwBlades(world, a, this.x, this.z, this.facing);
-      const lasts = this.weapon.orbits?.[this.gear.worn.weapon?.rarity ?? 'common'];
+      const lasts = this.weapon.orbits?.[this.kit.gear.weapon.tier - 1];
       if (a.orbit && lasts) this.orbit.start(world, this, a, lasts);
-      if (this.stats.powers.has('blade-of-the-gale') && ++this.breath >= POWERS.gale.every) {
+      if (this.stats.powers.has('gale') && ++this.breath >= POWERS.gale.every) {
         this.breath = 0;
         world.blows.sendWind(world, a, this.x, this.z, this.facing);
       }
@@ -968,20 +968,20 @@ export class Player {
       const x = this.x + dirX(this.facing) * ahead;
       const z = this.z + dirZ(this.facing) * ahead;
       world.blows.quake(a, x, z, radius, damage, 0, new Set(this.alreadyHit));
-      if (a.weight === 'heavy' && powers.has('foremans-maul')) {
+      if (a.weight === 'heavy' && powers.has('maul')) {
         const m = POWERS.maul;
         world.blows.quake(a, x, z, radius * m.radius, m.damage, m.delay);
       }
     }
-    if (a.weight === 'heavy' && powers.has('wardens-vigil')) sendIce(world, this, a);
-    if (a.weight === 'heavy' && powers.has('colossus-fists')) openGround(world, this);
-    if (a.weight === 'finisher' && powers.has('powdermans-trousers'))
+    if (a.weight === 'heavy' && powers.has('vigil')) sendIce(world, this, a);
+    if (a.weight === 'heavy' && powers.has('fists')) openGround(world, this);
+    if (a.weight === 'finisher' && powers.has('powder'))
       world.bombs.plant(world, this.x + dirX(this.facing) * 1.4, this.z + dirZ(this.facing) * 1.4);
   }
 
   /** The copies of the hammers are gone. */
   afterOrbit(world: World, a: AttackDef): void {
-    if (this.stats.powers.has('thunderhorn')) thunder(world, this, a);
+    if (this.stats.powers.has('thunder')) thunder(world, this, a);
   }
 
   private hitEnemies(world: World, a: AttackDef, progress: number): void {
@@ -1053,7 +1053,7 @@ export class Player {
 
   private onLanded(): void {
     this.gust = 0;
-    if (!this.stats.powers.has('gloves-of-rage')) return;
+    if (!this.stats.powers.has('rage')) return;
     this.rage = Math.min(POWERS.rage.most, this.rage + POWERS.rage.perHit);
     this.rageTime = POWERS.rage.lasts;
   }
@@ -1062,7 +1062,7 @@ export class Player {
     const wish = Math.hypot(input.moveX, input.moveZ);
     const [tx, tz] =
       wish > 0.1 ? [input.moveX / wish, input.moveZ / wish] : [dirX(this.facing), dirZ(this.facing)];
-    if (!this.stats.powers.has('hollow-mantle') && this.jumps(world, tx, tz)) {
+    if (!this.stats.powers.has('hollow') && this.jumps(world, tx, tz)) {
       this.bufferedDash = 0;
       return;
     }
@@ -1074,7 +1074,7 @@ export class Player {
     this.comboIndex = 0;
     this.comboTimer = 0;
     this.dashCooldown = this.stats.dashCooldown * this.blessing.dash;
-    this.gust = this.stats.powers.has('boots-of-the-wind') ? POWERS.wind.lasts : 0;
+    this.gust = this.stats.powers.has('wind') ? POWERS.wind.lasts : 0;
     this.brushed.clear();
     this.ash = POWERS.ashwalkers.gap;
     this.invulnerable = DASH.invulnerable;
@@ -1082,7 +1082,7 @@ export class Player {
     const len = Math.hypot(input.moveX, input.moveZ);
     this.dashX = len > 0.1 ? input.moveX / len : dirX(this.facing);
     this.dashZ = len > 0.1 ? input.moveZ / len : dirZ(this.facing);
-    const hollow = this.stats.powers.has('hollow-mantle');
+    const hollow = this.stats.powers.has('hollow');
     world.emit({ type: 'dash', x: this.x, z: this.z, angle: angleOf(this.dashX, this.dashZ), hollow });
     if (hollow) blink(world, this);
   }
@@ -1094,9 +1094,9 @@ export class Player {
       return DASH.distance * (1 - (1 - p) ** 1.5);
     };
     // A teleport is over before it has begun. What is left of the time, nobody can touch the hero.
-    const d = this.stats.powers.has('hollow-mantle') ? 0 : curve(this.t) - curve(this.t - dt);
+    const d = this.stats.powers.has('hollow') ? 0 : curve(this.t) - curve(this.t - dt);
     world.field.move(this, this.dashX * d, this.dashZ * d, PLAYER.radius);
-    if (this.stats.powers.has('silkwalkers')) brush(world, this, this.brushed);
+    if (this.stats.powers.has('silk')) brush(world, this, this.brushed);
     if (this.stats.powers.has('ashwalkers')) this.ash = leaveAsh(world, this, this.ash + d);
     if (this.t >= DASH.duration - 1e-6) {
       this.vx = this.dashX * PLAYER.runSpeed * 0.8;
@@ -1152,7 +1152,7 @@ export class Player {
   /** A burn: no push, no pause, and no mercy afterwards. */
   scorch(world: World, amount: number, from: Scorch): void {
     if (this.state === 'dead' || world.cheats.godMode) return;
-    const share = reductionOf(this.stats, world.depth, this.health / this.maxHealth, 'fire');
+    const share = reductionOf(this.stats, world.depth, 'fire');
     const dealt = Math.max(1, Math.round(amount * enemyDamageScale(world.layer, world.floor) * (1 - share)));
     if (this.survives(world, dealt))
       world.emit({ type: 'scorch', x: this.x, z: this.z, amount: dealt, from });
@@ -1190,10 +1190,10 @@ export class Player {
       return false;
     if (this.beyond > 0) return false;
     const { powers } = this.stats;
-    if (cause.blast && powers.has('powdermans-trousers')) return false;
+    if (cause.blast && powers.has('powder')) return false;
     if (this.invulnerable > 0) {
       world.emit({ type: 'dodge', x: this.x, z: this.z });
-      if (powers.has('canarys-cage')) world.slowDown(POWERS.canary.slow);
+      if (powers.has('canary')) world.slowDown(POWERS.canary.slow);
       return false;
     }
     if (this.mercy > 0) return false;
@@ -1201,15 +1201,15 @@ export class Player {
       this.mercy = PLAYER.mercyTime;
       return false;
     }
-    if (powers.has('helm-of-the-guardian') && this.guardianIn <= 0) {
+    if (powers.has('guardian') && this.guardianIn <= 0) {
       this.guardianIn = POWERS.guardian.every;
       this.mercy = PLAYER.mercyTime;
       world.emit({ type: 'guardian', x: this.x, z: this.z, angle });
       return false;
     }
-    const share = reductionOf(this.stats, world.depth, this.health / this.maxHealth, cause.element ?? null);
+    const share = reductionOf(this.stats, world.depth, cause.element ?? null);
     let load = amount * (1 - share) * (1 - POWERS.slag.holds * this.slag) * this.dread.spend(world, heavy);
-    if (powers.has('colossus-plate')) {
+    if (powers.has('colossus')) {
       cause.by?.status.add(world, cause.by, 'frost', POWERS.colossus.chill);
       if (this.plateIn <= 0) {
         this.plateIn = POWERS.colossus.every;
@@ -1244,15 +1244,31 @@ export class Player {
     if (cause.burn && !killed) this.blaze.ignite(world);
     if (cause.venom && !killed) this.venom.add(world, cause.venom);
     if (cause.element === 'shadow' && !killed) this.dread.add(world);
-    if (!killed && powers.has('spore-heart')) burstSpores(world, this);
+    if (!killed && powers.has('spores')) burstSpores(world, this);
     // Only hands get hurt, not what somebody throws.
-    if (cause.by && powers.has('thornmail')) prick(world, this, cause.by);
+    if (cause.by && powers.has('thorns')) prick(world, this, cause.by);
     return true;
   }
 
   /** A share of the whole health comes back without any words about it. */
   mend(share: number): void {
     if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + this.maxHealth * share);
+  }
+
+  /** A blow gives a little of what it takes. The interface hears of it once in a while, not with every blow. */
+  drain(amount: number): void {
+    if (this.state === 'dead') return;
+    const before = this.health;
+    this.health = Math.min(this.maxHealth, this.health + amount);
+    this.drained += this.health - before;
+  }
+
+  private tellDrain(world: World, dt: number): void {
+    this.drainIn -= dt;
+    if (this.drained < 1 || this.drainIn > 0) return;
+    world.emit({ type: 'steal', amount: Math.round(this.drained), x: this.x, z: this.z });
+    this.drained = 0;
+    this.drainIn = STEAL_TELLS;
   }
 
   heal(world: World, amount: number): void {

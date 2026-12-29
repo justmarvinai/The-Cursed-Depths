@@ -1,7 +1,6 @@
 import type { ChampionId } from './champions.ts';
 import type { BossKind, EnemyKind } from './enemies.ts';
 import type { GrowthKind } from './growth.ts';
-import type { Rarity, Slot } from './items/types.ts';
 import type { BudKind, MarvelKind } from './marvels.ts';
 import type { QuestSpot } from './quests/types.ts';
 import type { PropKind, PropPlacement, RoomLight, RoomTemplate, RoomTraps } from './rooms/types.ts';
@@ -108,8 +107,6 @@ export interface ChestSpot extends Marked {
   rich?: boolean;
   /** Stays locked until this ambush is won. */
   ambush?: string;
-  /** Always holds this, so everybody understands early what chests are for. */
-  gift?: { slot: Slot; rarity: Rarity };
   /** Stands in this hidden room. */
   hollow?: string;
 }
@@ -135,7 +132,7 @@ export interface CrackSpot extends Marked {
   turn: number;
 }
 
-export type HollowKind = 'hoard' | 'lair' | 'forge';
+export type HollowKind = 'hoard' | 'lair';
 
 /** A room behind whole rock. The point is the middle of its false wall. */
 export interface HollowSpot extends Marked {
@@ -164,11 +161,9 @@ export interface MarvelSpot extends Marked {
   bird?: Spot;
 }
 
-/** An anvil behind the hall of a boss. */
+/** Runa's anvil in the first level of a stage. */
 export interface ForgeSpot extends Marked {
-  /** The hidden room in which it stands. */
-  hollow: string;
-  /** Where somebody works, if somebody has come. */
+  /** Where she works. */
   smith: Spot;
 }
 

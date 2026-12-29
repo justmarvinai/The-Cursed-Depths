@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DASH, PLAYER } from '../../content/balance.ts';
+import type { HeroClass } from '../../content/classes.ts';
 import { ELEMENTS, type Element, POTION, PUSH } from '../../content/hazards.ts';
 import { ORE } from '../../content/ores.ts';
 import type { WeaponClass } from '../../content/weapons.ts';
@@ -14,7 +15,7 @@ import { groundHeight } from '../scene/ground.ts';
 import { Cape, type CapeBody, type CapeWater } from './cape.ts';
 import { DIG_STYLE, HERO_STYLE, HERO_STYLES, TRAIL } from './heroStyles.ts';
 import { HumanAnimator, type HumanInput } from './humanAnimator.ts';
-import { type Outfit, Wardrobe } from './outfit.ts';
+import { type Attire, CAPED, Wardrobe } from './outfit.ts';
 import { placeRoot, smoothTime, type WeaponSample } from './placement.ts';
 import { P } from './pose.ts';
 
@@ -32,6 +33,15 @@ const ELEMENT_LIGHT: Readonly<Record<Element, readonly [number, number, number]>
   fire: [1.1, 0.34, 0.05],
   poison: [0.3, 0.8, 0.12],
   shadow: [0.5, 0.14, 1],
+};
+/** The colour of the cloth that each class wears over everything else. */
+const CAPES: Readonly<Record<HeroClass, readonly [number, number, number]>> = {
+  knight: [0.55, 0.024, 0.032],
+  assassin: [0.1, 0.062, 0.13],
+  barbarian: [0.24, 0.13, 0.07],
+  viking: [0.045, 0.16, 0.3],
+  lancer: [0.05, 0.22, 0.12],
+  templar: [1.25, 1.2, 1.08],
 };
 const arc = (): WeaponSample[] =>
   Array.from({ length: 10 }, () => ({ base: new THREE.Vector3(), tip: new THREE.Vector3() }));
@@ -71,6 +81,7 @@ export class HeroActor {
   private readonly pick: THREE.Mesh;
   private digging = false;
   private readonly cape: Cape;
+  private readonly cloth: SculptMaterial;
   private readonly capeBody: CapeBody;
   private readonly chest = new THREE.Matrix4();
   private readonly input: HumanInput = {
@@ -93,7 +104,12 @@ export class HeroActor {
 
   constructor(library: ModelLibrary, detail: THREE.Texture) {
     this.material = createSculptMaterial(detail, 0.85);
-    this.wardrobe = new Wardrobe(library, detail, this.material, this.animator.solver.matrices);
+    this.cloth = createSculptMaterial(detail, 0.5, {
+      ...this.material.u,
+      uTint: { value: new THREE.Color(1, 1, 1) },
+    });
+    this.cloth.side = THREE.DoubleSide;
+    this.wardrobe = new Wardrobe(library, detail, this.material, this.cloth, this.animator.solver.matrices);
     this.bottle = new THREE.Mesh(library.get('potion').geometry, createSculptMaterial(detail, 0.4));
     this.bottle.castShadow = true;
     castSimpleShadow(this.bottle);
@@ -103,9 +119,7 @@ export class HeroActor {
     this.pick.castShadow = true;
     castSimpleShadow(this.pick);
     this.pick.matrixAutoUpdate = this.pick.frustumCulled = this.pick.visible = false;
-    const cloth = createSculptMaterial(detail, 0.5, this.material.u);
-    cloth.side = THREE.DoubleSide;
-    this.cape = new Cape(cloth, HERO_STYLE.scale);
+    this.cape = new Cape(this.cloth, HERO_STYLE.scale);
     const capsule = (r: number) => ({
       a: new THREE.Vector3(),
       b: new THREE.Vector3(),
@@ -125,10 +139,19 @@ export class HeroActor {
     this.group.add(this.wardrobe.group, this.bottle, this.pick, this.cape.mesh);
   }
 
+  /** More models have arrived: the hero dresses again. */
+  learn(): boolean {
+    const more = this.wardrobe.learn();
+    if (more) this.dressed = -1;
+    return more;
+  }
+
   /** Shows other clothes and another weapon. */
-  dress(outfit: Outfit, weapon: WeaponClass): void {
+  dress(attire: Attire, weapon: WeaponClass): void {
     this.held = weapon;
-    this.wardrobe.dress(outfit);
+    this.wardrobe.dress(attire);
+    this.cloth.u.uTint.value.setRGB(...CAPES[attire.hero]);
+    this.cape.mesh.visible = CAPED.has(attire.hero);
     this.digging = false;
     this.animator.change(HERO_STYLES[weapon]);
     this.dual = HERO_STYLES[weapon].dual ?? false;
@@ -160,9 +183,9 @@ export class HeroActor {
 
   update(p: Player, alpha: number, dt: number): void {
     this.time += dt;
-    if (p.gear.version !== this.dressed) {
-      this.dressed = p.gear.version;
-      this.dress(p.gear.worn, p.weapon.id);
+    if (p.kit.version !== this.dressed) {
+      this.dressed = p.kit.version;
+      this.dress(p.kit, p.weapon.id);
     }
     const digs = p.state === 'dig';
     if (digs !== this.digging) {

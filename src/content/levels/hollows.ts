@@ -6,17 +6,13 @@ import type { Extras } from '../world/compose.ts';
 import { DEG, type Ring } from '../world/furnish.ts';
 import type { Task } from './settle.ts';
 import { Site } from './site.ts';
-import { smithy } from './smithy.ts';
 
 const KINDS: readonly HollowKind[] = ['hoard', 'hoard', 'lair'];
 
 /** Hides a room behind the rock of some levels. Whatever is in it has its place before anybody finds it. */
 export function hide(task: Task, can: (x: number, z: number) => boolean, taken: Ring[], out: Extras): void {
   const { cells, field, map, prefix, realm, rng } = task;
-  if (realm.bosses.length > 0) {
-    smithy(task, can, taken, out);
-    return;
-  }
+  if (realm.bosses.length > 0) return;
   if (!rng.chance(HOLLOW.chance)) return;
   for (let tries = 0; tries < 60; tries++) {
     const site = new Site(rng, field, rng.pick(cells), can, taken);

@@ -1,25 +1,15 @@
-import type { WornSlot } from '../../content/items/types.ts';
 import { THIEF } from '../../content/quests/rules.ts';
 import type { QuestRecord, QuestSpot } from '../../content/quests/types.ts';
 import type { AttackWeight } from '../../content/weapons.ts';
 import { angleDelta, angleOf, damp } from '../../shared/math.ts';
+import { addParts, addWear } from '../items/parts.ts';
 import type { World } from '../world.ts';
 import { type Mark, type Progress, Quest, type Soul, type Within } from './quest.ts';
 import { reward } from './rewards.ts';
 import { findWay } from './way.ts';
 
-/** What he likes, the best first. He never touches a weapon: even thieves have their honour. */
-const LIKES: readonly WornSlot[] = [
-  'accessory1',
-  'accessory2',
-  'helmet',
-  'gloves',
-  'boots',
-  'trousers',
-  'chest',
-];
-/** He takes something else in every layer: gold, something to wear, the flasks. */
-const TASTE: readonly ('gold' | 'piece' | 'potions')[] = ['gold', 'piece', 'potions', 'gold', 'piece'];
+/** He takes something else in every layer: gold, scraps, the flasks. */
+const TASTE: readonly ('gold' | 'scraps' | 'potions')[] = ['gold', 'scraps', 'potions', 'gold', 'scraps'];
 
 /** A ghost creeps up from behind, takes something, and runs. Whoever strikes him three times gets everything back. */
 export class ThiefQuest extends Quest {
@@ -147,16 +137,13 @@ export class ThiefQuest extends Quest {
     const { record } = this;
     record.phase = 'open';
     let taste = TASTE[world.layer - 1] ?? 'gold';
-    const slot = LIKES.find((s) => p.gear.worn[s]);
-    if (taste === 'piece' && !slot) taste = 'gold';
+    if (taste === 'scraps' && p.kit.scraps < THIEF.scraps.least) taste = 'gold';
     if (taste === 'potions' && p.potions === 0) taste = 'gold';
-    if (taste === 'gold' && p.gold < THIEF.gold.least)
-      taste = p.potions > 0 ? 'potions' : slot ? 'piece' : 'gold';
-    if (taste === 'piece' && slot) {
-      record.item = p.gear.worn[slot] ?? undefined;
-      p.gear.worn[slot] = null;
-      p.gear.version++;
-      p.refresh();
+    if (taste === 'gold' && p.gold < THIEF.gold.least) taste = p.potions > 0 ? 'potions' : 'gold';
+    if (taste === 'scraps') {
+      record.scraps = Math.ceil(p.kit.scraps * THIEF.scraps.share);
+      p.kit.scraps -= record.scraps;
+      p.kit.version++;
     } else if (taste === 'potions') {
       record.potions = p.potions;
       p.potions = 0;
@@ -167,7 +154,7 @@ export class ThiefQuest extends Quest {
     world.emit({
       type: 'stolen',
       ...{ x: soul.x, z: soul.z, tale: this.tale.id, gold: record.gold ?? 0, potions: record.potions ?? 0 },
-      item: record.item ?? null,
+      scraps: record.scraps ?? 0,
     });
     this.bolt(world, soul);
   }
@@ -240,10 +227,10 @@ export class ThiefQuest extends Quest {
       world.emit({ type: 'gold', x: soul.x, z: soul.z, amount: record.gold });
     }
     if (record.potions) p.potions += record.potions;
-    if (record.item) world.loot.drop(world, record.item, soul.x, soul.z + 0.7);
+    if (record.scraps) addParts(world, 'scrap', record.scraps, soul.x, soul.z);
     delete record.gold;
     delete record.potions;
-    delete record.item;
+    delete record.scraps;
   }
 
   protected override finish(world: World): void {
@@ -251,10 +238,7 @@ export class ThiefQuest extends Quest {
     // The last time he leaves something of his own.
     if (this.tale.layer !== TASTE.length || !this.soul) return;
     const { x, z } = this.soul;
-    const item = world.loot.roll(world, world.lootRng, 'champion', world.floor, {
-      ...{ slot: 'accessory', rarity: 'legendary' },
-    });
-    world.loot.drop(world, item, x, z + 0.9);
+    addWear(world, 'magpieMask', x, z);
     reward(world, this.tale, x, z);
   }
 

@@ -1,33 +1,38 @@
 import * as THREE from 'three';
-import { BASES } from '../content/items/bases.ts';
-import { BURIED, BURNT, FROSTED, GROWN, makeOf } from '../content/items/look.ts';
-import type { Item } from '../content/items/types.ts';
-import { UNIQUES } from '../content/items/uniques.ts';
+import { CLASS, CLASSES, type HeroClass } from '../content/classes.ts';
+import { COSMETIC, COSMETICS, type CosmeticId } from '../content/cosmetics.ts';
+import { PIECES, type Piece, TIERS } from '../content/gear.ts';
+import { ARMS, armourModel, trimModel } from '../content/wardrobe.ts';
+import { isPair, WEAPONS } from '../content/weapons.ts';
 import { lerpAngle } from '../shared/math.ts';
 import { fbm } from '../shared/noise.ts';
 import type { Player } from '../sim/entities/player.ts';
 import { HeroActor } from './characters/heroActor.ts';
-import { inBothHands, modelOf, showMake, trimOf } from './characters/outfit.ts';
+import { type Attire, armOf, showMake } from './characters/outfit.ts';
 import { createSculptMaterial, type SculptMaterial } from './materials/sculptMaterial.ts';
-import { displayMesh, displayOf, shownAs } from './models/display.ts';
+import { displayMesh, displayOf } from './models/display.ts';
 import type { ModelLibrary } from './models/library.ts';
 import { groundHeight } from './scene/ground.ts';
 
 const ICON = 192;
+/** Small things that the interface shows, too. */
+const THINGS = ['scrap', 'core'] as const;
 const RAD = Math.PI / 180;
 
 /** How a piece is held up for its picture: turned around itself, tipped towards us, leaning to the side. */
 type Pose = readonly [yaw: number, pitch: number, roll: number];
 const BLADE: Pose = [0, 0, -45];
-const POSES: readonly (readonly [RegExp, Pose])[] = [
-  [/ring/, [28, -28, 12]],
-  [/amulet|charm/, [20, 6, 0]],
-  [/helmet/, [-30, 10, 0]],
-  [/chest/, [-22, 8, 0]],
-  [/gloves/, [0, 16, 0]],
-  [/trousers/, [-16, 4, 0]],
-  [/boots/, [-38, 20, 0]],
-];
+const POSES: Readonly<Record<Exclude<Piece, 'weapon'> | 'hat' | 'face' | 'back' | 'thing', Pose>> = {
+  helmet: [-30, 10, 0],
+  chest: [-22, 8, 0],
+  gloves: [0, 16, 0],
+  trousers: [-16, 4, 0],
+  boots: [-38, 20, 0],
+  hat: [-26, 12, 0],
+  face: [-14, 4, 0],
+  back: [150, 8, 0],
+  thing: [-24, 24, 0],
+};
 
 /** Tones of the finished picture: the same curve as the game, a little light around bright metal, and a dark niche. */
 const DEVELOP = /* glsl */ `
@@ -59,25 +64,15 @@ void main(){
   gl_FragColor=vec4(o,a);
 }`;
 
-/** What an icon shows: a model, perhaps with the look of a deeper layer. */
+/** What an icon shows: a model, perhaps with what Runa adds in a deeper stage. */
 interface Drawn {
   name: string;
   trim: string | null;
-  make: number;
+  tier: number;
   pair: boolean;
+  pose: Pose;
 }
-/** Without a level it is an ordinary piece of the first layer. */
-type Pictured = Pick<Item, 'base' | 'unique'> & { level?: number };
-const drawnOf = (library: ModelLibrary, item: Pictured): Drawn => {
-  const known = { ...item, level: item.level ?? 1 };
-  return {
-    name: modelOf(library, item),
-    trim: trimOf(library, known),
-    make: makeOf(known),
-    pair: inBothHands(item),
-  };
-};
-const keyOf = (d: Drawn): string => (d.make > 1 ? `${d.name}*${d.make}` : d.name);
+const keyOf = (d: Drawn): string => (d.tier > 1 ? `${d.name}*${d.tier}` : d.name);
 
 /** A worn round of stone to stand on. Its top is flat, at height 0. */
 function boulder(): THREE.BufferGeometry {
@@ -97,7 +92,7 @@ function boulder(): THREE.BufferGeometry {
 
 /**
  * Paints the small pictures of the interface with the real models: one icon for every piece of equipment,
- * and the hero in front of a dark niche, who tries on whatever is put on.
+ * and the hero in front of a dark niche.
  */
 export class Portraits {
   /** Where the hero in the niche looks. The player turns it with the mouse. */
@@ -113,7 +108,7 @@ export class Portraits {
   private readonly piece: THREE.Mesh;
   private readonly twin: THREE.Mesh;
   private readonly key = new THREE.DirectionalLight(0xffdcb4, 3.6);
-  private readonly rim = new THREE.DirectionalLight(0x8fa6ff, 2.8);
+  private readonly rim = new THREE.DirectionalLight(0x8fa6ff, 1.9);
   private readonly raw: THREE.WebGLRenderTarget;
   private readonly small: THREE.WebGLRenderTarget;
   private readonly large: THREE.WebGLRenderTarget;
@@ -126,6 +121,9 @@ export class Portraits {
   private readonly trimLook: SculptMaterial;
   private readonly ground = groundHeight(0, 0);
   private yaw = -0.42;
+  /** 0: from head to toe, 1: only the face. */
+  close = 0;
+  private near = 0;
   private swing = -1;
 
   constructor(
@@ -203,15 +201,22 @@ export class Portraits {
 
   /** The models of a deeper layer have arrived. */
   learn(): void {
-    this.hero.wardrobe.learn();
+    this.hero.learn();
+    this.plan(this.of);
+  }
+
+  private of: HeroClass = 'knight';
+  /** Which pictures will be asked for: everything of this class, one weapon of each other, and what the trader sells. */
+  private plan(hero: HeroClass): void {
+    this.of = hero;
     const { library } = this;
-    const all: Drawn[] = [...BASES.values()].map(({ id }) => drawnOf(library, { base: id }));
-    for (const { id, base } of UNIQUES)
-      if (library.has(id)) all.push({ ...drawnOf(library, { base }), name: id });
-    // As soon as the models of that layer are here
-    for (const make of [FROSTED, BURNT, GROWN, BURIED])
-      if (trimOf(library, { base: 'plate-chest', level: make * 10 }))
-        for (const { id } of BASES.values()) all.push(drawnOf(library, { base: id, level: make * 10 }));
+    const all: Drawn[] = CLASSES.map((c) => this.pieceOf(c, 'weapon', 1));
+    for (let tier = 1; tier <= TIERS; tier++) {
+      if (tier > 1 && !library.has(trimModel(tier, 'chest') ?? '')) continue;
+      for (const piece of PIECES) all.push(this.pieceOf(hero, piece, tier));
+    }
+    for (const id of COSMETICS) if (library.has(id)) all.push(this.wearOf(id));
+    for (const name of THINGS) if (library.has(name)) all.push(this.thingOf(name));
     this.names = all;
   }
 
@@ -240,13 +245,47 @@ export class Portraits {
 
   // ---- Pieces of equipment
 
-  /** Picture of a piece on a clear background. */
-  icon(item: Pictured): string {
-    return this.picture(drawnOf(this.library, item));
+  private pieceOf(hero: HeroClass, piece: Piece, tier: number): Drawn {
+    const { library } = this;
+    if (piece === 'weapon') {
+      const name = armOf(library, hero, tier);
+      return {
+        ...{ name, trim: null, tier: name === ARMS[hero][0] ? tier : 1, pose: BLADE },
+        pair: isPair(CLASS[hero].weapon),
+      };
+    }
+    const trim = trimModel(tier, piece);
+    return {
+      ...{ name: armourModel(hero, piece), tier, pair: false, pose: POSES[piece] },
+      trim: trim && library.has(trim) ? trim : null,
+    };
+  }
+
+  private wearOf(id: CosmeticId): Drawn {
+    return { name: id, trim: null, tier: 1, pair: false, pose: POSES[COSMETIC[id].slot] };
+  }
+
+  private thingOf(name: string): Drawn {
+    return { name, trim: null, tier: 1, pair: false, pose: POSES.thing };
+  }
+
+  /** Picture of a piece of this class, made for this stage, on a clear background. */
+  icon(hero: HeroClass, piece: Piece, tier: number): string {
+    return this.picture(this.pieceOf(hero, piece, tier));
+  }
+
+  /** The same for a costume, or nothing as long as it is not here. */
+  wearIcon(id: CosmeticId): string | null {
+    return this.library.has(id) ? this.picture(this.wearOf(id)) : null;
+  }
+
+  thingIcon(name: (typeof THINGS)[number]): string {
+    return this.picture(this.thingOf(name));
   }
 
   /** Paints one more picture before anybody asks for it. */
-  prepare(): void {
+  prepare(hero: HeroClass): void {
+    if (hero !== this.of) this.plan(hero);
     const next = this.names.find((n) => !this.icons.has(keyOf(n)));
     if (next) this.picture(next);
   }
@@ -282,13 +321,13 @@ export class Portraits {
   }
 
   /** Turns the piece to its best side and moves it so that it fills the picture. */
-  private arrange({ name, trim, make, pair }: Drawn): void {
+  private arrange({ name, trim, tier, pair, pose }: Drawn): void {
     const { shelf, piece, twin, ground, lens } = this;
-    showMake(this.look.u, make);
+    showMake(this.look.u, tier);
     this.trim.visible = trim !== null;
     if (trim) this.trim.geometry = displayOf(this.library, trim).geometry;
     const { geometry, center } = displayOf(this.library, name);
-    const [yaw, pitch, roll] = POSES.find(([r]) => r.test(shownAs(name)))?.[1] ?? BLADE;
+    const [yaw, pitch, roll] = pose;
     piece.geometry = geometry;
     twin.geometry = geometry;
     twin.visible = pair;
@@ -326,18 +365,22 @@ export class Portraits {
     this.swing = 0;
   }
 
-  update(player: Player, dt: number): void {
+  /** `who`: somebody who does not exist yet. Their weapon is another one, too. */
+  update(player: Player, dt: number, who?: Attire & { version: number }): void {
+    this.near += (this.close - this.near) * Math.min(1, dt * 5);
     const before = this.yaw;
     this.yaw = lerpAngle(this.yaw, this.turn, Math.min(1, dt * 9));
     // The same hero with the same things on, but at rest and in another place.
     const doll: Player = Object.create(player);
-    const attack = player.weapon.combo[0];
+    const weapon = who ? WEAPONS[CLASS[who.hero].weapon] : player.weapon;
+    const attack = weapon.combo[0];
     const length = attack.windup + attack.active + attack.recovery;
     if (this.swing >= 0) this.swing += dt;
     if (this.swing > length) this.swing = -1;
     const free = this.swing < 0;
     Object.assign(doll, {
       ...{ x: 0, z: 0, px: 0, pz: 0, vx: 0, vz: 0, freeze: 0 },
+      ...(who && { kit: who }),
       facing: this.yaw,
       pfacing: before,
       state: free ? 'free' : 'attack',
@@ -345,6 +388,7 @@ export class Portraits {
       t: free ? 0 : this.swing,
       pt: free ? 0 : Math.max(0, this.swing - dt),
     });
+    Object.defineProperty(doll, 'weapon', { value: weapon });
     this.hero.update(doll, 1, dt);
   }
 
@@ -365,8 +409,9 @@ export class Portraits {
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     eye.aspect = w / h;
-    eye.position.set(0, ground + 1.72, 8.1);
-    eye.lookAt(0, ground + 1.06, 0);
+    const { near } = this;
+    eye.position.set(0, ground + 1.72 + near * 0.12, 8.1 - near * 6.1);
+    eye.lookAt(0, ground + 1.06 + near * 0.66, 0);
     eye.updateProjectionMatrix();
     this.hero.group.visible = this.stand.visible = true;
     this.shelf.visible = false;

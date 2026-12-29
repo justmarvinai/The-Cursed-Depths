@@ -5,15 +5,17 @@ import { ENCHANTED_JUNGLE } from '../../content/jungle/enchantedJungle.ts';
 import { prowlers } from '../../content/levels/crowd.ts';
 import { planLevel, planPlace } from '../../content/levels/level.ts';
 import { crowds } from '../../content/levels/settle.ts';
+import { reachable } from '../../content/levels/site.ts';
 import type { CampSpot, GameMap, Realm, Spot } from '../../content/map.ts';
 import { OLD_MINE } from '../../content/mine/oldMine.ts';
 import { FORGOTTEN_TOMBS } from '../../content/origin/forgottenTombs.ts';
 import { ORIGIN_OF_THE_CURSE } from '../../content/origin/originOfTheCurse.ts';
-import { GATE } from '../../content/realm.ts';
+import { GATE, STAGE } from '../../content/realm.ts';
 import { turnOf } from '../../content/turns.ts';
 import { parkCarts, seedOf } from '../../content/world/carts.ts';
 import { finish, type LayerPlan, type LevelPlan, raise } from '../../content/world/compose.ts';
 import { doorFireOf, placeDoorFire } from '../../content/world/doorFire.ts';
+import { placeSmithy } from '../../content/world/smithy.ts';
 import { sprout } from '../../content/world/sprouts.ts';
 import { Rng } from '../../shared/rng.ts';
 import { RoomField } from '../room/field.ts';
@@ -76,8 +78,18 @@ function* build(plan: LevelPlan): Generator<void, Level | null> {
     passable(field, lit(camp), map),
   );
   yield;
-  const calm = last ? lit(last.camp) : realm;
-  const furnished = { ...parked, props: last ? [...parked.props, last.prop] : parked.props };
+  const warm = last ? lit(last.camp) : realm;
+  const heated = { ...parked, props: last ? [...parked.props, last.prop] : parked.props };
+  // Where a stage begins, Runa has built her anvil. The first one she only reaches together with the hero.
+  const forges = level === 1 && layer > STAGE.mine && layer <= STAGE.tombs;
+  const can = forges ? reachable(field, map.bounds, map.start, [], []) : null;
+  const smithy =
+    can && placeSmithy(heated, warm, field, `forge-${layer}`, can, () => passable(field, warm, map));
+  yield;
+  const calm = smithy ? { ...warm, forges: [smithy.forge] } : warm;
+  const furnished = smithy
+    ? { ...heated, props: [...heated.props, ...smithy.props], lights: [...heated.lights, ...smithy.lights] }
+    : heated;
   // Single places are only built for scenes. Nobody disturbs them.
   const late =
     (realm.door || realm.back) && !calmOnes

@@ -1,134 +1,133 @@
 import * as THREE from 'three';
-import { baseOf } from '../../content/items/bases.ts';
-import { BURIED, BURNT, FROSTED, GROWN, makeOf } from '../../content/items/look.ts';
-import { FAMILIES, type Item, type Rarity, type WornSlot } from '../../content/items/types.ts';
-import { UNIQUES } from '../../content/items/uniques.ts';
+import { type Appearance, EYES, HAIR_COLOURS, SKINS } from '../../content/appearance.ts';
+import type { HeroClass } from '../../content/classes.ts';
+import { CLASS } from '../../content/classes.ts';
+import { COSMETICS, WEAR_SLOTS } from '../../content/cosmetics.ts';
+import { ARMOUR, type ArmourPiece, RANKS } from '../../content/gear.ts';
+import { STAGE } from '../../content/realm.ts';
+import { ALL_TRIMS, ARMS, armourModel, FAMILY, tintOf, trimModel } from '../../content/wardrobe.ts';
 import { isPair, WEAPON_CLASSES } from '../../content/weapons.ts';
+import type { Kit } from '../../sim/items/kit.ts';
 import {
   createSculptMaterial,
   type SculptMaterial,
   type SculptUniforms,
 } from '../materials/sculptMaterial.ts';
+import { createSkinMaterial, type SkinMaterial } from '../materials/skinMaterial.ts';
 import type { ModelLibrary } from '../models/library.ts';
 import { castSimpleShadow } from '../models/shadowRange.ts';
+import { shapeModel } from './bodyShape.ts';
 import { createSkinned } from './skinnedModel.ts';
 
-/** Better pieces are made of better metal. The shift is small, the shape of the piece stays the message. */
-export const RARITY_TINT: Readonly<Record<Rarity, readonly [number, number, number]>> = {
-  common: [0.8, 0.76, 0.72],
-  uncommon: [1, 1, 1],
-  rare: [0.84, 0.98, 1.24],
-  epic: [1.06, 0.84, 1.3],
-  legendary: [1.36, 1.12, 0.78],
+/** Who the hero is and what they have on. */
+export type Attire = Pick<Kit, 'hero' | 'look' | 'gear' | 'wears'>;
+
+/** The material of a piece shows for which stage it was made. */
+export const showMake = (u: SculptUniforms, tier: number): void => {
+  u.uRime.value = tier === STAGE.frost ? 1 : 0;
+  u.uCinder.value = tier === STAGE.lava ? 1 : 0;
+  u.uVerdant.value = tier === STAGE.jungle ? 1 : 0;
+  u.uBuried.value = tier === STAGE.tombs ? 1 : 0;
 };
 
-/** Every model is named like the piece itself. Special pieces have their own. */
-export const modelOf = (library: ModelLibrary, item: Pick<Item, 'base' | 'unique'>): string =>
-  item.unique && library.has(item.unique) ? item.unique : item.base;
-
-export type Outfit = Readonly<Record<WornSlot, Item | null>>;
-type Part = 'helmet' | 'chest' | 'gloves' | 'trousers' | 'boots';
-const PARTS: readonly Part[] = ['helmet', 'chest', 'gloves', 'trousers', 'boots'];
-
-/** Is there one of these for each hand? */
-export const inBothHands = (item: Pick<Item, 'base'>): boolean => isPair(baseOf(item.base).weapon);
-
-/** What the craftsmen of a deeper layer add to every piece, whatever family it is from: fur and ice, horns and basalt, leaves and mushrooms, bones and candles. */
-const TRIMS: Readonly<Record<number, string>> = {
-  [FROSTED]: 'frostTrim',
-  [BURNT]: 'lavaTrim',
-  [GROWN]: 'jungleTrim',
-  [BURIED]: 'tombTrim',
+/** Weapons of a later stage have a shape of their own. The ones without are made of what the stage is made of. */
+export const armOf = (library: ModelLibrary, hero: HeroClass, tier: number): string => {
+  const name = ARMS[hero][tier - 1];
+  return library.has(name) ? name : ARMS[hero][0];
 };
-export const trimOf = (
-  library: ModelLibrary,
-  item: Pick<Item, 'base' | 'unique' | 'level'> | null | undefined,
-): string | null => {
-  const kind = item && TRIMS[makeOf(item)];
-  if (!kind) return null;
-  const name = `${kind}-${baseOf(item.base).slot}`;
-  return library.has(name) ? name : null;
-};
+/** Those shapes already look like their stage. */
+const ownLook = (name: string): boolean => !(WEAPON_CLASSES as readonly string[]).includes(name);
 
-/** The material of a piece shows in which layer it was made. */
-export const showMake = (u: SculptUniforms, make: number): void => {
-  u.uRime.value = make === FROSTED ? 1 : 0;
-  u.uCinder.value = make === BURNT ? 1 : 0;
-  u.uVerdant.value = make === GROWN ? 1 : 0;
-  u.uBuried.value = make === BURIED ? 1 : 0;
-};
+const own = (): Pick<SculptUniforms, 'uTint' | 'uRime' | 'uCinder' | 'uVerdant' | 'uBuried'> => ({
+  uTint: { value: new THREE.Color(1, 1, 1) },
+  uRime: { value: 0 },
+  uCinder: { value: 0 },
+  uVerdant: { value: 0 },
+  uBuried: { value: 0 },
+});
 
-/** Everything the hero can put on. All pieces exist from the start and share one skeleton. */
+/** Whoever goes down there with bare arms. */
+export const BARE: ReadonlySet<HeroClass> = new Set(['barbarian', 'viking']);
+/** Those who wear a tabard and a mantle over it all. */
+const MANTLE: ReadonlySet<HeroClass> = new Set(['knight', 'assassin', 'lancer', 'templar']);
+/** A cape would only be in the way of the others. */
+export const CAPED: ReadonlySet<HeroClass> = new Set(['knight', 'viking', 'lancer', 'templar']);
+/** Helmets that leave the face free. A beard hangs out of them. */
+const OPEN: ReadonlySet<HeroClass> = new Set(['barbarian', 'viking', 'lancer']);
+
+/** Everything the hero can put on. All pieces share one skeleton. */
 export class Wardrobe {
   readonly group = new THREE.Group();
   /** The weapon in the right hand, and the second one of a pair in the left. */
   weapon: THREE.Mesh;
   offhand: THREE.Mesh;
-  /** What covers the head: the hood or a helmet. The ghosts of a dash need it. */
+  /** What covers the head: hair or a helmet. The ghosts of a dash need it. */
   head: THREE.SkinnedMesh;
   readonly body: THREE.SkinnedMesh;
   readonly blade: SculptMaterial;
-  private readonly hood: THREE.SkinnedMesh;
-  private readonly parts: Record<Part, Map<string, THREE.SkinnedMesh>>;
+  readonly skin: SkinMaterial;
+  private readonly hair: SculptMaterial;
+  private readonly meshes = new Map<string, THREE.SkinnedMesh>();
   private readonly weapons = new Map<string, THREE.Mesh>();
   private readonly seconds = new Map<string, THREE.Mesh>();
-  private readonly looks: Record<Part, SculptMaterial>;
+  private readonly looks: Record<ArmourPiece, SculptMaterial>;
   private readonly trimLook: SculptMaterial;
-  private readonly trims = new Map<string, THREE.SkinnedMesh>();
+  private readonly suit: SculptMaterial;
+  /** Tabard, mantle and cape: all of one colour. */
+  private readonly cloth: SculptMaterial;
   private readonly matrices: Float32Array;
   private readonly worn: THREE.SkinnedMesh[] = [];
   private readonly library: ModelLibrary;
 
-  constructor(library: ModelLibrary, detail: THREE.Texture, skin: SculptMaterial, matrices: Float32Array) {
+  constructor(
+    library: ModelLibrary,
+    detail: THREE.Texture,
+    suit: SculptMaterial,
+    cloth: SculptMaterial,
+    matrices: Float32Array,
+  ) {
     this.library = library;
+    this.cloth = cloth;
     this.matrices = matrices;
-    this.body = createSkinned(library.get('hero'), skin, matrices);
-    this.hood = this.head = this.wear('hood', skin);
+    this.suit = suit;
+    this.body = createSkinned(library.get('hero'), suit, matrices);
     this.group.add(this.body);
-    const parts = {} as Record<Part, Map<string, THREE.SkinnedMesh>>;
-    const looks = {} as Record<Part, SculptMaterial>;
-    for (const part of PARTS) {
-      const tint = new THREE.Color(1, 1, 1);
-      const look = createSculptMaterial(detail, 0, {
-        ...skin.u,
-        uTint: { value: tint },
-        uRime: { value: 0 },
-        uCinder: { value: 0 },
-        uVerdant: { value: 0 },
-        uBuried: { value: 0 },
-      });
-      parts[part] = new Map(FAMILIES.map((f) => [`${f}-${part}`, this.wear(`${f}-${part}`, look)]));
-      looks[part] = look;
-    }
-    this.parts = parts;
-    this.looks = looks;
-    this.trimLook = createSculptMaterial(detail, 0.2, { ...skin.u, uRim: { value: 0.2 } });
-    const u: SculptUniforms = {
-      ...skin.u,
-      uRim: { value: 0.35 },
-      uTint: { value: new THREE.Color(1, 1, 1) },
-      uAura: { value: new THREE.Color(0, 0, 0) },
-      uRime: { value: 0 },
-      uCinder: { value: 0 },
-      uVerdant: { value: 0 },
-      uBuried: { value: 0 },
-    };
-    this.blade = createSculptMaterial(detail, 0.35, u);
-    for (const name of WEAPON_CLASSES) {
-      this.weapons.set(name, this.hold(name));
-      if (isPair(name)) this.seconds.set(name, this.hold(name));
-    }
+    this.meshes.set('hero', this.body);
+    this.body.matrixAutoUpdate = false;
+    this.skin = createSkinMaterial(detail, suit.u);
+    this.hair = createSculptMaterial(detail, 0.35, { ...suit.u, ...own(), uRim: { value: 0.35 } });
+    this.looks = Object.fromEntries(
+      ARMOUR.map((p) => [p, createSculptMaterial(detail, 0, { ...suit.u, ...own() })]),
+    ) as Record<ArmourPiece, SculptMaterial>;
+    this.trimLook = createSculptMaterial(detail, 0.2, { ...suit.u, uRim: { value: 0.2 } });
+    this.blade = createSculptMaterial(detail, 0.35, {
+      ...{ ...suit.u, ...own() },
+      ...{ uRim: { value: 0.35 }, uAura: { value: new THREE.Color(0, 0, 0) } },
+    });
+    this.head = this.body;
+    this.body.visible = false;
+    this.learn();
     this.weapon = this.weapons.get('longsword') as THREE.Mesh;
     this.offhand = this.seconds.get('daggers') as THREE.Mesh;
-    this.body.matrixAutoUpdate = false;
-    this.learn();
   }
 
-  private wear(name: string, material: THREE.Material): THREE.SkinnedMesh {
+  /** Makes a mesh of a model, as soon as somebody has loaded it. */
+  private wear(name: string, material: THREE.Material): void {
+    if (this.meshes.has(name) || !this.library.has(name)) return;
+    if (material === this.skin) this.mark(this.library.get(name).geometry);
     const mesh = createSkinned(this.library.get(name), material, this.matrices, this.body.skeleton);
     mesh.visible = mesh.matrixAutoUpdate = false;
     this.group.add(mesh);
-    return mesh;
+    this.meshes.set(name, mesh);
+  }
+
+  /** Faces are painted by place, so the shader has to know where every point was before it was bent. */
+  private mark(geometry: THREE.BufferGeometry): void {
+    const { userData } = geometry;
+    if (userData.painted) return;
+    const flat = (userData.flat ?? geometry.getAttribute('position').array) as Float32Array;
+    geometry.setAttribute('aDetail', new THREE.BufferAttribute(Float32Array.from(flat), 3));
+    userData.painted = true;
   }
 
   private hold(name: string): THREE.Mesh {
@@ -140,59 +139,108 @@ export class Wardrobe {
     return mesh;
   }
 
-  /** The models of a deeper layer have arrived. */
-  learn(): void {
+  /** More models have arrived. Says whether there was anything new among them. */
+  learn(): boolean {
     const { library } = this;
-    for (const { id, base } of UNIQUES) {
-      if (!library.has(id)) continue;
-      const { slot } = baseOf(base);
-      if (slot === 'weapon') {
-        if (this.weapons.has(id)) continue;
-        this.weapons.set(id, this.hold(id));
-        if (inBothHands({ base })) this.seconds.set(id, this.hold(id));
-      } else if (slot !== 'accessory' && !this.parts[slot].has(id))
-        this.parts[slot].set(id, this.wear(id, this.looks[slot]));
-    }
-    for (const kind of Object.values(TRIMS))
-      for (const part of PARTS) {
-        const name = `${kind}-${part}`;
-        if (library.has(name) && !this.trims.has(name)) this.trims.set(name, this.wear(name, this.trimLook));
+    const known = this.group.children.length;
+    this.wear('heroBare', this.suit);
+    this.wear('heroArms', this.skin);
+    this.wear('heroCloth', this.cloth);
+    this.wear('heroClasp', this.suit);
+    for (const name of library.names(/^head-/)) this.wear(name, this.skin);
+    for (const name of library.names(/^(hair|beard)-/)) this.wear(name, this.hair);
+    for (const family of Object.values(FAMILY))
+      for (const piece of ARMOUR) this.wear(`${family}-${piece}`, this.looks[piece]);
+    for (const name of ALL_TRIMS) this.wear(name, this.trimLook);
+    for (const id of COSMETICS) this.wear(id, this.trimLook);
+    for (const [hero, names] of Object.entries(ARMS) as [HeroClass, readonly string[]][])
+      for (const name of names) {
+        if (!library.has(name) || this.weapons.has(name)) continue;
+        this.weapons.set(name, this.hold(name));
+        if (isPair(CLASS[hero].weapon)) this.seconds.set(name, this.hold(name));
       }
+    return this.group.children.length > known;
   }
 
-  /** Puts on what is worn. Without a weapon the hands stay empty. */
-  dress(outfit: Outfit): void {
+  private show(name: string | null, look: Appearance): THREE.SkinnedMesh | null {
+    const mesh = name === null ? undefined : this.meshes.get(name);
+    if (!mesh) return null;
+    shapeModel(mesh.geometry, look);
+    mesh.visible = true;
+    this.worn.push(mesh);
+    return mesh;
+  }
+
+  /** Puts on what is worn. */
+  dress({ hero, look, gear, wears }: Attire): void {
     for (const m of this.worn) m.visible = false;
     this.worn.length = 0;
-    this.worn.push(this.body);
-    this.head = this.hood;
-    for (const part of PARTS) {
-      const item = outfit[part];
-      const mesh = item && this.parts[part].get(modelOf(this.library, item));
-      if (!item || !mesh) continue;
-      const { u } = this.looks[part];
-      u.uTint.value.setRGB(...RARITY_TINT[item.rarity]);
-      showMake(u, makeOf(item));
-      const trim = this.trims.get(trimOf(this.library, item) ?? '');
-      if (trim) this.worn.push(trim);
-      if (part === 'helmet') this.head = mesh;
-      else this.worn.push(mesh);
+    const bare = BARE.has(hero) && this.meshes.has('heroBare');
+    this.show(bare ? 'heroBare' : 'hero', look);
+    if (bare) this.show('heroArms', look);
+    if (MANTLE.has(hero)) {
+      this.show('heroCloth', look);
+      this.show('heroClasp', look);
     }
-    this.worn.push(this.head);
-    for (const m of this.worn) m.visible = true;
+    this.colour(look);
+
+    for (const piece of ARMOUR) {
+      if (piece === 'helmet') continue;
+      const { tier, rank } = gear[piece];
+      const { u } = this.looks[piece];
+      u.uTint.value.setRGB(...tintOf(rank / RANKS));
+      showMake(u, tier);
+      this.show(armourModel(hero, piece), look);
+      this.show(trimModel(tier, piece), look);
+    }
+    this.top({ hero, look, gear, wears });
+    for (const slot of WEAR_SLOTS) this.show(wears[slot], look);
+
     for (const w of this.weapons.values()) w.visible = false;
     for (const w of this.seconds.values()) w.visible = false;
-    const { weapon } = outfit;
-    const held = weapon && this.weapons.get(modelOf(this.library, weapon));
-    if (weapon && held) {
-      this.weapon = held;
-      this.blade.u.uTint.value.setRGB(...RARITY_TINT[weapon.rarity]);
-      showMake(this.blade.u, makeOf(weapon));
-    }
-    this.weapon.visible = !!held;
-    const second = weapon && inBothHands(weapon) && this.seconds.get(modelOf(this.library, weapon));
+    const { tier, rank } = gear.weapon;
+    const name = armOf(this.library, hero, tier);
+    this.weapon = this.weapons.get(name) ?? this.weapon;
+    this.weapon.visible = true;
+    const second = this.seconds.get(name);
     if (second) this.offhand = second;
     this.offhand.visible = !!second;
+    this.blade.u.uTint.value.setRGB(...tintOf(rank / RANKS));
+    showMake(this.blade.u, ownLook(name) ? 1 : tier);
+  }
+
+  /** Head, hair and helmet. A hat takes the place of the helmet, and hair would grow through both. */
+  private top({ hero, look, gear, wears }: Attire): void {
+    const face = this.show(`head-${look.body}-${look.face}`, look);
+    const helmet = look.helmet && !wears.hat;
+    this.head = face ?? this.body;
+    if (helmet) {
+      const { tier, rank } = gear.helmet;
+      const { u } = this.looks.helmet;
+      u.uTint.value.setRGB(...tintOf(rank / RANKS));
+      showMake(u, tier);
+      this.head = this.show(armourModel(hero, 'helmet'), look) ?? this.head;
+      this.show(trimModel(tier, 'helmet'), look);
+    } else if (look.hair !== 'none') {
+      const hair = this.show(`hair-${wears.hat && look.hair !== 'long' ? 'cropped' : look.hair}`, look);
+      this.head = hair ?? this.head;
+    }
+    if (look.beard !== 'none' && look.beard !== 'stubble' && (!helmet || OPEN.has(hero)))
+      this.show(`beard-${look.beard}`, look);
+  }
+
+  /** The colours of the face. */
+  private colour(look: Appearance): void {
+    const { skin, hair } = this;
+    skin.s.uSkin.value.setHex(SKINS[look.skin]);
+    skin.s.uIris.value.setHex(EYES[look.eyes]);
+    skin.s.uHair.value.setHex(HAIR_COLOURS[look.hairColour]);
+    skin.s.uFace.value.set(
+      look.body === 'female' ? 1 : 0,
+      look.beard === 'none' ? 0 : look.beard === 'stubble' ? 1 : 0.7,
+    );
+    skin.show(look.mark);
+    hair.u.uTint.value.setHex(HAIR_COLOURS[look.hairColour]).multiplyScalar(3.2);
   }
 
   /** Moves everything that hangs on the skeleton. */

@@ -132,17 +132,16 @@ export const LOOT_SOUNDS = {
     },
   },
   takeOff: { variants: 2, gain: 0.4, echo: 0.12, make: (r) => leather(r, 0.42, 2100, 700) },
-  breakDown: {
+  /** A core: warm iron with a voice of its own. */
+  coreTaken: {
     variants: 2,
-    gain: 0.56,
-    echo: 0.25,
+    gain: 0.46,
+    echo: 0.5,
     make: (r) => {
-      const out = silence(1.2);
-      mix(out, drive(knock(r, 150, 0.16), 2), 0.8);
-      for (let i = 0; i < 5; i++)
-        mix(out, pluck(ring(0.4, 380 + r() * 900, STEEL, 0.28, r, 0.6), 0, 0.26), 0.4, r() * 0.16);
-      mix(out, rubble(r, 0.5, 14, 700, 3200), 0.7, 0.03);
-      return mix(out, jingle(r, 0.8, 5), 0.6, 0.32);
+      const out = silence(1.5);
+      mix(out, pluck(ring(0.5, 520, STEEL, 0.3, r, 0.5), 0, 0.3), 0.6);
+      mix(out, glow(1.3, [262, 392, 523], 0.24), 0.8, 0.05);
+      return mix(out, chime(r, [784, 1175], 0.08, 1.1), 0.5, 0.08);
     },
   },
   levelUp: {

@@ -317,7 +317,6 @@ export const UNQUIET = {
   push: { reach: 9, speed: 13 },
   chill: 0.25,
   gold: 0,
-  prize: null,
   /** Metres from the tomb to the wall. */
   arena: 12.1,
   /** Half of the tomb, with room around it for somebody who does not touch it. */

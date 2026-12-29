@@ -202,7 +202,6 @@ export const ANCIENT = {
   push: { reach: 7, speed: 9 },
   chill: 0.2,
   gold: 420,
-  prize: 'heart-and-root',
   /** Metres from the middle to the edge of the clearing. */
   arena: 11.6,
   /** Seconds between two uses of the same special move, for each phase. */

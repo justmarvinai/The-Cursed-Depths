@@ -69,7 +69,7 @@ function longsword(): Sculpt {
 const wound = (x: number, y: number, z: number): number => Math.sin(y * 210 + Math.atan2(z, x)) * 0.0016;
 
 /** A flat blade with a diamond cross-section. `width` gives half the width at every height. */
-const blade = (
+export const blade = (
   from: number,
   tip: number,
   width: (t: number) => number,
@@ -90,7 +90,7 @@ const blade = (
     [0, (from + tip) / 2, 0],
     (tip - from) / 2 + 0.12,
   );
-const pointed = (t: number, from: number): number => 1 - smoothstep(from, 1, t) * 0.97;
+export const pointed = (t: number, from: number): number => 1 - smoothstep(from, 1, t) * 0.97;
 
 /** Short and broad, for quick work in narrow tunnels. */
 function shortsword(): Sculpt {

@@ -1,7 +1,6 @@
 import { isBoss } from '../content/bosses.ts';
 import { ENEMIES, type EnemyKind, isWild } from '../content/enemies.ts';
 import { FORGE } from '../content/forge.ts';
-import type { Rarity } from '../content/items/types.ts';
 import type { VillagerId } from '../content/map.ts';
 import { MELODY } from '../content/quests/rules.ts';
 import { taleOf } from '../content/quests/tales.ts';
@@ -392,13 +391,6 @@ const BOSS_CUE: Readonly<Record<string, Readonly<Record<BossEvent, SoundName>>>>
   gravedigger: { start: 'diggerStart', phase: 'diggerPhase', cart: 'diggerFalls', won: 'diggerRests' },
   unquietOne: { start: 'unquietStart', phase: 'unquietPhase', cart: 'spiritOpens', won: 'unquietFalls' },
 };
-const DROP: Readonly<Record<Rarity, SoundName>> = {
-  common: 'dropCommon',
-  uncommon: 'dropUncommon',
-  rare: 'dropRare',
-  epic: 'dropEpic',
-  legendary: 'dropLegendary',
-};
 const ELEMENT = { frost: 'chill', fire: 'ignite', poison: 'venom', shadow: 'shadowMark' } as const;
 
 const SMALL: ReadonlySet<EnemyKind> = new Set([
@@ -626,23 +618,25 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.push(0.85, e.duration);
       break;
 
-    case 'lootFell':
-      out.play(DROP[e.rarity], { x: e.x });
-      if (e.rarity === 'epic' || e.rarity === 'legendary') out.push(0.6, e.rarity === 'epic' ? 0.9 : 2);
+    case 'parts':
+      if (e.kind === 'core') out.play('coreTaken', { x: e.x });
+      else out.play('take', { x: e.x, pitch: 1.12 });
       break;
-    case 'lootTaken':
-      out.play('take', { x: e.x });
+    case 'pattern':
+      out.play('dropLegendary', { x: e.x, delay: 0.5 });
+      out.push(0.6, 2.4);
       break;
-    case 'bagFull':
-      out.play('sealed', { pitch: 1.5, gain: 0.5 });
+    case 'worked':
+      // Two short blows over the fire. The better the piece, the brighter it rings.
+      out.play('anvilRings', { menu: true, pitch: 1.1 + e.rank * 0.05, gain: 0.7 });
+      out.play('anvilRings', { menu: true, delay: 0.24, pitch: 1.18 + e.rank * 0.05, gain: 0.8 });
+      out.play('upgrade', { delay: 0.3 });
       break;
-    case 'equip':
-      if (e.off) out.play('takeOff');
-      else if (e.slot === 'accessory') out.play('attribute', { pitch: 1.35, gain: 0.8 });
-      else out.play(e.slot === 'weapon' ? 'equipWeapon' : 'equipArmour');
+    case 'dressed':
+      out.play(e.id ? 'equipArmour' : 'takeOff');
       break;
-    case 'broken':
-      out.play('breakDown');
+    case 'wearFound':
+      out.play('dropEpic', { x: e.x });
       break;
     case 'levelUp':
       out.play('levelUp');
@@ -655,8 +649,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('mole', { x: e.x });
       break;
     case 'bought':
-    case 'sold':
-      out.play('trade', { pitch: e.type === 'sold' ? 1.1 : 1 });
+      out.play('trade', { pitch: e.what === 'wear' ? 1.1 : 1 });
       break;
 
     case 'dash':
@@ -967,9 +960,6 @@ export function react(out: Player, e: SimEvent, world: World): void {
     case 'emberBurst':
       out.play('emberBlast', { x: e.x, gain: 0.6 + Math.min(0.4, e.count * 0.05) });
       break;
-    case 'smelt':
-      out.play('smelt', { x: e.x });
-      break;
     case 'slag':
       out.play(e.up ? 'slagGrows' : 'plateBreaks', { x: e.x });
       break;
@@ -1266,7 +1256,10 @@ export function react(out: Player, e: SimEvent, world: World): void {
       out.play('chest', { x: e.x, pitch: e.rich ? 0.86 : 1, gain: e.rich ? 1.2 : 1 });
       break;
     case 'coins':
-      out.play('coins', { x: e.x, delay: 0.12 });
+      out.play(e.kind === 'gold' ? 'coins' : e.kind === 'core' ? 'dropRare' : 'dropCommon', {
+        x: e.x,
+        delay: 0.12,
+      });
       break;
     case 'gold':
       out.play('gold', { x: e.x });
@@ -1368,9 +1361,6 @@ export function react(out: Player, e: SimEvent, world: World): void {
           world.realm?.ambushes.find((a) => a.spot.id === e.ambush)?.spot.heart ? 'sealBreak' : 'waveCleared',
         );
       break;
-    case 'upgrade':
-      out.play('upgrade');
-      break;
     case 'descend':
       out.play('descend');
       break;
@@ -1433,7 +1423,7 @@ export function react(out: Player, e: SimEvent, world: World): void {
       // Three blows in the window, then the water.
       for (const i of [0, 1, 2])
         out.play('anvilRings', { menu: true, delay: 0.05 + i * 0.55, pitch: 1 + i * 0.06 });
-      out.play('forgeQuench', { menu: true, delay: FORGE.works, pitch: e.rarity === 'epic' ? 1.12 : 1 });
+      out.play('forgeQuench', { menu: true, delay: FORGE.works, pitch: 0.94 + e.tier * 0.045 });
       out.push(0.4, 3);
       break;
     case 'soulFeels':

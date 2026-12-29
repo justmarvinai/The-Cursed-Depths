@@ -312,9 +312,6 @@ export class LavaEffects {
         lights.flash(e.x, 1.3, e.z, 0xff8a30, 22, 0.3);
         camera.shake(0.2);
         break;
-      case 'smelt':
-        fx.motes(e.x, 0.8, e.z, 9, 0.4, 1.6, GOLD, 0.8, 0.05);
-        break;
       case 'slag':
         marks.add(MARK.ring, e.x, e.z, 1.7, 0.45, e.up ? 0x9cc4ff : 0xd0c0b8, { power: 1.2 });
         if (e.up) fx.motes(e.x, 0.3, e.z, 20, 0.5, 1.2, [1.2, 1, 0.9], 0.8, 0.05);

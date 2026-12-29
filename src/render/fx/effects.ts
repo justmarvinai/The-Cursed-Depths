@@ -698,7 +698,7 @@ export class Effects {
       const at = kind === 'pounce' || kind === 'grasp' ? e.goal : e;
       this.fx.marks.follow(e.id, at.x, at.z, e.facing, world.field);
     }
-    if (world.player.state === 'dash' && !world.player.stats.powers.has('hollow-mantle')) {
+    if (world.player.state === 'dash' && !world.player.stats.powers.has('hollow')) {
       this.ghostTimer -= dt;
       if (this.ghostTimer <= 0) {
         this.ghosts.leave(hero);

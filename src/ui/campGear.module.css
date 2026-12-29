@@ -1,0 +1,49 @@
+/* Work at the fire: six pieces side by side, and below them what the next step gives */
+.bench {
+  display: grid;
+  gap: 0.5rem;
+}
+.pieces {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0 0.3rem;
+  margin: 0 -0.8rem;
+}
+.pieces > div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+}
+.pieces > div > button {
+  width: 100%;
+}
+.pieces > div > :global(span) {
+  gap: 0.5rem;
+}
+.pieces small {
+  color: var(--bone-dim);
+  text-align: center;
+  line-height: 1.15;
+}
+.bench > p {
+  display: grid;
+  align-content: start;
+  min-height: 5.4rem;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  line-height: 1.3;
+  background: rgba(12, 8, 7, 0.6);
+  box-shadow: 0 0 0 1px #4a4039;
+}
+.bench b {
+  font: 700 1.25rem / 1.2 var(--caps);
+  color: #fff2da;
+}
+.bench span {
+  color: #a5e6ab;
+}
+.bench em {
+  font-style: normal;
+  color: #e0705c;
+}

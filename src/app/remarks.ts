@@ -172,8 +172,8 @@ export class Remarks {
       case 'treasure':
         this.think('treasure');
         break;
-      case 'lootTaken':
-        if (e.item.rarity === 'legendary') this.think('treasure');
+      case 'pattern':
+        this.think('treasure');
         break;
       case 'noPotion':
         this.think('emptied');

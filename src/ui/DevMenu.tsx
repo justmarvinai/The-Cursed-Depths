@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { Game } from '../app/game.ts';
-import { readyFor } from '../app/readyHero.ts';
+import { madeOf, readyFor } from '../app/readyHero.ts';
 import { campName } from '../app/story.ts';
+import { CLASSES } from '../content/classes.ts';
+import { COSMETICS } from '../content/cosmetics.ts';
 import { ELITE_MODIFIERS, type EliteModifier } from '../content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../content/enemies.ts';
+import { RANKS, TIERS } from '../content/gear.ts';
 import { ELEMENTS } from '../content/hazards.ts';
-import { BASES } from '../content/items/bases.ts';
-import { type BaseId, RARITIES, type Rarity, type UniqueId } from '../content/items/types.ts';
-import { UNIQUES } from '../content/items/uniques.ts';
 import { LAYERS } from '../content/realm.ts';
 import { ROOM_LIST } from '../content/rooms.ts';
 import { TEXT } from '../content/text/en.ts';
-import { Rng } from '../shared/rng.ts';
-import { gainXp } from '../sim/items/actions.ts';
-import { makeUnique, rollItem } from '../sim/items/roll.ts';
+import { become, gainXp } from '../sim/items/actions.ts';
 import { levelsOf } from '../sim/realm/layers.ts';
 import css from './dev.module.css';
 import { useUi } from './store.ts';
@@ -25,9 +23,6 @@ export function DevMenu({ game }: { game: Game }) {
   const [wave, setWave] = useState(5);
   const [seed, setSeed] = useState('');
   const [elite, setElite] = useState<EliteModifier | ''>('');
-  const [base, setBase] = useState('');
-  const [rarity, setRarity] = useState<Rarity>('rare');
-  const [itemLevel, setItemLevel] = useState(5);
   useEffect(() => {
     const timer = setInterval(() => refresh((n) => n + 1), 250);
     return () => clearInterval(timer);
@@ -55,17 +50,7 @@ export function DevMenu({ game }: { game: Game }) {
         world.spawn(kind, at.x, at.z, elite ? { elite } : {});
       }
     });
-  const give = () => {
-    const rng = new Rng(Math.floor(Math.random() * 1e9), 3);
-    const id = world.loot.nextId++;
-    const level = Math.max(1, itemLevel);
-    const { x, z, facing } = world.player;
-    const options = { rarity, ...(base && { base: base as BaseId }) };
-    const item = UNIQUES.some((u) => u.id === base)
-      ? makeUnique(rng, id, base as UniqueId, level)
-      : rollItem(rng, id, level, 'rich', options);
-    world.loot.drop(world, item, x + Math.sin(facing) * 2, z + Math.cos(facing) * 2);
-  };
+  const { kit } = world.player;
   const { realm } = world;
   const spots: [string, string][] = realm
     ? [
@@ -223,35 +208,43 @@ export function DevMenu({ game }: { game: Game }) {
         </label>
       )}
       <div className={css.row}>
-        <select value={base} aria-label="Piece" onChange={(e) => setBase(e.target.value)}>
-          <option value="">any piece</option>
-          {[...BASES.keys()].map((id) => (
-            <option key={id} value={id}>
-              {TEXT.item.base[id as BaseId]}
-            </option>
-          ))}
-          {UNIQUES.map(({ id }) => (
-            <option key={id} value={id}>
-              ★ {TEXT.item.unique[id].name}
-            </option>
-          ))}
-        </select>
-        <select value={rarity} aria-label="Rarity" onChange={(e) => setRarity(e.target.value as Rarity)}>
-          {RARITIES.map((r) => (
-            <option key={r} value={r}>
-              {TEXT.item.rarity[r]}
-            </option>
-          ))}
-        </select>
-        <input
-          type="number"
-          min={1}
-          max={50}
-          value={itemLevel}
-          aria-label="Level of the piece"
-          onChange={(e) => setItemLevel(Number(e.target.value))}
-        />
-        {button('Drop', cheat(give))}
+        {CLASSES.map((c) =>
+          button(
+            TEXT.hero.classes[c].name,
+            cheat(() => become(world, c, kit.look)),
+            kit.hero === c,
+          ),
+        )}
+      </div>
+      <div className={css.row}>
+        {Array.from({ length: TIERS }, (_, i) =>
+          button(
+            `Gear ${i + 1}`,
+            cheat(() => madeOf(world, i + 1, 2)),
+            kit.gear.weapon.tier === i + 1,
+          ),
+        )}
+        {button(
+          'All steps',
+          cheat(() => madeOf(world, kit.gear.weapon.tier, RANKS)),
+        )}
+      </div>
+      <div className={css.row}>
+        {button(
+          '+50 scraps, +10 cores, +100 gems',
+          cheat(() => {
+            kit.scraps += 50;
+            kit.cores += 10;
+            world.player.shards += 100;
+            kit.pattern = TIERS;
+          }),
+        )}
+        {button(
+          'All costumes',
+          cheat(() => {
+            for (const id of COSMETICS) kit.owned.add(id);
+          }),
+        )}
       </div>
       <div className={css.row}>
         {button(

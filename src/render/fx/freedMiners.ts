@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { POWERS } from '../../content/items/uniques.ts';
+import { POWERS } from '../../content/powers.ts';
 import { clamp, lerp, lerpAngle, smoothstep } from '../../shared/math.ts';
 import type { World } from '../../sim/world.ts';
 import { HumanAnimator, type HumanInput } from '../characters/humanAnimator.ts';
