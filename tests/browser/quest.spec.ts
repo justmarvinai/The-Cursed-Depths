@@ -124,7 +124,7 @@ test('the pickaxe of Runa brings gems, and her forge in the jungle takes them fo
   await playing(page);
   // They have a pouch of their own.
   await page.evaluate(() => window.__cd?.ui.getState().set({ screen: 'hero' }));
-  await expect(page.getByText(`Gem shards: ${found.shards}`)).toBeVisible();
+  await expect(page.getByRole('img', { name: `Gem shards: ${found.shards}` })).toBeVisible();
 
   const gems = FORGE_COST.weapon + FORGE_COST.helmet - 1;
   expect(await smithy(page, gems)).toEqual({ before: 1, pattern: 2, screen: 'forge' });

@@ -238,17 +238,17 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 
 **Measured in 0.11.6** in the same way: the Old Mine 0.67 to 1.69 on average and 1.75 at most, the Enchanted Jungle 0.76 to 1.55 on average and 1.71 at most, the Frost Caverns 0.81 to 1.49 on average and 1.55 at most, the Lava Chambers 0.85 to 1.51 on average and 1.62 at most, the Forgotten Tombs 0.65 to 1.49 on average and 1.53 at most. The highest was level 1.9 with 42 enemies awake and 347 draw calls; 6 of 150 places were above the budget of 1.6. The most draw calls anywhere were 347.
 
-| Measure            | Budget                                                      |
-| ------------------ | ----------------------------------------------------------- |
-| Frame rate         | 60 fps, never below 50 in the busiest boss moment           |
-| Simulation         | 2 ms per frame                                              |
-| Draw calls         | 300 including shadows                                       |
-| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)      |
-| Lights             | fixed pool: 12 point lights, 3 with shadows                 |
-| First download     | under 10 MB (9.96 in 0.11.6), later layers load during play |
-| Full game download | under 35 MB (was 30 before the machines of 0.11.5)          |
-| Fast travel        | under 2 s                                                   |
-| Memory             | under 900 MB, stable after hours                            |
+| Measure            | Budget                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frame rate         | 60 fps, never below 50 in the busiest boss moment                                                                                           |
+| Simulation         | 2 ms per frame                                                                                                                              |
+| Draw calls         | 300 including shadows                                                                                                                       |
+| Triangles          | 1,600,000 including shadows (was 1,400,000 before 0.3)                                                                                      |
+| Lights             | fixed pool: 12 point lights, 3 with shadows                                                                                                 |
+| First download     | under 10 MB until the title (9.1 in 0.12.0). Faces, hair and armour for the creator (3.7) follow behind the title, later layers during play |
+| Full game download | under 35 MB (33.8 in 0.12.0; the limit was 30 before the machines of 0.11.5)                                                                |
+| Fast travel        | under 2 s                                                                                                                                   |
+| Memory             | under 900 MB, stable after hours                                                                                                            |
 
 Rules that keep it there:
 
