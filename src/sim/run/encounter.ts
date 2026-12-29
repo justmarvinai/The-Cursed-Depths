@@ -1,12 +1,15 @@
+import type { ChampionId } from '../../content/champions.ts';
 import { ELITE, ELITE_MODIFIERS, type EliteModifier } from '../../content/elites.ts';
 import { ENEMIES, ENEMY_KINDS, type EnemyKind } from '../../content/enemies.ts';
 import { HORDE } from '../../content/realm.ts';
 import type { Rng } from '../../shared/rng.ts';
 
+/** Several of the same kind who come together. */
 export interface Group {
   kind: EnemyKind;
   count: number;
   elite?: EliteModifier;
+  champion?: ChampionId;
 }
 
 export interface EncounterOrder {

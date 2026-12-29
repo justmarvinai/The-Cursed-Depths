@@ -190,6 +190,10 @@
 - A guide that is stuck after a fall may only have a long way back. `longest` in `guide.ts` allows for that.
 - For pictures of a feature switch the hints off: `cd.ui.getState().change({ hints: false })`, or a line of help lies over the picture.
 
+- A power that changes the dash has to be tried on slabs that fall. The step through the shadow kept its long cooldown over a gap, and one level could not be finished with that armour.
+- Slabs that nearly touch stop the feet at the seam. Leave a clear gap of 0.6 m, or none at all.
+- One strong enemy alone against each class (`Bot`, `summon`, 8 fights) shows a wall faster than a whole level. A shell and a shield on the same enemy count twice.
+
 **Sound facts learned so far:**
 
 - `cd.begin(hard, seed, layer, level)` starts in the mine. `cd.village()` starts in Ashfold, `cd.village(true)` with the opening scene. A new game through the menu always begins with the scene.

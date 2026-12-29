@@ -35,7 +35,7 @@ export const SEAL_COUNT = LAYERS - 1;
 /** How crowded the depths are. */
 export const HORDE = {
   /** All groups of the map are this much bigger. Grows with the danger of a level. */
-  crowd: (danger: number): number => 3 + 0.05 * danger,
+  crowd: (danger: number): number => 3.05 + 0.03 * danger,
   /** Special fights grow less: there nobody can walk away. */
   waves: (danger: number): number => 2.1 + 0.07 * danger,
   /** Groups that live so many metres apart fight as one. Together they never cost more than this. */
@@ -43,7 +43,7 @@ export const HORDE = {
   /** Kinds that cost this much never become more in a crowd. A wall of shields is no fun, however large the hall. */
   heavy: 3.5,
   /** Only so many stand around. The others lie in the ground below. */
-  standing: 16,
+  standing: 12,
   /** Reinforcements come when this share of those who stood around is left. */
   refill: 0.5,
   /** How many climb out at once, seconds until the next, and the most that fight at a time. */
@@ -53,6 +53,8 @@ export const HORDE = {
   /** Metres around the player where they come up. */
   near: 4.2,
   far: 7.5,
+  /** Share of the wounds that a strong one still has when the hero is back after a fall. */
+  wounds: 0.7,
 } as const;
 
 /** Gold that enemies carry. Depth adds a share. */

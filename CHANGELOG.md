@@ -23,11 +23,12 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - **The fights of 0.11.5 are back:** the damage of the weapons, light blows that stop enemies, shields, and potions at every fire. What every stage has for itself, the voice, the remarks and the harder traps stay
 - **Many more enemies, and tougher ones.** The groups are about half as large again, up to 26 fight at the same time instead of 18, and three to six of them attack at once. Everybody has more health, and it grows with the difficulty
 - **Whoever fails at a trap, a jump or a riddle begins that room again,** and its machines too. A fall costs 6 % of the health instead of 18 %
-- **Whoever dies begins the level again,** not at the last fire. Everybody they had beaten stays beaten, so each try gets a step further
+- **Whoever dies begins the level again,** not at the last fire. Everybody they had beaten stays beaten, locked fights go on with whoever was left, and a strong enemy keeps most of its wounds. So each try gets a step further
 - **The forge stands in the first level of each stage** from the second one on, not behind the boss
 - **The trader sells scraps, cores, potions and costumes,** no weapons and no armour
 - Bosses drop their pattern, cores and a lot of scraps
 - Twin daggers reach a little further and wider
+- The shield of an elite comes back after 12 seconds instead of 6
 
 ### Removed
 

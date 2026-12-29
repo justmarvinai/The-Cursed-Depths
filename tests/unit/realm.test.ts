@@ -324,6 +324,28 @@ describe('enemies of the open world', () => {
     expect(again?.members.map((m) => m.kind)).toEqual(kinds);
   });
 
+  it('who are strong keep a part of their wounds after a fall, but not after a rest', () => {
+    const w = open();
+    const group = w.realm?.packs.find((p) => p.strong && p.guard);
+    if (!group) throw new Error('nobody strong');
+    w.cheats.godMode = true;
+    const meet = (): { health: number; maxHealth: number } => {
+      goTo(w, group.spot.x, group.spot.z + group.spot.radius);
+      const body = group.members.find((m) => m.guard)?.body;
+      if (!body) throw new Error('nobody there');
+      return body;
+    };
+    const body = meet();
+    expect(body.health).toBe(body.maxHealth);
+    body.health = body.maxHealth * 0.4;
+    w.realm?.wakeUp(w);
+    const share = (b: { health: number; maxHealth: number }): number => b.health / b.maxHealth;
+    expect(share(meet())).toBeCloseTo(1 - 0.6 * HORDE.wounds, 1);
+    goTo(w, data.camps[0].x, data.camps[0].z + 1.7);
+    press(w, { interact: true });
+    expect(share(meet())).toBe(1);
+  });
+
   it('in small groups stay beaten after a rest and after a death, until the hero leaves the level', () => {
     const w = open();
     const { realm } = w;
@@ -584,16 +606,32 @@ describe('locked fights', () => {
     expect(again.realm?.ambushes[0].phase).toBe('won');
   });
 
-  it('start over after a death', () => {
+  it('open after a death, and go on with whoever was left', () => {
     const w = open(store);
+    const comers = (): number => w.enemies.filter((e) => !e.home && e.state !== 'dead').length;
     goTo(w, spot.x, spot.z);
-    run(w, AMBUSH.intro + 1);
+    w.cheats.godMode = true;
+    run(w, AMBUSH.intro + 6);
+    const all = comers();
+    expect(all).toBeGreaterThan(4);
+    // Only two of them are left when the hero falls.
+    let left = all;
+    for (const e of w.enemies)
+      if (!e.home && e.state !== 'dead' && left > 2) {
+        e.state = 'dead';
+        left--;
+      }
+    w.cheats.godMode = false;
     slay(w);
     run(w, 0.5);
     w.realm?.wakeUp(w);
     expect(store.field.isClosed(barId(spot.id, 0))).toBe(false);
     expect(w.realm?.ambushes[0].phase).toBe('wait');
     expect(w.enemies).toHaveLength(0);
+    w.cheats.godMode = true;
+    goTo(w, spot.x, spot.z);
+    run(w, AMBUSH.intro + 6);
+    expect(comers()).toBe(2);
   });
 });
 

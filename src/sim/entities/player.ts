@@ -468,17 +468,20 @@ export class Player {
 
   // ---- Jumping, climbing, working
 
-  /** Is there a gap in front of the feet? Then a dash becomes a jump that ends on the other side. */
-  private jumps(world: World, dx: number, dz: number): boolean {
-    const { field } = world;
+  /** Is there a gap in front of the feet? */
+  private gapAhead({ field }: World, dx: number, dz: number): boolean {
     if (!field.hollow && !field.lava) return false;
-    let over = false;
-    for (let s = 0; s <= LEAP.before && !over; s += 0.15) {
+    for (let s = 0; s <= LEAP.before; s += 0.15) {
       const [x, z] = [this.x + dx * s, this.z + dz * s];
       if (field.distance(x, z) < 0) return false;
-      over = field.peril(x, z) > -LEAP.edge;
+      if (field.peril(x, z) > -LEAP.edge) return true;
     }
-    if (!over) return false;
+    return false;
+  }
+
+  /** At a gap a dash becomes a jump that ends on the other side. */
+  private jump(world: World, dx: number, dz: number): void {
+    const { field } = world;
     let far = 0;
     let gap = false;
     // Whoever jumps comes down on the first firm ground, a little behind its edge. Platforms move on meanwhile.
@@ -501,7 +504,6 @@ export class Player {
     );
     this.invulnerable = Math.max(this.invulnerable, LEAP.invulnerable);
     this.dashCooldown = LEAP.again + LEAP.time;
-    return true;
   }
 
   /** Through the air to a point. */
@@ -1104,7 +1106,10 @@ export class Player {
     const wish = Math.hypot(input.moveX, input.moveZ);
     const [tx, tz] =
       wish > 0.1 ? [input.moveX / wish, input.moveZ / wish] : [dirX(this.facing), dirZ(this.facing)];
-    if (!this.stats.powers.has('hollow') && this.jumps(world, tx, tz)) {
+    const hollow = this.stats.powers.has('hollow');
+    const gap = this.gapAhead(world, tx, tz);
+    if (gap && !hollow) {
+      this.jump(world, tx, tz);
       this.bufferedDash = 0;
       return;
     }
@@ -1115,7 +1120,8 @@ export class Player {
     if (!input.heavy) this.bufferedHeavy = 0;
     this.comboIndex = 0;
     this.comboTimer = 0;
-    this.dashCooldown = this.stats.dashCooldown * this.blessing.dash;
+    // Whoever crosses a gap may go on as soon as after a jump, or falling slabs would be the end of the way.
+    this.dashCooldown = gap ? DASH.duration + LEAP.again : this.stats.dashCooldown * this.blessing.dash;
     this.gust = this.stats.powers.has('wind') ? POWERS.wind.lasts : 0;
     this.brushed.clear();
     this.ash = POWERS.ashwalkers.gap;
@@ -1124,7 +1130,6 @@ export class Player {
     const len = Math.hypot(input.moveX, input.moveZ);
     this.dashX = len > 0.1 ? input.moveX / len : dirX(this.facing);
     this.dashZ = len > 0.1 ? input.moveZ / len : dirZ(this.facing);
-    const hollow = this.stats.powers.has('hollow');
     world.emit({ type: 'dash', x: this.x, z: this.z, angle: angleOf(this.dashX, this.dashZ), hollow });
     if (hollow) blink(world, this);
   }

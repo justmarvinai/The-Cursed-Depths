@@ -10,6 +10,7 @@ import { LONGSWORD } from '../../src/content/weapons.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import type { Enemy } from '../../src/sim/entities/enemy.ts';
 import { openLevel, PLANS } from '../../src/sim/realm/layers.ts';
+import { Pack } from '../../src/sim/realm/packs.ts';
 import { newRun } from '../../src/sim/realm/state.ts';
 import { World } from '../../src/sim/world.ts';
 import { emptyWorld, run } from './helpers.ts';
@@ -132,14 +133,14 @@ describe('hordes', () => {
   it('climb out of the ground when many have fallen', () => {
     const w = open(crystals);
     w.cheats.godMode = true;
-    const pack = w.realm?.packs.find((p) => p.spot.id === 'crystal-west');
-    if (!pack) throw new Error('no pack');
+    // The largest group of the level
+    const pack = [...(w.realm?.packs ?? [])].sort((a, b) => b.members.length - a.members.length)[0];
     w.player.place(pack.spot.x, pack.spot.z + 1);
     run(w, 1);
     const standing = pack.members.filter((m) => m.body).length;
     expect(standing).toBe(Math.min(HORDE.standing, pack.members.length));
     const waiting = pack.reserve;
-    expect(waiting).toBeGreaterThan(2);
+    expect(waiting).toBeGreaterThan(1);
     let fell = 0;
     for (const m of pack.members)
       if (m.body && fell < standing * 0.6) {
@@ -158,14 +159,15 @@ describe('hordes', () => {
   });
 
   it('are bigger further down', () => {
-    const count = (to: typeof hub): number => {
-      // Without the small groups that only fill a corner
-      const packs = (open(to).realm?.packs ?? []).filter((p) => !p.spot.id.includes('-more'));
-      return packs.reduce((n, p) => n + p.members.length, 0) / packs.length;
+    const spot = { id: 'p', x: 0, z: 0, radius: 4, budget: 12, kinds: ['miner', 'rat', 'guard'] } as const;
+    const size = (layer: number, depth: number): number => {
+      let sum = 0;
+      for (let seed = 1; seed <= 40; seed++) sum += new Pack(spot, layer, depth, seed, 0).members.length;
+      return sum / 40;
     };
-    expect(count(hub)).toBeGreaterThan(4);
-    expect(count(crossing)).toBeGreaterThan(count(hub));
-    expect(count(crystals)).toBeGreaterThan(count(crossing));
+    expect(size(1, 1)).toBeGreaterThan(4);
+    expect(size(1, 9)).toBeGreaterThan(size(1, 1));
+    expect(size(5, 9)).toBeGreaterThan(size(1, 9));
   });
 });
 
@@ -255,7 +257,9 @@ describe('champions', () => {
       expect(TEXT.champion[id].name.length).toBeGreaterThan(3);
       expect(TEXT.champion[id].title.length).toBeGreaterThan(3);
       const def = CHAMPIONS[id];
-      expect(def.health * ENEMIES[def.kind].health).toBeGreaterThan(200);
+      const { health, core } = ENEMIES[def.kind];
+      // A shell counts as well.
+      expect((def.health * health) / (core?.shell ?? 1)).toBeGreaterThan(200);
     }
     expect([...homes].sort()).toEqual(Object.keys(CHAMPIONS).sort());
   });

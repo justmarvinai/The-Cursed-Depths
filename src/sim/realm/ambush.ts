@@ -1,12 +1,11 @@
 import { dangerOf } from '../../content/balance.ts';
-import type { EliteModifier } from '../../content/elites.ts';
-import type { EnemyKind } from '../../content/enemies.ts';
 import type { AmbushSpot } from '../../content/map.ts';
 import { XP } from '../../content/progress.ts';
 import { AMBUSH, HORDE } from '../../content/realm.ts';
 import { Rng } from '../../shared/rng.ts';
 import { gainXp } from '../items/actions.ts';
-import { planEncounter } from '../run/encounter.ts';
+import { type Comer, leftOver } from '../run/again.ts';
+import { type Group, planEncounter } from '../run/encounter.ts';
 import type { World } from '../world.ts';
 import { hash } from './packs.ts';
 
@@ -17,9 +16,12 @@ export class Ambush {
   readonly spot: AmbushSpot;
   readonly depth: number;
   phase: 'wait' | 'intro' | 'fight' | 'won' = 'wait';
+  /** The wave that is running, and where the next try goes on. */
   private wave = 0;
+  /** Who was left of that wave when the hero fell. */
+  private left: readonly Group[] | null = null;
   private timer = 0;
-  private readonly pending: { kind: EnemyKind; x: number; z: number; elite?: EliteModifier }[] = [];
+  private readonly pending: Comer[] = [];
   private rng: Rng;
 
   constructor(spot: AmbushSpot, depth: number, seed: number, won: boolean) {
@@ -47,7 +49,6 @@ export class Ambush {
       if (p.state === 'dead' || Math.hypot(p.x - spot.x, p.z - spot.z) > spot.radius) return;
       this.phase = 'intro';
       this.timer = AMBUSH.intro;
-      this.wave = 0;
       this.lock(world, true);
       world.emit({ type: 'ambush', ambush: spot.id, x: spot.x, z: spot.z, phase: 'start' });
       return;
@@ -86,9 +87,11 @@ export class Ambush {
     gainXp(world, spot.heart ? XP.seal : XP.seal / 2);
   }
 
-  /** The player fell. Next time it starts from the beginning. */
+  /** The player fell. The next try goes on with whoever was left. */
   reset(world: World): void {
     if (!this.active) return;
+    // In the pause between two waves nobody is left, and the next one comes whole.
+    this.left = this.phase === 'fight' ? leftOver(world, this.pending) : this.left;
     this.phase = 'wait';
     this.pending.length = 0;
     this.lock(world, false);
@@ -99,12 +102,15 @@ export class Ambush {
     const { spot } = this;
     const last = this.wave === spot.waves.length - 1;
     const crowd = HORDE.waves(dangerOf(world.layer, this.depth));
-    const groups = planEncounter(this.rng, {
-      budget: spot.waves[this.wave] * crowd,
-      crowd,
-      kinds: spot.kinds,
-      elite: (spot.elite ?? false) && last,
-    });
+    const groups: readonly Group[] = this.left?.length
+      ? this.left
+      : planEncounter(this.rng, {
+          budget: spot.waves[this.wave] * crowd,
+          crowd,
+          kinds: spot.kinds,
+          elite: (spot.elite ?? false) && last,
+        });
+    this.left = null;
     const p = world.player;
     const spots = [...spot.spawns].sort(
       (a, b) => Math.hypot(b[0] - p.x, b[1] - p.z) - Math.hypot(a[0] - p.x, a[1] - p.z),

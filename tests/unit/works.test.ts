@@ -7,10 +7,10 @@ import { hazardHit } from '../../src/sim/combat/hitSource.ts';
 import type { SimEvent } from '../../src/sim/core/events.ts';
 import { siegeBar } from '../../src/sim/works/siege.ts';
 import type { Works } from '../../src/sim/works/works.ts';
-import type { World } from '../../src/sim/world.ts';
+import { STEP, type World } from '../../src/sim/world.ts';
 import { hasHeight } from '../../src/ui/promptHeight.ts';
 import { box, hall, put, tough } from './hall.ts';
-import { press, run } from './helpers.ts';
+import { plain, press, run, whoHas } from './helpers.ts';
 
 const at = (w: World): [number, number] => [w.player.x, w.player.z];
 const said = (events: readonly SimEvent[], part: string): string[] =>
@@ -179,6 +179,37 @@ describe('Jumps', () => {
     run(w, 2);
     press(w, { moveX: -1, dash: true });
     expect(w.player.state).toBe('dash');
+  });
+  it('carries over a row of slabs before they fall', () => {
+    const w = hall({
+      chasm: [box(0, 0, 4.6, 12)],
+      parts: [-2, -1, 0, 1, 2].map(
+        (k): PartSpot => ({
+          ...{ kind: 'crumble', id: `s${k}`, x: k * 2.35, z: 0, w: 1, d: 1.6 },
+        }),
+      ),
+    });
+    put(w, -8, 0);
+    const { player: p } = w;
+    const events = Array.from({ length: 180 }, () =>
+      run(w, STEP, { moveX: 1, dash: p.x > -5 && p.dashCooldown <= 0 && w.field.peril(p.x + 0.6, 0) > -0.3 }),
+    ).flat();
+    expect(events.some((e) => e.type === 'heroFalls')).toBe(false);
+    expect(p.x).toBeGreaterThan(5);
+  });
+  it('lets whoever steps through the shadow go on before the slab falls', () => {
+    const slab = (id: string, x: number): PartSpot => ({ kind: 'crumble', id, x, z: 0, w: 1.1, d: 1.1 });
+    const w = hall({
+      chasm: [box(0, 0, 6, 12)],
+      parts: [slab('a', -4.2), slab('b', -1.4), slab('c', 1.4), slab('d', 4.2)],
+    });
+    plain(w, whoHas('hollow'), 'hollow');
+    put(w, -7, 0);
+    const events = Array.from({ length: 180 }, () =>
+      run(w, STEP, { moveX: 1, dash: w.player.dashCooldown <= 0 && w.player.state === 'free' }),
+    ).flat();
+    expect(events.some((e) => e.type === 'heroFalls')).toBe(false);
+    expect(w.player.x).toBeGreaterThan(6);
   });
   it('is not enough for a gap that is too wide', () => {
     const w = hall({ chasm: [box(0, 0, 4, 12)] });
@@ -529,7 +560,7 @@ describe('Waves in a great hall', () => {
     expect(w.works.save()).toEqual(['war']);
     expect(w.realm?.goals.ready).toBe(true);
   });
-  it('goes on one wave earlier after a fall', () => {
+  it('goes on with the same wave after a fall', () => {
     const { waves } = siege;
     const w = hall({ siege: { ...siege, waves: [...waves, ...waves] } });
     put(w, 0, 1.2);
@@ -543,7 +574,38 @@ describe('Waves in a great hall', () => {
     expect(w.works.siege?.phase).toBe('wait');
     put(w, 0, 1.2);
     press(w, { interact: true });
-    expect(w.works.siege?.wave).toBe(3 - SIEGE.back);
+    expect(w.works.siege?.wave).toBe(3);
+  });
+  it('only sends whoever was left of a wave', () => {
+    const elite: SiegeSpot = {
+      ...siege,
+      waves: [{ kinds: ['miner', 'rat', 'guard'], budget: 9, style: 'ring', elite: true }],
+    };
+    const w = hall({ siege: elite });
+    const alive = (): string[] =>
+      w.enemies
+        .filter((e) => e.state !== 'dead')
+        .map((e) => `${e.def.kind} ${e.elite?.modifiers[0] ?? ''}`)
+        .sort();
+    const blow = (): void => {
+      put(w, 0, 1.2);
+      press(w, { interact: true });
+      for (let i = 0; i < 24; i++) {
+        run(w, 0.25);
+        w.player.health = 1000;
+      }
+    };
+    blow();
+    const all = alive();
+    expect(all.length).toBeGreaterThan(5);
+    for (const e of w.enemies.slice(0, 3)) e.takeHit(w, 1e6, false, hazardHit(0), 0, 'hazard');
+    const left = alive();
+    w.works.reset(w);
+    w.dismiss(() => true);
+    run(w, 0.5);
+    blow();
+    expect(alive()).toEqual(left);
+    expect(w.works.siege?.total).toBe(left.length);
   });
   it('opens the hall again after a fall', () => {
     const w = hall({ siege });

@@ -26,6 +26,8 @@ const TICK = STRIDE / (PLAYER.runSpeed * 0.96);
 const SPARE = { room: 0.05, time: 0.05 } as const;
 /** Seconds by which a jump may begin at another moment than it was planned. */
 const JITTER = 0.09;
+/** Slabs that touch each other are no gap. Between them the ground is just as firm as the game asks for. */
+const EDGE = LEAP.edge - 0.02;
 
 /** Where a step leads to, if it leads anywhere. */
 export const goalOf = (s: Step): Spot | null =>
@@ -375,11 +377,11 @@ export class Guide {
     const d = Math.hypot(dx, dz);
     // Up to the edge first
     let edge = 0;
-    while (edge < d && field.peril(p.x + (dx / d) * edge, p.z + (dz / d) * edge) < -LEAP.edge) edge += 0.1;
+    while (edge < d && field.peril(p.x + (dx / d) * edge, p.z + (dz / d) * edge) < -EDGE) edge += 0.1;
     if (edge >= d) return this.walk(w, to, input, 0.45);
     this.leaping = false;
     // Blown back further than anybody can jump: the rock in between comes first.
-    const safe = (k: number): boolean => field.peril(p.x + (dx / d) * k, p.z + (dz / d) * k) < -LEAP.edge;
+    const safe = (k: number): boolean => field.peril(p.x + (dx / d) * k, p.z + (dz / d) * k) < -EDGE;
     let over = edge + 0.1;
     while (over < edge + LEAP.distance && !safe(over)) over += 0.1;
     if (over >= edge + LEAP.distance && !this.trail.includes(to)) {

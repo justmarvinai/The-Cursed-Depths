@@ -107,11 +107,11 @@ export function flight(c: Course): Chamber {
         break;
       }
       case 'slabs': {
-        // The slabs reach well onto both edges, so that somebody can simply run.
+        // Clear gaps: at slabs that nearly touch each other the feet stop, and nobody sees why.
         chasm.push(box(x, 0, 3, half + 1));
         for (const k of [-1, 0, 1])
-          parts.push({ kind: 'crumble', id: c.id('slab'), x: x + k * 2.35, z: 0, w: 1.22, d: 1.6 });
-        guide.push(...go([x - 4.4, 0]), ...[-1, 2.2, 4.6].map((k): Step => ({ leap: [x + k, 0] })));
+          parts.push({ kind: 'crumble', id: c.id('slab'), x: x + k * 2.35, z: 0, w: 1, d: 1.6 });
+        guide.push(...go([x - 4.4, 0]), ...[-0.4, 1.95, 4.6].map((k): Step => ({ leap: [x + k, 0] })));
         break;
       }
       case 'lever': {

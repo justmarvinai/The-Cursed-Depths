@@ -37,8 +37,8 @@ export const ELITE = {
   cost: 3,
   enraged: { below: 0.5, pace: 1.45 },
   swift: { speed: 1.35 },
-  shielded: { share: 0.28, returnsAfter: 6 },
-  vampiric: { heal: 3.5 },
+  shielded: { share: 0.25, returnsAfter: 12 },
+  vampiric: { heal: 2.5 },
   volatile: { every: 2.3, fuse: 1.3, radius: 1.6, damage: 1 },
   /** Health of a copy compared to a normal enemy of its kind. */
   splitting: { copies: 2, size: 0.85, health: 0.8 },

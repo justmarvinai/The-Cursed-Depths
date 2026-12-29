@@ -588,16 +588,16 @@ Teaches: nothing new. It tests everything the player has learned.
 
 Elites are 25 % larger with 3.2 times health, 1.3 times damage, a name and a glow. One modifier in layers 1-2, two from layer 3. Champions always have two.
 
-| Modifier      | Effect                                                        |
-| ------------- | ------------------------------------------------------------- |
-| Enraged       | Attacks faster below 50 % health                              |
-| Swift         | 35 % faster movement                                          |
-| Shielded      | Absorbs damage until broken, returns after 6 s without damage |
-| Vampiric      | Heals from hits on the player                                 |
-| Volatile      | Drops timed charges while moving                              |
-| Splitting     | Becomes two weaker copies on death                            |
-| Commander     | Nearby enemies deal more damage                               |
-| Cursed Ground | Leaves zones that slow the player                             |
+| Modifier      | Effect                                                         |
+| ------------- | -------------------------------------------------------------- |
+| Enraged       | Attacks faster below 50 % health                               |
+| Swift         | 35 % faster movement                                           |
+| Shielded      | Absorbs damage until broken, returns after 12 s without damage |
+| Vampiric      | Heals from hits on the player                                  |
+| Volatile      | Drops timed charges while moving                               |
+| Splitting     | Becomes two weaker copies on death                             |
+| Commander     | Nearby enemies deal more damage                                |
+| Cursed Ground | Leaves zones that slow the player                              |
 
 The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volatile, Splitting, Commanding, Defiling. Each one also has its own glow, and every elite announces itself with a horn.
 

@@ -40,6 +40,8 @@ interface Member extends Pick<SpawnOptions, 'elite' | 'champion' | 'guard'> {
   body: Enemy | null;
   /** Came because a leader called, and leaves again with the fight. */
   called?: boolean;
+  /** Share of its health that a strong one has lost, and still misses after the hero has fallen. */
+  hurt?: number;
 }
 
 /**
@@ -104,14 +106,19 @@ export class Pack {
   }
 
   /**
-   * New enemies move in. After a fall nobody does: whoever was beaten stays down, so each try gets a step further
-   * and nobody has to fight the whole way back once more.
+   * New enemies move in. After a fall nobody does: whoever was beaten stays down, and a strong one keeps a part of
+   * its wounds. So each try gets a step further, and nobody has to fight the whole way back once more.
    */
   gather(seed: number, night: number, fell = false): void {
     this.awake = false;
     if (this.stays || fell) {
       this.members = this.members.filter((m) => !m.called);
-      for (const m of this.members) m.body = null;
+      for (const m of this.members) {
+        const { body } = m;
+        if (!fell) m.hurt = 0;
+        else if ((m.guard || m.champion) && body) m.hurt = (1 - body.health / body.maxHealth) * HORDE.wounds;
+        m.body = null;
+      }
       return;
     }
     const { kinds, elite, beside } = this.spot;
@@ -322,6 +329,7 @@ export class Pack {
       ...(m.guard && { guard: true, size: ELITE.guard.size(cost), health: ELITE.guard.health(cost) }),
       ...(m.champion && { champion: m.champion }),
     });
+    if (m.hurt) m.body.health = Math.ceil(m.body.maxHealth * (1 - m.hurt));
   }
 
   private placeAtHome(world: World, wide: number): { x: number; z: number } {

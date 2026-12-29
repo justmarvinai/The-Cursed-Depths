@@ -13,7 +13,7 @@ export const LEVEL = {
   /** Strong ones that keep the door shut, those with a name included. One of them always stands in front of it. */
   strong: (level: number): number => (level < 2 ? 2 : level < 4 ? 3 : level < 7 ? 4 : 5),
   /** What a group in a cave costs. There are many of them, and they get more with every level. */
-  budget: (level: number): number => 4.7 + 0.12 * level,
+  budget: (level: number): number => 4.9 + 0.05 * level,
   /** Levels made of chambers have fewer groups, so each of them is larger. */
   chamber: (level: number): number => 7.4 + 0.42 * level,
   /** Share of that for the company of a strong one. The strong one itself comes on top. */

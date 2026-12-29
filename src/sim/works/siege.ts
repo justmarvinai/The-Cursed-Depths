@@ -1,5 +1,4 @@
-import { CHAMPIONS, type ChampionId } from '../../content/champions.ts';
-import type { EliteModifier } from '../../content/elites.ts';
+import { CHAMPIONS } from '../../content/champions.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import { XP } from '../../content/progress.ts';
 import { HORDE } from '../../content/realm.ts';
@@ -8,7 +7,8 @@ import type { SiegeSpot } from '../../content/works/types.ts';
 import { Rng } from '../../shared/rng.ts';
 import { gainXp } from '../items/actions.ts';
 import { hash } from '../realm/packs.ts';
-import { planEncounter } from '../run/encounter.ts';
+import { type Comer, leftOver } from '../run/again.ts';
+import { type Group, planEncounter } from '../run/encounter.ts';
 import type { World } from '../world.ts';
 
 export const siegeBar = (siege: string, i: number): string => `${siege}/${i}`;
@@ -28,13 +28,9 @@ export class Siege {
   private rng: Rng;
   /** Seconds until the next stone falls. */
   private drops = 1;
-  private readonly pending: {
-    kind: EnemyKind;
-    x: number;
-    z: number;
-    elite?: EliteModifier;
-    champion?: ChampionId;
-  }[] = [];
+  private readonly pending: Comer[] = [];
+  /** Who was left of the wave that was too much. */
+  private rest: readonly Group[] | null = null;
 
   constructor(spot: SiegeSpot, seed: number, won: boolean) {
     this.spot = spot;
@@ -121,11 +117,13 @@ export class Siege {
     else world.hazards.dropAt(world, rng.range(x0 + 3, x1 - 3), rng.range(z0 + 3, z1 - 3));
   }
 
-  /** The player fell. Next time it goes on shortly before the wave that was too much. */
+  /** The player fell. The next try goes on with whoever was left of this wave. */
   reset(world: World): void {
     if (!this.active) return;
+    // In the pause between two waves nobody is left, and the next one comes whole.
+    this.rest = this.phase === 'fight' ? leftOver(world, this.pending) : this.rest;
     this.phase = 'wait';
-    this.from = Math.max(0, this.wave - SIEGE.back);
+    this.from = this.wave;
     this.pending.length = 0;
     this.left = this.total = 0;
     this.lock(world, false);
@@ -136,12 +134,16 @@ export class Siege {
     const { spot, rng } = this;
     const wave = spot.waves[this.wave];
     const crowd = HORDE.waves(world.danger);
-    const groups = planEncounter(rng, {
-      budget: wave.budget * crowd,
-      crowd,
-      kinds: wave.kinds,
-      elite: wave.elite ?? false,
-    });
+    const again = this.rest?.length ? this.rest : null;
+    this.rest = null;
+    const groups: readonly Group[] =
+      again ??
+      planEncounter(rng, {
+        budget: wave.budget * crowd,
+        crowd,
+        kinds: wave.kinds,
+        elite: wave.elite ?? false,
+      });
     const p = world.player;
     const far = [...spot.spawns].sort(
       (a, b) => Math.hypot(b[0] - p.x, b[1] - p.z) - Math.hypot(a[0] - p.x, a[1] - p.z),
@@ -155,15 +157,18 @@ export class Siege {
       if (wave.style === 'stream') return spot.spawns[(from + (n % 3)) % spot.spawns.length];
       return far[n % Math.max(1, far.length - 1)];
     };
-    const put = (kind: EnemyKind, more: { elite?: EliteModifier; champion?: ChampionId } = {}): void => {
+    const put = (kind: EnemyKind, more: Pick<Comer, 'elite' | 'champion'> = {}): void => {
       const [x, z] = doors();
       const at = { x: x + rng.range(-1.2, 1.2), z: z + rng.range(-1.2, 1.2) };
       world.field.resolve(at, 0.6, false, true);
       this.pending.push({ kind, x: at.x, z: at.z, ...more });
     };
-    for (const g of groups) for (let i = 0; i < g.count; i++) put(g.kind, g.elite ? { elite: g.elite } : {});
+    for (const { kind, count, elite, champion } of groups)
+      for (let i = 0; i < count; i++)
+        put(kind, { ...(elite ? { elite } : {}), ...(champion ? { champion } : {}) });
     if (wave.style !== 'rush') rng.shuffle(this.pending);
-    if (wave.champion && spot.champion) put(CHAMPIONS[spot.champion].kind, { champion: spot.champion });
+    if (!again && wave.champion && spot.champion)
+      put(CHAMPIONS[spot.champion].kind, { champion: spot.champion });
     this.total = this.left = this.pending.length;
     this.timer = 0;
   }

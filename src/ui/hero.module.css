@@ -278,6 +278,27 @@
 .costumes button:is(:hover, :focus-visible):not(:disabled) {
   box-shadow: 0 0 0 1px #d9a55a;
 }
+.costumes input {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin: 0;
+  background: #100b0a;
+  box-shadow: 0 0 0 1px rgba(217, 165, 90, 0.7);
+  cursor: inherit;
+}
+.costumes input:checked::before {
+  content: "";
+  width: 0.9rem;
+  height: 0.9rem;
+  background: linear-gradient(135deg, #ffdf9a, #c07a2c);
+  rotate: 45deg;
+}
+.costumes input:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 2px #ffcf7d;
+}
 .costumes button[aria-pressed="true"] {
   background: rgba(120, 72, 24, 0.5);
   box-shadow: 0 0 0 2px #ffcf7d;
