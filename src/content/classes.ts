@@ -53,7 +53,7 @@ export const CLASS: Readonly<Record<HeroClass, ClassDef>> = {
   assassin: {
     ...usual,
     weapon: 'daggers',
-    health: 1.05,
+    health: 1.15,
     armour: 1.15,
     pace: 0.06,
     critChance: 0.05,
@@ -91,7 +91,7 @@ export const CLASS: Readonly<Record<HeroClass, ClassDef>> = {
   lancer: {
     ...usual,
     weapon: 'spear',
-    health: 1.05,
+    health: 1.1,
     armour: 1.1,
     dashCooldown: 0.1,
     steal: 0.025,

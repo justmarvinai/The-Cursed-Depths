@@ -99,7 +99,7 @@ export const POWERS = {
   /** Metres around the hero, seconds that everybody there needs, seconds in which the world holds its breath, and seconds of mercy. */
   grace: { radius: 4.5, dazed: 1.6, slow: 1.1, mercy: 1.8 },
   /** Extra damage for every group beaten, and how many of them count. */
-  pick: { each: 0.012, most: 50 },
+  pick: { each: 0.01, most: 25 },
   /** Whoever has less than this share of their life left goes into the ground, and what that gives back. */
   lastWord: { below: 0.34, heals: 4 },
 } as const;

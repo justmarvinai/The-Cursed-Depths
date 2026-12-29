@@ -38,13 +38,16 @@ const PAINT = /* glsl */ `
     base=mix(base,skin*mix(vec3(.92,.6,.56),vec3(.94,.47,.45),uFace.x),lips*mix(.65,.9,uFace.x));
     base*=1.-front*smoothstep(.0016,.0004,abs(p.y-bow))*smoothstep(.024,.018,q.x)*smoothstep(.055,.07,p.z)*.6;
     /* Brows follow the bone above the eye. */
-    float arch=${f(FACE.brow)}+mix(.0,.0035,uFace.x)-pow(abs(q.x-.036)*24.,2.)*.0055;
-    float thick=mix(.0074,.0044,uFace.x)*smoothstep(.068,.028,q.x);
+    float arch=${f(FACE.brow)}+mix(.0,.0046,uFace.x)-pow(abs(q.x-mix(.036,.04,uFace.x))*24.,2.)*mix(.0055,.0085,uFace.x);
+    float thick=mix(.0074,.0038,uFace.x)*smoothstep(.068,.028,q.x);
     float brow=front*smoothstep(thick,thick*.35,abs(p.y-arch))*smoothstep(.0085,.014,q.x)*smoothstep(.062,.052,q.x);
     base=mix(base,uHair*.8+.003,brow*(.62+.38*step(.42,fine)));
-    /* The rims of the eyes are dark, a little more so in a female face. */
+    /* The rims of the eyes are dark. A female face has its shadow on the upper lid, and long lashes. */
     vec2 e=(q.xy-vec2(${f(EX)},${f(EY)}))*vec2(1.,1.35); float rim=front*smoothstep(.0215,.0165,length(e));
-    base*=1.-rim*mix(.35,.55,uFace.x);
+    base*=1.-rim*mix(.35,mix(.12,.5,smoothstep(-.002,.004,e.y)),uFace.x);
+    float lid=p.y-${f(EY)}+pow(abs(q.x-${f(EX)}),2.)*16.; float lash=smoothstep(.0052,.0072,lid)*smoothstep(.0112,.0088,lid);
+    float wing=smoothstep(.0016,.0006,abs(p.y-${f(EY)}-.0035-(q.x-${f(EX + 0.0155)})*.55))*smoothstep(${f(EX + 0.012)},${f(EX + 0.0145)},q.x)*smoothstep(${f(EX + 0.0225)},${f(EX + 0.018)},q.x);
+    base*=1.-front*uFace.x*.88*max(lash*smoothstep(.0178,.0145,abs(q.x-${f(EX)})),wing);
     /* What grows under the skin of a chin */
     float low=smoothstep(1.668,1.645,p.y-q.x*.35)*smoothstep(1.548,1.572,p.y)+smoothstep(.006,.003,abs(p.y-1.6525))*smoothstep(.03,.02,q.x);
     float jaw=clamp(low,0.,1.)*smoothstep(-.015,.03,p.z)*step(q.x,.085)*(1.-lips);

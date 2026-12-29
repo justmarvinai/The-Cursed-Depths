@@ -272,7 +272,7 @@ export const HERO_TEXT = {
     },
     pick: {
       name: 'Notches',
-      effect: 'Grows with your work: 1.2% more damage for every group of enemies beaten with it, up to 60%.',
+      effect: 'Grows with your work: 1% more damage for every group of enemies beaten with it, up to 25%.',
     },
     lastWord: {
       name: 'Last Word',

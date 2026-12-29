@@ -141,7 +141,8 @@ function Looks({
         all={BODIES}
         words={t.bodies}
         value={look.body}
-        onPick={(body) => change({ body }, false)}
+        // A beard is still possible, but not the first thing somebody expects.
+        onPick={(body) => change(body === 'female' ? { body, beard: 'none' } : { body }, false)}
       />
       <Choice
         name={t.build}

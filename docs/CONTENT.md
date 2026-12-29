@@ -479,7 +479,7 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 | Possessed Delver | melee    |     46 |   12.5 |  2.2 |    1 | One of the missing. Has learned the three-hit combo, and steps aside when a heavy blow comes |
 | Shade            | assassin |     28 |   14.5 |  2.9 |    2 | Sinks into the floor, runs as a shadow and gets up behind the hero.                          |
 | Shard Caster     | ranged   |     34 |   12.5 |  2.9 |    3 | Four crystals circle around it and fly one after another. Then it has none for a while.      |
-| Tomb Guardian    | defender |    112 |   17.5 |  5.5 |    6 | Turns light blows from the front against whoever struck.                                     |
+| Tomb Guardian    | defender |    112 |     16 |    6 |    6 | Turns light blows from the front against whoever struck.                                     |
 | Grave Singer     | support  |     45 |      9 |    4 |    6 | Ties two others together. Each takes a share of what the other suffers, and little of it.    |
 
 **How to beat them:**
@@ -651,7 +651,7 @@ Made by Runa at the beginning of each stage. The power comes with the weapon and
 |               | Enchanted Jungle | Rootsworn          | **Grasping Roots.** Your heavy attack lets roots hold everybody it hits for 1.8 seconds.                                   |
 |               | Frost Caverns    | Winterheart        | **Deep Winter.** Your blows slow enemies. The cold bites deeper and stays twice as long.                                   |
 |               | Lava Chambers    | Judgement          | **Open Ground.** Heavy attacks open the ground: a line of lava runs away from you.                                         |
-|               | Forgotten Tombs  | Gravedigger’s Pick | **Notches.** Grows with your work: 1.2% more damage for every group of enemies beaten with it, up to 60%.                  |
+|               | Forgotten Tombs  | Gravedigger’s Pick | **Notches.** Grows with your work: 1% more damage for every group of enemies beaten with it, up to 25%.                    |
 
 ### Armour
 

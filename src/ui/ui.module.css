@@ -240,6 +240,12 @@
 .button.hot {
   color: #fff2da;
 }
+.button:disabled {
+  color: var(--bone-dim);
+  background: none;
+  opacity: 0.45;
+  cursor: default;
+}
 .choice {
   border-image: var(--art-buttonCold) 16 fill / 0.9rem;
 }

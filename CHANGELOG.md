@@ -27,7 +27,7 @@ All notable changes. Format based on [Keep a Changelog](https://keepachangelog.c
 - **The forge stands in the first level of each stage** from the second one on, not behind the boss
 - **The trader sells scraps, cores, potions and costumes,** no weapons and no armour
 - Bosses drop their pattern, cores and a lot of scraps
-- Twin daggers reach a little further and wider
+- Twin daggers reach a little further and wider, and hit about 10 % harder
 - The shield of an elite comes back after 12 seconds instead of 6
 
 ### Removed

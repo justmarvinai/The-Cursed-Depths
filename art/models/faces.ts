@@ -47,6 +47,8 @@ interface Look {
   slant?: number;
   /** 0 to 1: wrinkles. */
   age?: number;
+  /** 0 to 1: narrower below the cheeks, with softer edges and a finer nose. */
+  soft?: number;
   neck: number;
 }
 
@@ -57,7 +59,7 @@ const [EX, EY, EZ] = FACE.eye;
 
 function head(name: string, l: Look): Sculpt {
   const s = new Sculptor();
-  const { corner = 1.638, out = 0, long = 0, bridge = 0, bend = 0, up = 0, slant = 0, age = 0 } = l;
+  const { corner = 1.638, out = 0, long = 0, bridge = 0, bend = 0, up = 0, slant = 0, age = 0, soft = 0 } = l;
   const fold = (d: number, w: number): number => exp(-((d / w) ** 2));
   /** Lines of a long life: the forehead, beside the eyes, and from the nose to the mouth. */
   const wrinkles = (x: number, y: number, z: number): number => {
@@ -66,7 +68,7 @@ function head(name: string, l: Look): Sculpt {
     if (z < 0.03) return d;
     // From the wings of the nose down to the corners of the mouth, on everybody
     const smile = q - (0.0165 + (1.668 - y) * 0.46);
-    if (y < 1.67 && y > 1.63) d += fold(smile, 0.0026) * (0.0009 + age * 0.0022);
+    if (y < 1.67 && y > 1.63) d += fold(smile, 0.0026) * (0.0009 - soft * 0.0007 + age * 0.0022);
     if (age <= 0) return d;
     if (y > 1.735)
       d +=
@@ -99,7 +101,11 @@ function head(name: string, l: Look): Sculpt {
   flesh
     .add(ellipsoid([0, 1.733, -0.012], [0.0775, 0.0945, 0.0985]), undefined, 0)
     .add(ellipsoid([0, 1.752, 0.012], [0.0665, 0.056, 0.074]), undefined, 0.03)
-    .add(ellipsoid([0, 1.682, 0.022], [0.062 + l.cheek * 0.004, 0.074, 0.06]), undefined, 0.03)
+    .add(
+      ellipsoid([0, 1.682, 0.022], [0.062 - soft * 0.0045 + l.cheek * 0.004, 0.074, 0.06]),
+      undefined,
+      0.03,
+    )
     // Throat
     .add(capsule([0, 1.45, -0.02], [0, 1.6, -0.018], 0.057 * l.neck, 0.0515 * l.neck), undefined, 0.03)
     .add(capsule([0, 1.55, 0.02], [0, 1.6, 0.03], 0.024 * l.neck, 0.03), undefined, 0.03);
@@ -108,12 +114,22 @@ function head(name: string, l: Look): Sculpt {
     // Jaw, from below the ear to the chin
     flesh
       .add(
-        capsule([l.jaw * k, corner, -0.004], [l.chin * k, low + 0.017, 0.066 + out], 0.02, 0.0155),
+        capsule(
+          [l.jaw * k, corner, -0.004],
+          [l.chin * k, low + 0.017, 0.066 + out],
+          0.02 - soft * 0.0035,
+          0.0155 - soft * 0.0015,
+        ),
         undefined,
         0.022,
       )
       .add(
-        capsule([(l.jaw + 0.004) * k, 1.69, -0.012], [l.jaw * k, corner, -0.004], 0.018, 0.02),
+        capsule(
+          [(l.jaw + 0.004) * k, 1.69, -0.012],
+          [l.jaw * k, corner, -0.004],
+          0.018 - soft * 0.002,
+          0.02 - soft * 0.0035,
+        ),
         undefined,
         0.026,
       )
@@ -121,7 +137,7 @@ function head(name: string, l: Look): Sculpt {
       .add(
         capsule(
           [0.036 * k, 1.676, 0.0745 + l.bone * 0.004],
-          [0.064 * k, 1.686, 0.036 + l.bone * 0.003],
+          [(0.064 - soft * 0.0035) * k, 1.686, 0.036 + l.bone * 0.003],
           0.0115 + l.bone * 0.003,
           0.012,
         ),
@@ -133,8 +149,8 @@ function head(name: string, l: Look): Sculpt {
         capsule(
           [0.009 * k, 1.7205, 0.0865 + l.brow * 0.005],
           [0.053 * k, 1.7225 + slant * 0.004, 0.064 + l.brow * 0.003],
-          0.0088 + l.brow * 0.0022,
-          0.008,
+          0.0088 - soft * 0.0018 + l.brow * 0.0022,
+          0.008 - soft * 0.0014,
         ),
         undefined,
         0.016,
@@ -171,14 +187,15 @@ function head(name: string, l: Look): Sculpt {
         ),
         undefined,
         0.008,
-      )
-      .add(
+      );
+    if (age > 0)
+      lids.add(
         place(
           capsule(
             [-0.012, -0.0088, 0.0072],
             [0.0125, -0.0084, 0.0052],
-            0.0018 + age * 0.0011,
-            0.0016 + age * 0.001,
+            0.0012 + age * 0.0017,
+            0.001 + age * 0.0016,
           ),
           at,
           [0, k * 0.24, tilt],
@@ -198,33 +215,41 @@ function head(name: string, l: Look): Sculpt {
   const tip: V3 = [bend * 0.3, 1.673 - (l.nose - 1) * 0.012 + up * 0.005, 0.1015 + (l.nose - 1) * 0.022];
   const middle: V3 = [bend, 1.692, 0.0935 + bridge * 0.006 + (l.nose - 1) * 0.01];
   const nose = s.layer(SKIN, { bone: 'head', stiff: true });
+  const fine = 1 - soft * 0.17;
   nose
-    .add(capsule([0, 1.716, 0.0835 + l.brow * 0.003], middle, 0.0068, 0.0074), undefined, 0)
-    .add(capsule(middle, tip, 0.0074, 0.0088 * (0.6 + l.wide * 0.4)), undefined, 0.01)
-    .add(capsule([bend * 0.6, 1.69, 0.082], [0, 1.67, 0.084], 0.011, 0.0135 * l.wide), undefined, 0.014)
-    .add(sphere([0.0105 * l.wide, tip[1] - 0.003, 0.0925], 0.0066 * (0.7 + l.wide * 0.3)), undefined, 0.006)
-    .add(sphere([-0.0105 * l.wide, tip[1] - 0.003, 0.0925], 0.0066 * (0.7 + l.wide * 0.3)), undefined, 0.006);
+    .add(capsule([0, 1.716, 0.0835 + l.brow * 0.003], middle, 0.0068 * fine, 0.0074 * fine), undefined, 0)
+    .add(capsule(middle, tip, 0.0074 * fine, 0.0088 * fine * (0.6 + l.wide * 0.4)), undefined, 0.01)
+    .add(
+      capsule([bend * 0.6, 1.69, 0.082], [0, 1.67, 0.084], 0.011 * fine, 0.0135 * l.wide * fine),
+      undefined,
+      0.014,
+    )
+    .add(
+      sphere([0.0105 * l.wide * fine, tip[1] - 0.003, 0.0925], 0.0066 * fine * (0.7 + l.wide * 0.3)),
+      undefined,
+      0.006,
+    )
+    .add(
+      sphere([-0.0105 * l.wide * fine, tip[1] - 0.003, 0.0925], 0.0066 * fine * (0.7 + l.wide * 0.3)),
+      undefined,
+      0.006,
+    );
   // Lips: the line between them is where the shader paints it.
   const mouth = s.layer(SKIN, { bone: 'head', stiff: true });
-  const upper = 0.0036 * l.lips;
-  const lower = 0.0044 * l.lips;
+  mouth.add(
+    ellipsoid([0, FACE.mouth - 0.0043, 0.0828], [0.0178, 0.0037 * l.lips, 0.0078 + l.lips * 0.001]),
+    undefined,
+    0,
+  );
   for (const k of SIDES)
-    mouth
-      .add(
-        capsule(
-          [0.004 * k, FACE.mouth + 0.0034, 0.0885],
-          [0.021 * k, FACE.mouth + 0.004, 0.0775],
-          upper,
-          0.0018,
-        ),
-        undefined,
-        0.002,
-      )
-      .add(
-        capsule([0, FACE.mouth - 0.0046, 0.0875], [0.0195 * k, FACE.mouth + 0.0016, 0.0775], lower, 0.0018),
-        undefined,
-        0.002,
-      );
+    mouth.add(
+      ellipsoid(
+        [0.0062 * k, FACE.mouth + 0.0037, 0.0826],
+        [0.0142, 0.0029 * l.lips, 0.0076 + l.lips * 0.0008],
+      ),
+      undefined,
+      0.0025,
+    );
 
   // Ears: a rim, the bowl inside, and a lobe. They lean back and stand out a little behind.
   const ears = s.layer(SKIN, { bone: 'head', stiff: true });
@@ -290,33 +315,33 @@ const FACES: Readonly<Record<string, Look>> = {
     ...{ wide: 1.3, bridge: -0.5, bend: 0.0055, lips: 1.05, open: 0.0062, slant: 0.2, age: 0.35, neck: 1.1 },
   },
   'head-female-0': {
-    ...{ jaw: 0.0475, corner: 1.642, chin: 0.0105, long: -0.002, cheek: 0.3, bone: 0.5, brow: 0 },
-    ...{ nose: 0.86, wide: 0.84, up: 0.3, lips: 1.35, open: 0.0084, slant: 0.3, neck: 0.86 },
+    ...{ jaw: 0.041, corner: 1.642, chin: 0.0095, long: -0.002, cheek: 0.3, bone: 0.5, brow: 0, soft: 1 },
+    ...{ nose: 0.84, wide: 0.84, up: 0.35, lips: 1.4, open: 0.0086, slant: 0.35, neck: 0.84 },
   },
   // Sharp as her blades
   'head-female-1': {
-    ...{ jaw: 0.046, corner: 1.645, chin: 0.008, out: 0.002, cheek: -0.6, bone: 1.3, brow: 0.3 },
-    ...{ nose: 1.02, wide: 0.78, bridge: 0.6, lips: 1.15, open: 0.007, slant: 1, neck: 0.84 },
+    ...{ jaw: 0.04, corner: 1.645, chin: 0.008, out: 0.002, cheek: -0.5, bone: 1.2, brow: 0.2, soft: 0.9 },
+    ...{ nose: 0.98, wide: 0.78, bridge: 0.6, lips: 1.15, open: 0.007, slant: 1, neck: 0.84 },
   },
   // Round, with a small nose
   'head-female-2': {
-    ...{ jaw: 0.051, corner: 1.637, chin: 0.011, out: -0.001, long: -0.004, cheek: 1.4, bone: 0.1, brow: 0 },
-    ...{ nose: 0.78, wide: 0.96, up: 1, lips: 1.4, open: 0.0088, neck: 0.88 },
+    ...{ jaw: 0.045, corner: 1.638, chin: 0.01, out: -0.001, long: -0.004, cheek: 1.3, bone: 0.1, brow: 0 },
+    ...{ soft: 1, nose: 0.78, wide: 0.92, up: 0.9, lips: 1.4, open: 0.009, slant: 0.15, neck: 0.87 },
   },
   // The oldest one of the village who still goes down there
   'head-female-3': {
-    ...{ jaw: 0.049, chin: 0.013, cheek: -0.2, bone: 0.8, brow: 0.5, nose: 1.14, wide: 0.95, bridge: 0.5 },
-    ...{ lips: 0.9, open: 0.0066, slant: -0.4, age: 0.9, neck: 0.86 },
+    ...{ jaw: 0.044, chin: 0.012, cheek: -0.1, bone: 0.8, brow: 0.4, nose: 1.06, wide: 0.95, bridge: 0.4 },
+    ...{ soft: 0.7, lips: 1, open: 0.0072, slant: -0.3, age: 0.65, neck: 0.86 },
   },
   // Broad shoulders, broad chin
   'head-female-4': {
-    ...{ jaw: 0.0545, corner: 1.636, chin: 0.0165, out: 0.002, cheek: 0.1, bone: 0.8, brow: 0.6 },
-    ...{ nose: 0.96, wide: 1.1, lips: 1.3, open: 0.0072, neck: 0.98 },
+    ...{ jaw: 0.049, corner: 1.636, chin: 0.0145, out: 0.002, cheek: 0.1, bone: 0.8, brow: 0.4, soft: 0.7 },
+    ...{ nose: 0.94, wide: 1.05, lips: 1.35, open: 0.0078, slant: 0.2, neck: 0.95 },
   },
   // Narrow, with large eyes
   'head-female-5': {
-    ...{ jaw: 0.044, corner: 1.646, chin: 0.009, long: 0.003, cheek: -0.3, bone: 0.9, brow: 0.1 },
-    ...{ nose: 0.94, wide: 0.82, bridge: 0.2, up: 0.4, lips: 1.5, open: 0.0092, slant: 0.6, neck: 0.82 },
+    ...{ jaw: 0.038, corner: 1.646, chin: 0.0085, long: 0.002, cheek: -0.2, bone: 0.9, brow: 0.1, soft: 1 },
+    ...{ nose: 0.9, wide: 0.82, bridge: 0.2, up: 0.4, lips: 1.5, open: 0.0092, slant: 0.6, neck: 0.82 },
   },
 };
 
