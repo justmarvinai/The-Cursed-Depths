@@ -15,9 +15,10 @@ Everything that is in the game. Rules are in [GAME_DESIGN.md](GAME_DESIGN.md), f
 | Levels with a task of their own                          |    6 or 7 |                   32 |
 | Kinds of machines, riddles and dangers in them           |         - |             about 30 |
 | Champions                                                |         8 |                   40 |
-| Unique items                                             |   6 to 10 |                   41 |
-| Weapon classes                                           |         - |                    7 |
-| Armour families (each with 5 slots and 5 layer looks)    |         - |                    3 |
+| Classes with a weapon and armour of their own            |         - |                    6 |
+| Weapons (one for each class and stage)                   |         6 |                   30 |
+| Pieces of armour (6 classes, 5 pieces, 5 stages)         |        30 |                  150 |
+| Costumes                                                 |         - |                   16 |
 | Music tracks (calm and combat versions) plus boss themes |     1 + 1 | 5 + 6, title, ending |
 
 Every layer also gets nine keepsakes, about 45 chests, a fire in every level and one more in half of them, a trader in every second level, shortcuts and secret chambers.
@@ -60,41 +61,41 @@ The tables "The ten places" below tell what the heart of each level looks like. 
 
 `src/content/quests` has the rules, `src/content/text/tales.ts` the words, `src/content/text/stories.ts` the stories for the quest log, `src/sim/quests` what happens. `deal.ts` gives every tale of a layer a level. Most of the people are souls: pale blue, a little transparent, without a shadow. Runa and the mole are alive.
 
-| Layer | Who                      | Kind    | What they ask for                                                                       |
-| ----: | ------------------------ | ------- | --------------------------------------------------------------------------------------- |
-|     1 | **Runa**, prospector     | mission | Her pickaxe. A strong miner carries it                                                  |
-|     1 | Button, a mole           | rescue  | Wants to sit beside a fire. Digs out a few coins on the way                             |
-|     1 | Oren, lamp boy           | race    | Somebody who is faster than the dark                                                    |
-|     1 | Grete, winder            | defend  | Somebody beside the wheel while she winds up the pay of forty men                       |
-|     1 | Tobias, carpenter        | search  | Three tin soldiers for his boy                                                          |
-|     1 | Anselm, clerk            | letter  | His first letter, for Tilda at the pumps                                                |
-|     1 | Hannes, gambler          | bet     | Somebody who still bets                                                                 |
-|     2 | Fritz, a patient         | rescue  | He was told not to lie down. That was a long time ago                                   |
-|     2 | Marthe, midwife          | defend  | A flower that opens once in a hundred years                                             |
-|     2 | Ilse, gardener, nine     | search  | Three moon seeds                                                                        |
-|     2 | Jonas, beekeeper         | song    | Somebody who answers the flowers                                                        |
-|     2 | Klara, an apprentice     | pieces  | Three pages out of the herbal of Hanna Voss                                             |
-|     2 | Vera, a mother           | letter  | Lorenz. He has her eyes                                                                 |
-|     3 | Mila, the best at hiding | rescue  | Nobody has found her, not even the spring                                               |
-|     3 | Jorunn, cook             | defend  | Eleven men may still see her fire                                                       |
-|     3 | Rasmus, sled driver      | search  | Three bells, so his dogs find him                                                       |
-|     3 | Sister Alma, organist    | song    | Somebody who plays the second part on her organ of ice                                  |
-|     3 | Ansgar, bell ringer      | pieces  | The bell of the chapel                                                                  |
-|     3 | Ingrid, skater           | bet     | A dance against the clock                                                               |
-|     4 | Old Veit, blind stoker   | rescue  | Somebody has moved the stones                                                           |
-|     4 | Ada, furnace girl        | defend  | One casting is still in the mould                                                       |
-|     4 | Kilian, glass blower     | search  | Three birds that he has hidden too well                                                 |
-|     4 | Master Brand, smith      | song    | An apprentice who can hold the beat, on four anvils                                     |
-|     4 | Deacon Pell              | race    | Five fires for those who died                                                           |
-|     4 | Captain Rook             | bet     | A decent fight to look at                                                               |
-|     4 | Livia                    | letter  | Her brother Marek. It was about a clock                                                 |
-|     5 | Ysolde, handmaid         | rescue  | She has seen nothing but stone for a thousand years                                     |
-|     5 | Brother Malachai         | defend  | Time to finish one prayer                                                               |
-|     5 | Nobody                   | search  | Three pieces of a name                                                                  |
-|     5 | Albrecht, sexton         | race    | Five graves without a light, on his watch                                               |
-|     5 | Sir Odrik, undefeated    | bet     | Somebody who may have his title                                                         |
-|     5 | Minna the First, eight   | pieces  | Her crown. She was queen for four days                                                  |
-|   all | The Magpie               | thief   | Nothing. He takes it. In the fifth layer he gives something away: a legendary accessory |
+| Layer | Who                      | Kind    | What they ask for                                                          |
+| ----: | ------------------------ | ------- | -------------------------------------------------------------------------- |
+|     1 | **Runa**, prospector     | mission | Her pickaxe. A strong miner carries it                                     |
+|     1 | Button, a mole           | rescue  | Wants to sit beside a fire. Digs out a few coins on the way                |
+|     1 | Oren, lamp boy           | race    | Somebody who is faster than the dark                                       |
+|     1 | Grete, winder            | defend  | Somebody beside the wheel while she winds up the pay of forty men          |
+|     1 | Tobias, carpenter        | search  | Three tin soldiers for his boy                                             |
+|     1 | Anselm, clerk            | letter  | His first letter, for Tilda at the pumps                                   |
+|     1 | Hannes, gambler          | bet     | Somebody who still bets                                                    |
+|     2 | Fritz, a patient         | rescue  | He was told not to lie down. That was a long time ago                      |
+|     2 | Marthe, midwife          | defend  | A flower that opens once in a hundred years                                |
+|     2 | Ilse, gardener, nine     | search  | Three moon seeds                                                           |
+|     2 | Jonas, beekeeper         | song    | Somebody who answers the flowers                                           |
+|     2 | Klara, an apprentice     | pieces  | Three pages out of the herbal of Hanna Voss                                |
+|     2 | Vera, a mother           | letter  | Lorenz. He has her eyes                                                    |
+|     3 | Mila, the best at hiding | rescue  | Nobody has found her, not even the spring                                  |
+|     3 | Jorunn, cook             | defend  | Eleven men may still see her fire                                          |
+|     3 | Rasmus, sled driver      | search  | Three bells, so his dogs find him                                          |
+|     3 | Sister Alma, organist    | song    | Somebody who plays the second part on her organ of ice                     |
+|     3 | Ansgar, bell ringer      | pieces  | The bell of the chapel                                                     |
+|     3 | Ingrid, skater           | bet     | A dance against the clock                                                  |
+|     4 | Old Veit, blind stoker   | rescue  | Somebody has moved the stones                                              |
+|     4 | Ada, furnace girl        | defend  | One casting is still in the mould                                          |
+|     4 | Kilian, glass blower     | search  | Three birds that he has hidden too well                                    |
+|     4 | Master Brand, smith      | song    | An apprentice who can hold the beat, on four anvils                        |
+|     4 | Deacon Pell              | race    | Five fires for those who died                                              |
+|     4 | Captain Rook             | bet     | A decent fight to look at                                                  |
+|     4 | Livia                    | letter  | Her brother Marek. It was about a clock                                    |
+|     5 | Ysolde, handmaid         | rescue  | She has seen nothing but stone for a thousand years                        |
+|     5 | Brother Malachai         | defend  | Time to finish one prayer                                                  |
+|     5 | Nobody                   | search  | Three pieces of a name                                                     |
+|     5 | Albrecht, sexton         | race    | Five graves without a light, on his watch                                  |
+|     5 | Sir Odrik, undefeated    | bet     | Somebody who may have his title                                            |
+|     5 | Minna the First, eight   | pieces  | Her crown. She was queen for four days                                     |
+|   all | The Magpie               | thief   | Nothing. He takes it. In the fifth layer he gives something away: his mask |
 
 ## The nine miners
 
@@ -200,7 +201,7 @@ He never stands still for long. He runs after the hero, leaps at whoever keeps a
 | Charge        |  1.35 s | wide lane, 0.8 s when he turns | Stand in front of a pillar, then dash aside                |
 | Roar          |   0.8 s | ring                           | Pushes away without damage                                 |
 
-The ring of the leap stops at pillars. While he is dazed he takes 35 % more damage. Blows alone throw him off balance once every twelve seconds at most. Reward: the Foreman's Maul, two more pieces, 220 gold and the First Grave Seal, which opens the gate behind him. After a death the fight starts again from the beginning.
+The ring of the leap stops at pillars. While he is dazed he takes 35 % more damage. Blows alone throw him off balance once every twelve seconds at most. Reward: the pattern for gear of the jungle, scraps, 5 cores, 220 gold and the First Grave Seal, which opens the gate behind him. After a death the fight starts again from the beginning.
 
 Teaches: delayed attacks, positioning, using the environment. Key: First Grave Seal.
 
@@ -286,7 +287,7 @@ An underground jungle. Glowing mushrooms, giant leaves, spores, water light. In 
 | Seeds  |         0.8 s | yellow circles                  | Step on them                                                    |
 | Poison |   0.8 + 2.6 s | green edge that comes closer    | To the trunk. It goes back after 6.5 seconds                    |
 
-Reward: Heart and Root, two more pieces, 420 gold and the Second Grave Seal.
+Reward: the pattern for gear of the ice, scraps, 5 cores, 420 gold and the Second Grave Seal.
 
 Teaches: area control, choosing between adds and boss. Key: Second Grave Seal.
 
@@ -371,7 +372,7 @@ Blue ice, soft light from below, breath in the air, frozen miners inside the wal
 | Dance  |  0.72 s | circle around her     | Run. She is dizzy afterwards                                |
 | Skate  |  0.35 s | none                  | It does not hurt. Look where she stops                      |
 
-A pillar that she runs into breaks, costs her 3 % of her health and dazes her for 2.6 seconds. Reward: Warden's Vigil, two more pieces, 260 gold and the Third Grave Seal.
+A pillar that she runs into breaks, costs her 3 % of her health and dazes her for 2.6 seconds. Reward: the pattern for gear of the fire, scraps, 5 cores, 260 gold and the Third Grave Seal.
 
 Teaches: guard breaking, cover, movement on ice. Key: Third Grave Seal.
 
@@ -456,7 +457,7 @@ Black basalt, glowing cracks, heat shimmer, ash in the air. In the game since 0.
 
 **The bridge** at the entrance is too far away for the hands. Whoever stays there for more than a second gets lava thrown at them, a piece every 0.7 seconds and from both sides in turn. Every second piece flies to where the hero is going. Circles show where they land **[feedback after 0.11]**. In every hall of a boss something hits every place: `tests/unit/bossHalls.test.ts` stands still in all corners.
 
-Reward: Colossus' Fists, two more pieces, 320 gold and the Fourth Grave Seal.
+Reward: the pattern for gear of the tombs, scraps, 5 cores, 320 gold and the Fourth Grave Seal.
 
 Teaches: patience, reading safe zones, target priority. Key: Fourth Grave Seal.
 
@@ -469,7 +470,7 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 - **Darkness.** Clouds of it wander through the halls. In them everybody sees only as far as the lantern reaches. Marks on the ground, eyes and the hero stay visible.
 - **Candles.** A blow lights one for 16 seconds. Darkness keeps 4.6 metres away from it, and everybody who belongs to the tomb takes 1.25 times the damage in its light.
 - **Dread.** Some blows leave a shadow on the hero for 6 seconds: the next heavy blow hurts 30 % more. Candlelight takes it away.
-- **The void.** Nobody walks over an edge, but blows and dashes can carry them over. The hero wakes on firm ground with 18 % less health, never dead. Ordinary enemies are gone, those with a name climb out again.
+- **The void.** Nobody walks over an edge, but blows and dashes can carry them over. The hero stands at the entrance of the room again with 6 % less health, never dead. Ordinary enemies are gone, those with a name climb out again.
 - **The corrupted.** From the House of Echoes on, enemies from the four other layers join in black and violet, 10 % faster. When they fall, a wisp leaves them that follows the hero for four seconds.
 
 | Enemy            | Role     | Health | Damage | Cost | From | Behaviour                                                                                    |
@@ -544,7 +545,7 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 | Three knocks   |     1 s | light in the graves        | Strike the first who climbs out, or be somewhere else        |
 | No light       |   0.6 s | it gets dark               | Listen, and dash when his steps stop                         |
 
-Whoever falls into a grave loses some health and climbs out again. Reward: The Last Word, two more pieces, 420 gold and the Fifth Grave Seal.
+Whoever falls into a grave loses some health and climbs out again. Reward: scraps, 5 cores, 420 gold and the Fifth Grave Seal.
 
 Teaches: watching the ground, and using the enemy's own work against him.
 
@@ -575,7 +576,7 @@ One level so far: the burial chamber below the graves. Trader and fire at the be
 | Snuff        |       0.95 s | circle around a candle        | Leave it. Light the next one                                   |
 | Tear         |        0.7 s | cracks                        | Stand between them                                             |
 
-Reward: the ending. There is no equipment, because the story is over.
+Reward: the ending. There is no new pattern, because the story is over.
 
 Teaches: nothing new. It tests everything the player has learned.
 
@@ -587,127 +588,103 @@ Teaches: nothing new. It tests everything the player has learned.
 
 Elites are 25 % larger with 3.2 times health, 1.3 times damage, a name and a glow. One modifier in layers 1-2, two from layer 3. Champions always have two.
 
-| Modifier      | Effect                                                                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Enraged       | Attacks faster below 50 % health                                                                                                         |
-| Swift         | 35 % faster movement                                                                                                                     |
-| Shielded      | Holds against all basic blows, breaks from one strong blow (a heavy attack or the last one of a combo), returns after 6 s without damage |
-| Vampiric      | Heals from hits on the player                                                                                                            |
-| Volatile      | Drops timed charges while moving                                                                                                         |
-| Splitting     | Becomes two weaker copies on death                                                                                                       |
-| Commander     | Nearby enemies deal more damage                                                                                                          |
-| Cursed Ground | Leaves zones that slow the player                                                                                                        |
+| Modifier      | Effect                                                        |
+| ------------- | ------------------------------------------------------------- |
+| Enraged       | Attacks faster below 50 % health                              |
+| Swift         | 35 % faster movement                                          |
+| Shielded      | Absorbs damage until broken, returns after 6 s without damage |
+| Vampiric      | Heals from hits on the player                                 |
+| Volatile      | Drops timed charges while moving                              |
+| Splitting     | Becomes two weaker copies on death                            |
+| Commander     | Nearby enemies deal more damage                               |
+| Cursed Ground | Leaves zones that slow the player                             |
 
 The name on screen tells the modifier: Enraged, Swift, Shielded, Vampiric, Volatile, Splitting, Commanding, Defiling. Each one also has its own glow, and every elite announces itself with a horn.
 
-## Weapon classes
+## Classes and gear
 
-| Class        | Speed     | Reach      | Damage per hit | Signature                                                                                                                                                                                                  |
-| ------------ | --------- | ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shortsword   | fast      | short      | 6.8            | Four-hit combo. Heavy is a leap that ends behind a guard.                                                                                                                                                  |
-| Longsword    | medium    | medium     | 8.5            | The standard GDD combo of three blows.                                                                                                                                                                     |
-| Greatsword   | slow      | long       | 15.3           | Two-hit combo, wide arcs.                                                                                                                                                                                  |
-| Twin Daggers | very fast | very short | 5.3            | Five-hit combo, +10 % crit. Heavy throws both, and they return.                                                                                                                                            |
-| War Hammer   | slow      | short      | 19.5           | Two-hit combo. Finisher and heavy shake the ground in a circle.                                                                                                                                            |
-| Spear        | medium    | very long  | 8.5            | Three narrow thrusts. Heavy sweeps in a full circle.                                                                                                                                                       |
-| Twin Hammers | medium    | short      | 11.8           | Four blows, the last one with both. Heavy: two copies made of pale light circle around the hero for 1 to 5 seconds, a second more for each rarity. Both hammers stay in the hands, and the hero fights on. |
+Since 0.12 every class has its own weapon and its own armour for the whole game (`content/classes.ts`, `content/gear.ts`). There are no other ones, and nothing of it lies around.
 
-**What each class does besides damage [feedback after 0.11.5]** (`EDGE` in `content/weapons.ts`). Basic blows stop nobody but the smallest, so every weapon has another way through a crowd. It stands on every weapon in the bag. Bosses feel half of it.
+| Class     | Weapon       | Speed     | Reach      | Damage per hit | Signature                                                                                                                          |
+| --------- | ------------ | --------- | ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Knight    | Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows                                                                                              |
+| Assassin  | Twin Daggers | very fast | very short | 6.4            | Five-hit combo, +10 % critical chance. Heavy throws both, and they return                                                          |
+| Barbarian | Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs                                                                                                           |
+| Viking    | Twin Hammers | medium    | short      | 14             | Four blows, the last one with both. Heavy: copies of pale light circle around the hero for 1 to 5 seconds, longer with every stage |
+| Lancer    | Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle                                                                                |
+| Templar   | War Hammer   | slow      | short      | 23             | Two-hit combo. Finisher and heavy shake the ground in a circle                                                                     |
 
-| Class        | Name          | Effect                                                                                                                                         |
-| ------------ | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shortsword   | Hamstring     | Slows for 2.2 s: 32 % on foot, 18 % in every blow                                                                                              |
-| Longsword    | Open wounds   | Up to three wounds bleed for 4 s, each 12 % of a normal hit per second                                                                         |
-| Greatsword   | Reaper        | Whoever has less than 18 % of their life left after a blow falls at once. Elites below 9 %, bosses never                                       |
-| Twin Daggers | Bloodthirst   | Every blow gives back 0.4 % of the hero's health, the last one of a combo 1.2 %. Others who are hit in the same moment count 40 %, a boss half |
-| War Hammer   | Broken armour | Whoever was hit takes 16 % more damage from everything for 5 s                                                                                 |
-| Spear        | The point     | Whoever is hit by the last 40 % of its length takes 35 % more                                                                                  |
-| Twin Hammers | Numb arms     | Whoever was hit deals 20 % less damage for 4 s                                                                                                 |
+**From the first day on:** Knight: Shieldbearer. Your armour holds off one blow completely, every 20 seconds. Assassin: Quick Step. The first hit after a dash deals 25% more damage. Barbarian: Rage. An unbroken combo adds up to 15% more attack speed. Viking: Berserk. The less health you have, the harder you hit: up to 50% more damage. Lancer: Held Breath. A dash at the last moment slows everything else for 0.6 seconds. Templar: Aftershock. Heavy attacks shake the ground a second time.
 
-## Armour and accessories
+### Weapons
 
-| Family  | Armour                        | Comes with                                  |
-| ------- | ----------------------------- | ------------------------------------------- |
-| Leather | 60 %                          | +1.5 % movement speed, +2 % critical chance |
-| Chain   | 100 % (4, 7, 3, 5, 3 by slot) | +3 health                                   |
-| Plate   | 200 %                         | the dash returns 3 % later                  |
+Made by Runa at the beginning of each stage. The power comes with the weapon and stays.
 
-The numbers count for each piece. Accessories: ring +8 % critical damage, amulet +10 health, charm +8 % gold found.
+| Class         | Stage            | Weapon             | New power                                                                                                                  |
+| ------------- | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| **Knight**    | Old Mine         | Father’s Longsword | brought along                                                                                                              |
+|               | Enchanted Jungle | Heart and Root     | **Grasping Roots.** Your heavy attack lets roots hold everybody it hits for 1.8 seconds.                                   |
+|               | Frost Caverns    | Blade of the Gale  | **Gale.** Every third blow sends a wind through everybody in its way.                                                      |
+|               | Lava Chambers    | Blackpowder Oath   | **Blackpowder.** Explosions do nothing to you. The last blow of a combo leaves a small charge.                             |
+|               | Forgotten Tombs  | Shadow Blade       | **Second Blade.** One blow in five is struck by a second blade of shadow, for 80% of your normal hit.                      |
+| **Assassin**  | Old Mine         | Kitchen Knives     | brought along                                                                                                              |
+|               | Enchanted Jungle | The Whispers       | **Unseen.** You fade from sight if you do not strike for 1.6 seconds. The first blow out of hiding deals 120% more damage. |
+|               | Frost Caverns    | Pale Sisters       | **Shatter.** Enemies that die cold burst into ice and hurt everybody next to them.                                         |
+|               | Lava Chambers    | Ember Twins        | **Embers.** Every light hit leaves an ember. The last blow of a combo sets all of them off.                                |
+|               | Forgotten Tombs  | Word and Echo      | **Echo.** Every fifth blow is repeated by your shadow, for 80% of its damage.                                              |
+| **Barbarian** | Old Mine         | Barn Door          | brought along                                                                                                              |
+|               | Enchanted Jungle | Mooncap Cleaver    | **Mooncap.** Poison cannot hurt you. Every poisoned enemy that dies gives back 3% of your health.                          |
+|               | Frost Caverns    | Halvar’s Avalanche | **Avalanche.** Deals 35% more damage to enemies that are dazed or frozen.                                                  |
+|               | Lava Chambers    | Furnace Blade      | **Furnace.** Hold the heavy attack to heat the blade. The blow deals up to three times the damage.                         |
+|               | Forgotten Tombs  | The Last Word      | **Last Word.** A heavy blow buries whoever has less than 34% of their life left. Every one you put in the ground heals 4.  |
+| **Viking**    | Old Mine         | Boat Hammers       | brought along                                                                                                              |
+|               | Enchanted Jungle | Thunderhorn        | **Thunder.** When your circling hammers fade, a clap of thunder throws everybody around you off balance.                   |
+|               | Frost Caverns    | Winter and Winter  | **Shatter.** Enemies that die cold burst into ice and hurt everybody next to them.                                         |
+|               | Lava Chambers    | Colossus’ Fists    | **Open Ground.** Heavy attacks open the ground: a line of lava runs away from you.                                         |
+|               | Forgotten Tombs  | Barrow Bells       | **Gravebound.** Whoever you defeat frees one of the dead. They fight for you for 6 seconds, up to three at once.           |
+| **Lancer**    | Old Mine         | Hay Fork, Improved | brought along                                                                                                              |
+|               | Enchanted Jungle | Sporethorn         | **Spores.** When you are hurt, a cloud of spores poisons everybody around you. Every 5 seconds.                            |
+|               | Frost Caverns    | Warden’s Vigil     | **Vigil.** Heavy attacks send a row of ice through the ground ahead.                                                       |
+|               | Lava Chambers    | Riverlighter       | **Open Ground.** Heavy attacks open the ground: a line of lava runs away from you.                                         |
+|               | Forgotten Tombs  | Gravecaller        | **Gravebound.** Whoever you defeat frees one of the dead. They fight for you for 6 seconds, up to three at once.           |
+| **Templar**   | Old Mine         | Chapel Hammer      | brought along                                                                                                              |
+|               | Enchanted Jungle | Rootsworn          | **Grasping Roots.** Your heavy attack lets roots hold everybody it hits for 1.8 seconds.                                   |
+|               | Frost Caverns    | Winterheart        | **Deep Winter.** Your blows slow enemies. The cold bites deeper and stays twice as long.                                   |
+|               | Lava Chambers    | Judgement          | **Open Ground.** Heavy attacks open the ground: a line of lava runs away from you.                                         |
+|               | Forgotten Tombs  | Gravedigger’s Pick | **Notches.** Grows with your work: 1.2% more damage for every group of enemies beaten with it, up to 60%.                  |
 
-## Affixes
+### Armour
 
-| Group   | Affix                                    | Range (depth 1 to 50) |
-| ------- | ---------------------------------------- | --------------------- |
-| Offence | Attack speed                             | +3 to +12 %           |
-|         | Critical chance                          | +2 to +8 %            |
-|         | Critical damage                          | +8 to +30 %           |
-|         | Physical damage                          | +4 to +18 %           |
-|         | Frost, fire, poison or shadow damage     | +4 to +15 %           |
-|         | Heavy attack damage                      | +6 to +25 %           |
-|         | Finisher damage                          | +6 to +25 %           |
-|         | Damage to elites and bosses              | +4 to +15 %           |
-| Defence | Maximum health                           | +5 to +60             |
-|         | Armour                                   | +4 to +50             |
-|         | Frost, fire, poison or shadow resistance | +5 to +25 %           |
-|         | Damage reduction below 30 % health       | +5 to +15 %           |
-| Utility | Movement speed                           | +2 to +8 %            |
-|         | Dash cooldown                            | -3 to -12 %           |
-|         | Potion strength                          | +5 to +20 %           |
-|         | Gold found                               | +6 to +25 %           |
-|         | XP gained                                | +3 to +10 %           |
-|         | Health on critical hit                   | +1 to +5              |
-|         | Health on kill                           | +1 to +6              |
+Five pieces, each with its own model for every class. Trims of every stage grow over them: leaves and vines, ice, embers, bone and gold. The power needs the **whole** set of that stage.
 
-A piece of level 1 has the lower number, one of level 50 the upper one, and the first levels bring the biggest steps. Rare, Epic and Legendary pieces roll 8, 18 and 25 % stronger bonuses. Resistance to frost appears from layer 2 on, to poison from layer 4 on. Two words of the name come from the bonuses: "Sharp Longsword of the Hare" has damage and movement speed.
+| Class     | Pieces                                                   | Names by stage                                         | Powers of the whole set, from the jungle on                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------- | -------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Knight    | Helm, Breastplate, Gauntlets, Tassets, Greaves           | Old, Heartwood, Glacier, Basalt, Bonewrought           | **Thorns.** Whoever strikes you with their own hands takes 130% of your normal hit. **Coat of Ice.** Whoever hits you is chilled. Every 15 seconds ice grows on you and takes half of the next blow. **Fireproof.** You cannot catch fire. Burning ground heals you. The lava itself does not. **Grace.** A deadly blow leaves you with 1 health and stuns everybody around you. Lit again at every fire.                                   |
+| Assassin  | Hood, Jerkin, Gloves, Trousers, Boots                    | Worn, Barkhide, Sealskin, Salamander, Shroud           | **Spores.** When you are hurt, a cloud of spores poisons everybody around you. Every 5 seconds. **Silken Step.** Webs and mire do not hold you. Whoever you dash past is chilled. **Trail of Ash.** Your dashes leave burning ground behind. **Hollow Step.** Your dash becomes a teleport: through enemies, over the void. Whoever stands in its way is hurt and marked.                                                                   |
+| Barbarian | Skull Cap, War Harness, Bracers, Kilt, Fur Boots         | Moth-Eaten, Mossback, Snowbear, Cinderwolf, Grave Bear | **Garden.** Every ninth enemy you defeat leaves a flower. It restores 14% of your health. **Cold Heart.** The cold cannot freeze you. It freezes everybody around you instead, every 12 seconds. **Fireproof.** You cannot catch fire. Burning ground heals you. The lava itself does not. **Blood for Blood.** Critical hits give back 0.6% of your health, twice as much below half health.                                               |
+| Viking    | Horned Helm, Scale Coat, Arm Rings, Leg Wraps, Sea Boots | Rusty, Thornwood, Rimed, Firebrand, Barrow             | **Mooncap.** Poison cannot hurt you. Every poisoned enemy that dies gives back 3% of your health. **Cold Heart.** The cold cannot freeze you. It freezes everybody around you instead, every 12 seconds. **Fire Within.** Drinking a potion sets everybody around you on fire and drives out the cold. **Echo.** Every fifth blow is repeated by your shadow, for 80% of its damage.                                                        |
+| Lancer    | Coif, Mail Shirt, Mittens, Leggings, Riveted Boots       | Patched, Vinewoven, Frostwoven, Soot-Black, Mourner’s  | **Garden.** Every ninth enemy you defeat leaves a flower. It restores 14% of your health. **Silken Step.** Webs and mire do not hold you. Whoever you dash past is chilled. **Trail of Ash.** Your dashes leave burning ground behind. **Hollow Step.** Your dash becomes a teleport: through enemies, over the void. Whoever stands in its way is hurt and marked.                                                                         |
+| Templar   | Great Helm, Tabard, Fists, Mail Skirt, Sabatons          | Humble, Greenvow, Whitevow, Ashvow, Lastvow            | **Deep Roots.** Nothing can hold you, slow you down in the mire, push you back or throw you off balance. **Coat of Ice.** Whoever hits you is chilled. Every 15 seconds ice grows on you and takes half of the next blow. **Slag.** Standing still covers you in slag that holds off up to 35% of every blow. Walking breaks it. **Grace.** A deadly blow leaves you with 1 health and stuns everybody around you. Lit again at every fire. |
 
-## Unique items
+### Costumes
 
-Uniques are Legendary, with one fixed effect plus three random affixes. The eight of the mine are in the game since 0.4, the ten of the ice since 0.6, the eight of the fire since 0.7, the eight of the jungle since 0.8, the six of the tombs since 0.9 and the seventh since 0.10, all with their own models. **G** marks items from the GDD. **B** marks guaranteed-pool boss rewards.
+They do nothing. Three of them lie on the cart of the trader, others in hidden rooms. The mask belongs to the thief.
 
-| Layer | Item                       | Slot         | Effect                                                                                                        |
-| ----: | -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
-|     1 | Boots of the Wind **G**    | boots        | +15 % movement speed. The first hit after a dash deals +25 %.                                                 |
-|     1 | Ring of Blood **G**        | accessory    | Critical hits heal 2, doubled below half health.                                                              |
-|     1 | Gloves of Rage **G**       | gloves       | +15 % attack speed, rising to +30 % during an unbroken combo.                                                 |
-|     1 | Helm of the Guardian **G** | helmet       | 10 % less damage taken. Blocks one hit completely every 20 s.                                                 |
-|     1 | Foreman's Maul **B**       | war hammer   | +20 % heavy damage. The ground shakes a second time.                                                          |
-|     1 | Canary's Cage              | accessory    | A last-moment dash slows everything else for 0.6 s.                                                           |
-|     1 | Miner's Last Lamp          | accessory    | +25 % gold. The map shows secrets and chests within 40 m.                                                     |
-|     1 | Powderman's Trousers       | trousers     | Explosions do not hurt you. Finishers leave a small charge.                                                   |
-|     2 | Heart and Root **B**       | accessory    | Heavy attacks let roots hold everybody they hit for 1.8 s.                                                    |
-|     2 | Mooncap Hood               | helmet       | Poison cannot hurt you. Poisoned enemies that die give back 3 % of your health.                               |
-|     2 | Rootwalker’s Boots         | boots        | Nothing can hold you, slow you in the mire, push you back or stagger you.                                     |
-|     2 | Whisper                    | shortsword   | Hidden after 1.6 s without a blow. The first blow out of hiding deals +120 %.                                 |
-|     2 | Thornmail                  | chest        | Whoever strikes you by hand takes 130 % of your normal hit.                                                   |
-|     2 | Gardener’s Ring            | accessory    | Every ninth fallen enemy leaves a flower that restores 14 % of your health.                                   |
-|     2 | Spore Heart                | accessory    | When you are hurt, a cloud poisons everybody around you. Every 5 s.                                           |
-|     2 | Thunderhorn                | twin hammers | When the copies fade, thunder throws everybody off balance.                                                   |
-|     3 | Frost Amulet **G**         | accessory    | Blows slow enemies. The cold bites deeper and stays twice as long.                                            |
-|     3 | Blade of the Gale **G**    | longsword    | 18 % less damage. Every third blow sends a blade of wind through everybody in its way.                        |
-|     3 | Warden's Vigil **B**       | spear        | Heavy attacks send a row of ice through the ground ahead.                                                     |
-|     3 | Winterheart                | accessory    | You cannot be frozen. Every 12 s it freezes everybody around you.                                             |
-|     3 | Lund's Cleats              | boots        | No slipping on ice, and cold does not slow you down.                                                          |
-|     3 | Pale Gloves                | gloves       | Enemies that die cold burst into ice and hurt others.                                                         |
-|     3 | Halvar's Avalanche         | greatsword   | 35 % more damage to dazed and frozen enemies.                                                                 |
-|     3 | Ember Flask                | accessory    | Potions burn everybody around you and drive out the cold.                                                     |
-|     3 | Silkwalkers                | trousers     | Webs and mire do not hold you. Dashing past somebody chills them.                                             |
-|     3 | Colossus Plate             | chest        | Whoever hits you is chilled. Every 15 s ice takes half of the next blow.                                      |
-|     4 | Colossus' Fists **B**      | gloves       | Heavy attacks open a line of lava.                                                                            |
-|     4 | Salamander Hide            | chest        | Ground fire heals instead of hurting.                                                                         |
-|     4 | Ember Twins                | twin daggers | Hits stack burn. The finisher detonates all stacks.                                                           |
-|     4 | Ashwalkers                 | boots        | Dashes leave a burning trail.                                                                                 |
-|     4 | Crown of Cinders           | helmet       | Up to +50 % damage as health falls.                                                                           |
-|     4 | Smelter's Ring             | accessory    | Picking up gold gives +20 % damage for 8 s.                                                                   |
-|     4 | Furnace Blade              | greatsword   | Hold the heavy attack for up to triple damage.                                                                |
-|     4 | Slag Greaves               | trousers     | Standing still builds armour.                                                                                 |
-|     5 | Shadow Blade **G**         | shortsword   | One blow in five is struck a second time by a blade of shadow, for 80 % of your normal hit.                   |
-|     5 | Hollow Mantle              | chest        | The dash becomes a teleport, through enemies and over the void. Whoever stands in its way is hurt and marked. |
-|     5 | Echo Ring                  | accessory    | Every fifth blow is repeated by your shadow, for 80 % of its damage.                                          |
-|     5 | Gravebound Gauntlets       | gloves       | Whoever you defeat frees one of the dead. They fight for you for 6 s, up to three at once.                    |
-|     5 | Lanternbearer's Grace      | accessory    | A deadly blow leaves you with 1 health and stuns everybody around you. Lit again at every fire.               |
-|     5 | Gravedigger's Pick         | war hammer   | 1.2 % more damage for every group of enemies beaten since you found it, up to 60 %.                           |
-|     5 | The Last Word **B**        | greatsword   | A heavy blow buries whoever has less than 34 % of their health left. Every one of them heals 4.               |
-
-The final boss has no equipment reward because the game ends there. Its reward is the ending. Layer 5 uniques drop from its special chests and elites.
-
-Uniques from the current layer are three times as likely. All others can still drop, as the GDD asks.
+| Costume         | Place | Gold           |
+| --------------- | ----- | -------------- |
+| Party Hat       | hat   | 90             |
+| Camp Cook’s Hat | hat   | 110            |
+| Hen             | hat   | 260            |
+| Candle Hat      | hat   | 180            |
+| Toadstool       | hat   | 150            |
+| Pumpkin         | hat   | 220            |
+| Soup Pot        | hat   | 70             |
+| Herring         | hat   | 240            |
+| False Nose      | face  | 120            |
+| Red Nose        | face  | 60             |
+| Eye Patch       | face  | 80             |
+| Magpie Mask     | face  | from the thief |
+| Tiny Wings      | back  | 280            |
+| Wind-Up Key     | back  | 200            |
+| Sleeping Mole   | back  | 320            |
+| Snail Shell     | back  | 160            |

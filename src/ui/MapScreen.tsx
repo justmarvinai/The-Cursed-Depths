@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Game } from '../app/game.ts';
-import { levelName } from '../app/story.ts';
+import { levelLine } from '../app/story.ts';
 import { TEXT } from '../content/text/en.ts';
 import { TASK_TEXT } from '../content/text/works.ts';
 import type { PartKind } from '../content/works/types.ts';
@@ -160,7 +160,7 @@ export function MapScreen({ game }: { game: Game }) {
       <Panel title={TEXT.layers[game.world.layer] ?? ''} className={css.map}>
         <div className={css.sheet}>
           <h3>
-            {[levelName(realm.layer, realm.level), TEXT.places[realm.place.id]].filter(Boolean).join(' · ')}
+            {[TEXT.places[realm.place.id], levelLine(realm.layer, realm.level)].filter(Boolean).join(' · ')}
           </h3>
           <canvas ref={ref} role="img" aria-label={TEXT.map.title} />
         </div>

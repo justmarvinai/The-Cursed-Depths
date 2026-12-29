@@ -3,7 +3,6 @@ import {
   box,
   capsule,
   ellipsoid,
-  extrude,
   halfSpace,
   intersect,
   place,
@@ -14,7 +13,7 @@ import {
   torus,
 } from '../../src/shared/sdf.ts';
 import { add, boot, fist, mix, mul, sub } from '../lib/body.ts';
-import { hex } from '../lib/color.ts';
+
 import { M, vary } from '../lib/materials.ts';
 import { type Sculpt, Sculptor } from '../lib/sculpt.ts';
 import { band, frontPlate, joints, pauldron, plateShape, SIDES, worn } from '../parts/armour.ts';
@@ -121,100 +120,6 @@ function helmet(): Sculpt {
     0,
   );
   return worn('plate-helmet', s, [-0.19, 1.52, -0.29], [0.19, 1.97, 0.26], 5600);
-}
-
-/** The Guardian: a flat-topped great helm with a golden cross, wings and light behind the slits. */
-function guardian(): Sculpt {
-  const s = new Sculptor();
-  const drum = shape(
-    (x, y, z) => {
-      const r = 0.142 - max(0, y - 1.76) * 0.16 - max(0, 1.66 - y) * 0.05;
-      const wall = (hypot(x / 0.96, (z - 0.012) / 1.12) - r) * 0.92;
-      const top = y - 1.885 - (0.142 - Math.min(0.142, hypot(x, z - 0.012))) * 0.14;
-      return max(wall, top) + 0.006 * max(0, 1 - max(abs(wall), abs(top)) / 0.02);
-    },
-    [0, 1.72, 0.01],
-    0.26,
-  );
-  const slit = shape(
-    (x, y, z) => max(abs(y - 1.727 - abs(x) * 0.08) - 0.0085, abs(abs(x) - 0.056) - 0.044, -z),
-    [0, 1.727, 0.15],
-    0.2,
-  );
-  const wall = intersect(shell(drum, 0.0095), halfSpace([0, -1, 0.12], -1.585));
-  const helm = s.layer(M.steel, { bone: 'head', stiff: true });
-  helm.add(wall, undefined, 0).cut(slit);
-  for (let i = 0; i < 3; i++)
-    for (let j = 0; j < 3; j++)
-      for (const k of SIDES)
-        helm.cut(
-          capsule(
-            [k * (0.034 + i * 0.022), 1.675 - j * 0.023, 0.1],
-            [k * (0.04 + i * 0.028), 1.675 - j * 0.023, 0.3],
-            0.005,
-          ),
-        );
-  const gold = s.layer(M.gold, { bone: 'head', stiff: true });
-  const front = halfSpace([0, 0, -1], -0.05);
-  gold
-    .add(
-      intersect(shell(drum, 0.014), intersect(box([0, 1.744, 0.2], [0.0115, 0.146, 0.2], 0.003), front)),
-      undefined,
-      0,
-    )
-    .add(
-      intersect(
-        shell(drum, 0.014),
-        intersect(
-          shape((x, y) => max(abs(abs(y - 1.727 - abs(x) * 0.08) - 0.0155) - 0.0065), [0, 1.727, 0.1], 0.3),
-          front,
-        ),
-      ),
-      undefined,
-      0,
-    )
-    .add(intersect(shell(drum, 0.0145), box([0, 1.878, 0], [0.3, 0.012, 0.3], 0.003)), undefined, 0)
-    .add(intersect(shell(drum, 0.0145), box([0, 1.602, 0], [0.3, 0.009, 0.3], 0.003)), undefined, 0);
-  // Three golden feathers on each side
-  for (const k of SIDES)
-    for (let i = 0; i < 3; i++) {
-      const long = 0.2 - i * 0.045;
-      const feather = extrude(
-        [
-          [-0.016, 0],
-          [0.018, 0.004],
-          [0.026, long * 0.6],
-          [0.004, long],
-          [-0.018, long * 0.66],
-        ],
-        0.0075,
-        0.016,
-      );
-      gold.add(
-        place(
-          place(feather, [0, 0, 0], [0, PI / 2, 0]),
-          [k * (0.15 + i * 0.006), 1.735 - i * 0.016, 0.012 - i * 0.018],
-          [-0.5 - i * 0.36, 0, -0.2 * k],
-        ),
-        undefined,
-        0,
-      );
-    }
-  for (const k of SIDES) gold.add(ellipsoid([k * 0.148, 1.722, 0.018], [0.013, 0.027, 0.027]), undefined, 0);
-  s.layer(vary(M.flame, { color: hex('#bfe4ff'), glow: 3.2 }), { bone: 'head', stiff: true }).add(
-    intersect(
-      shell(ellipsoid([0, 1.727, 0.02], [0.112, 0.05, 0.13]), 0.006),
-      box([0, 1.727, 0.15], [0.09, 0.02, 0.1]),
-    ),
-    undefined,
-    0,
-  );
-  s.layer(M.black, { bone: 'head', stiff: true }).add(
-    ellipsoid([0, 1.7, 0.01], [0.11, 0.12, 0.12]),
-    undefined,
-    0,
-  );
-  return worn('helm-of-the-guardian', s, [-0.22, 1.55, -0.24], [0.22, 1.98, 0.21], 5200);
 }
 
 /** Breastplate, belly plates, a high collar and two great shoulder pieces. */
@@ -463,7 +368,6 @@ function boots(): Sculpt {
 
 export const MODELS = {
   'plate-helmet': helmet,
-  'helm-of-the-guardian': guardian,
   'plate-chest': chest,
   'plate-gloves': gloves,
   'plate-trousers': trousers,

@@ -1,3 +1,4 @@
+import { dangerOf } from '../../content/balance.ts';
 import type { EliteModifier } from '../../content/elites.ts';
 import type { EnemyKind } from '../../content/enemies.ts';
 import type { AmbushSpot } from '../../content/map.ts';
@@ -97,7 +98,7 @@ export class Ambush {
   private plan(world: World): void {
     const { spot } = this;
     const last = this.wave === spot.waves.length - 1;
-    const crowd = HORDE.waves(this.depth);
+    const crowd = HORDE.waves(dangerOf(world.layer, this.depth));
     const groups = planEncounter(this.rng, {
       budget: spot.waves[this.wave] * crowd,
       crowd,

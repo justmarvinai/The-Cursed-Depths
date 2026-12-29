@@ -1,3 +1,4 @@
+import { dangerOf } from '../content/balance.ts';
 import type { VillagerId } from '../content/map.ts';
 import { taleOf } from '../content/quests/tales.ts';
 import { SEAL_COUNT } from '../content/realm.ts';
@@ -67,6 +68,10 @@ export function firesOf(layer: number, fires: readonly string[]): LevelFires[] {
 /** The last layer has only one level, and nobody has to count to one. */
 export const levelName = (layer: number, level: number): string =>
   levelsOf(layer) > 1 ? TEXT.level(level) : '';
+
+/** "Level 3 · Difficulty 4". */
+export const levelLine = (layer: number, level: number): string =>
+  [levelName(layer, level), TEXT.difficulty(dangerOf(layer, level))].filter(Boolean).join(' · ');
 
 function errand(e: Extract<SimEvent, { type: 'quest' }>): Consequence {
   if (e.phase === 'begins') hint(TEXT.errand.begins);

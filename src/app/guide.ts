@@ -41,6 +41,8 @@ export class Guide {
   /** So many steps of the plan are behind somebody. */
   reached = 0;
   private since = 0;
+  /** Corners of the longest way in this step. Whoever has come back from the dead may have a long walk. */
+  private longest = 0;
   /** Used something: how often so far. */
   private pressed = 0;
   /** Where to stand at which moment, for a way through traps. */
@@ -108,6 +110,7 @@ export class Guide {
       this.trail.length = 0;
     }
     this.since = 0;
+    this.longest = 0;
     this.pressed = 0;
     this.timed = null;
     this.path = null;
@@ -130,6 +133,7 @@ export class Guide {
   /** Somebody else has moved the hero, or time has passed: everything on the way has to be looked at again. */
   resume(): void {
     this.since = 0;
+    this.longest = 0;
     this.timed = null;
     this.path = null;
     this.leaping = false;
@@ -177,7 +181,8 @@ export class Guide {
     const step = this.todo[0];
     if (!step || p.state === 'dead') return input;
     this.since += dt;
-    this.stuck = this.since > 40 + (this.path?.length ?? 0) * 0.15 ? step : null;
+    this.longest = Math.max(this.longest, this.path?.length ?? 0);
+    this.stuck = this.since > 40 + this.longest * 0.15 ? step : null;
     if (this.act(w, step, input)) this.finish();
     return input;
   }

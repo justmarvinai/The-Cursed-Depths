@@ -116,6 +116,8 @@ export const TEXT = {
     6: 'Below the last grave there are no more names on the walls. The steps are older than whoever made them, and at the bottom somebody hums a song that you have known all your life.',
   } as Readonly<Record<number, string>>,
   newPlace: 'Discovered',
+  /** 1 is where everything begins, 15 the last chamber. */
+  difficulty: (n: number): string => `Difficulty ${n}`,
   level: (n: number): string => `Level ${n}`,
   /** The fire behind the door of a level. */
   threshold: (level: number): string => `Fire of level ${level}`,

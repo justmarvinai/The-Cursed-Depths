@@ -72,11 +72,16 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
   await page.evaluate(() => {
     const p = window.__cd?.game.world.player;
     if (p) p.gold = 60;
+    if (p) p.kit.scraps = 9;
   });
   await go(page, ...camps);
   await use(page, 'Entrance Camp');
-  await page.getByRole('button', { name: 'Sharpen the blade' }).click();
-  await expect.poll(() => gold(page)).toBe(20);
+  const blade = () => page.evaluate(() => window.__cd?.game.world.player.kit.gear.weapon.rank);
+  await page
+    .getByRole('region', { name: 'Work on your gear' })
+    .getByRole('button', { name: /sword/i })
+    .click();
+  await expect.poll(blade).toBe(1);
   await page.keyboard.press('Escape');
   await playing(page);
 
@@ -88,12 +93,13 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
     const world = window.__cd?.game.world;
     return {
       gold: world?.player.gold,
-      blade: world?.realm?.upgrades.blade,
+      blade: world?.player.kit.gear.weapon.rank,
+      scraps: world?.player.kit.scraps,
       chest: world?.realm?.chests.filter((c) => c.done).length,
       x: world?.player.x,
     };
   });
-  expect(after).toMatchObject({ gold: 20, blade: 1, chest: 1 });
+  expect(after).toMatchObject({ gold: 60, blade: 1, scraps: 0, chest: 1 });
   expect(Math.abs((after.x ?? 0) - camps[0])).toBeLessThan(1);
   expect(problems).toEqual([]);
 });

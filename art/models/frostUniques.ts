@@ -3,15 +3,12 @@ import { fbm, noise3 } from '../../src/shared/noise.ts';
 import {
   box,
   capsule,
-  cylinder,
   ellipsoid,
   intersect,
   place,
   type Shape,
   shape,
-  shell,
   sphere,
-  stretch,
   torus,
   type Vec3,
 } from '../../src/shared/sdf.ts';
@@ -20,7 +17,7 @@ import { M, vary } from '../lib/materials.ts';
 import { type Sculpt, Sculptor } from '../lib/sculpt.ts';
 import { DARK_ICE, EXPEDITION, facets, ICE, icicle, LIT_ICE, SNOW } from '../parts/frost.ts';
 
-const { abs, atan2, cos, hypot, max, PI, sin } = Math;
+const { abs, atan2, hypot, max, PI, sin } = Math;
 
 const SILVER = vary(M.gold, { color: hex('#b9cad6'), edge: hex('#ffffff'), rough: 0.3 });
 
@@ -90,124 +87,6 @@ function vigil(): Sculpt {
     max: [0.16, 1.72, 0.13],
     cell: 0.0058,
     vertices: 6200,
-  };
-}
-
-/** A heart of ice that still beats, held by silver claws. */
-function winterheart(): Sculpt {
-  const s = new Sculptor();
-  const chain = s.layer(SILVER);
-  for (let i = 0; i < 24; i++) {
-    const a = 0.36 + (i / 23) * (PI * 2 - 0.72);
-    chain.add(
-      place(
-        stretch(torus([0, 0, 0], 0.012, 0.0042), [1.35, 1, 1]),
-        [sin(a + PI) * 0.13, 0.41 + cos(a + PI) * 0.145, 0],
-        [i % 2 ? PI / 2 : 0.25, 0, -a],
-      ),
-      undefined,
-      0,
-    );
-  }
-  // Two chambers, a point below, and the stumps of the vessels above
-  s.layer(LIT_ICE, {
-    relief: (x, y, z) => max(0, 1 - abs(noise3(x * 15, y * 11, z * 15)) * 9) * 0.004,
-    reliefMax: 0.005,
-  })
-    .add(ellipsoid([-0.024, 0.165, 0], [0.043, 0.062, 0.041]))
-    .add(ellipsoid([0.024, 0.155, 0.006], [0.043, 0.066, 0.041]), undefined, 0.014)
-    .add(capsule([0.002, 0.13, 0.002], [0.02, 0.032, 0.004], 0.051, 0.008), undefined, 0.02)
-    .add(capsule([0.012, 0.2, 0], [0.026, 0.262, -0.004], 0.0185, 0.0165), undefined, 0.01)
-    .add(capsule([-0.022, 0.205, 0.002], [-0.036, 0.25, 0.004], 0.0145, 0.0125), undefined, 0.01);
-  // Light runs through its veins.
-  const veins = s.layer(vary(M.crystal, { color: hex('#6fd6ff'), edge: hex('#ffffff'), glow: 0.85 }));
-  for (const k of [1, -1])
-    veins
-      .add(capsule([-0.004, 0.205, 0.037 * k], [0.004, 0.15, 0.048 * k], 0.0044, 0.0042), undefined, 0)
-      .add(capsule([0.004, 0.15, 0.048 * k], [0.016, 0.075, 0.033 * k], 0.0042, 0.002), undefined, 0)
-      .add(capsule([0.002, 0.16, 0.047 * k], [-0.036, 0.125, 0.037 * k], 0.0036, 0.0018), undefined, 0)
-      .add(capsule([0.006, 0.135, 0.048 * k], [0.044, 0.112, 0.035 * k], 0.0036, 0.0018), undefined, 0);
-  const claws = s.layer(SILVER);
-  claws
-    .add(place(torus([0, 0, 0], 0.034, 0.0075), [-0.002, 0.262, 0], [0, 0, 0.1]))
-    .add(place(torus([0, 0, 0], 0.017, 0.0058), [0, 0.292, 0], [PI / 2, 0, 0]));
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * PI * 2 + 0.52;
-    const [x, z] = [sin(a), cos(a)];
-    claws
-      .add(capsule([x * 0.034, 0.262, z * 0.034], [x * 0.074, 0.2, z * 0.056], 0.0066, 0.006), undefined, 0)
-      .add(
-        capsule([x * 0.074, 0.2, z * 0.056], [x * 0.071, 0.125, z * 0.054], 0.006, 0.0018),
-        undefined,
-        0.004,
-      );
-  }
-  const drops = s.layer(ICE);
-  for (const [x, y, h] of [
-    [0.02, 0.036, 0.045],
-    [-0.012, 0.075, 0.04],
-    [0.046, 0.085, 0.034],
-  ])
-    drops.add(place(icicle(0.0078, h, x * 90), [x, y, 0.004], [PI, 0, 0]));
-  return {
-    name: 'winterheart',
-    layers: s.layers,
-    min: [-0.17, -0.02, -0.075],
-    max: [0.17, 0.58, 0.075],
-    cell: 0.0046,
-    vertices: 5200,
-  };
-}
-
-/** The ember of the last camp in a belly of copper. */
-function flask(): Sculpt {
-  const s = new Sculptor();
-  const copper = vary(M.brass, { color: hex('#a8562c'), edge: hex('#ffbf8a'), rough: 0.34 });
-  const belly = ellipsoid([0, 0.12, 0], [0.098, 0.1, 0.098]);
-  // Slits like those of a stove
-  const slits = shape(
-    (x, y, z) => {
-      const a = atan2(x, z);
-      const side = ((((a / (PI * 2)) * 10) % 1) + 1) % 1;
-      return max(abs(side - 0.5) * 0.06 - 0.0105, abs(y - 0.125) - 0.045, 0.05 - hypot(x, z));
-    },
-    [0, 0.125, 0],
-    0.16,
-  );
-  s.layer(copper, { relief: (x, y, z) => noise3(x * 34, y * 34, z * 34) * 0.0022, reliefMax: 0.003 })
-    .add(shell(belly, 0.007), undefined, 0)
-    .cut(slits)
-    .add(capsule([0, 0.2, 0], [0, 0.275, 0], 0.036, 0.03), undefined, 0.02)
-    .add(cylinder([0, 0.018, 0], 0.06, 0.012, 0.006), undefined, 0.012);
-  s.layer(vary(M.flame, { color: hex('#ff6a1c'), glow: 3.4 }), {
-    relief: (x, y, z) => noise3(x * 42, y * 42, z * 42) * 0.006,
-    reliefMax: 0.007,
-  }).add(ellipsoid([0, 0.116, 0], [0.076, 0.076, 0.076]));
-  s.layer(vary(M.iron, { color: hex('#2f2a28') }))
-    .add(torus([0, 0.071, 0], 0.09, 0.0075))
-    .add(torus([0, 0.178, 0], 0.085, 0.0075))
-    .add(torus([0, 0.262, 0], 0.034, 0.0085));
-  s.layer(vary(M.wood, { color: hex('#6d4a2c') })).add(
-    capsule([0, 0.285, 0], [0.002, 0.318, 0], 0.025, 0.029),
-  );
-  s.layer(M.leather, { relief: (_x, y) => sin(y * 210) * 0.0014, reliefMax: 0.002 })
-    .add(
-      place(stretch(torus([0, 0, 0], 0.08, 0.0085), [0.9, 1.15, 1]), [0, 0.36, 0], [PI / 2, 0, 0]),
-      undefined,
-      0,
-    )
-    .add(capsule([-0.036, 0.262, 0], [-0.066, 0.31, 0], 0.0085))
-    .add(capsule([0.036, 0.262, 0], [0.066, 0.31, 0], 0.0085));
-  s.layer(vary(M.flame, { color: hex('#ffc060'), glow: 2.4 }))
-    .add(capsule([0.012, 0.322, 0.008], [0.02, 0.352, 0.012], 0.007, 0.001))
-    .add(capsule([-0.01, 0.32, -0.004], [-0.012, 0.342, -0.006], 0.005, 0.001));
-  return {
-    name: 'ember-flask',
-    layers: s.layers,
-    min: [-0.13, -0.02, -0.13],
-    max: [0.13, 0.48, 0.13],
-    cell: 0.0048,
-    vertices: 5400,
   };
 }
 
@@ -310,61 +189,6 @@ function avalanche(): Sculpt {
   };
 }
 
-/** Six arms of silver around a drop that never thawed. */
-function frostAmulet(): Sculpt {
-  const s = new Sculptor();
-  const chain = s.layer(SILVER);
-  for (let i = 0; i < 24; i++) {
-    const a = 0.3 + (i / 23) * (PI * 2 - 0.6);
-    chain.add(
-      place(
-        stretch(torus([0, 0, 0], 0.011, 0.0038), [1.35, 1, 1]),
-        [sin(a + PI) * 0.125, 0.43 + cos(a + PI) * 0.14, 0],
-        [i % 2 ? PI / 2 : 0.25, 0, -a],
-      ),
-      undefined,
-      0,
-    );
-  }
-  const middle = 0.14;
-  const star = s.layer(SILVER);
-  const frost = s.layer(ICE);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * PI * 2;
-    const at = (far: number, side = 0, z = 0): [number, number, number] => [
-      sin(a) * far + cos(a) * side,
-      middle + cos(a) * far - sin(a) * side,
-      z,
-    ];
-    // Every arm has two pairs of twigs, like a real snowflake.
-    star.add(capsule(at(0.03), at(0.118), 0.0072, 0.0042), undefined, 0.004);
-    for (const [from, out, up] of [
-      [0.062, 0.03, 0.03],
-      [0.088, 0.021, 0.021],
-    ])
-      for (const k of [1, -1])
-        star.add(capsule(at(from), at(from + up, out * k), 0.0052, 0.003), undefined, 0.003);
-    frost.add(place(facets(0.0105, 0.044, 5, i + 2), at(0.108), [0, 0, -a]), undefined, 0);
-    star.add(sphere(at(0.04, 0, 0.012), 0.0062)).add(sphere(at(0.04, 0, -0.012), 0.0062));
-  }
-  star
-    .add(place(torus([0, 0, 0], 0.041, 0.0088), [0, middle, 0], [PI / 2, 0, 0]), undefined, 0.004)
-    .add(place(torus([0, 0, 0], 0.0145, 0.0048), [0, middle + 0.158, 0], [0, PI / 2, PI / 2]), undefined, 0)
-    .add(capsule([0, middle + 0.12, 0], [0, middle + 0.145, 0], 0.0055, 0.005), undefined, 0.004);
-  s.layer(vary(M.crystal, { color: hex('#2f9fe8'), edge: hex('#d8f6ff'), glow: 1.15 }), {
-    relief: (x, y, z) => noise3(x * 60, y * 60, z * 60) * 0.0016,
-    reliefMax: 0.002,
-  }).add(ellipsoid([0, middle, 0], [0.0365, 0.0365, 0.029]));
-  return {
-    name: 'frost-amulet',
-    layers: s.layers,
-    min: [-0.17, -0.04, -0.05],
-    max: [0.17, 0.6, 0.05],
-    cell: 0.0042,
-    vertices: 5200,
-  };
-}
-
 /** Light steel with a row of holes. When it is swung, the wind sings through them. */
 function gale(): Sculpt {
   const s = new Sculptor();
@@ -461,9 +285,6 @@ function gale(): Sculpt {
 
 export const MODELS = {
   'wardens-vigil': vigil,
-  winterheart,
-  'ember-flask': flask,
   'halvars-avalanche': avalanche,
-  'frost-amulet': frostAmulet,
   'blade-of-the-gale': gale,
 };

@@ -1,14 +1,13 @@
 import { clamp, smoothstep } from '../../src/shared/math.ts';
 import { fbm, noise3 } from '../../src/shared/noise.ts';
-import { box, capsule, cylinder, ellipsoid, place, shape, sphere, torus } from '../../src/shared/sdf.ts';
+import { box, capsule, ellipsoid, place, shape, sphere, torus } from '../../src/shared/sdf.ts';
 import { blend, hex, type Rgb } from '../lib/color.ts';
 import { M, material, vary } from '../lib/materials.ts';
 import { type Sculpt, Sculptor } from '../lib/sculpt.ts';
-import { facets } from '../parts/frost.ts';
+
 import { COPPER, CRUST, cracks, HOT, SCALED_IRON } from '../parts/lava.ts';
 
-/** Weapons and trinkets of the Lava Chambers. */
-const { abs, atan2, hypot, max, min, PI, sin } = Math;
+const { abs, atan2, max, min, PI, sin } = Math;
 
 /** Metal that has just left the fire: white-hot in the middle, grey at the edge. */
 const glowing = (from: number, to: number, wide: number) =>
@@ -153,56 +152,7 @@ function furnaceBlade(): Sculpt {
   };
 }
 
-/** Poured, not forged: drops still hang from it, and a grain of gold sits where a stone should be. */
-function smelter(): Sculpt {
-  const s = new Sculptor();
-  const band = torus([0, 0, 0], 0.115, 0.024);
-  const gold = vary(M.gold, { rough: 0.24, edge: hex('#fff0b8'), wear: 0.8 });
-  s.layer(gold, {
-    relief: (x, y, z) => noise3(x * 19, y * 19, z * 19) * 0.009,
-    reliefMax: 0.01,
-  })
-    .add(place(band, [0, 0.14, 0], [PI / 2, 0, 0]), undefined, 0)
-    .add(capsule([-0.09, 0.055, 0.004], [-0.094, 0.018, 0.006], 0.017, 0.012), undefined, 0.016)
-    .add(sphere([-0.0945, 0.01, 0.006], 0.016), undefined, 0.008)
-    .add(capsule([0.045, 0.028, 0], [0.047, -0.004, 0.002], 0.015, 0.0095), undefined, 0.014)
-    .add(cylinder([0, 0.262, 0], 0.052, 0.018, 0.012), undefined, 0.026);
-  // A crucible instead of a setting, with melted gold in it
-  s.layer(SCALED_IRON)
-    .add(
-      shape(
-        (x, y, z) => {
-          const r = 0.045 + (y - 0.28) * 0.34;
-          return max(abs(hypot(x, z) - r) - 0.0085, 0.272 - y, y - 0.345) * 0.9;
-        },
-        [0, 0.31, 0],
-        0.09,
-      ),
-    )
-    .add(cylinder([0, 0.278, 0], 0.044, 0.009, 0.004))
-    .add(torus([0, 0.343, 0], 0.0665, 0.0085));
-  s.layer(vary(HOT, { color: hex('#ffa030'), glow: 1.1 }), {
-    relief: (x, y, z) => noise3(x * 40, y * 40, z * 40) * 0.005,
-    reliefMax: 0.006,
-  })
-    .add(ellipsoid([0, 0.325, 0], [0.058, 0.02, 0.058]))
-    .add(capsule([0.05, 0.335, 0.02], [0.077, 0.29, 0.03], 0.0125, 0.0105), undefined, 0.012)
-    .add(sphere([0.079, 0.272, 0.031], 0.0145), undefined, 0.008);
-  const nuggets = s.layer(gold);
-  for (const [x, z, r, n] of [
-    [-0.018, 0.01, 0.021, 1],
-    [0.016, -0.018, 0.018, 4],
-    [0.01, 0.026, 0.014, 7],
-  ])
-    nuggets.add(place(facets(r, r * 1.5, 6, n), [x, 0.335, z], [0.3 * n, n, 0.2]), undefined, 0);
-  return {
-    name: 'smelters-ring',
-    layers: s.layers,
-    min: [-0.16, -0.03, -0.1],
-    max: [0.16, 0.4, 0.1],
-    cell: 0.005,
-    vertices: 2900,
-  };
-}
-
-export const MODELS = { 'ember-twins': twins, 'furnace-blade': furnaceBlade, 'smelters-ring': smelter };
+export const MODELS = {
+  'ember-twins': twins,
+  'furnace-blade': furnaceBlade,
+};

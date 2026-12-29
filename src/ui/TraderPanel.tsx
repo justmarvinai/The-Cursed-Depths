@@ -94,7 +94,7 @@ export function TraderPanel({ game }: { game: Game }) {
           full={potions >= POTION.most && text.potionFull}
         />
         <h3>{text.wears}</h3>
-        <div className={css.wears}>
+        <div className={css.wears} data-wears>
           {cart.wears.map((id) => {
             const { price } = COSMETIC[id];
             const icon = game.view.portraits.wearIcon(id);

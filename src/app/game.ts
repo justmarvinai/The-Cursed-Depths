@@ -63,7 +63,7 @@ import { menuSounds } from './menuSounds.ts';
 import { Opening } from './opening.ts';
 import { Remarks } from './remarks.ts';
 import { Saver } from './saver.ts';
-import { campName, fame, levelName, speech, tell } from './story.ts';
+import { campName, fame, levelLine, speech, tell } from './story.ts';
 import { SOMEBODY, type Who } from './who.ts';
 
 const MAX_FRAME = 0.1;
@@ -662,7 +662,7 @@ export class Game {
       if (deeper) {
         announce(TEXT.layers[to.layer] ?? '', 'place', place);
         narrate(TEXT.descent[to.layer] ?? '');
-      } else if (walks) announce(place, 'place', levelName(to.layer, to.level));
+      } else if (walks) announce(place, 'place', levelLine(to.layer, to.level));
       else announce(campName(run.camp), 'place', place);
       this.save();
     };
@@ -961,7 +961,7 @@ export class Game {
         realm.wakeUp(world);
         this.begin();
         this.remarks.woke();
-        announce(TEXT.places[realm.place.id] ?? '', 'place', levelName(world.layer, realm.level));
+        announce(TEXT.places[realm.place.id] ?? '', 'place', levelLine(world.layer, realm.level));
         this.save();
       },
     );

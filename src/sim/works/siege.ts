@@ -135,7 +135,7 @@ export class Siege {
   private plan(world: World): void {
     const { spot, rng } = this;
     const wave = spot.waves[this.wave];
-    const crowd = HORDE.waves(world.depth);
+    const crowd = HORDE.waves(world.danger);
     const groups = planEncounter(rng, {
       budget: wave.budget * crowd,
       crowd,

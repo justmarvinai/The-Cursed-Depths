@@ -13,14 +13,14 @@ const beat = (p: Pack, n: number): void => p.restore(p.survivors.slice(0, -n));
 
 describe('A group after a rest', () => {
   it('comes back when only a part of it was beaten', () => {
-    const p = new Pack(spot({}), 3, 7, 0);
+    const p = new Pack(spot({}), 1, 3, 7, 0);
     beat(p, 2);
     p.gather(7, 1);
     expect(left(p)).toBe(p.members.length);
   });
 
   it('comes back when somebody chose to rest, but not after a fall', () => {
-    const p = new Pack(spot({}), 3, 7, 0);
+    const p = new Pack(spot({}), 1, 3, 7, 0);
     beat(p, 99);
     expect(p.beaten).toBe(true);
     p.gather(7, 1, true);
@@ -34,7 +34,7 @@ describe('A group after a rest', () => {
   });
 
   it('is gone for good when it was small and all of it was beaten', () => {
-    const p = new Pack(spot({ small: true }), 3, 7, 0);
+    const p = new Pack(spot({ small: true }), 1, 3, 7, 0);
     beat(p, 99);
     p.gather(7, 1);
     expect(left(p)).toBeLessThan(p.members.length);
@@ -43,7 +43,7 @@ describe('A group after a rest', () => {
   it.each([{ guard: true }, { champion: 'grettle' }, { beside: true }] as Partial<PackSpot>[])(
     'loses everybody who was beaten around a strong one: %o',
     (more) => {
-      const p = new Pack(spot(more), 3, 7, 0);
+      const p = new Pack(spot(more), 1, 3, 7, 0);
       const all = left(p);
       expect(all).toBeGreaterThan(3);
       beat(p, 2);
@@ -51,7 +51,7 @@ describe('A group after a rest', () => {
       expect(left(p)).toBe(all - 2);
       expect(p.strong).toBe(!more.beside);
       // A saved game finds the same ones, however often somebody has rested.
-      const again = new Pack(spot(more), 3, 7, 5);
+      const again = new Pack(spot(more), 1, 3, 7, 5);
       again.restore(p.survivors);
       const kinds = (q: Pack): string[] => q.survivors.map((i) => q.members[i].kind);
       expect(kinds(again)).toEqual(kinds(p));
@@ -72,7 +72,7 @@ describe('Around a strong one in a level with a task', () => {
 
   it('whoever is beaten there stays beaten, one by one', () => {
     const gone = (where: PackSpot): number => {
-      const p = new Pack(where, 3, 7, 0);
+      const p = new Pack(where, 1, 3, 7, 0);
       beat(p, 1);
       p.gather(7, 1, true);
       return p.members.length - left(p);

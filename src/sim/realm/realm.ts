@@ -57,7 +57,7 @@ import { Entrance } from './entrance.ts';
 import { Fog } from './fog.ts';
 import { Hollow } from './hollow.ts';
 import { Marvels } from './marvels.ts';
-import { hash, Pack } from './packs.ts';
+import { hash, Pack, shareOf } from './packs.ts';
 import { addShell, Sleeper } from './sleepers.ts';
 import type { RunState, Threshold } from './state.ts';
 import { Trader } from './trader.ts';
@@ -320,11 +320,13 @@ export class Realm {
       (p) =>
         new Pack(
           p,
+          world.layer,
           this.placeAt(p.x, p.z).depth,
           run.seed,
           run.night,
           p.champion !== undefined && run.champions.includes(p.champion),
           run.guards.includes(p.id),
+          shareOf(p, data.packs),
         ),
     );
     for (const p of this.packs) {

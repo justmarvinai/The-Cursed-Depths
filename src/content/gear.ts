@@ -52,11 +52,11 @@ export const GRADES = (TIERS - 1) * (RANKS + GEAR.forge) + RANKS;
 
 /** Scraps and cores for the first to the fifth step. A weapon and a chest need more. */
 const STEP: readonly { scraps: number; cores: number }[] = [
-  { scraps: 5, cores: 0 },
   { scraps: 8, cores: 0 },
-  { scraps: 12, cores: 0 },
-  { scraps: 17, cores: 1 },
-  { scraps: 24, cores: 2 },
+  { scraps: 13, cores: 0 },
+  { scraps: 20, cores: 0 },
+  { scraps: 28, cores: 1 },
+  { scraps: 40, cores: 2 },
 ];
 const WEIGHT: Readonly<Record<Piece, number>> = {
   weapon: 1.5,

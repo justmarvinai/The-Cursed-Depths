@@ -31,6 +31,10 @@ test('the first minutes of a new player: scene, village, talk, boards, mine', as
   await expect.poll(() => track(page), { timeout: 15_000 }).toBe('title');
   await page.getByRole('button', { name: 'Wanderer' }).focus();
   await page.keyboard.press('Enter');
+  // Whoever has no wishes goes down as the one who stands there.
+  await expect(page.getByRole('dialog', { name: 'Who goes down there?' })).toBeVisible();
+  await page.getByRole('button', { name: /^Go down/ }).focus();
+  await page.keyboard.press('Enter');
 
   await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible({ timeout: 40_000 });
   await expect(page.getByRole('status').first()).not.toBeEmpty();

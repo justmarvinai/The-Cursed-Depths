@@ -15,9 +15,9 @@ interface Spill {
   luck: number;
 }
 export const SPILL: Readonly<Record<PartSource, Spill>> = {
-  enemy: { chance: 0.2, scraps: [1, 2], cores: 0, luck: 0 },
+  enemy: { chance: 0.09, scraps: [1, 2], cores: 0, luck: 0 },
   /** Whoever is worth more than one ordinary enemy also carries more. */
-  heavy: { chance: 0.5, scraps: [1, 3], cores: 0, luck: 0 },
+  heavy: { chance: 0.28, scraps: [1, 3], cores: 0, luck: 0 },
   crate: { chance: 1, scraps: [1, 3], cores: 0, luck: 0 },
   chest: { chance: 1, scraps: [5, 8], cores: 0, luck: 0.25 },
   rich: { chance: 1, scraps: [9, 13], cores: 1, luck: 0.35 },

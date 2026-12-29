@@ -1,4 +1,4 @@
-import { DROPS, enemyHealthScale, PLAYER } from '../content/balance.ts';
+import { DROPS, dangerOf, enemyHealthScale, PLAYER } from '../content/balance.ts';
 import { ELITE } from '../content/elites.ts';
 import type { EnemyKind } from '../content/enemies.ts';
 import { TICK_BOMB } from '../content/fire.ts';
@@ -294,6 +294,11 @@ export class World {
   /** How much more than in the first room everybody here can take. Traps hit them this much harder. */
   get toughness(): number {
     return enemyHealthScale(this.layer, this.floor);
+  }
+
+  /** How hard this level is meant to be, from 1 to 15. */
+  get danger(): number {
+    return dangerOf(this.layer, this.floor);
   }
 
   /** How deep it is here, counted through all layers. */

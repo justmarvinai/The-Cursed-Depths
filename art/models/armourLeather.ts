@@ -371,5 +371,4 @@ export const MODELS = {
   'leather-gloves': gloves,
   'leather-trousers': trousers,
   'leather-boots': () => boots(false),
-  'boots-of-the-wind': () => boots(true),
 };

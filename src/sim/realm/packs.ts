@@ -1,3 +1,4 @@
+import { dangerOf } from '../../content/balance.ts';
 import { CHAMPION, CHAMPIONS, type ChampionId } from '../../content/champions.ts';
 import { ELITE, ELITE_MODIFIERS } from '../../content/elites.ts';
 import { ENEMIES, type EnemyKind, kindsOf } from '../../content/enemies.ts';
@@ -23,6 +24,16 @@ const light = (kinds: readonly EnemyKind[]): readonly EnemyKind[] => {
   return able.length > 0 ? able : kinds;
 };
 
+const budgetOf = ({ budget, guard }: PackSpot): number => budget * (guard ? LEVEL.escort : 1);
+
+/** Which part of its people a group brings along, because its neighbours come to help. */
+export function shareOf(spot: PackSpot, all: readonly PackSpot[]): number {
+  const { within, most } = HORDE.together;
+  let sum = 0;
+  for (const p of all) if (Math.hypot(p.x - spot.x, p.z - spot.z) < within) sum += budgetOf(p);
+  return Math.min(1, most / sum);
+}
+
 interface Member extends Pick<SpawnOptions, 'elite' | 'champion' | 'guard'> {
   kind: Enemy['def']['kind'];
   alive: boolean;
@@ -39,6 +50,8 @@ interface Member extends Pick<SpawnOptions, 'elite' | 'champion' | 'guard'> {
 export class Pack {
   readonly spot: PackSpot;
   readonly depth: number;
+  /** How much larger than planned they are. */
+  private readonly crowd: number;
   members: Member[] = [];
   awake = false;
   /** The named one who leads them, until it is beaten. */
@@ -50,9 +63,19 @@ export class Pack {
   private timer = 0;
   private calls = 0;
 
-  constructor(spot: PackSpot, depth: number, seed: number, night: number, beaten = false, fallen = false) {
+  constructor(
+    spot: PackSpot,
+    layer: number,
+    depth: number,
+    seed: number,
+    night: number,
+    beaten = false,
+    fallen = false,
+    share = 1,
+  ) {
     this.spot = spot;
     this.depth = depth;
+    this.crowd = HORDE.crowd(dangerOf(layer, depth)) * share;
     this.champion = beaten ? null : (spot.champion ?? null);
     this.guard = !fallen && spot.guard === true;
     this.gather(seed, night);
@@ -93,15 +116,15 @@ export class Pack {
       for (const m of this.members) m.body = null;
       return;
     }
-    const { budget, kinds, elite, beside } = this.spot;
+    const { kinds, elite, beside } = this.spot;
     // Whoever stays has to be the same after every rest.
     const rng = new Rng(hash(`${seed}/${this.spot.id}/${this.counts ? 0 : night}`), 11);
-    const crowd = HORDE.crowd(this.depth);
+    const { crowd } = this;
     const { champion } = this.spot;
     const guard = this.spot.guard ? this.leader(seed) : null;
     const leader = guard?.kind ?? (champion && CHAMPIONS[champion].kind);
     this.members = planEncounter(rng, {
-      budget: budget * crowd * (this.spot.guard ? LEVEL.escort : 1),
+      budget: budgetOf(this.spot) * crowd,
       kinds: beside ? light(kinds) : kinds,
       elite: elite ?? false,
       crowd,

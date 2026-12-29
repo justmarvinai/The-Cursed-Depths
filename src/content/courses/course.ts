@@ -163,7 +163,7 @@ export function planCourse(
     // Saved games remember these names.
     id: (name) => `${plan.layer}.${level}.${n++}-${name}`,
     groups: crowds(plan, level),
-    budget: LEVEL.budget(level) * LEVEL.chambers,
+    budget: LEVEL.chamber(level),
     home,
     task: course.task ?? null,
     rubble: plan.kit.rubble,

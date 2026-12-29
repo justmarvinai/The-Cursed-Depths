@@ -32,7 +32,7 @@ export const xpFor = (charLevel: number): number => Math.round(30 * charLevel **
 
 export const XP = {
   /** For each point of an enemy's cost. */
-  perCost: 0.44,
+  perCost: 0.27,
   elite: 3,
   champion: 14,
   /** Added for every depth. */
