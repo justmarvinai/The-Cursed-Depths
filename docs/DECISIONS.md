@@ -315,7 +315,7 @@ A hero who comments on everything is tiring after ten minutes. A synthesised voi
 
 ## D59. Whoever falls does not fight the whole way back again
 
-_Accepted, 2026-12-27._
+_Accepted, 2026-12-27. Goes further since D68._
 A group that is completely beaten stays beaten after a fall. If somebody chooses to rest at a fire, the big groups come back as before. Whoever left one enemy standing meets the whole group again, unless a strong one stands in the same room: there each beaten enemy counts, in the caves as in the levels with a task.
 Since 0.11.6 the weapons do less, fast blows stop nobody and potions are rare, so every fight takes longer. With all groups back after each fall, single spots became walls: one automatic player fell more than 30 times in one level, on the way to the same enemy each time. The other answer was to make the enemies weaker, but the owner had just asked for harder fights, not for easier ones.
 
@@ -366,3 +366,9 @@ The owner asked for it. A mistake in a jump is not the same as a lost fight, and
 _Accepted, 2026-12-29._
 Body, build, face, skin, hair, beard, eyes and marks, chosen on one screen together with the class. This replaces the answer to Q9 (one fixed look).
 All bodies wear the same armour: one model for each piece, bent to the body by a smooth map of its resting pose. Separate models for every build would have been eight times the download.
+
+## D68. Whoever was beaten before a fall stays beaten
+
+_Accepted, 2026-12-29._
+A fall brings nobody back, not even one enemy out of a group. Only a rest at a fire does, and that is a choice.
+The hero now wakes at the beginning of the level and not at the last fire, and the groups are twice as large. With the rule of D59 one enemy left standing meant the whole crowd again, and single caves became walls: one automatic player fell 18 times in level 9 of the first stage, always at the same spot. Now each try gets a step further. The price of a fall is the way back and a quarter of the gold. The other answer was fewer enemies, but the owner had asked for many more.

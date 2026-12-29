@@ -159,21 +159,21 @@ A fall -> the beginning of the level. In a room full of traps or riddles: the be
 
 The friend found the game too repetitive. So about two of three levels are no longer caves full of enemies but ask for something else. [CONTENT.md](CONTENT.md) lists all fifty.
 
-| Kind         | What it asks for                                                                                                                                                                       |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rescue       | Three people are buried or frozen. Dig, turn a winch, break a wall, or let all fires around them burn at the same time                                                                 |
-| Traps        | Halls full of spikes, darts, plates, blades, lids over holes, blocks from the ceiling, rolling stones. In each of them a box stops everything for good                                 |
-| Ride         | A mine cart, a raft, a sled, a boat. Change the lane, jump, duck, strike, choose a branch. Twice in a level                                                                            |
-| Waves        | One huge hall and a horn. Whoever blows it stands against six or seven waves, and each of them comes in another way. After a fall it goes on one wave before the one that was too much |
-| Water        | Drain a hall with a valve, or dive through a side tunnel to a lever. One breath lasts nine seconds                                                                                     |
-| Jump and run | Holes without a ground: stones, lifts, loose slabs, turning wheels, mushrooms that throw, wind                                                                                         |
-| Riddles      | Stones on plates (on ice they slide), runes in the right order, tiles of light, levers after a slab, melodies, fires that burn only for a moment                                       |
-| Altar        | Three offerings, each with somebody who guards it, and an altar that opens the way                                                                                                     |
-| Storm        | Cold everywhere except beside a fire. The way leads from fire to fire. When all of them burn, the storm is over                                                                        |
-| Machines     | Belts, presses and boxes. Everything has to stand still                                                                                                                                |
-| Flight       | Lava rises behind the hero. Whoever stops is caught                                                                                                                                    |
-| Darkness     | Halls of the shadow that have to be won back with candles                                                                                                                              |
-| Echoes       | 3.6 seconds later somebody repeats every step of the hero. Two of them can stand on two plates                                                                                         |
+| Kind         | What it asks for                                                                                                                                                             |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rescue       | Three people are buried or frozen. Dig, turn a winch, break a wall, or let all fires around them burn at the same time                                                       |
+| Traps        | Halls full of spikes, darts, plates, blades, lids over holes, blocks from the ceiling, rolling stones. In each of them a box stops everything for good                       |
+| Ride         | A mine cart, a raft, a sled, a boat. Change the lane, jump, duck, strike, choose a branch. Twice in a level                                                                  |
+| Waves        | One huge hall and a horn. Whoever blows it stands against six or seven waves, and each of them comes in another way. After a fall it goes on with the wave that was too much |
+| Water        | Drain a hall with a valve, or dive through a side tunnel to a lever. One breath lasts nine seconds                                                                           |
+| Jump and run | Holes without a ground: stones, lifts, loose slabs, turning wheels, mushrooms that throw, wind                                                                               |
+| Riddles      | Stones on plates (on ice they slide), runes in the right order, tiles of light, levers after a slab, melodies, fires that burn only for a moment                             |
+| Altar        | Three offerings, each with somebody who guards it, and an altar that opens the way                                                                                           |
+| Storm        | Cold everywhere except beside a fire. The way leads from fire to fire. When all of them burn, the storm is over                                                              |
+| Machines     | Belts, presses and boxes. Everything has to stand still                                                                                                                      |
+| Flight       | Lava rises behind the hero. Whoever stops is caught                                                                                                                          |
+| Darkness     | Halls of the shadow that have to be won back with candles                                                                                                                    |
+| Echoes       | 3.6 seconds later somebody repeats every step of the hero. Two of them can stand on two plates                                                                               |
 
 - **Between two rooms with a task there are always fights.** Nobody goes through a level without their weapon.
 - **One fire more in the middle** of each special level, besides the one at the beginning and the one at the door.
@@ -401,11 +401,11 @@ The first meeting is always near the entrance, later in every second level. Afte
 ## 11. Death, gold and saving
 
 - **Wanderer** is the normal game **[Q21]**. Two kinds of failing **[feedback after 0.11.6]**:
-  - **Beaten by enemies:** the hero wakes at the beginning of the level. Level, gear, map, chests and broken seals stay. The mine keeps a quarter of the gold, and groups with somebody left return.
+  - **Beaten by enemies:** the hero wakes at the beginning of the level. Level, gear, map, chests and broken seals stay. The mine keeps a quarter of the gold. Whoever was beaten stays beaten, so each try gets a step further (D68).
   - **Failed at a trap, a jump or a riddle:** the hero stands at the entrance of that room again, and its machines are as they were in the beginning. A fall costs 6 % of health, a deadly trap leaves at least half of it, a wrong answer costs nothing. Nothing else is lost.
 - **One life** is the hard mode for players who want the original rule of the GDD: a death ends the game and deletes the save. There a deadly trap is deadly.
 - Gold buys scraps, cores, potions and costumes from the trader. Nothing else.
-- There is one game at a time, and "Continue" in the title menu. The game saves every 20 seconds, after everything important and when the page closes. Nobody has to think about it. Enemies that were beaten stay beaten.
+- There is one game at a time, and "Continue" in the title menu. The game saves every 20 seconds, after everything important and when the page closes. Nobody has to think about it. Enemies that were beaten stay beaten until the hero rests at a fire or leaves the level.
 - Closing the page on the death screen does not avoid the loss.
 
 ## 12. Story [Q10, Q11]

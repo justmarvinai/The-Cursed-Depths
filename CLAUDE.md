@@ -102,7 +102,8 @@
 - A hero with random pieces can be twice as tough as another. Compare several seeds before changing a number.
 - Vitest hides `console.log` of passing tests. Write results to a file in the scratchpad.
 - The hero starts with 106 health, because the first equipment adds some. Tests compare with `maxHealth`.
-- A legendary piece is always a unique. Asking `rollItem` in a loop for a legendary longsword never ends.
+- The Knight's armour holds off the first blow completely. A test that hits the hero once has to take that away first (`plain(w)`).
+- `new World(...)` starts as a Knight in the gear of the first stage. `madeOf(world, tier, rank)` dresses the hero for a deeper one, or a fight in the tombs says nothing.
 
 - Names inside a level (`fire-2.4`, `3.7.1-chest0`) are written into saved games. Whoever changes how `content/levels` counts them makes old games forget.
 - A generator has to be tried with many seeds, not with one. A tunnel of 0.82 m passed the check with 0.80, but the hero is 0.84 m wide, and the door of that level could never open. Check with everything solid that stands there: chests, sleepers, closed gates. `tests/tools/levels.ts` digs and draws them, `levelChecks.ts` has the checks for the unit tests.
@@ -164,7 +165,7 @@
 - `takeHit` counts as a blow of the hero unless `by` says something else. Bleeding, gas and traps need their own word there, or they break shields and give health.
 - An elite whose shield holds against everything has to let hazards through, or nobody can burn or drown it.
 - Stagger is also armour. When basic blows no longer stopped anybody and potions became rare, travellers fell more than twice as often until the damage of the enemies came down.
-- A new effect of a weapon can make a legendary piece pointless (the Last Word and the greatsword). Read `uniques.ts` after every change of a class.
+- A new trait of a class can make a power of the gear pointless. Read `powers.ts` after every change of a class.
 - Traps are proven with the guide, not with a formula. Two patterns looked fair and could never be passed. The guide keeps `SPARE` room and time around everything, and `JITTER` around the moment of a jump.
 - Lifts that were set to another size or another way no longer meet. Let a test ride them.
 - `rubble` is a barrier with collision in the plan of a level, not gravel. Things that hang (curtains, icicles) ask `backed` whether there is rock behind them.
@@ -180,6 +181,13 @@
 - `HEROES` is the folder of the remembered heroes in all tools. `boss.ts` once used the same word for a filter and would have found nobody. The filter is `ONLY` now.
 - Levels inside a layer end at 10. `spawn(kind, x, z, { floor: 20 })` gives an enemy whose damage is NaN.
 - Life that a blow gives back has to be tried on bosses, too. At first both dagger heroes won every fight against the Gravedigger.
+- Balance since 0.12: the strength of the enemies is `GROWTH` (measured heroes) times `DANGER` (the wish). After a change of gear, classes or levels measure `GROWTH` again, `danger.test.ts` tells when it is wrong. Make a stage harder or easier with `DANGER`, never in the enemies.
+- Groups within 14 m of each other fight as one. Before a number goes down because of one wall, count who stands there together: it was three groups with 57 enemies.
+- What brings enemies back after a fall decides more about walls than their strength. With the rule of D68 the same level went from 18 falls to 3 without touching a single number.
+- Compare narrow and wide weapons in the same level. In a crowd the arc of a blow is worth more than its damage: the daggers lost twice as much health as the others until their arcs grew.
+- All bodies wear the same armour. `src/render/characters/bodyShape.ts` bends it to the build. Look at each new piece on the lean woman and on the stout man, there it comes through first.
+- Green rings mean healing, also when a stage has green as its colour. Rewards are gold, and only their sparks have the colour of the stage.
+- A guide that is stuck after a fall may only have a long way back. `longest` in `guide.ts` allows for that.
 - For pictures of a feature switch the hints off: `cd.ui.getState().change({ hints: false })`, or a line of help lies over the picture.
 
 **Sound facts learned so far:**

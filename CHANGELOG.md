@@ -2,6 +2,44 @@
 
 All notable changes. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow the milestones in [ROADMAP.md](ROADMAP.md).
 
+## [0.12.0] - 2026-12-29
+
+**Choose who goes down there.** Six classes, a hero of your own, gear that grows with every stage, and hordes. The fights are those of 0.11.5 again.
+
+### Added
+
+- **Six classes:** Knight (longsword), Assassin (twin daggers), Barbarian (greatsword), Viking (twin hammers), Lancer (spear) and Templar (war hammer). Each has its own armour, its own strengths and one thing that only this class can do
+- **A character creator:** male or female, four builds, six faces, nine skins, ten hairstyles and hair colours, six beards, eyes, scars and paint. The helmet can be hidden
+- **Gear that grows.** The hero has six pieces from the first minute and keeps them to the end
+  - **At every campfire** scraps and cores make a piece better, five steps in each stage. Enemies, chests and crates drop them
+  - **At Runa's forge** gem shards turn a piece into one for the next stage. The boss before it drops the pattern that is needed. The armour then looks like the stage it was made for: leaves, ice, embers, bone. The weapon is a new one each time, 24 new weapons in all
+  - Every new stage of the weapon brings a power, and a whole set another
+- **The difficulty has a number,** and it stands on the map and in the dark between two levels. The first stage goes from 1 to 9, the second from 2 to 10, the third from 3 to 11 and so on. The boss of each stage is one step more
+- **Life steal:** every blow gives back a little of its damage as health. 2 % for one enemy, 3.5 % for two, 4 % for three, and never more than two and a half times the first number. Assassin and Viking get more
+- **15 costumes at the trader** that do nothing at all: a hen for the head, tiny wings, a key for the back. A sixteenth one has to be earned
+
+### Changed
+
+- **The fights of 0.11.5 are back:** the damage of the weapons, light blows that stop enemies, shields, and potions at every fire. What every stage has for itself, the voice, the remarks and the harder traps stay
+- **Many more enemies, and tougher ones.** The groups are about half as large again, up to 26 fight at the same time instead of 18, and three to six of them attack at once. Everybody has more health, and it grows with the difficulty
+- **Whoever fails at a trap, a jump or a riddle begins that room again,** and its machines too. A fall costs 6 % of the health instead of 18 %
+- **Whoever dies begins the level again,** not at the last fire. Everybody they had beaten stays beaten, so each try gets a step further
+- **The forge stands in the first level of each stage** from the second one on, not behind the boss
+- **The trader sells scraps, cores, potions and costumes,** no weapons and no armour
+- Bosses drop their pattern, cores and a lot of scraps
+- Twin daggers reach a little further and wider
+
+### Removed
+
+- The short sword
+- All random weapons, armour, rings and amulets, with their rarities and bonuses, and the bag. The best powers of the old legendary pieces live on in the new gear
+- The effects that 0.11.6 had given to every kind of weapon
+
+### For old saved games
+
+- Everything goes on. The weapon in the hand decides the class, whoever held a short sword becomes a Knight. Before the game continues it asks once how the hero looks, and there the class can still be changed
+- The hero gets the gear of the stage in which they stand, and what they carried becomes scraps and cores. Level, attributes, gold, gems, keepsakes and fires are kept
+
 ## [0.11.6] - 2026-12-27
 
 **Every stage has a secret of its own, every weapon a character, and the hero a voice.** The fights are slower and ask for the heavy attack, and the levels full of traps are no longer a walk.
