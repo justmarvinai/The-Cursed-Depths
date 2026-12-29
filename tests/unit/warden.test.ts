@@ -96,14 +96,6 @@ describe('the Frost Warden', () => {
     }
   });
 
-  it('never takes more than a third of the health with one blow', () => {
-    const l = lake();
-    const b = l.begin();
-    const most = Math.max(...ENEMIES.frostWarden.attacks.map((a) => a.damage)) * b.damage;
-    // Travellers arrive here with 370 to 550 health, and armour that holds off almost half.
-    expect((most * 0.6) / 370).toBeLessThan(0.35);
-  });
-
   it('uses every string of every phase only with moves that exist', () => {
     for (const [i, strings] of WARDEN_STRINGS.entries())
       for (const s of strings) {

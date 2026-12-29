@@ -8,33 +8,45 @@ import {
   TOKENS,
 } from '../../src/content/balance.ts';
 import { CLASSES } from '../../src/content/classes.ts';
+import { ENEMIES } from '../../src/content/enemies.ts';
 import { expectedGear, firstGear } from '../../src/content/gear.ts';
 import type { PackSpot } from '../../src/content/map.ts';
 import { ATTRIBUTES, expectedLevel, LEVEL } from '../../src/content/progress.ts';
 import { HORDE } from '../../src/content/realm.ts';
-import { deriveStats, noAttributes, strengthOf, toughnessOf } from '../../src/sim/items/stats.ts';
+import {
+  deriveStats,
+  noAttributes,
+  reductionOf,
+  type Stats,
+  strengthOf,
+  toughnessOf,
+} from '../../src/sim/items/stats.ts';
 import { shareOf } from '../../src/sim/realm/packs.ts';
 import { TASTES } from '../tools/styles.ts';
 
 const LAYERS = [1, 2, 3, 4, 5];
 const FLOORS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-/** What people of all classes are worth who come to a level with the usual gear, compared with the first step. */
-function heroesAt(depth: number): { strength: number; toughness: number }[] {
+/** People of all classes who come to a level with the usual gear. */
+function statsAt(depth: number): Stats[] {
   const { tier, rank } = expectedGear(depth);
   const points = (expectedLevel(depth) - 1) * LEVEL.points;
   return CLASSES.map((hero) => {
     const attributes = noAttributes();
     const likes = ATTRIBUTES.filter((a) => TASTES[hero].attributes.includes(a));
     for (const a of likes) attributes[a] = Math.round(points / likes.length);
-    const stats = deriveStats({
+    return deriveStats({
       ...{ hero, attributes, gear: firstGear(tier, rank) },
       keepsakes: Math.min(9, Math.floor(depth / 2)),
       graves: 0,
     });
-    return { strength: strengthOf(stats), toughness: toughnessOf(stats, depth) };
   });
 }
+
+/** What they are worth, compared with the first step. */
+const heroesAt = (depth: number): { strength: number; toughness: number }[] =>
+  statsAt(depth).map((s) => ({ strength: strengthOf(s), toughness: toughnessOf(s, depth) }));
+
 const mean = (list: readonly number[]): number =>
   Math.exp(list.reduce((sum, v) => sum + Math.log(v), 0) / list.length);
 
@@ -83,6 +95,27 @@ describe('The difficulty of a level', () => {
           expect(v, `layer ${layer}, level ${floor}`).toBeLessThan(1.14);
         }
       }
+  });
+
+  it('leaves nobody of any class with less than two thirds of their health after one blow of a boss', () => {
+    const bosses = [
+      ['foreman', 1, 10],
+      ['ancientRoot', 2, 10],
+      ['frostWarden', 3, 10],
+      ['flameColossus', 4, 10],
+      ['gravedigger', 5, 10],
+      ['unquietOne', 6, 1],
+    ] as const;
+    for (const [kind, layer, floor] of bosses) {
+      const { attacks, damage } = ENEMIES[kind];
+      const depth = (layer - 1) * 10 + floor;
+      for (const s of statsAt(depth))
+        for (const a of attacks) {
+          const load = a.damage * damage * enemyDamageScale(layer, floor);
+          const share = (load * (1 - reductionOf(s, depth, a.element ?? null))) / s.maxHealth;
+          expect(share, `${kind}: ${a.id}`).toBeLessThan(0.35);
+        }
+    }
   });
 
   it('brings larger groups, and more of them attack at the same time', () => {

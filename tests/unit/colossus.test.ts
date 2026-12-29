@@ -146,14 +146,6 @@ describe('the Flame Colossus', () => {
       expect(a.windup, a.id).toBeGreaterThanOrEqual(a.heavy ? MIN_WARNING.heavy : MIN_WARNING.light);
   });
 
-  it('never takes more than a third of the health with one blow', () => {
-    const l = lake();
-    const b = l.begin();
-    const most = Math.max(...ENEMIES.flameColossus.attacks.map((a) => a.damage)) * b.damage;
-    // Travellers arrive here with 305 to 460 health, and armour that holds off at least a third.
-    expect((most * 0.62) / 305).toBeLessThan(0.35);
-  });
-
   it('begins every string with a hand', () => {
     for (const strings of COLOSSUS_STRINGS)
       for (const s of strings) expect([MOVES.slam, MOVES.swipe]).toContain(s[0]);

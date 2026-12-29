@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Saver } from '../../src/app/saver.ts';
 import { PLAIN_LOOK } from '../../src/content/appearance.ts';
 import { firstGear, PIECES, RANKS, TIERS } from '../../src/content/gear.ts';
+import { POWERS } from '../../src/content/powers.ts';
 import { TALES } from '../../src/content/quests/tales.ts';
 import { STAGE } from '../../src/content/realm.ts';
 import type { SaveStorage } from '../../src/platform/storage.ts';
@@ -479,7 +480,8 @@ describe('older and strange saves', () => {
     it('keeps the graves that a pick has seen, and does not make anybody rich', () => {
       const bag = Array.from({ length: 48 }, () => piece('ring', 'legendary'));
       const saved = old({ worn: { weapon: piece('greatsword', 'legendary', { packs: 40 }) }, bag });
-      expect(saved.graves).toBe(40);
+      // Only so many of them count since 0.12.
+      expect(saved.graves).toBe(POWERS.pick.most);
       expect(saved.scraps).toBeLessThanOrEqual(120);
       expect(saved.cores).toBeLessThanOrEqual(12);
     });
