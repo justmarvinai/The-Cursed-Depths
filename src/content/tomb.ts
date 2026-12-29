@@ -93,7 +93,7 @@ export const SHADOW = {
 /** The lantern on the belt of the hero. */
 export const LANTERN = {
   /** Seconds it burns in the dark, seconds to fill it elsewhere, and next to a light. */
-  burns: 17,
+  burns: 26,
   fills: 5,
   light: 1.5,
   /** Metres that it keeps the shadow away: full, and with the last bit of oil. */
@@ -109,7 +109,7 @@ export const LANTERN = {
 /** A grave candle. A blow lights it. Darkness does not come near it, and the dead are weaker in its light. */
 export const CANDLE = {
   radius: 4.6,
-  lasts: 16,
+  lasts: 24,
   /** Whoever belongs to the tomb takes this much more in its light. */
   weak: 1.25,
   /** Seconds between lighting one and the mark being gone from the hero. */

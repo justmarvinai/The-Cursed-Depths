@@ -468,7 +468,7 @@ The ancient tomb the miners broke into. Bone-white halls, black ghost light, can
 **What is different here:**
 
 - **Darkness.** Clouds of it wander through the halls. In them everybody sees only as far as the lantern reaches. Marks on the ground, eyes and the hero stay visible.
-- **Candles.** A blow lights one for 16 seconds. Darkness keeps 4.6 metres away from it, and everybody who belongs to the tomb takes 1.25 times the damage in its light.
+- **Candles.** A blow lights one for 24 seconds. Darkness keeps 4.6 metres away from it, and everybody who belongs to the tomb takes 1.25 times the damage in its light.
 - **Dread.** Some blows leave a shadow on the hero for 6 seconds: the next heavy blow hurts 30 % more. Candlelight takes it away.
 - **The void.** Nobody walks over an edge, but blows and dashes can carry them over. The hero stands at the entrance of the room again with 6 % less health, never dead. Ordinary enemies are gone, those with a name climb out again.
 - **The corrupted.** From the House of Echoes on, enemies from the four other layers join in black and violet, 10 % faster. When they fall, a wisp leaves them that follows the hero for four seconds.

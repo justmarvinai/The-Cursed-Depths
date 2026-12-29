@@ -239,7 +239,14 @@ export function Creator({
       <div className={css.stage}>
         <Niche game={game} />
         <div>
-          <button type="button" aria-pressed={close} onClick={() => setClose(!close)}>
+          <button
+            type="button"
+            aria-pressed={close}
+            onClick={() => {
+              if (!close) setBare(true);
+              setClose(!close);
+            }}
+          >
             {close ? t.far : t.near}
           </button>
           <button type="button" aria-pressed={!bare} onClick={() => setBare(!bare)}>

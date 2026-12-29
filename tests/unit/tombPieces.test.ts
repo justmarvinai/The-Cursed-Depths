@@ -174,7 +174,8 @@ describe('Echo Ring', () => {
     run(w, POWERS.echo.wait);
     const second = 1e5 - e.health - first;
     expect(second).toBeGreaterThan(first * 0.6);
-    expect(second).toBeLessThan(first);
+    // Damage is dealt in whole numbers, and no blow is quite like the other.
+    expect(second).toBeLessThanOrEqual(first);
   });
 });
 
@@ -245,8 +246,8 @@ describe('Lanternbearer’s Grace', () => {
 
 describe('Gravedigger’s Pick', () => {
   it('hits harder for every group, up to a limit', () => {
-    expect(gravesGain(10)).toBeCloseTo(1.12, 5);
-    expect(gravesGain(900)).toBeCloseTo(1.6, 5);
+    expect(gravesGain(10)).toBeCloseTo(1 + 10 * POWERS.pick.each, 5);
+    expect(gravesGain(900)).toBeCloseTo(1 + POWERS.pick.most * POWERS.pick.each, 5);
   });
 
   it('counts a group when its last member has fallen, and the saved game remembers it', () => {

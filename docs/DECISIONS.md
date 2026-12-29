@@ -177,7 +177,7 @@ Every layer belongs to one of the nine who died. Each took a golden seal and ran
 ## D35. The shadow bites only where a player can see why
 
 _Accepted, 2026-12-24. Feedback after 0.9: candles were "cool but a bit useless"._
-Darkness everywhere that costs health would only make people hurry. So it happens in halls that are marked on the map, the lantern gives 17 seconds, and enough candles free the hall for good. The candles are never more than one lantern apart. The wandering clouds still only take the sight.
+Darkness everywhere that costs health would only make people hurry. So it happens in halls that are marked on the map, the lantern gives 17 seconds (26 since 0.12), and enough candles free the hall for good. The candles are never more than one lantern apart. The wandering clouds still only take the sight.
 
 ## D36. Gold and experience follow one curve for ten layers
 

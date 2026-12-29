@@ -5,6 +5,7 @@
   place-content: center;
   place-items: stretch;
   gap: 0.6rem 2.2rem;
+  padding-block: 1.3rem 1.2rem;
   background: radial-gradient(ellipse at 50% 45%, rgba(20, 14, 12, 0.82), rgba(5, 3, 3, 0.96) 75%);
 }
 .creator > header {
