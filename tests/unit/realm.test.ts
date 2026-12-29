@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { campName, firesOf } from '../../src/app/story.ts';
+import { DANGER } from '../../src/content/balance.ts';
 import { COSMETIC } from '../../src/content/cosmetics.ts';
 import { ENEMIES } from '../../src/content/enemies.ts';
 import { POTION } from '../../src/content/hazards.ts';
@@ -331,8 +332,13 @@ describe('enemies of the open world', () => {
     corner.restore([]);
     half.restore([0]);
     // After a death the state is written first, and the hero wakes up later.
-    expect(realm.afterlife(w).packs).toEqual({ [corner.spot.id]: [] });
+    expect(realm.afterlife(w).packs).toEqual({ [corner.spot.id]: [], [half.spot.id]: [0] });
     realm.wakeUp(w);
+    expect(corner.survivors).toHaveLength(0);
+    expect(half.survivors).toEqual([0]);
+    // A rest only brings those back who were not all beaten.
+    goTo(w, data.camps[0].x, data.camps[0].z + 1.7);
+    press(w, { interact: true });
     expect(corner.survivors).toHaveLength(0);
     expect(half.survivors.length).toBe(half.members.length);
     const saved = realm.snapshot(w);
@@ -341,19 +347,21 @@ describe('enemies of the open world', () => {
     expect(realm.elsewhere(w, level(1, 2, 5)).packs).toEqual({});
   });
 
-  it('in big groups stay beaten after a fall, also in a saved game, but come back after a rest', () => {
+  it('in big groups stay beaten one by one after a fall, also in a saved game, but come back after a rest', () => {
     const w = open();
     const { realm } = w;
     const group = realm?.packs.find((p) => !p.spot.small && !p.spot.beside && !p.strong);
     if (!realm || !group) throw new Error('no big group');
     const find = (r: typeof realm | null) => r?.packs.find((p) => p.spot.id === group.spot.id);
-    group.restore([]);
+    group.restore([1]);
+    const kinds = group.members.map((m) => m.kind);
     // The page may close on the screen of a death.
-    expect(realm.afterlife(w).packs).toEqual({ [group.spot.id]: [] });
+    expect(realm.afterlife(w).packs).toEqual({ [group.spot.id]: [1] });
     realm.wakeUp(w);
-    expect(group.survivors).toEqual([]);
+    expect(group.survivors).toEqual([1]);
     const again = open(first, realm.snapshot(w));
-    expect(find(again.realm)?.survivors).toEqual([]);
+    expect(find(again.realm)?.survivors).toEqual([1]);
+    expect(find(again.realm)?.members.map((m) => m.kind)).toEqual(kinds);
     goTo(again, data.camps[0].x, data.camps[0].z + 1.7);
     press(again, { interact: true });
     expect(find(again.realm)?.survivors.length).toBeGreaterThan(1);
@@ -364,7 +372,7 @@ describe('enemies of the open world', () => {
     const weak = w.spawn('miner', 40, 22, { floor: 1 });
     const strong = w.spawn('miner', 40, 22, { floor: 9 });
     expect(strong.maxHealth).toBeGreaterThan(weak.maxHealth * 1.2);
-    expect(weak.maxHealth).toBe(ENEMIES.miner.health);
+    expect(weak.maxHealth).toBe(Math.round(ENEMIES.miner.health * DANGER.health(1)));
   });
 });
 

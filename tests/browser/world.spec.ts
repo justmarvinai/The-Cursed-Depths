@@ -72,7 +72,7 @@ test('a new game: walk, open a chest, read the map, rest, and find everything ag
   await page.evaluate(() => {
     const p = window.__cd?.game.world.player;
     if (p) p.gold = 60;
-    if (p) p.kit.scraps = 9;
+    if (p) p.kit.scraps = 12;
   });
   await go(page, ...camps);
   await use(page, 'Entrance Camp');

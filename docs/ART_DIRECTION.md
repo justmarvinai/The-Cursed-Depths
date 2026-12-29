@@ -168,7 +168,7 @@ Each weapon class has its own stance and its own attack clips (`heroStyles.ts`).
 
 ### What lies on the ground
 
-Scraps are a small heap of metal, cores glow in warm red, gems glitter in their colours, a pattern is a rolled plan with a golden light. All of them fly to the hero from close by, so nobody has to press a key.
+Scraps are small heaps of bent metal, cores small stars of cold blue light, gems glitter in their colours. All of them fly to the hero from close by, so nobody has to press a key. A pattern, a new piece from the forge and a costume come with a golden ring and a beam, because every reward is gold. Only the sparks in it have the colour of the stage.
 
 ## Surfaces
 

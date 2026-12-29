@@ -491,8 +491,8 @@ export class Realm {
   }
 
   /**
-   * The state to save after a death: at the beginning of the level, poorer, and whoever was not beaten is whole
-   * again. Closing the game on the death screen changes nothing.
+   * The state to save after a death: at the beginning of the level and poorer. Whoever was beaten stays beaten.
+   * Closing the game on the death screen changes nothing.
    */
   afterlife(world: World): RunState {
     const [x, z] = this.start;
@@ -503,10 +503,6 @@ export class Realm {
       health: 0,
       gold: gold - lostGold(gold),
       deaths: this.deaths + 1,
-      night: this.night + 1,
-      packs: Object.fromEntries(
-        this.packs.filter((p) => p.stays || p.beaten).map((p) => [p.spot.id, p.survivors]),
-      ),
     };
   }
 
@@ -867,13 +863,16 @@ export class Realm {
     world.emit({ type: 'trader', x, z, first });
   }
 
-  /** Whole again, but so is everything else that lives down here. Whoever fell only meets those they had not beaten. */
+  /**
+   * Whole again, but so is everything else that lives down here. Whoever fell only meets those they had not beaten,
+   * and no night has passed.
+   */
   private rest(world: World, fell = false): void {
     const p = world.player;
     p.health = p.maxHealth;
     p.grace = true;
     p.potions = Math.max(p.potions, POTION.most);
-    this.night++;
+    if (!fell) this.night++;
     this.errands.leave(world);
     world.dismiss(() => true);
     for (const pack of this.packs) pack.gather(this.seed, this.night, fell);

@@ -22,15 +22,14 @@ describe('A group after a rest', () => {
   it('comes back when somebody chose to rest, but not after a fall', () => {
     const p = new Pack(spot({}), 1, 3, 7, 0);
     beat(p, 99);
-    expect(p.beaten).toBe(true);
     p.gather(7, 1, true);
     expect(left(p)).toBe(0);
     p.gather(7, 2);
     expect(left(p)).toBe(p.members.length);
-    // Whoever left somebody standing meets all of them again.
-    beat(p, 1);
-    p.gather(7, 3, true);
-    expect(left(p)).toBe(p.members.length);
+    // Whoever left somebody standing only meets those again.
+    beat(p, 3);
+    p.gather(7, 2, true);
+    expect(left(p)).toBe(p.members.length - 3);
   });
 
   it('is gone for good when it was small and all of it was beaten', () => {
@@ -70,11 +69,11 @@ describe('Around a strong one in a level with a task', () => {
     expect(room({}).some((p) => p.beside)).toBe(false);
   });
 
-  it('whoever is beaten there stays beaten, one by one', () => {
+  it('whoever is beaten there stays beaten after a rest, one by one', () => {
     const gone = (where: PackSpot): number => {
       const p = new Pack(where, 1, 3, 7, 0);
       beat(p, 1);
-      p.gather(7, 1, true);
+      p.gather(7, 1);
       return p.members.length - left(p);
     };
     expect(gone(room({ champion: 'weaver' })[1])).toBe(1);

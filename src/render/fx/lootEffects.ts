@@ -15,6 +15,8 @@ const rgb = (hex: number, power: number): Rgb => [
 const IRON: Rgb = [1.5, 1.7, 2.1];
 const CORE: Rgb = [0.5, 3.4, 3.1];
 const LIFE: Rgb = [0.35, 2.3, 0.75];
+/** Every reward is warm gold. A green ring means healing, whatever stage it comes from. */
+const REWARD = 0xffc860;
 const RISE = 1.5;
 
 /** Light for everything that makes the hero stronger, and for the blows that shake the ground. */
@@ -100,13 +102,13 @@ export class LootEffects {
         fx.motes(e.x, 0.9, e.z, Math.min(5, 1 + Math.round(e.amount * 0.7)), 0.35, 1.1, LIFE, 0.45, 0.032);
         break;
       case 'pattern':
-        this.shine(e.x, e.z, TIER_COLOR[e.tier - 1]);
+        this.shine(e.x, e.z, REWARD, TIER_COLOR[e.tier - 1]);
         break;
       case 'wearFound':
         this.shine(e.x, e.z, 0xff9ad0);
         break;
       case 'forged':
-        this.shine(p.x, p.z, TIER_COLOR[e.tier - 1]);
+        this.shine(p.x, p.z, REWARD, TIER_COLOR[e.tier - 1]);
         break;
       default:
         break;
@@ -114,9 +116,9 @@ export class LootEffects {
   }
 
   /** Something that nobody finds twice. */
-  private shine(x: number, z: number, color: number): void {
+  private shine(x: number, z: number, color: number, motes = color): void {
     const { fx } = this;
-    const light = rgb(color, 4);
+    const light = rgb(motes, 4);
     this.rise = RISE;
     this.hue = color;
     fx.marks.add(MARK.ring, x, z, 4.5, 1, color, { power: 1.5 });
