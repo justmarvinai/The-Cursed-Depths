@@ -238,6 +238,8 @@ The game is built for desktop at Full HD **[Q19]**. Reference machine: a mid-ran
 
 **Measured in 0.11.6** in the same way: the Old Mine 0.67 to 1.69 on average and 1.75 at most, the Enchanted Jungle 0.76 to 1.55 on average and 1.71 at most, the Frost Caverns 0.81 to 1.49 on average and 1.55 at most, the Lava Chambers 0.85 to 1.51 on average and 1.62 at most, the Forgotten Tombs 0.65 to 1.49 on average and 1.53 at most. The highest was level 1.9 with 42 enemies awake and 347 draw calls; 6 of 150 places were above the budget of 1.6. The most draw calls anywhere were 347.
 
+**Measured in 0.12.0** in the same way, with the hordes: the Old Mine 0.85 to 1.80 on average and 1.86 at most, the Enchanted Jungle 0.75 to 1.67 on average and 1.74 at most, the Frost Caverns 0.90 to 1.60 on average and 1.63 at most, the Lava Chambers 0.90 to 1.58 on average and 1.68 at most, the Forgotten Tombs 0.68 to 1.74 on average and 1.79 at most. The highest was level 1.8 with 38 enemies awake and 375 draw calls; 14 of 150 places were above the budget of 1.6. The most draw calls anywhere were 375.
+
 | Measure            | Budget                                                                                                                                      |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frame rate         | 60 fps, never below 50 in the busiest boss moment                                                                                           |
