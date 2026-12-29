@@ -227,7 +227,7 @@ export const GREATSWORD: WeaponDef = {
 /** Fastest of all, and the shortest. The heavy attack throws both blades. */
 export const DAGGERS: WeaponDef = {
   id: 'daggers',
-  baseDamage: 7,
+  baseDamage: 6.5,
   crit: 0.1,
   heavyCooldown: 3.4,
   comboReset: 0.5,
@@ -281,10 +281,10 @@ export const DAGGERS: WeaponDef = {
       windup: 0.11,
       active: 0.08,
       recovery: 0.22,
-      damage: 2,
-      sweepFrom: -105 * DEG,
-      sweepTo: 105 * DEG,
-      reach: 2.1,
+      damage: 2.6,
+      sweepFrom: -120 * DEG,
+      sweepTo: 120 * DEG,
+      reach: 2.3,
       lunge: 0.9,
       walk: 0.85,
       knockback: 4.5,

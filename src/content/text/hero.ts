@@ -17,7 +17,7 @@ export const HERO_TEXT = {
       name: 'Assassin',
       line: 'Twin daggers and leather',
       about:
-        'The fastest hands down here and the thinnest coat. In, out, and gone before anybody turns around.',
+        'The fastest hands down here, and the shortest reach. In, out, and gone before anybody turns around.',
     },
     barbarian: {
       name: 'Barbarian',

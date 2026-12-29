@@ -608,7 +608,7 @@ Since 0.12 every class has its own weapon and its own armour for the whole game 
 | Class     | Weapon       | Speed     | Reach      | Damage per hit | Signature                                                                                                                          |
 | --------- | ------------ | --------- | ---------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Knight    | Longsword    | medium    | medium     | 10             | The standard GDD combo of three blows                                                                                              |
-| Assassin  | Twin Daggers | very fast | very short | 6.4            | Five-hit combo, +10 % critical chance. Heavy throws both, and they return                                                          |
+| Assassin  | Twin Daggers | very fast | very short | 6.5            | Five-hit combo, +10 % critical chance. Heavy throws both, and they return                                                          |
 | Barbarian | Greatsword   | slow      | long       | 18             | Two-hit combo, wide arcs                                                                                                           |
 | Viking    | Twin Hammers | medium    | short      | 14             | Four blows, the last one with both. Heavy: copies of pale light circle around the hero for 1 to 5 seconds, longer with every stage |
 | Lancer    | Spear        | medium    | very long  | 10             | Three narrow thrusts. Heavy sweeps in a full circle                                                                                |

@@ -183,6 +183,12 @@ test('a game that has waited behind the Ancient Root since 0.8 goes on in the la
   }, slots);
   const problems = await open(page, FEW_PICTURES);
   await page.getByRole('button', { name: 'Continue' }).click();
+  // There were no classes in 0.8, so somebody has to say who they are. The key works wherever the mouse has clicked.
+  await expect(
+    page.getByRole('heading', { name: 'The Depths have changed. Who are you now?' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /^Viking/ }).click();
+  await page.keyboard.press('Enter');
   await playing(page);
   const at = await page.evaluate(() => {
     const { world } = window.__cd?.game ?? {};
@@ -190,9 +196,17 @@ test('a game that has waited behind the Ancient Root since 0.8 goes on in the la
     return {
       ...{ layer: world?.layer, level: realm?.level, finished: realm?.finished, camp: realm?.camp },
       healthy: player?.health === player?.maxHealth,
+      hero: player?.kit.hero,
     };
   });
-  expect(at).toEqual({ layer: 5, level: 1, finished: false, camp: 'camp-door', healthy: true });
+  expect(at).toEqual({
+    layer: 5,
+    level: 1,
+    finished: false,
+    camp: 'camp-door',
+    healthy: true,
+    hero: 'viking',
+  });
   expect(problems).toEqual([]);
 });
 

@@ -91,7 +91,7 @@
 /* ---- The hero */
 .stage {
   position: relative;
-  min-height: 52rem;
+  min-height: 50rem;
 }
 .stage canvas {
   position: absolute;

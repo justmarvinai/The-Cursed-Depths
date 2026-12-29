@@ -16,7 +16,7 @@ import {
 import { CLASS, CLASSES } from '../content/classes.ts';
 import { TEXT } from '../content/text/en.ts';
 import css from './creator.module.css';
-import { useMenuKeys } from './menuKeys.ts';
+import { useEnter, useMenuKeys } from './menuKeys.ts';
 import { Niche } from './Niche.tsx';
 import ornaments from './ornaments.module.css';
 import ui from './ui.module.css';
@@ -216,6 +216,7 @@ export function Creator({
   /** The helmet comes off while somebody chooses a face. */
   const [bare, setBare] = useState(true);
   const t = TEXT.hero.creator;
+  useEnter(() => done(who));
   useEffect(() => {
     game.tryOn({ ...who, look: { ...who.look, helmet: !bare } }, close);
   }, [game, who, close, bare]);
